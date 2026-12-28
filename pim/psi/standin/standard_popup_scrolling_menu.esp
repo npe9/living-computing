@@ -1,0 +1,32 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_popup_scrolling_menu`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/window.md §0.3, §1.6, the scrolling menus).  cbcdss (IFS
+% No.69, psi/cbcdss.py), 2026-12-27: load_f_w.esp:8 the nature of the file
+% menu, window.esp:320, :584, :703, :734, :742, data_flow.esp:1403.
+%
+% THE NATURE LIST IS INFERENCE (window.md §1.6, the name's parts): popup_
+% is the base class popup_window, "a temporary window that stays when the
+% mouse leaves" (PROSE TM-125 p11, window.md §1.2), so the menu is
+% essential_scrolling_menu.esp's with popup_window for inferior_window.  The
+% held file menu has its own "ABORT" item (load_f_w.esp), as a menu that
+% the mouse can leave needs.
+% EUODHILOS (IFS No.28): PROOF/proof2.esp:30, :4694, the sheet of thought's
+% REWRITE and TEMPLATE menus, made with nature([as_menu_input]).
+
+class standard_popup_scrolling_menu has
+
+nature
+        labeled_sash,
+        as_scrolling_menu,
+        as_single_select,
+        as_mouse_input,
+        popup_window;
+
+instance
+
+% INTERPOLATED (body OURS).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p18: the item_id; as
+% essential_scrolling_menu.esp read/2; the body OURS)
+:read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});
+
+end.

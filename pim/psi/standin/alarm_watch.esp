@@ -42,6 +42,13 @@ attribute alarm := 0;
         Watch!alarm := Time;
 % INTERPOLATED from: `:wait(Watch)` (PLAYSLOT.ESP:86).  OURS: it returns
 % at once (no clock, one process).
+% LIA-net (2026-12-27): on a PSI on a LIA net the network timer has a clock
+% (network_timer.esp, psi/lia.py: OURS), so there the wait lasts until the
+% alarm's time.  Needed: pimfep##pimos_scsi_front_end, ending as a remote
+% FEP, waits between two looks at its child processes, which run only while
+% it waits.  Without a network as before
+% LABEL: INFERENCE (selector HELD-CALLER; body OURS)
+:wait(Watch) :- :is_installed(#network_subsystem), !, :sleep(#network_timer, Watch!alarm);
 :wait(Watch);
 
 % Step 3m (docs/simpos/boot_route.md §6): the local login's receive.  Two
@@ -68,6 +75,11 @@ attribute port := 0, from := 0, message := 0;
 :on_after(Watch, Time, From, Port, Message) :-
         Watch!alarm := Time, Watch!from := From, Watch!port := Port,
         Watch!message := Message;
+% INTERPOLATED (2026-12-27) from pimfep##remote_pimfep_executor $or$2/2
+% @3a1-3a8: Watch, Time, the stream and the atom `timeout`, then
+% wait_and_return/2: as on_after/5, from no process
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:on_after(Watch, Time, Port, Message) :- :on_after(Watch, Time, 0, Port, Message);
 
 % INTERPOLATED (see above): the next message on the armed port.
 :wait_and_return(Watch, Message) :- :get(Watch!port, Message);

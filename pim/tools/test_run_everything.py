@@ -6,7 +6,7 @@
 1. --check passes on the committed doc, and no tracked archive is unclaimed.
 2. Injections, OBSERVED 2026-12-02 (each on a private copy, nothing in the
    tree changes):
-   - a status cell of the doc changed (dulcinea's STOPS -> BUDGET since
+   - a status cell of the doc changed (aya's STOPS -> BUDGET since
      2026-12-15, when laputa, the row used before, became BUDGET at the
      runner's 40M limit; laputa's BUDGET -> STOPS until E1 moved it,
      2026-12-04):
@@ -47,8 +47,8 @@ tmp = tempfile.mkdtemp()
 try:
     cp = os.path.join(tmp, 'doc.md')
     s = open(doc, encoding='utf-8').read()
-    m = re.search(r'(\| S:dulcinea \|[^\n]*?\| )STOPS( \|)', s)
-    ok(m is not None, 'dulcinea row found')
+    m = re.search(r'(\| S:aya \|[^\n]*?\| )STOPS( \|)', s)
+    ok(m is not None, 'aya row found')
     open(cp, 'w', encoding='utf-8').write(s[:m.start()] + m[1] + 'BUDGET' + m[2] + s[m.end():])
     rc, out = check(cp)
     ok(rc == 1 and 'differs from the generator' in out, 'injection: status edited is caught')

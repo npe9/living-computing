@@ -1,0 +1,167 @@
+{
+ "about": "psi/readme/edips.md (REC-S20, Edips, 2026-12-27); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_edips.py"
+ ],
+ "injections": [
+  {
+   "name": "separator_left",
+   "file": "psi/edips.py",
+   "old": "        s, e = sep[1] if sep else t\n        self.kills.insert(0, part)",
+   "new": "        s, e = t\n        self.kills.insert(0, part)",
+   "expect": [
+    "test_kill_takes_the_separator",
+    "test_the_steps",
+    "test_the_text_at_the_end",
+    "test_undo_of_each_change"
+   ]
+  },
+  {
+   "name": "meta_is_plain",
+   "file": "psi/edips.py",
+   "old": "        if meta:\n            t = self.wider(t)",
+   "new": "        if False:\n            t = self.wider(t)",
+   "expect": [
+    "test_run_and_undo",
+    "test_the_text_at_the_end"
+   ]
+  },
+  {
+   "name": "any_gap_is_operator",
+   "file": "psi/edips.py",
+   "old": "        if self.grammar.category(gap.strip()) != 'infix':\n            return None\n",
+   "new": "",
+   "expect": [
+    "test_kill_takes_the_separator",
+    "test_the_text_at_the_end"
+   ]
+  },
+  {
+   "name": "unmatched_raises",
+   "file": "psi/edips.py",
+   "old": "            if stack:\n                partner[stack.pop()] = i",
+   "new": "            partner[stack.pop()] = i",
+   "expect": [
+    "test_failsoft"
+   ]
+  },
+  {
+   "name": "move_one_early",
+   "file": "psi/edips.py",
+   "old": "            at = q - (e - s) + len(gap)",
+   "new": "            at = q - (e - s)",
+   "expect": [
+    "test_move"
+   ]
+  },
+  {
+   "name": "grammar_ignored",
+   "file": "psi/edips.py",
+   "old": "                self.levels.append(set(ws))",
+   "new": "                self.levels.append(set())",
+   "expect": [
+    "test_a_user_grammar",
+    "test_kill_takes_the_separator",
+    "test_move",
+    "test_six_categories",
+    "test_the_steps",
+    "test_the_text_at_the_end",
+    "test_tokens",
+    "test_undo_of_each_change",
+    "test_widening"
+   ]
+  },
+  {
+   "name": "target_not_reversed",
+   "file": "psi/edips/program.esp",
+   "old": "        :marks(#transducer, E!handle, Ms), marked(B, Ms),\n",
+   "new": "        :marks(#transducer, E!handle, _),\n",
+   "expect": [
+    "test_the_target_is_reversed"
+   ]
+  },
+  {
+   "name": "menu_columns",
+   "file": "psi/edips/program.esp",
+   "old": "{\"visit_file\", string, visit_file, \"\"}",
+   "new": "{\"insert_file\", string, visit_file, \"\"}",
+   "expect": [
+    "test_editor_menu"
+   ]
+  },
+  {
+   "name": "old_file_written",
+   "file": "psi/edips/program.esp",
+   "old": "chosen(E, file_name) :- !, asked(E, \"file name : \", N), named(E, N), shown(E);",
+   "new": "chosen(E, file_name) :- !, asked(E, \"file name : \", _), shown(E);",
+   "expect": [
+    "test_messages",
+    "test_the_text_at_the_end"
+   ]
+  },
+  {
+   "name": "yank_the_first",
+   "file": "psi/edips.py",
+   "old": "        t.step(t.insert, t.kills[k - 1])",
+   "new": "        t.step(t.insert, t.kills[0])",
+   "expect": [
+    "test_the_text_at_the_end"
+   ]
+  },
+  {
+   "name": "band_shows_title",
+   "file": "psi/edips/program.esp",
+   "old": "        :set_title(E!superior, E!superior!title),\n        banded(E);",
+   "new": "        :set_title(E!superior, E!superior!title);",
+   "expect": [
+    "test_the_status_band"
+   ]
+  },
+  {
+   "name": "macro_steps_apart",
+   "file": "psi/edips.py",
+   "old": "            t.step(t.macro, t.macros[code])",
+   "new": "            for o in t.macros[code]:\n                t.step(t.macro, [o])",
+   "expect": [
+    "test_run_and_undo"
+   ]
+  },
+  {
+   "name": "macro_ignored",
+   "file": "psi/edips.py",
+   "old": "        if code in t.macros:",
+   "new": "        if False:",
+   "expect": [
+    "test_run_and_undo"
+   ]
+  },
+  {
+   "name": "undo_keeps_target",
+   "file": "psi/edips.py",
+   "old": "            self.text, self.point, self.target = self.undone.pop()",
+   "new": "            self.text, self.point, _t = self.undone.pop()",
+   "expect": [
+    "test_run_and_undo",
+    "test_undo_of_each_change"
+   ]
+  },
+  {
+   "name": "undo_counts_nothing",
+   "file": "psi/edips.py",
+   "old": "        if self.text != old[0]:",
+   "new": "        if True:",
+   "expect": [
+    "test_undo_of_each_change"
+   ]
+  },
+  {
+   "name": "any_macro_order",
+   "file": "psi/edips.py",
+   "old": "        if all(isinstance(o, tuple) or o in MACRO_ORDERS for o in orders):",
+   "new": "        if True:",
+   "expect": [
+    "test_reading"
+   ]
+  }
+ ]
+}

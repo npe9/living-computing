@@ -1,0 +1,28 @@
+% ASTRON (TM-587) §8.1 ATMS file (8), RECONSTRUCTED-FROM-MANUAL (bodies OURS):
+% what a problem solver sends the ATMS (p5 Fig. 1, p7: make a node, add a
+% justification, compute the labels).  The report leaves the ATMS's own
+% interface to TM-467 §5.3 (p35), which is NOT held, so these selectors
+% are OURS.
+
+class interface has
+
+:create_node(_, Datum, N) :- :create(#node, Datum, N);
+:premise(_, N) :- :premise(N);
+
+% an assumption and the node it supports, justified by it: Just1 of
+% Figs. 10 and 11
+:assume_node(_, Datum, NodeDatum, A, N) :-
+        :create(#assumption, Datum, A),
+        :create(#node, NodeDatum, N),
+        A!node := N,
+        :create(#justification, assume, [A], N, _);
+
+:justify(_, Informant, Antecedents, N, J) :-
+        :create(#justification, Informant, Antecedents, N, J);
+
+% the contradiction: a justification of node1 (Just6 of Fig. 10, Just4 of
+% Fig. 11)
+:nogood(_, Informant, Antecedents, J) :-
+        :contradiction(#node, N),
+        :create(#justification, Informant, Antecedents, N, J);
+end.

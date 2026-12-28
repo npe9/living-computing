@@ -36,6 +36,27 @@ is that plus S5's re-request ported from here, 2026-12-23: nothing to
 port), "N PEs" below;
 `pe_tracediff.py` finds where they part.
 
+On 2026-12-27 `send_unify` changed here and in pimm_pe.py alike (OURS):
+an external cell unified with a shared external cell keeps its import
+entry (before, the next use stopped with `KeyError: <import>`; found by
+`recon/timewarp_router` on 3 PEs, tests/pes.rs
+`an_import_reached_through_a_shared_one_is_kept`). Checked that day on a
+15 GB machine: `m_native.py --diff` m1_gc and m3_gc IDENTICAL; m2_read and
+m4_shoen did not fit in memory there and were not compared. Known limit: export
+entries are never reused, so a run stops after 2^20 exports by one PE.
+
+The same day, on Systems of more than one PE:
+- a collection wanted is taken at the next reduction, VPIM's
+  `_PAGE_ALLOC_FAIL_EVENT` (`src/sched.rs`), and the heap limit gives an
+  eighth more until then (OURS); before, a goal going on by execute, or
+  one large vector, stopped with "heap full: past the heap limit". Native
+  only, as the other slit rules are;
+- a variable bound to a variable takes over the pointer's MRB (HELD-SOURCE,
+  VPIM `f_IfSuccessActUnifyWithPtrMRBX`; pimm_pe.py too); before, two
+  readers could be reported as a deadlock. `master` did so on `recon/phi`;
+- floats go between PEs (the lines of branch cloud/pimos-kl1-apps).
+Each but the last has a test in tests/pes.rs that fails without it.
+
 ## Results (2026-12-10)
 
 The 21 KLIC oracle programs (`ref/pimm/oracle_suite.py`, set `klic`)
@@ -72,6 +93,21 @@ first goal switch: pimm.py's trace had `K gc 32768 80851547 80851547
 82111505 a89bc596`, the binary's none. With `--heap-limit` the traces
 are identical to the end. That is the one divergence the lockstep found:
 the first build never collected, and 20 of the 21 matched even so.
+
+## `run`'s options for a long application (2026-12-27, cbcdss)
+
+- `--priorities`: the ready queue with PIM/m's priorities (`src/sched.rs`,
+  "The ready queue" below) on the one PE of `run`, as a PE of a System has
+  it. Without it `run` keeps pimm.py's one LIFO, which ignores
+  `@priority`, so its traces still match pimm.py's. A program can depend on
+  the order: cbcdss's rule translator (trans.kl1 input_production_rule/9,
+  `@priority($,-100)`) waits that way for PIMOS's reader to unify a term's
+  equal variables; under the LIFO it ran first, every variable of a rule
+  became a different one, and the generated network never fired its fourth
+  rule (`psi/readme/cbcdss.md`).
+- `--heap-insurance N`: how far below `--heap-limit` a collection is asked
+  for (default 4,096 cells, pimm.py's). A program that allocates more than
+  that at once can run past the limit first.
 
 ## Speed (measured 2026-12-10)
 
@@ -141,6 +177,7 @@ Run four at a time (`--jobs 4`), the binary finishes all 21 in about 4 s of wall
 | `export_image.py` | PROMPT.pkl to a snapshot directory (below); read-only on the pickle (14 s under PyPy) |
 | `src/word.rs` | the word (tag, value), the tags, the layout constants (`pimm_layout.py`) |
 | `src/clock.rs` | row 11 of `docs/native_full_support.md`: with `PIMNATIVE_WALLCLOCK` set (`demo.py --shell` sets it, not with `--det` or `--sim-clock`) every PE's system timer reads the wall clock and an alarm with nothing else to run waits for its time; unset, the instruction-counted clock as in pimm.py. Native only |
+| `src/machine.rs` switches | off unless set, and never set in a lockstep or trace comparison (they leave pimm.py's order of cells): `PIMNATIVE_BIND_MARKS`, a bind through a marked reference keeps the mark, as PDSS does (`psi/readme/cohlex.md`); `PIMNATIVE_VECTOR_MRB_OFF`, a new vector is singly referenced, and `PIMNATIVE_HEAP_INSURANCE=N`, N cells kept free for one reduction (`psi/readme/strtgysh.md`) |
 | `src/machine.rs` | `Machine` (pimm.py's class Machine: memory, registers, scheduler, goals, shoen, exceptions, deadlock detection, clock, alarms, SCSI) and `Static` |
 | `src/instr.rs` | the instructions, `i_*` for `i_*`, and the merger; `handler_for` the name table |
 | `src/gc.rs` | pimm_gc.py's Collector; its `K gc LO HP TO TOP SUM` line (FNV-1) |
@@ -149,12 +186,13 @@ Run four at a time (`--jobs 4`), the binary finishes all 21 in about 4 s of wall
 | `src/play.rs` | `lockstep_shell.play`'s loop (run, SCSI poll, alarms, the FEP's idle script) and its stop strings |
 | `src/device.rs` | the FEP seam: `trait Device`, `PipeDevice` (the bridge), `NoDevice` |
 | `src/json.rs` | a small JSON reader (the crate has no dependencies, so it builds offline) |
-| `src/main.rs` | `pimnative run SNAPDIR [--budget N] [--heap-limit N] [--trace FILE] [--pipe]`; `pimnative f32diff FILE`; `pimnative serve` |
+| `src/main.rs` | `pimnative run SNAPDIR [--budget N] [--heap-limit N] [--insurance N] [--prio] [--alarms N] [--trace FILE] [--pipe]`; `pimnative f32diff FILE`; `pimnative serve` |
 | `src/pe.rs` | pimm_pe.py: `System` (the round-robin, delivery, the randomized schedule), the PE methods, the messages, the tables, WEC, fetch, the shoen accounting, the native injections (`INJ_*`) |
+| `src/load.rs` | idle, GC, message counts and encode/decode time logged into the records `processor_profile` installed (row 47): layouts HELD (VPIM), values measured, under the wall clock only, so the traces against `ref/pimm` are unchanged |
 | `src/prof.rs` | the profiling shoen (`create_profiling_shoen`, `shoen_profile`, the counts and `profiling_information`; `docs/native_full_support.md` rows 8, 22): native only, `ref/pimm` has no profiling (its throw packets carry flag 0, so traces without profiling are unchanged) |
 | `src/pyd.rs` | `PyDict` (a Python dict's order) and `PV` (a Python value of the System's log) |
 | `src/sysio.rs`, `src/serve.rs` | a System's state in and out (base, put, get) and the server `pe_native.py` talks to; `drive`, m5_boot's loop |
-| `tests/tiny.rs` | `cargo test`: a program built cell by cell (10! by a guarded loop), a collection, a refusal, `Machine: Send`; no checkpoint (with `src/float.rs`'s held cases, in `tools/quick_checks.sh`) |
+| `tests/tiny.rs` | `cargo test`: a program built cell by cell (10! by a guarded loop), a collection, a refusal, two goals' order with and without `--priorities`, `Machine: Send`; no checkpoint (with `src/float.rs`'s held cases, in `tools/quick_checks.sh`) |
 | `tests/pes.rs` | `cargo test`: the same loop on every PE of a System, 20 randomized schedules, `PyDict`'s order, `System: Send` |
 | `src/threads.rs` | S4: the System on OS threads, one a PE (`PE_NATIVE_THREADS=1`), the threaded drive, WEC at each quiescence, the watchdog; `Leave`: a drive that ends while a background job runs (row 3) |
 | `src/trace.rs` | row 7 of `docs/native_full_support.md`: trace and spy modes (`apply_tracing`, `apply_spying`, exception 13), native only, not in pimm.py |
@@ -167,6 +205,9 @@ Run four at a time (`--jobs 4`), the binary finishes all 21 in about 4 s of wall
 | `pe_inject.py` | the N-PE discriminating checks (below) |
 | `pe_speed.py` | the N-PE speed table |
 | `fep_bridge.py` | the FEP (ref/pimm/fep.py) in Python, and the oracle runner |
+| `ifs_uncovered.py` | the PIMOS entries the IFS sweep never had and the FGCS'92 benchmarks (`docs/ifs_uncovered.md`): `--run`, `--check` (no checkpoint); rows in `ref/pimm/ifs_rows_uncovered.py`; a TCP server stand-in and a host `unix:system` for the rows that name one |
+| `helic2_port.py`, `helic2/` | New HELIC-II's reasoning system DRS and debate system (IFS 100, `drs/`, `cui/`) ported from KLIC to PIMOS, OURS |
+| `fgcs92/` | pentomino and best-path rebuilt (`docs/fgcs92_benchmarks.md`), OURS |
 | `winpng.py` | PNGs of `windows.py`'s windows from a `shell_check.py --out` transcript (`--at LINE PNG`; HELD test_11 and windev.py's font ladder, a missing glyph a FINDING and exit 1, never a box); OURS, a viewer. First used for row 27's screens (2026-12-27) |
 | `tracediff.py` | the lockstep: pimm.py and the binary with whole traces, the first differing line |
 | `inject.py` | the discriminating checks (below) |
@@ -183,6 +224,9 @@ pypy3 -I ref/native/tracediff.py SNAP ~/pim-checkpoints/PROMPT.pkl NAME OUT
 python3 -I ref/native/inject.py SNAP WORK
 python3 -I ref/native/f32diff.py                                         # no checkpoint
 cargo test --release --manifest-path ref/native/Cargo.toml               # no checkpoint
+# the IFS sweep's rows (docs/ifs_apps.md 7): one PE from SNAP, or on their PEs
+python3 -I ref/native/ifs_native.py --run SNAP OUT --jobs 4
+M5_CACHE=SLIM python3 -I ref/native/ifs_native.py --pes OUT
 # N PEs (S3): the rungs, unchanged, on the native System
 python3 ref/native/m_native.py --diff m1_gc OUT                         # m1_gc .. m4_shoen: IDENTICAL or the line
 M5_CACHE=SLIM pypy3 ref/native/m_native.py m5_boot ~/pim-checkpoints/LINK.pkl
@@ -249,6 +293,28 @@ listing and write files, `serve_written`, the heap limit
 prompt checkpoint (`open_file`, `list_dir`, the typed lines as the
 script). After it, run_one's result dict is built from the DONE line
 and the FEP's log (the window), and judged.
+
+## The IFS sweep's rows, and a PE's memory (2026-12-27)
+
+`ifs_native.py` plays the rows of `ref/pimm/ifs_sweep.py` here.
+Identical to ref/pimm run the same day (instructions, stop, window,
+written files): dpool, mgtp, gdcc, ppss (OBSERVED). The rows placed on
+their PEs take 3 to 51 threads on 4 cores and 15 GB:
+
+- `sysio::new_system` copies only the base's written pages (the slim
+  machine's live cells lie above some 70M cells of nothing): 16 PEs ran
+  out of 15 GB at the put before; a whole run of mmi on 16 at an 8M-cell
+  limit a PE now takes 1.7 GB in the emulator (OBSERVED).
+- `ifs_native.py --pes` clears the Python machines after the put. The peak is
+  then the making of the System in Python, about 0.19 GB a PE.
+- `heap_insurance` (Machine; `run --heap-insurance`, the put's field): how
+  far before the heap limit a collection is asked for. VPIM's 4,096
+  cells; `demo.py` asks 65,536 before and the runner above a quarter of
+  the limit (OURS), since one goal can take more than 4,096.
+
+Added for those rows: the guard `complement` (tests/tiny.rs), floats
+between PEs, and a merger's input unified with a variable goals wait on
+(docs/ifs_apps.md 2 and 4), the last two in ref/pimm as well.
 
 ## Not ported
 
@@ -633,6 +699,19 @@ nq14 (`365596`, once each, quota 1,000,000; load 10-12):
   every PE is sent whole and the changed cells brought back, about
   14 s at 16 PEs. The demo (S5, below) keeps the System in the server
   across boot and goal instead.
+
+## Slices for a linked application (2026-12-27)
+
+`GO ... slice:R` (`src/serve.rs`) stops after R rounds with the reason
+`slice`, whether or not PIMOS waits. `psi/native_system.py` uses it to hand
+the FEP's packets to the PSI while a program runs that never waits (seqanal
+on 4 PEs, celplace on 2). A run is the plain round-robin's, so the packets
+are the same every time. Two protocol points those programs needed, in
+`pimm_pe.py` too and after VPIM: `alternatively` sends the `%read` of the
+external cells the clauses before it met (`f_ReadEagerly`); a value unified
+with a cell held elsewhere goes with its MRB on
+(`f_IfSuccessActUnifyWithPtrMRBX`; `ref/pimm/ref_ifs_stops.py` part 9).
+Not decoded, met once: a merger whose output is bound to an atom.
 
 ## The demo (S5, 2026-12-10)
 

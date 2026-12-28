@@ -1,0 +1,11 @@
+% klicmods.kl1: unix:system/2, of KLIC's library, for New HELIC-II (IFS
+% 100).  OURS: the command is a file's name, which the runner
+% (ref/native/ifs_uncovered.py install_unix) answers by running it on
+% the host, the file's text its exit status.
+:- module unix.
+:- public system/2.
+:- with_macro pimos.
+system(Command,R) :- true |
+    klicio:klicio([read_open(Command,F)]), status(F,R).
+status(normal(S),R) :- true | S=[gett(R)].
+status(abnormal(_),R) :- true | R= -1.

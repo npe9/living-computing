@@ -1,0 +1,42 @@
+<wait Shell>> 120>
+compile
+!package work
+scsi
+!exit
+<wait COMPILE> 300>
+listener
+<wait [1] 120>
+default_package(work).
+<wait [2] 60>
+print_depth(20).
+print_length(60).
+scst:may(R).
+<wait R = 60>
+<sleep 1>
+scst:conf(R).
+<wait R = 60>
+<sleep 1>
+scst:disk(R).
+<wait R = 60>
+<sleep 1>
+scst:again(R).
+<wait R = 60>
+<sleep 1>
+scst:bad(R).
+<wait R = 60>
+<sleep 1>
+scst:tape(R).
+<wait R = 60>
+<sleep 1>
+scst:marks(R).
+<wait R = 60>
+<sleep 1>
+scst:limits(R).
+<wait R = 60>
+<sleep 1>
+scst:none(R).
+<wait R = 60>
+<sleep 1>
+exit.
+<wait Shell>> 60>
+quit

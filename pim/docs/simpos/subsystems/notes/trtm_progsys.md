@@ -85,7 +85,7 @@ subsystem (each line points to the section). TSV beside it: trtm_progsys.tsv.
   Set Same Font, Set Window Size, «?», To Whiteboard. Echo line `Find File:`; file write message
   `<file> > write end`. 93 classes / ~14,300 lines (TM-639 p9).
 - Edips (TR-057 p9, TM-143 p3): structure editor; 1.x menu kill/meta_kill, duplicate/meta_duplicate,
-  move/meta_move, insert_file/write_file, from_whiteboard/to_whiteboard, yank«?»/file_name; status
+  move/meta_move, visit_file/write_file (read again at x4, 2026-12-27; was `insert_file`), from_whiteboard/to_whiteboard, yank«?»/file_name; status
   `EDIPS(string)[61,28] >sys>user>demo>`, messages `reading...`, `<path> >read end` (TM-126 p6).
 - SEMACS (TM-639): Pmacs extension, string mode + structure mode.
 

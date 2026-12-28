@@ -336,7 +336,13 @@ LOGIN_3N = [['invoke_system_menu'], ['select', 'Login PIMOS']]
 
 
 def key_script(*lines):
-    return [['key', c] for line in lines for c in K.Str(line).codes() + [13]]
+    """LINES typed, each ended by RETURN.  A character outside ASCII (the
+    TSL operators of MENDELS's tsl_input.esp, the formula step,
+    2026-12-27) is typed as its one JIS code: OURS, the kana-kanji
+    front end's work skipped, the code it hands on kept."""
+    return [['key', c] for line in lines
+            for c in K.Str(''.join(x if ord(x) < 0x80 else espc.jis_text(x)
+                                   for x in line)).codes() + [13]]
 
 
 def login_script(login):
@@ -414,7 +420,7 @@ class PsiSide:
         queue (the SCSI driver's side of the stream: OURS)."""
         m = self.m
         q = m.get_slot(self.fe_out, 'post_queue')
-        # the chain of cells {Object, Next} from `root', ended by nil
+        # the chain of cells {Object, Next, Mark} from `root', ended by nil
         # (post_queue.esp, F6-22)
         out, cell = [], m.get_slot(q, 'root')
         while isinstance(cell, K.Vec):
@@ -431,9 +437,15 @@ class PsiSide:
         m = self.m
 
         def idle(mm):
+            # the printer (psi/spooler.py Printer, OURS): a page begun
+            # before the last quiet moment is out
+            pr = getattr(mm, 'printer', None)
+            if pr is not None and pr.due(self.exchanges):
+                return pr.done(mm)
             out = self.take_output()
             got = exchange(out)
             self.exchanges += 1
+            mm.quiet_moments = self.exchanges
             for raw in got:
                 p = show(raw)
                 if p[2] == fepm.CREATE_WINDOW:
@@ -441,6 +453,11 @@ class PsiSide:
                 elif p[2] == fepm.GETL and p[0] in self.windows:
                     self.getl = True
             s = m.get_slot(K.ClassRef('simpos##coordinator'), 'events')
+            if got and self.user and getattr(self, 'eager', False):
+                # a user who does not wait for PIMOS to stop (OURS,
+                # app_link.App.eager: strtgysh's automatic mode never does)
+                ev, self.user = self.user, []
+                return [(s, e) for e in ev] + [(self.fe_in, to_str32(raw)) for raw in got]
             if not got and self.user:
                 # the user (OURS): the menu's Login PIMOS and the three
                 # answers, given at the first moment both sides are idle
@@ -457,6 +474,9 @@ class PsiSide:
                 ev, self.shell = self.shell, []
                 self.shell_at = self.exchanges
                 return [(s, e) for e in ev]
+            pr = getattr(mm, 'printer', None)
+            if pr is not None and not got and pr.due(self.exchanges) and not getattr(self, 'ended', False):
+                return pr.done(mm)          # nothing else happened: Session.run
             return [(self.fe_in, to_str32(raw)) for raw in got]
         m.idle_hook = idle
         m.reset()

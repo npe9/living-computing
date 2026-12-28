@@ -13,32 +13,21 @@ its CLOSE puts it away; a click on the semantic window's icon (OURS
 window_icon) shows it again, and the letters a, g, r typed to it draw
 the held imi_sample.esp bun(1), bun(7) (the paper's Fig. 4.12) and
 bun(18) (Fig. 4.6), checked against the held node labels and the
-paper's prose; its menu's CLOSE puts it away; then the main window's 文入力 (bun) asks whether the
-dictionary "source" (init_typ.dat, the archive's init_typ.esp) will do,
-and "y" goes to LAX: `lax##laxinf get_lex_obj/3`, a class this archive
-does not hold (its BUGS, 1994-01-11: ICOTEXT cannot run on PSI-II from
-IFS alone; IFS has LAX in CESP and SAX in Prolog).  The stop is the
-held route's end; the decision on LAX/SAX is open (readme).
+paper's prose; its menu's CLOSE puts it away.  Then (2026-12-26, with
+psi/icotext_lax.py's LAX and SAX, partly OURS) 文入力 (bun), the
+dictionary "source" accepted, and 私がパンを食べた。 typed through the
+kana-kanji handler: its structure is drawn (the paper's Fig. 4.1
+sentence) and the held ict_gen writes the same sentence back; 文選択 and
+彼がケーキを作った。 from the sentence file; the morpheme window, the reading
+of を corrected to 対象 in its menu, PUT, and 再解析 (again) from the
+corrected morphemes; the dependency window; exit, which ends ki_2.
+LAX/SAX themselves: psi/test_icotext_lax.py.
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).
 
-Injections, OBSERVED 2026-12-10 (python3 tools/inject_run.py
-tools/injections/icotext.json; S = test_route; clear_unguarded runs
-psi/test_gog_esp.py test_route too, and only that fails: GOG's route
-times out):
-  class_slot_is_not_instance  test_all_samples_draw, test_class_slot_is, S, test_semantic_samples
-  struct_arith_refused        test_compile, test_head_struct_arith, S, test_semantic_samples
-  font_name_no_default_type   test_font_name_without_type, S, test_semantic_samples
-  add_icon_missing            test_add_icon, test_no_sentence_generated, S, test_semantic_samples
-  popup_window_missing        S, test_semantic_samples
-  close_not_deactivate        test_close_takes_off, test_icon_reopens, S, test_semantic_samples
-  sorted_sequence_descending  test_sorted_sequence
-  math_sin_sign               test_math
-  copy_missing                test_all_samples_draw, test_copy_and_clear, S, test_semantic_samples
-  filled_ellipse_missing      test_all_samples_draw, S, test_semantic_samples
-  icon_not_reopening          test_icon_reopens, test_semantic_samples
-  clear_unguarded             test_gog_esp test_route
-  no_icon_shown               test_icon_reopens, S, test_semantic_samples
+Injections, OBSERVED 2026-12-26 (tools/inject_run.py tools/injections/
+icotext.json, 13 of 13 caught; and icotext_lax.json's last 8): the sets
+are in those files and in psi/readme/icotext.md "Injections".
 """
 import json
 import os
@@ -53,7 +42,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
 
 import icotext  # noqa: E402
 
-LIMIT = 300      # s for a whole session (about 10 s, 2026-12-09)
+LIMIT = 300      # s for a whole session (about 30 s, 2026-12-26)
 _RUN = {}
 
 
@@ -103,24 +92,48 @@ class Compile(unittest.TestCase):
         self.assertEqual(len(rep['dropped']), 1)
         self.assertTrue(rep['dropped'][0].startswith('src/ki_dat.esp'))
         self.assertEqual(rep['failed'], {})
-        self.assertEqual(sorted((r[0], r[1][0]) for r in rep['refused']), [
-            ('ict4##bunkatu', 'doushi_shikaku'), ('ict4##imi_draw_win', '$or$100'),
-            ('ict4##imi_draw_win', '$or$109'), ('ict4##imi_draw_win', '$or$111'),
-            ('ict4##imi_draw_win', '$or$99'), ('ict4##imi_draw_win', 'dummy')])
+        # 6 -> 0 (DESQ, 2026-12-26 and 27: espc puts a variable that no goal
+        # before a built-in could bind as a new variable, permanent ones
+        # too): bunkatu's doushi_shikaku and imi_draw_win's $or$99, $or$100,
+        # $or$109, $or$111 and dummy compile
+        self.assertEqual(rep['refused'], [])
         self.assertEqual(len(rep['replaced']), 9)
 
 
 class Session(unittest.TestCase):
     def test_route(self):
         stop, rep = session()
-        # the dictionary accepted, ki_2's get_dict_obj/3 asks LAX for it
-        self.assertEqual(stop, 'simpos: send lax##laxinf:get_lex_obj/3 (class class not loaded)')
-        # (the same instructions: offsets moved 2026-12-19 by the LOCelm after
-        # each class constant, espc.CLASS_LOC; with it off the old ones hold)
-        self.assertEqual(rep['where'][:4], ['ict4##ki_2 @43b', 'ict4##ki_2 @16b',
-                                            'ict4##ki_2 @65', 'ict4##ki:goal/1 @4'])
-        self.assertEqual(rep['stages'], ['menu', 'icotext', 'close', 'imi', 'sample1', 'sample7',
-                                         'sample18', 'imiclose', 'bun', 'dict'])
+        # the program ended by its exit: only SIMPOS's own processes wait
+        self.assertTrue(stop.startswith('would suspend: no process is ready'), stop)
+        self.assertEqual([w for w in rep['where'] if w.startswith('ict4##')], [])
+        self.assertTrue(rep['ended'])
+        self.assertEqual(rep['stages'], [n for n, _ in icotext.script()])
+
+    def test_sentences_drawn(self):
+        # the structures drawn for the typed, the picked and the corrected
+        # sentence: agent and object to the verb, 過去 on the verb.  Fig. 4.1
+        # (paper) is 私がパンを食べる's structure
+        stop, rep = session()
+        for stage, words in (('sentence', ['私', 'パン', '食べる']), ('pick', ['彼', 'ケーキ', '作る']),
+                             ('again', ['彼', 'ケーキ', '作る'])):
+            d = rep['drawn'][stage]
+            self.assertEqual([n[2] for n in d['nodes'] if n[0] < 100], words, stage)
+            self.assertIn('過去', [n[2] for n in d['nodes']])
+            case = {(a, b): x for a, b, x in d['arcs']}
+            self.assertIn('が', case[(1, 3)])
+            self.assertIn('を', case[(2, 3)])
+        # the correction reached the analysis: を's label changed from
+        # 使役 (its first reading) to 対象's
+        self.assertNotEqual([a for a in rep['drawn']['pick']['arcs'] if a[0] == 2],
+                            [a for a in rep['drawn']['again']['arcs'] if a[0] == 2])
+
+    def test_messages(self):
+        # ki_2's own reports (data_put_case/2) of the steps, for the typed
+        # sentence: morphemes, division check, none needed, syntax, meaning
+        stop, rep = session()
+        m = ''.join(rep['messages'])
+        self.assertEqual([m.count(x) for x in ('形態素解析を行いました', '分割の必要はありません', '構文解析を行いました',
+                                               '意味解析を行いました', '構文解析から再解析を行います')], [2, 2, 3, 3, 1])
 
     def test_semantic_samples(self):
         # the semantic-structure window, opened from its icon, draws the
@@ -149,14 +162,18 @@ class Session(unittest.TestCase):
         self.assertIn([1, 1001], [a[:2] for a in d['sample7']['arcs']])
         self.assertIn([1001, 'n'], [n[:2] for n in d['sample7']['nodes']])
 
-    def test_no_sentence_generated(self):
-        # FINDING: output_term/2 (imi_main.esp) asks #ict_gen for the
-        # sentence; the ict_gen kept is make_sentence.esp's (catalogued
-        # after ict_gen92.esp), whose input is the X*Y form, not the
-        # displayed {Kakari, Nodes, Attributes}: it fails, and output_term's
-        # `; true` hides it.  The output window stays empty.
+    def test_sentences_generated(self):
+        # the held ict_gen (ict_gen92.esp) writes a sentence back from each
+        # structure drawn: the held samples a and r, and the three analysed
+        # (the input again).  FINDING: g (bun(7)) gets its own message
+        # "Error:1"
         stop, rep = session()
-        self.assertEqual(rep['output'], [])
+        out = [x.strip().split(':', 1)[1] for x in rep['output']]
+        self.assertEqual(len(out), 6)
+        self.assertTrue(out[0].startswith('私が彼に食べられる'))
+        self.assertIn('Error:1', out[1])
+        self.assertTrue(out[2].startswith('雨が降る') and out[2].endswith('延期する。'))
+        self.assertEqual(out[3:], ['私がパンを食べた。', '彼がケーキを作った。', '彼がケーキを作った。'])
 
 
 class Units(unittest.TestCase):
@@ -206,6 +223,28 @@ class Units(unittest.TestCase):
         q = K.Str('user:y.icon')
         self.assertEqual(len(list(m.solve_send(cls, 'add_icon', [icon, q, 3, cls]))), 0)
         self.assertEqual(len(list(m.solve_send(cls, 'add_icon', [icon, p, 4, cls]))), 1)
+
+    def test_forcing_input_and_read(self):
+        # as_superior do_forcing_input/2, and read/3 with the source window
+        # given: another window's input is taken and the read fails, so the
+        # next input is reached (ki_h3.esp ki/1's repeat)
+        import kl0 as K
+        m = live()
+        c = K.ClassRef('simpos##standard_superior_window')
+        w = K.Var()
+        for _ in m.solve_send(c, 'create', [K.Cons(K.Vec([K.Atom('size'), 300, 200]), K.NIL), w, c]):
+            break
+        w = K.deref(w)
+        for d in ('close', 'bun'):
+            self.assertEqual(len(list(m.solve_send(w, 'do_forcing_input', [K.Atom(d), w]))), 1)
+        other = K.Atom('another_window')
+        self.assertEqual(len(list(m.solve_send(w, 'read', [other, K.Var(), w]))), 0)
+        v = K.Var()
+        for _ in m.solve_send(w, 'read', [w, v, w]):
+            self.assertEqual(K.deref(v), K.Atom('bun'))
+            break
+        else:
+            self.fail('the second input was not reached')
 
     def test_close_takes_off(self):
         # with_icon close/1: the window off the screen (no icon drawn, OURS)
@@ -269,6 +308,13 @@ class Units(unittest.TestCase):
         icotext.install(m)
         im = K.ClassRef('ict4##imi_main')
         self.assertEqual(len(list(m.solve_send(im, 'create_w', [im]))), 1)
+        # the generated sentences' windows, which ki_2 makes in a session
+        io, ki = K.ClassRef('simpos##standard_io_window'), K.ClassRef('ict4##ki_2')
+        for slot in ('output', 'mess'):
+            w = K.Var()
+            for _ in m.solve_send(io, 'create', [K.Cons(K.Vec([K.Atom('size'), 600, 200]), K.NIL), w, io]):
+                m.set_slot(ki, slot, K.deref(w))
+                break
         s = K.ClassRef('ict4##imi_sample')
         win = K.deref(icotext.class_slots(m, 'ict4##imi_main')['draw_kaku_win'])
         counts = []
@@ -326,8 +372,21 @@ class Units(unittest.TestCase):
         list(m.solve_send(w, 'close', [w]))
         i = K.deref(m.get_slot(w, 'icon_window'))
         self.assertEqual((K.deref(m.get_slot(w, 'active')), K.deref(m.get_slot(i, 'active'))), (0, 1))
+        # selected with the mouse elsewhere (the window over it hidden: sme,
+        # 2026-12-27) it stays; with the mouse on it, it opens
         for _ in m.solve_send(i, 'has_been_selected', [i]):
             break
+        self.assertEqual((K.deref(m.get_slot(w, 'active')), K.deref(m.get_slot(i, 'active'))), (0, 1))
+        c = K.ClassRef('simpos##coordinator')
+        for s, d in (('mouse_x', 'x'), ('mouse_y', 'y')):
+            m.set_slot(c, s, K.deref(m.get_slot(i, d)) + 2)
+        for _ in m.solve_send(i, 'has_been_selected', [i]):
+            break
+        self.assertEqual((K.deref(m.get_slot(w, 'active')), K.deref(m.get_slot(i, 'active'))), (1, 0))
+        # closed, then shown by the program (activate/1): the icon goes too
+        list(m.solve_send(w, 'close', [w]))
+        self.assertEqual(K.deref(m.get_slot(i, 'active')), 1)
+        list(m.solve_send(w, 'activate', [w]))
         self.assertEqual((K.deref(m.get_slot(w, 'active')), K.deref(m.get_slot(i, 'active'))), (1, 0))
 
 

@@ -1,0 +1,23 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_popup_multi_select_scrolling_menu`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/window.md §0.3, §1.6, the multiple-select
+% menus).  cbcdss (IFS
+% No.69, psi/cbcdss.py), 2026-12-27: window.esp:329, :478, :713.
+%
+% THE NATURE LIST IS INFERENCE (window.md §1.6, the name's parts): popup_
+% as in standard_popup_scrolling_menu.esp (at the mouse, stays when the
+% mouse leaves), the policy multiple_select_scrolling_menu.esp's.
+% EUODHILOS (IFS No.28): PROOF/proof1.esp:84, the sheet of thought's SAVE
+% PROOFS menu, made with nature([as_menu_input]).
+
+class standard_popup_multi_select_scrolling_menu has
+
+nature
+        multiple_select_scrolling_menu;
+
+instance
+
+% OURS: popup_window.esp's (the other base class is in the nature list)
+attribute at_mouse := yes;
+
+end.

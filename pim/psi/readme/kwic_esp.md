@@ -10,8 +10,8 @@ routes the held INSTALL and manual print.
 - Driver: `psi/kwic_esp.py`
 - Test: `psi/test_kwic_esp.py`
 - Injections: `tools/injections/kwic_esp.json`
-- Screens: `docs/simpos/screens/kwic_esp_1-13` (1-3 the start route, 4-13
-  the sheet_exit route)
+- Screens: `docs/simpos/screens/kwic_esp_1-24` (1-3 the start route, 4-13
+  the sheet_exit route, 14-15 the editor route, 16-24 the search route)
 
 The archive is read in memory only. Nothing from it is in git except short
 fragments and counts.
@@ -20,9 +20,13 @@ fragments and counts.
 
 **PARTIAL.** The top menu, INSTALL (4) dtc and INSTALL (5) dbm run to their
 ends. The keyword sheet opens with its items, its command window opens, and
-the sheet ends as kwman §2.2.1.2 says. INSTALL (5) runs through three OURS
+the sheet ends as kwman §2.2.1.2 says. A search runs to its result, and the
+result prints (2026-12-27). INSTALL (5) runs through three OURS
 built-ins (below), behind one flag, until F6 settles their opcodes. The
-keyword editor does not start (FINDING, below).
+keyword editor (2026-12-26) opens and ends (editor route, below), and
+since 2026-12-27 it builds a keyword, saves it and searches with it (search
+route, below). Its results window shows and
+scrolls them (kwod.tex).
 
 - **start route** (`--route start`): system menu → KWIC (OURS place) → the
   top menu "KWIC system_6" → 終了.
@@ -74,9 +78,118 @@ keyword editor does not start (FINDING, below).
     CLOSE, キーワード入力・検索を終了する.
   - Choosing the last item ends the sheet's process. The window goes and
     the top menu stays, as §2.2.1.2 says.
-  - **FINDING** (not on a route): after that, キーワードエディタ in the top
-    menu (§2.2.2) shows no window, and every process waits in its stream.
-    This was not investigated further this round.
+  - The 2026-12-12 FINDING (キーワードエディタ shows no window, every
+    process waiting) was the route's, not the program's: kwike.tex
+    「起動する」 says the window's outline follows the mouse and "クリック
+    すると" the editor appears. With the second click it does.
+- **editor route** (`--route editor`, 2026-12-26): the sheet route, then
+  キーワードエディタ, the placement click (OURS place: the item's own),
+  then 編集を終了する.
+  - The window "KWIC keyword_editor_11" shows the input pane titled
+    英字入力モード, the コマンド menu (検索を行う, キーワードを保存する,
+    編集を終了する, Close), the keyword list, its copy/delete menu and the
+    キーワードマクロ pane with its definitions in kanji
+    (docs/simpos/screens/kwic_esp_14_editor_place.png).
+  - 編集を終了する ends the editor's process; the top menu stays
+    (kwic_esp_15_editor_end.png). kwike.tex 「終了する」 says the same.
+    **RUNS-NO-ORACLE**: kwike.tex's figures are blank, so only the
+    item names are compared, and they are the text's.
+  - What it needed (labels in the files):
+    - library_utility get_packages/2 (INFERENCE, kwMan.esp:656-659's
+      use: get_packages_with_wildcard "*");
+    - with_two_labels (new, nature-only window mixin): top title set and
+      drawn as the title, the bottom title kept but not drawn (OURS gap;
+      owner decision 2026-12-27: drawn in a later window milestone).
+      The window's `top_title(T)` and `top_label_font(F)` creation
+      options (kwMan.esp:269) were not read then (an injection showed the
+      route the same without them); they are since 2026-12-27, with
+      `bottom_label_font(F)`, which the search route's windows name;
+    - as_lasting_resource (new, nature as_resource, INFERENCE);
+    - standard_editor is_word_processor_mode/1 (INFERENCE, USAGE
+      inEditor1.esp:267-271; the editor's wp_mode slot);
+    - set remove/2 (INTERPOLATED, the meaning INFERENCE; kwMan.esp:257-258);
+    - kl0 models for as_esp_unparser set/get_unparsing_operator and
+      as_esp_parser set/get_parsing_operator: kept per machine, not used
+      by putt (OURS);
+    - the unparser's putt reads `<xxxx>` tokens back as JIS codes
+      (esp_reader.text_codes), so the macro pane shows kanji, not
+      `<494a>` (OURS reading).
+
+- **search route** (`--route search`, 2026-12-27): dtc, dbm, KWIC →
+  キーワードエディタ and its placement click, then (kwike.tex, HELD):
+  - the macro pane's 体言 is clicked, `+` typed, 格助詞 clicked: a noun or
+    pronoun followed by a case particle, the manual's own kind of keyword
+    (its example 5);
+  - 「キーワードを保存する」 opens the window
+    キーワードに名前を付けてください, which shows the keyword's internal form
+    and asks 名前>; the name typed (`taigen`, OURS) is in the editor's
+    keyword list afterwards (screens kwic_esp_16-20);
+  - 「検索を行う」 runs the held search (dbSearch_F) over the dictionary dbm
+    made to its end and starts the output process, whose title reads
+    `KWIC output(1)…検索用例数:132/20文`: 132 matches in 20 sentences.
+  - **RUNS-MATCHES the text, with an independent count.** Counted straight
+    from the held `5G.cil`, a noun or pronoun with a case particle after it
+    occurs 131 times in 20 sentences, and every sentence's count is the
+    search's, but for one more in sentence 2: there the idiom dictionary's
+    compound 第5世代コンピュータ, four words, is a noun as well
+    (test_kwic_esp Search.test_found).
+  - **The results window** (kwod.tex §スクロール操作, HELD; 2026-12-27;
+    screens kwic_esp_20-24): each example is a heading (number, source,
+    sentence) and its sentence with the matched words reversed in the middle,
+    13 to a page at the size yourei.constant itself writes out,
+    `display_window_size(1100,500)` (its `%` taken off, OURS: the user draws
+    the window with the mouse); the scroll bars beside and below it, the
+    centring column marked. `ctrl-N` goes one example down, `ctrl-V` a page,
+    `ctrl-H` a page right; `C-x C-z`, 「Exit ?」, Yes end its process
+    (the window stays drawn: a process's windows are not given back when it
+    ends, as for CIL's editor).
+    **RUNS-MATCHES the text**: on three pages every example's sentence number
+    and reversed words are those counted from the held `5G.cil`, in its order
+    (test_kwic_esp Search.test_results_window, test_scrolled).
+  - with_cwi, with_mouse_scroll, standard_multi_select_menu and
+    as_graphics draw_graph/2 are those made for KWIC's printing (print route,
+    below), with the driver's cell sizes. Mended for this route: the driver's size in characters was also taken for dots, which cut away
+    the scroll bars and arrows (`inside_dots`); `set_size(ch(..), ch(..))`
+    counted another line height, which left an odd number of rows
+    (`set_size_cells`).
+  - Not run: the other commands of its menu (one sentence, details, settings;
+    printing is the print route), the mouse on the bars, and
+    amikake, the shade behind the headings, which no source shows.
+  - What it needed, each labelled in place:
+    - espc: vectors in a macro bank's bodies (v2_macro.mac:235-350 finds an
+      element's place by its name at compile time), or_string_elements/5 as
+      a loop, complement_string_elements/3 (blt 5b);
+    - kl0: shift_left on words with bit 31 set, the bits past 31 lost
+      (INFERENCE, searchMan.esp:232-240 counts a word's bits so). Both were
+      refused before;
+    - stand-ins: standard_editor's character codes and its click, basic_window's keys
+      with the clicked form as their source, as_lasting_resource resign/1,
+      with_two_labels' creation options, an output accessor on a named
+      buffer;
+    - in the driver: as_esp_parser gett/2, the resources a process holds.
+      The search's coordinator and abort handler, locked/2, parent/2,
+      login_user/2 and directory find/3 are the shared stand-ins' (made for
+      the print route; this branch had its own in the driver, dropped at
+      cloud/integrate-3).
+  - Gap (OURS): the naming window's echo area is not drawn.
+
+- **print route** (`--route print`, 5.5 min, 2026-12-27): the sheet as it
+  opens (any two words together), 検索開始, 検索を行う, the result named
+  `all`; the window `KWIC output(1)` shows 837 cases in the 21 held
+  sentences. Then kwod.tex's steps: middle button, ウインドウ以外へ出力する,
+  プリンタ出力. 53 pages come out ([`spooler.md`](spooler.md)): the keyword,
+  the title and every case, matched words underlined. RUNS-NO-ORACLE: no
+  printed listing is held.
+  - The held code asks the coordinator for no button. The driver has the
+    output window own the middle one (`own_middle/3`, OURS place), which the
+    window manipulator would take.
+  - `winMessage` and `srlH_marker` get the natures `as_graphics` and
+    `with_bell` for the `background/2` and `beep/1` they send (INFERENCE
+    that SIMPOS has both for every window).
+  - The output window's inside is answered in characters (`OUTPUT_WINDOWS`),
+    as dspScrollWindow uses it.
+  - `shift_left/3` drops the bits past bit 31 (searchMan.esp:226-239 counts
+    bits so; kl0 refused before).
 
 ## Compile
 
@@ -87,15 +200,16 @@ keyword editor does not start (FINDING, below).
 - 107 compiled, plus 5 OURS classes;
 - 0 dropped and 0 failed. The one drop of round one was inEditor_Operator,
   fixed by quoting `<+` (below);
-- 151 predicates refused.
+- 5 predicates refused (151 on 2026-12-12; 148, 118 and 112 as espc gained
+  Kappa-II's, examds's and celplace's rows; 5 since the search route's
+  macro banks, below). All 5 come from outDev's is_ControlCode/2, a
+  `control#` macro.
 
-With OURS_BUILTINS off, 160 are refused and dbD_Maker compiles whole
+With OURS_BUILTINS off, 14 are refused (160 then) and dbD_Maker compiles whole
 (test_builtins_off): espc has new_atom/1 and value/2 since F6's tenth
 milestone. Before it, 205 were refused, dbD_Maker's goal/5 among them.
 
-The refusals are listed one per line by `compile`. About 50 are macro
-`:-` rules with non-ground pass-through arguments, in the rsx_*_macro
-banks. The rest are built-ins such as and_string_elements/5.
+The refusals are listed one per line by `compile`.
 
 The census row below is espc's own reading of the archive. It does not use
 the driver's rewrites, so this round leaves it unchanged.
@@ -236,7 +350,10 @@ Each of these would have moved other apps' pins if made in a shared file.
   - `directory` make/3 (TR-524 PDF p36 Table 3) and
     retrieve_with_wildcard/3.
   - `standard_temporary_scrolling_menu`, drawn as standard_temporary_menu
-    is, without scrolling (INFERENCE).
+    is, without scrolling (INFERENCE). Since 2026-12-26 a shared stand-in
+    (`standin/standard_temporary_scrolling_menu.esp`, the same nature
+    list), which EUODHILOS's sheet of thought needs too; no longer in the
+    driver.
   - `as_inferior` set_mode/2. Only `exposed` is modelled, by running the
     window's expose/1 (INFERENCE; HELD USAGE always passes `exposed`).
   - Reading a KWIC file with no operator pool uses the system operators
@@ -309,7 +426,11 @@ pool goes to kl0's input_terms), and every KWIC route runs as before
    dots.
    - Recommendation: a separate milestone that makes the menu stand-ins
      draw with the given font, re-pinning MENDELS, disc and KNOV.
-5. **The keyword editor FINDING** (above): it is next on the route.
+5. **The keyword editor FINDING: closed 2026-12-26** (the placement
+   click); 検索を行う and キーワードを保存する (kwike.tex) run since
+   2026-12-27, and the results window shows and scrolls. Next: its menu's
+   other commands, then the top menu's 検索結果出力 (choosing and combining
+   results).
 6. **The scaled-glyph fallback for every app.** It is on only for KWIC's
    device (`windev.Device.fallback`). Turned on everywhere, it removes the
    boxes of CAL, GOG, fuzclust and kl1graph too, and moves their pins.
@@ -357,3 +478,36 @@ because db29s##dic is now catalogued and that path runs on no route.
 | set_mode_model_off | test_sheet |
 | kwic_font_fallback_off | not caught since the window clean-up milestone (2026-12-13) |
 | font_option_dropped | not caught (test_kwic_esp, test_fuzclust): the font(F) path is unproven on the routes |
+
+Third round, OBSERVED 2026-12-26 (the editor route), all 9 caught, each
+failing test_editor alone: editor_place_click_dropped,
+get_packages_missing, bottom_title_missing, unparsing_operator_missing,
+parsing_operator_missing, lasting_resource_no_assign,
+is_word_processor_mode_missing, set_remove_missing,
+unparser_tokens_not_decoded. A tenth, top_title_option_ignored, was not
+caught; the option code it removed was taken out (above). An eleventh,
+pmacs_label_font_not_kept, fails test_editor: the input pane's label
+英字入力モード is drawn in the kanji_16 its held creation names
+(inEditor1.esp:151 label_font(Font), windows.esp:85), not the default
+font's partner, since the pmacs_window stand-in keeps the label_font
+option and passes it to its inferior form (INFERENCE; found by the full
+suite's font sweep).
+
+Fifth round, OBSERVED 2026-12-27 (the results window), 5 new, all caught:
+results_size_not_given, results_rows_other_cells, results_dots_in_cells,
+cwi_reverse_not_drawn, key_source_pmacs_only. The fourth round's search
+ones were re-run with them: each now fails the results tests too.
+
+Fourth round, OBSERVED 2026-12-27 (the search route), all 13 new ones
+caught, the failed sets in the JSON's `expect`: macro_vector_term_off,
+macro_argument_not_valued (test_macro_bank_vectors: a name a bank has not
+ends the search, not the step limit), or_string_elements_ands,
+shift_left_bits_kept (these two make the search wrong or stop it:
+test_found), search_plus_dropped, search_save_dropped, search_one_click,
+search_coordinator_missing, locked_missing, parser_gett_missing,
+key_source_not_kept, character_code_not_inserted, lasting_resign_as_resource.
+The older table was re-run on the merged tree: whatever stops the sheet
+route now fails test_editor too; lasting_resource_no_assign plants an empty
+mixin, as_inferior having an assign/1 of its own now; and font_13_clause_off is not caught any
+more, since cbcdss's font_13 class (2026-12-27) gives the same font without
+as_menu's clause.

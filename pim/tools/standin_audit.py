@@ -2,7 +2,8 @@
 """The per-method stand-in audit (docs/gaps.md "SIMPOS stand-ins"; owner,
 2026-12-09, "Do recommended").  OURS (tooling).
 
-For every method of every class in psi/standin/*.esp, and every Python
+For every method of every class in psi/standin/*.esp and
+psi/standin/*/*.esp, and every Python
 model in kl0.SIMPOS_MODELS (psi/kl0.py and the *_simpos.py, windev.py,
 simpos_files.py modules it installs), the label it carries:
 
@@ -99,7 +100,10 @@ def comment_block(lines, i):
 def esp_methods():
     import espc
     out = []
-    for path in sorted(glob.glob(os.path.join(PIM, 'psi', 'standin', '*.esp'))):
+    # psi/standin/icotext/ (2026-12-26): one application's stand-ins, in
+    # other packages than simpos (psi/icotext_lax.py)
+    for path in sorted(glob.glob(os.path.join(PIM, 'psi', 'standin', '*.esp'))
+                       + glob.glob(os.path.join(PIM, 'psi', 'standin', '*', '*.esp'))):
         text = open(path, encoding='utf-8').read()
         lines = text.split('\n')
         hdr = header_label(lines)
@@ -142,7 +146,7 @@ def esp_methods():
                     name = '%s:class %s/%d' % (d['name'], c['name'], len(c['head']))
                 if c['role'] != 'primary':
                     name += ' (%s)' % c['role']
-                out.append({'kind': 'esp', 'id': name, 'file': 'psi/standin/' + os.path.basename(path),
+                out.append({'kind': 'esp', 'id': name, 'file': os.path.relpath(path, PIM),
                             'line': k + 1, 'label': lab, 'from': src, 'block': btxt,
                             'cites': bool(CITE_RE.search(btxt)),
                             'sha': hashlib.sha1(btxt.encode()).hexdigest()[:12]})

@@ -1,0 +1,66 @@
+% SAM (IFS No.27), RECONSTRUCTED: class sam_field, a session's algebraic
+% numbers as one field, and the factorisation of any value.
+%
+% DOCUMENTED: TR-329 p. 3 (§2.2): Q(a1, ..., an) through a primitive
+% element, "by applying the above algorithm repeatedly"; a number b must
+% be defined by its minimal polynomial over the field there is, not only
+% over Q.  IFS 27 abstract: factorisation, over algebraic extension fields
+% too (docs/recreation_plan.md A3, from the thesis we cannot read here:
+% SAM's distinctive feature).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TR-329) for the field, OURS for the rest
+
+class sam_field has
+
+% X the value of a root of M, irreducible over Q, monic in V, V the table's
+% next number: a new number when M stays irreducible, the root when a
+% factor of M is linear; else failure (a field chosen by a factor of
+% higher degree, TR-329 §3.7, is not done)
+:adjoin(_, T, Shown, V, M, X) :- !, :get_rules(T, Rs), adjoin(Rs, T, Shown, V, M, X);
+% [{G, E}, ...] the factors in X of A over Q(the generators of the Rules)
+:factor_over(_, T, Rules, X, A, Fs) :- !, factor_over(Rules, T, X, A, Fs);
+
+local
+
+adjoin([], T, Shown, V, M, X) :- !, :add_number(T, Shown, M), :variable(#sam_polynomial, V, X);
+adjoin(Rs, T, Shown, V, M, X) :- factor_over(Rs, T, V, M, Fs), adjoined(Fs, T, Shown, V, M, X);
+
+adjoined([{_, 1}], T, Shown, V, M, X) :- !, :add_number(T, Shown, M), :variable(#sam_polynomial, V, X);
+adjoined([{G, _} | _], T, _, V, _, X) :- :degree(#sam_polynomial, V, G, 1), !, :coefficients(#sam_polynomial, V, G, [A, B]),
+        :negate(#sam_polynomial, B, C), :divide(#sam_value, T, C, A, X);
+adjoined([_ | Fs], T, Shown, V, M, X) :- adjoined(Fs, T, Shown, V, M, X);
+
+factor_over([], _, _, A, Fs) :- !, :factor(#sam_factor, A, _, Fs);
+factor_over([Rule], _, X, A, Fs) :- !, :factor(#sam_algebraic, Rule, X, A, Fs);
+factor_over(Rules, _, X, A, Fs) :- turned(Rules, [], [{V, M} | Rs]), :variable(#sam_polynomial, V, U),
+        :create(#sam_table, T0), field(Rs, 5001, T0, V, M, [{V, U}], U, C, Mc, Subs, Back), into(Subs, T0, A, B0),
+        :parts(#sam_value, B0, B, _), :reduce(#sam_algebraic, [{C, Mc}], B, B1), :factor(#sam_algebraic, {C, Mc}, X, B1, Gs),
+        out_of(Gs, C, Back, Rules, Fs);
+
+turned([], R, R) :- !;
+turned([X | T], S, R) :- turned(T, [X | S], R);
+
+% C the primitive element of the generators so far, Subs each of them in
+% C, Back C in them; the variables from 5001 up are for this only
+field([], _, _, C, M, Subs, Back, C, M, Subs, Back) :- !;
+field([{V, B} | Rs], N, T0, C0, M0, Subs0, Back0, C, M, Subs, Back) :- into(Subs0, T0, B, B1), plain_part(B1, B2),
+        :primitive(#sam_algebraic, {C0, M0}, {V, B2}, N, K, M1, {Ra, Da}, {Rb, Db}),
+        :quotient(#sam_value, T0, Ra, Da, A1), :quotient(#sam_value, T0, Rb, Db, A2),
+        again(Subs0, T0, C0, A1, N, M1, Subs1), :from_terms(#sam_polynomial, V, [{1, K}], W), :add(#sam_polynomial, Back0, W, Back1),
+        N1 = N + 1, field(Rs, N1, T0, N, M1, [{V, A2} | Subs1], Back1, C, M, Subs, Back);
+
+% the algorithms take minimal polynomials with integer coefficients
+plain_part({q, _, _}, _) :- !, fail;
+plain_part(B, B);
+
+again([], _, _, _, _, _, []) :- !;
+again([{V, S} | Subs], T0, C0, A, C, M, [{V, S2} | Out]) :- :substitute(#sam_value, T0, C0, A, S, S1), :parts(#sam_value, S1, N, D),
+        :reduce(#sam_algebraic, [{C, M}], N, N1), :quotient(#sam_value, T0, N1, D, S2), again(Subs, T0, C0, A, C, M, Out);
+
+into([], _, A, A) :- !;
+into([{V, S} | Subs], T0, A, B) :- :substitute(#sam_value, T0, V, S, A, A1), into(Subs, T0, A1, B);
+
+out_of([], _, _, _, []) :- !;
+out_of([{G, E} | Gs], C, Back, Rules, [{H, E} | Fs]) :- :substitute(#sam_polynomial, C, Back, G, G1),
+        :reduce(#sam_algebraic, Rules, G1, G2), :primitive(#sam_polynomial, G2, _, H), out_of(Gs, C, Back, Rules, Fs);
+
+end.

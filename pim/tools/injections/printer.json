@@ -1,0 +1,187 @@
+{
+ "about": "psi/readme/spooler.md \"The page\"; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_printer.py"
+ ],
+ "injections": [
+  {
+   "name": "a_line_less",
+   "file": "psi/printer_page.py",
+   "old": "        if y + pitch_dots(PITCH) > H:",
+   "new": "        if y + pitch_dots(PITCH) >= H:",
+   "expect": [
+    "test_lines_a_page"
+   ]
+  },
+  {
+   "name": "kanji_as_an",
+   "file": "psi/printer_page.py",
+   "old": "'kanji': 3 * DPI // 20}",
+   "new": "'kanji': DPI // 10}",
+   "expect": [
+    "test_columns"
+   ]
+  },
+  {
+   "name": "margin_in_mm",
+   "file": "psi/printer_page.py",
+   "old": "COLUMN = DPI // 10  ",
+   "new": "COLUMN = DPI // 25  ",
+   "expect": [
+    "test_settings_hold"
+   ]
+  },
+  {
+   "name": "pitch_forgotten",
+   "file": "psi/printer_page.py",
+   "old": "        x, y = 0, y + pitch_dots(st['P'])",
+   "new": "        x, y = 0, y + pitch_dots(PITCH)",
+   "expect": [
+    "test_settings_hold"
+   ]
+  },
+  {
+   "name": "empty_last_sheet",
+   "file": "psi/printer_page.py",
+   "old": "    if len(out) > 1 and not out[-1].drawn:",
+   "new": "    if False:",
+   "expect": [
+    "test_new_page"
+   ]
+  },
+  {
+   "name": "underline_a_cell_short",
+   "file": "psi/printer_page.py",
+   "old": "            n = len(codes) * cell\n",
+   "new": "            n = (len(codes) - 1) * cell\n",
+   "expect": [
+    "test_underlined_dots"
+   ]
+  },
+  {
+   "name": "picture_not_alone",
+   "file": "psi/printer_page.py",
+   "old": "        if full and kind in ('text', 'lf'):\n            new()\n",
+   "new": "",
+   "expect": [
+    "test_picture_dots"
+   ]
+  },
+  {
+   "name": "picture_unpadded",
+   "file": "psi/printer_page.py",
+   "old": "                    rows.append(r >> 16 * pitch - w)",
+   "new": "                    rows.append(r)",
+   "expect": [
+    "test_hard_copy",
+    "test_picture_dots"
+   ]
+  },
+  {
+   "name": "unknown_setting_taken",
+   "file": "psi/printer_page.py",
+   "old": "            if k not in st or k == 'F' and v not in CELL:",
+   "new": "            if k == 'F' and v not in CELL:",
+   "expect": [
+    "test_refused"
+   ]
+  },
+  {
+   "name": "box_for_a_missing_glyph",
+   "file": "psi/printer_page.py",
+   "old": "    raise ValueError('the printer has no glyph for %04x' % code)",
+   "new": "    return 10, 10, [1023] * 10",
+   "expect": [
+    "test_refused"
+   ]
+  },
+  {
+   "name": "white_on_black",
+   "file": "psi/printer_page.py",
+   "old": "((full ^ r) << pad)",
+   "new": "(r << pad)",
+   "expect": [
+    "test_png"
+   ]
+  },
+  {
+   "name": "format_not_set",
+   "file": "psi/standin/format_printer.esp",
+   "old": ":set_left_margin(P, L), :set_line_pitch(P, D);",
+   "new": ":set_line_pitch(P, D);",
+   "expect": [
+    "test_format_asked"
+   ]
+  },
+  {
+   "name": "abort_asks_again",
+   "file": "psi/standin/printer.esp",
+   "old": ":job_name(Class, N), !,",
+   "new": ":job_name(Class, N),",
+   "expect": [
+    "test_format_abort"
+   ]
+  },
+  {
+   "name": "reverse_ignored",
+   "file": "psi/printing.py",
+   "old": "        if back == K.Atom('reverse'):",
+   "new": "        if False:",
+   "expect": [
+    "test_hard_copy"
+   ]
+  },
+  {
+   "name": "double_in_width_only",
+   "file": "psi/printing.py",
+   "old": "for r in dots for _ in (0, 1)]\n            w, h = 2 * w, 2 * h",
+   "new": "for r in dots]\n            w, h = 2 * w, h",
+   "expect": [
+    "test_hard_copy"
+   ]
+  },
+  {
+   "name": "first_page_ends_the_job",
+   "file": "psi/spooler.py",
+   "old": "        pr.now = None\n        if not pr.pages:",
+   "new": "        pr.now = None\n        if True:",
+   "expect": [
+    "test_cut_off_within_a_job",
+    "test_pages_on_the_host"
+   ]
+  },
+  {
+   "name": "no_page_on_the_host",
+   "file": "psi/spooler.py",
+   "old": "            P.write(codes, pr.dir, pr.printed[-1][0])",
+   "new": "            pass",
+   "expect": [
+    "test_pages_on_the_host"
+   ]
+  },
+  {
+   "name": "shift_left_keeps_the_lost_bits",
+   "file": "psi/kl0.py",
+   "old": "        r = (x << n) & 0xffffffff\n",
+   "new": "        r = x << n\n",
+   "expect": [
+    "test_bit_operations"
+   ],
+   "tests": [
+    "psi/test_kl0.py::test_bit_operations"
+   ]
+  },
+  {
+   "name": "live_page_waits_for_an_event",
+   "file": "tools/simpos_live.py",
+   "old": "            if out or st['page'] and now - st['page'][1] >= PAGE_MS:",
+   "new": "            if out:",
+   "expect": [
+    "test_page_while_nobody_types"
+   ],
+   "tests": [
+    "psi/test_printer.py"
+   ]
+  }
+ ]
+}

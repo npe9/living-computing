@@ -40,7 +40,38 @@ def say(text):
 # row 16 dots)
 SYSTEM_MENU = (640, 560)
 ITEM = {'debugger': (730, 589), 'pmacs': (730, 605), 'file': (730, 621),
-        'librarian': (730, 637), 'shell': (730, 653), 'spooler': (730, 669)}
+        'librarian': (730, 637), 'shell': (730, 653), 'spooler': (730, 669),
+        'pattern editor': (730, 685)}
+
+
+def _library_without(name, then):
+    from unittest import mock
+    key = ('simpos##library', 'class', 'get_class_object', 3)
+    model = K.SIMPOS_MODELS[key]
+
+    def get_class_object(m):
+        if (K.class_atom_name(K.deref(m.x[0])) or '').split('##')[-1] == name:
+            return then(m)
+        return model(m)
+    return mock.patch.dict(K.SIMPOS_MODELS, {key: get_class_object})
+
+
+def class_not_loaded(name):
+    """a context in which #library knows no class simpos##NAME: get_class_
+    object/3 fails (owner 2026-12-27), so the system-menu item that names it
+    starts nothing.  For the tests, now that every item of the held
+    login.com's first column has a program (2026-12-26; OURS)"""
+    return _library_without(name, lambda m: m.fail())
+
+
+def class_refused(name):
+    """a context in which the item that names simpos##NAME is refused, as a
+    program is that sends what is not stood in: for the tests of what the
+    session does with a refusal (a class not loaded was one until
+    2026-12-27; OURS)"""
+    def then(m):
+        raise K.Refusal('simpos', 'simpos##%s: refused for the test' % name)
+    return _library_without(name, then)
 
 
 def menu(item):
@@ -104,8 +135,9 @@ def chal_files():
 
 # -- the run (tutorial.run's form)
 
-def run(plan, prepare=None, stages=None):
-    """PLAN [(stage, [script lines])] run from boot; PREPARE(m) before.
+def run(plan, prepare=None, stages=None, typed_login=False):
+    """PLAN [(stage, [script lines])] run from boot; PREPARE(m) before;
+    TYPED_LOGIN: from SIMPOS's login prompt (tutorial.login_script).
     -> (session, stop, {stage: frame rows})"""
     import simpos_live as SL
     import tutorial
@@ -118,7 +150,7 @@ def run(plan, prepare=None, stages=None):
         if stages and name == stages:
             break
     inp = SL.Input()
-    sess = SL.Session(SL.Screen(None))
+    sess = SL.Session(SL.Screen(None), typed_login=typed_login)
     if prepare:
         prepare(sess.m)
     frames = {}

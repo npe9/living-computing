@@ -22,7 +22,7 @@ with the SIMPOS stand-ins.  OURS.
         INSTALL 3's first route (2026-12-26): ex_bunkaiseki from the
         system menu reads Data:test.doc and parses it, then through and
         the chapter and paragraph.  syntax stops in the held
-        sentence.esp (an `is` on an unbound operand, from the held
+        sentence.esp (an unbound key stored, then an `is` on an unbound operand, from the held
         test.doc's two empty lines before a title); syntax_repair (OURS)
         gives test.doc a third (repaired_test_doc) and runs to the display
 
@@ -199,8 +199,12 @@ def repaired_test_doc(text):
     (para_set/7's second clause); after two empty lines (state para2) the
     title line ●... falls to the last clause, whose `BN2 is BN + 1` meets
     the BN the para2 clause left unbound (the held route's stop).  Three
-    empty lines are what the code reads as a chapter's end (INFERENCE from
-    the clauses; DATA/test1.doc ends with three)"""
+    empty lines, no fewer and no more, are what the code reads as a
+    chapter's end (OBSERVED on the held clauses, psi/test_disc.py
+    test_chapter_end_is_three_empty_lines; DATA/test1.doc ends with three).
+    Still needed after gap G2 (2026-12-27): the two empty lines reach
+    sen_set as the file has them, so the stop is the held text against the
+    held code, not the reader (psi/readme/disc.md "Gap G2")"""
     return text.replace('\n\n\n\u25cf', '\n\n\n\n\u25cf')
 
 
@@ -241,7 +245,10 @@ def install(m, route='pool'):
 # espc compiles (espc.BUILTINS, ARITH_BUILTINS, COMPARE_BUILTINS, the
 # level cuts) or `=`/2, the unification ESP compiles inline (TM-388
 # p.21); execute_builtin/2 runs `=`/2 as unification and refuses any other
-# goal loudly (none met).  For this session only (2026-12-26, route
+# goal loudly (none met).  A `X = Y` written as data is `unify(X, Y)`
+# once compiled (PRINTED, program-e.tex:7739-7755; espc.GENERATED,
+# 2026-12-27), so that name is the same goal; a condition `X == Y` or
+# `X \== Y` is equal/2 or not_equal/2 the same way, run as their blt.  For this session only (2026-12-26, route
 # syntax); bodies OURS (Python).
 BUILTIN_SRC = """class builtin has
 :is_builtin(C, X);
@@ -263,7 +270,7 @@ def _builtin_key(x):
 def _builtin_names():
     import espc
     out = set(espc.BUILTINS) | set(espc.ARITH_BUILTINS) | set(espc.COMPARE_BUILTINS)
-    return out | {(n, 1) for n in espc.LEVEL_CUTS} | {('=', 2)}
+    return out | {(n, 1) for n in espc.LEVEL_CUTS} | {('=', 2)} | {('unify', 2)}
 
 
 def builtin_is_builtin(m):
@@ -273,9 +280,12 @@ def builtin_is_builtin(m):
 def builtin_execute_builtin(m):
     import kl0 as K
     x = K.deref(m.x[0])
-    if _builtin_key(x) == ('=', 2):
+    if _builtin_key(x) in (('=', 2), ('unify', 2)):
         return m.proceed() if m.unify(x.args[1], x.args[2]) else m.fail()
-    raise K.Refusal('not stood in', 'builtin execute_builtin/2 on %r (only =/2 is stood in)'
+    if _builtin_key(x) in (('equal', 2), ('not_equal', 2)):
+        same = K.same_term(x.args[1], x.args[2])
+        return m.proceed() if same == (_builtin_key(x)[0] == 'equal') else m.fail()
+    raise K.Refusal('not stood in', 'builtin execute_builtin/2 on %r (only =/2, ==/2 and \\==/2 are)'
                     % (_builtin_key(x),))
 
 
@@ -303,6 +313,7 @@ POS = {                         # MEASURED on the drawn screens (--png)
 
 
 ROUTES = ('pool', 'syntax', 'syntax_repair')
+GETL = ('simpos##standard_input_file', 'instance', 'getl', 2)
 
 
 def script(upto=None, route='pool'):
@@ -378,20 +389,33 @@ def run(upto=None, route='pool'):
         if cid == 'simpos##essential_scrolling_menu_with_superior_input_buffer':
             menus.append(inst)
         return inst
+    # each line getl/2 gives sentence.esp, as its length (OURS, a record
+    # only: the first route's stop is read against the printed lines)
+    lines, getl = [], sess.m.models[GETL]
+
+    def recording_getl(m):
+        x = m.x[0]
+        r = getl(m)
+        s = K.deref(x)
+        lines.append(len(s.codes()) if isinstance(s, K.Str) else None)
+        return r
     K.new_instance = recording
+    sess.m.models[GETL] = recording_getl
     try:
         stop = sess.run(next_batch)
     except K.Raised as e:
         # an exception nothing catches (kl0.Raised / Trapped: no SIMPOS
         # handler is modelled for a program's process) is the stop
-        # (route syntax: sentence.esp's `is` on an unbound operand)
+        # (route syntax: sentence.esp's unbound key, then its `is` on an unbound operand)
         stop = 'exception: %r' % (e.info,)
     finally:
         K.new_instance = orig
+        sess.m.models[GETL] = getl
     while pending:
         frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
     sess.disc_windows = made
     sess.disc_menus = menus
+    sess.disc_lines = lines
     return sess, stop, frames
 
 
@@ -428,7 +452,9 @@ def report(sess):
     for each file the held route
     writes again (ORACLE_FILES, the archive holds the copy the 1992 run
     wrote), the sizes of the held and the new version and whether they
-    are the same text but for the held copy's final newline"""
+    are the same text (the held one read back without the line end
+    txtstrct.file_codes puts after a file's last line, OURS); and the
+    length of each line getl/2 gave"""
     import kl0 as K
     import knov
     import txtstrct
@@ -457,9 +483,11 @@ def report(sess):
     for name in ORACLE_FILES:
         vs = dict(txtstrct.file_versions(m, HOME, name))
         held, ours = vs.get(1), vs.get(2)
+        held = held[:-1] if held and held.endswith('\n') else held
         files[name] = dict(held=len(held or ''), ours=None if ours is None else len(ours),
-                           same=ours is not None and held is not None and held == ours + '\n')
-    return dict(transcripts=tr, menus=menus, files=files, parsed=parsed(sess))
+                           same=ours is not None and held is not None and held == ours)
+    return dict(transcripts=tr, menus=menus, files=files, parsed=parsed(sess),
+                lines=getattr(sess, 'disc_lines', []))
 
 
 def parsed(sess):

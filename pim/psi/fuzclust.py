@@ -16,7 +16,9 @@ fuzclust.tar.Z`, Fujitsu IIAS 1992): an ESP application for SIMPOS alone
         through the loopback datagrams to the participant's window;
         prints where it stopped (--report: one JSON line, for
         psi/test_fuzclust.py; --png DIR: a screen per stage, the self
-        route's own from fuzclust_7)
+        route's own from fuzclust_7);
+        --route whole: the self route, then every later phase to the
+        objective decision tree and 終了 (WHOLE below; screens grape_27 on)
 
 The installation (INSTALL 2, HELD):
   2.1 the fonts and icons of install/ copied to >sys>font and >sys>icon
@@ -129,19 +131,249 @@ def sources():
 #     "平均木作成中" the tree window shows meanwhile, no message to the class.
 # So: nature tree, and create_average_tree/3 is create_tree/3 (the
 # Psinode "average", the key datamng.grape:83, 89, 106, 110 test for).
-# NOT reconstructed (later phases, no held definition anywhere): the
-# messages sent to Obj!tree from the same-attribute phase on
-# (make_oyako_relation/2, make_node_tree/2, get_window_node/3,
-# get_name_tree/2, get_same_att_index_contents/2, get_att_index_contents/2,
-# get_fork_node_id/2, init_priority/1, write_priority/2) and its slots
-# ko_index (datamng.grape:286) and id_priority_list (:524); a send of one
-# of them fails loud (no method).
+# The later phases' messages (owner decision 11 (a), 2026-12-26, "do
+# recommended"; readme "The later phases' tree messages"), INTERPOLATED
+# from their call sites, every body OURS.  A fork is a node of the drawn
+# tree with two children or more; a node with one child is the same
+# cluster repeated a level down (fuzzy/4 gives a level per value), and
+# stands for the node below it.  That rule is the held readers': get_rui.att
+# and get_zoku.att make_data/3 number the clusters of the name tree from 0
+# in level order (count_and_data/3), drop those of one object, and of equal
+# clusters keep the last number (ready_register/2), so the N they send in
+# get_same_att(N) is the deepest node's; and node.tree
+# get_child_daitaian_name/2 needs a name of every child, which only such
+# nodes and the objects get.
+#   make_oyako_relation/2 (:202)  [(Id, Children)], the forks, Id
+#     ascending; [] children: an object
+#   make_node_tree/2 (:203)  one held `node` (node.tree) per entry: its id,
+#     oya (the fork above it), ko (the children's nodes by id), an object's
+#     daitaian_name its name (extended_ism/1's Bottoms; no phase asks a
+#     name of it); and ko_index (:286, 291: a fork's children's ids)
+#   get_window_node/3 (:101 and 20 more)  the node of an id
+#   get_name_tree/2 (:123)  the levels of clusters of names, fuzzy/4's own
+#     output form, as get_rui.att change_data/3 reads it
+#   get_same_att_index_contents/2 (:127), get_att_index_contents/2 (:130)
+#     [{Attribute, Id}], put_contents_with_key/2's form (get_zoku.att:28,
+#     struct.eism:27)
+#   get_fork_node_id/2 (:133)  the ids of the forks that have a sub tree, the
+#     last first (the order the other phases take them in; INFERENCE).  A
+#     fork no attribute was given for has none (struct.eism:73 loop/4 passes
+#     over it, so extended_ism/1 is not sent), and :136-139 and :240-244
+#     need one
+#   init_priority/1 (:236)  an empty id_priority_list (:524)
+#   write_priority/2 (:493)  the priorities composed from the root (1.0)
+#     down, as subtree.tree set_ave_compose_priority/2 does in a subtree,
+#     and shown as hikaku.comp write_ave_priority_1/4 shows them (a hundred
+#     times, rounded), one dmng(write_priority(Id,String)) a node
+#     (tool.graph:433, 467); a fork with no list yet ends its branch
 AVERAGE_TREE = '''
 class average_tree has
 nature
   tree;
     :create_average_tree(My,Psinode,Tree):-
         :create_tree(My,Psinode,Tree);
+instance
+attribute
+    (window_node := Index :- :create(#monogyny_hash_index,Index,64)),
+    (ko_index := Index :- :create(#hash_index,Index,64)),
+    id_priority_list;
+
+    :make_oyako_relation(Obj,List) :-
+        children(Obj!arc,0,Pairs),
+        node_ids(Obj!node,0,Ids),
+        relation(Ids,Pairs,List),!;
+
+    :make_node_tree(Obj,List) :-
+        :clear(Obj!window_node),
+        :clear(Obj!ko_index),
+        make_nodes(List,Obj),
+        link_nodes(List,Obj),!;
+
+    :get_window_node(Obj,Node,N) :-
+        :get_at(Obj!window_node,Node,N),!;
+
+    :get_name_tree(Obj,NameTree) :-
+        children(Obj!arc,0,Pairs),
+        node_ids(Obj!node,0,Ids),
+        roots(Ids,Pairs,Roots),
+        name_levels(Roots,Pairs,Obj!node,NameTree),!;
+
+    :get_same_att_index_contents(Obj,Contents) :-
+        fork_ids(Obj,Ids),
+        same_atts(Ids,Obj,Contents),!;
+
+    :get_att_index_contents(Obj,Contents) :-
+        fork_ids(Obj,Ids),
+        atts(Ids,Obj,Contents),!;
+
+    :get_fork_node_id(Obj,Ids) :-
+        fork_ids(Obj,Ids1),
+        with_sub_tree(Ids1,Obj,Ids),!;
+
+    :init_priority(Obj) :-
+        :create(#monogyny_list_index,Index),
+        :set_slot(Obj,id_priority_list,Index),!;
+
+    :write_priority(Obj,Window) :-
+        fork_ids(Obj,Ids),
+        last(Ids,Root),
+        write_priority(Root,1.0,Obj,Window),!;
+local
+    append([],L,L) :- !;
+    append([H|T],L,[H|R]) :- append(T,L,R);
+
+    last([X],X) :- !;
+    last([_|T],X) :- last(T,X);
+
+    children(Arc,K,[(Oya,Ko)|Pairs]) :-
+        :get_at(Arc,Heap,K),!,
+        vector_element(Heap,0,Oya),
+        vector_element(Heap,1,Ko),
+        K1 = K + 1,
+        children(Arc,K1,Pairs);
+    children(_,_,[]);
+
+    node_ids(Node,K,[K|Ids]) :-
+        :get_at(Node,_,K),!,
+        K1 = K + 1,
+        node_ids(Node,K1,Ids);
+    node_ids(_,_,[]);
+
+    children_of(_,[],[]) :- !;
+    children_of(Id,[(Oya,Ko)|Pairs],[Ko|Kos]) :- Oya == Id,!,
+        children_of(Id,Pairs,Kos);
+    children_of(Id,[_|Pairs],Kos) :- children_of(Id,Pairs,Kos);
+
+    deepest(Id,Pairs,Last) :-
+        children_of(Id,Pairs,Kos),
+        deepest(Kos,Id,Pairs,Last);
+    deepest([Ko],_,Pairs,Last) :- !, deepest(Ko,Pairs,Last);
+    deepest(_,Id,_,Id);
+
+    deepest_all([],_,[]) :- !;
+    deepest_all([Id|Ids],Pairs,[Last|Lasts]) :-
+        deepest(Id,Pairs,Last),
+        deepest_all(Ids,Pairs,Lasts);
+
+    relation([],_,[]) :- !;
+    relation([Id|Ids],Pairs,List) :-
+        children_of(Id,Pairs,Kos),
+        relation(Kos,Id,Pairs,List,List1),
+        relation(Ids,Pairs,List1);
+    relation([_],_,_,List,List) :- !;
+    relation(Kos,Id,Pairs,[(Id,Lasts)|List],List) :-
+        deepest_all(Kos,Pairs,Lasts);
+
+    make_nodes([],_) :- !;
+    make_nodes([(Id,Kos)|List],Obj) :-
+        :new(#node,Node),
+        :set_slot(Node,id,Id),
+        object_name(Kos,Id,Node,Obj),
+        :put_at(Obj!window_node,Node,Id),
+        make_nodes(List,Obj);
+
+    object_name([],Id,Node,Obj) :- !,
+        :get_at(Obj!node,Heap,Id),
+        vector_element(Heap,0,Name),
+        :set_slot(Node,daitaian_name,Name);
+    object_name(_,_,_,_);
+
+    link_nodes([],_) :- !;
+    link_nodes([(Id,Kos)|List],Obj) :-
+        :get_at(Obj!window_node,Node,Id),
+        link_kos(Kos,Id,Node,Obj),
+        link_nodes(List,Obj);
+    link_kos([],_,_,_) :- !;
+    link_kos([Ko|Kos],Id,Node,Obj) :-
+        :get_at(Obj!window_node,KoNode,Ko),
+        :set_slot(KoNode,oya,Node),
+        :add_at(Node!ko,KoNode,Ko),
+        :add_at(Obj!ko_index,Ko,Id),
+        link_kos(Kos,Id,Node,Obj);
+
+    roots([],_,[]) :- !;
+    roots([Id|Ids],Pairs,Roots) :- is_ko(Id,Pairs),!,
+        roots(Ids,Pairs,Roots);
+    roots([Id|Ids],Pairs,[Id|Roots]) :- roots(Ids,Pairs,Roots);
+    is_ko(Id,[(_,Ko)|_]) :- Ko == Id,!;
+    is_ko(Id,[_|Pairs]) :- is_ko(Id,Pairs);
+
+    name_levels([],_,_,[]) :- !;
+    name_levels(Ids,Pairs,Node,[Level|Levels]) :-
+        clusters(Ids,Pairs,Node,Level),
+        next_ids(Ids,Pairs,Next),
+        name_levels(Next,Pairs,Node,Levels);
+    next_ids([],_,[]) :- !;
+    next_ids([Id|Ids],Pairs,Next) :-
+        children_of(Id,Pairs,Kos),
+        next_ids(Ids,Pairs,Next1),
+        append(Kos,Next1,Next);
+    clusters([],_,_,[]) :- !;
+    clusters([Id|Ids],Pairs,Node,[Names|Level]) :-
+        names([Id],Pairs,Node,Names),
+        clusters(Ids,Pairs,Node,Level);
+    names([],_,_,[]) :- !;
+    names([Id|Ids],Pairs,Node,Names) :-
+        children_of(Id,Pairs,Kos),
+        names_of(Kos,Id,Pairs,Node,Names1),
+        names(Ids,Pairs,Node,Names2),
+        append(Names1,Names2,Names);
+    names_of([],Id,_,Node,[Name]) :- !,
+        :get_at(Node,Heap,Id),
+        vector_element(Heap,0,Name);
+    names_of(Kos,_,Pairs,Node,Names) :- names(Kos,Pairs,Node,Names);
+
+    fork_ids(Obj,Ids) :-
+        :make_oyako_relation(Obj,List),
+        forks(List,[],Ids);
+    forks([],Ids,Ids) :- !;
+    forks([(_,[])|List],Ids0,Ids) :- !, forks(List,Ids0,Ids);
+    forks([(Id,_)|List],Ids0,Ids) :- forks(List,[Id|Ids0],Ids);
+
+    with_sub_tree([],_,[]) :- !;
+    with_sub_tree([Id|Ids],Obj,[Id|Ids1]) :-
+        :get_at(Obj!window_node,Node,Id),
+        Node!sub_tree \\== 0,!,
+        with_sub_tree(Ids,Obj,Ids1);
+    with_sub_tree([_|Ids],Obj,Ids1) :- with_sub_tree(Ids,Obj,Ids1);
+
+    same_atts([],_,[]) :- !;
+    same_atts([Id|Ids],Obj,Contents) :-
+        :get_at(Obj!window_node,Node,Id),
+        :get_keys(Node!same_att,Atts),
+        with_id(Atts,Id,Contents1),
+        same_atts(Ids,Obj,Contents2),
+        append(Contents1,Contents2,Contents);
+    atts([],_,[]) :- !;
+    atts([Id|Ids],Obj,Contents) :-
+        :get_at(Obj!window_node,Node,Id),
+        :get_keys(Node!att,Atts),
+        with_id(Atts,Id,Contents1),
+        atts(Ids,Obj,Contents2),
+        append(Contents1,Contents2,Contents);
+    with_id([],_,[]) :- !;
+    with_id([Att|Atts],Id,[{Att,Id}|Contents]) :- with_id(Atts,Id,Contents);
+
+    write_priority(Id,Value,Obj,Window) :-
+        V100 = Value * 100.0,
+        floating_point_to_integer(V100+0.5,V),
+        :get_number_string(#symbolizer,V,String),
+        :put_msg(Window,dmng(write_priority(Id,String))),
+        :get_contents_at(Obj!ko_index,Kos,Id),
+        ko_priorities(Kos,Id,Value,Obj,Window);
+    ko_priorities([],_,_,_,_) :- !;
+    ko_priorities(Kos,Id,Value,Obj,Window) :-
+        :get_at(Obj!id_priority_list,List,Id),!,
+        ko_priority(Kos,List,Value,Obj,Window);
+    ko_priorities(_,_,_,_,_);
+    ko_priority([],_,_,_,_) :- !;
+    ko_priority([Ko|Kos],List,Value,Obj,Window) :-
+        :get_at(List,P,Ko),!,
+        V = Value * P,
+        write_priority(Ko,V,Obj,Window),
+        ko_priority(Kos,List,Value,Obj,Window);
+    ko_priority([_|Kos],List,Value,Obj,Window) :-
+        ko_priority(Kos,List,Value,Obj,Window);
 end.
 '''
 AVERAGE_TREE_NAME = 'OURS:average_tree (INTERPOLATED)'
@@ -284,11 +516,79 @@ local
 end.
 '''
 FUZZY_CLUSTERING_NAME = 'OURS:fuzzy_clustering (RECONSTRUCTED-FROM-MANUAL)'
+
+# Class ahp, INTERPOLATED (2026-12-26; owner decision 11 (a), "fixing each
+# next stop the same way").  No held member defines it; its one sender is
+# cliant.grape:191-201: with the AHP sub tree window open, `:new(#ahp,AHP),
+# :ahp(AHP,ClassL,Sender,Input,Output,PRO,INS,OBJ)`, ClassL the forks' ids
+# (get_fork_node_id/2), OBJ the cliant.  It is the AHP phase's loop over the
+# forks, as get_rui.att, get_zoku.att and struct.eism are the others', and
+# both of its sides are held:
+#  - datamng.grape: command(get_ahp(N)) :238-245, get_predata(ahp(N))
+#    :135-140, answered start(ahp(N,SNode,SArc,SMatrix)); the data
+#    ahp(N,end) :498, whose data_end(ahp(N)) comes back when the party is
+#    done; command(end_ahp(N)) :246-255, answered answer(end_ahp(N)); the
+#    data ahp, end :492-494, which writes the priorities on the tree;
+#  - ctl.grape:183-185: report data_end(ahp(N)) answered command(next_ahp);
+#  - comp.comp:51 `:comp(Comp,OldData,Node,Party)`, the comparison of one
+#    sub tree, its slots graph, graph_pro, sender, input and output read
+#    there and set nowhere held; tool.comp:67 redraw_tree/3, sent by no
+#    held class: the sub tree drawn in the AHP window;
+#  - a message for the cliant itself goes on its queue, as douki/5 does
+#    (get_rui.att:331-338).  start_pro(ahp(..)) does not empty that queue
+#    (after_att/5, as the other phases' clauses do), so a kept message is
+#    handled after the next phase that does (FINDING, HELD behaviour).
+# The order of the messages INFERENCE (the other phases'); the body OURS.
+AHP = '''
+class ahp has
+instance
+    :ahp(A,Ids,Sender,Input,Output,Pro,Graph,Cliant) :-
+        forks(Ids,Sender,Input,Output,Pro,Graph,Cliant),
+        :send_data(Sender,ahp,end),!;
+local
+    forks([],_,_,_,_,_,_) :- !;
+    forks([N|Ids],Sender,Input,Output,Pro,Graph,Cliant) :-
+        :put_msg(Output,command(get_ahp(N))),
+        :put_msg(Output,get_predata(ahp(N))),
+        wait_for(start(ahp(N,Node,Arc,Matrix)),Input,Cliant),
+        :redraw_tree(Graph,Node,Arc),
+        compare(N,Matrix,Sender,Input,Output,Pro,Graph,Cliant),
+        :send_data(Sender,ahp(N,end),end),
+        wait_for(data_end(ahp(N)),Input,Cliant),
+        :put_msg(Output,command(end_ahp(N))),
+        wait_for(answer(end_ahp(N)),Input,Cliant),
+        :send_report(Sender,data_end(ahp(N))),
+        wait_for(command(next_ahp),Input,Cliant),!,
+        forks(Ids,Sender,Input,Output,Pro,Graph,Cliant);
+
+    compare(N,Matrix,Sender,Input,Output,Pro,Graph,Cliant) :-
+        :new(#comp,Comp),
+        :set_slot(Comp,graph,Graph),
+        :set_slot(Comp,graph_pro,Pro),
+        :set_slot(Comp,sender,Sender),
+        :set_slot(Comp,input,Input),
+        :set_slot(Comp,output,Output),
+        melt(Cliant!party,Party),
+        :comp(Comp,Matrix,N,Party),!;
+
+    wait_for(Wanted,Input,Cliant) :-
+        :get_msg(Input,Msg),
+        waited(Msg,Wanted,Input,Cliant);
+    waited(Wanted,Wanted,_,_) :- !;
+    waited(Msg,Wanted,Input,Cliant) :-
+        freeze(Msg,FMsg),
+        :put(Cliant!queue,FMsg),
+        wait_for(Wanted,Input,Cliant);
+end.
+'''
+AHP_NAME = 'OURS:ahp (INTERPOLATED)'
 # the GRAPE-local classes and their source names, in compile order
-OURS_SOURCES = ((AVERAGE_TREE, AVERAGE_TREE_NAME), (FUZZY_CLUSTERING, FUZZY_CLUSTERING_NAME))
+OURS_SOURCES = ((AVERAGE_TREE, AVERAGE_TREE_NAME), (FUZZY_CLUSTERING, FUZZY_CLUSTERING_NAME),
+                (AHP, AHP_NAME))
 # the names the held compile binds to them, not to SIMPOS
 OURS_KNOWN = {'average_tree': PACKAGE + '##average_tree',
-              'fuzzy_clustering': PACKAGE + '##fuzzy_clustering'}
+              'fuzzy_clustering': PACKAGE + '##fuzzy_clustering',
+              'ahp': PACKAGE + '##ahp'}
 
 _OURS = None
 
@@ -308,6 +608,29 @@ def ours_classes():
             assert not failed, failed
             _OURS += out
     return _OURS
+
+
+# The Extended ISM's pools (2026-12-26): the held uti.eism and
+# uniq_list.eism classes take the chained stand-ins for the SIMPOS natures
+# they name, because the held code copies a list's own slots first and last
+# (froms.eism:41, 385, trans.eism:121), which the shared list and set
+# stand-ins do not have (psi/standin/chained_pool.esp).  OURS: the binding;
+# {held class: {nature: stand-in}}.
+POOL_NATURES = {'uti_list': {'list': 'chained_list'},
+                'uti_set': {'set': 'chained_set'},
+                'uniq_list': {'sorted_sequence': 'chained_sequence'}}
+# comp_window's inside units are its font's cell (OURS: the binding; the
+# stand-in's head has the held uses): a nature put first
+ADDED_NATURES = {'comp_window': 'with_cell_units'}
+
+
+def bind_pools(defs):
+    for d in defs:
+        for old, new in POOL_NATURES.get(d['name'], {}).items():
+            assert ('', old) in d['natures'], '%s: nature %s moved' % (d['name'], old)
+            d['natures'] = [('', new) if n == ('', old) else n for n in d['natures']]
+        if d['name'] in ADDED_NATURES:
+            d['natures'] = [('', ADDED_NATURES[d['name']])] + d['natures']
 
 
 _COMPILED = None
@@ -337,6 +660,7 @@ def compile_package():
         # #average_tree (datamng.grape:508) and #fuzzy_clustering
         # (tree.tree:67) name the GRAPE-local classes (ours_classes), not
         # SIMPOS's
+        bind_pools(defs)
         ts, failed = espc.compile_classes(defs, PACKAGE, known=dict(OURS_KNOWN))
         rep['failed'].update({'%s##%s' % (PACKAGE, c): str(e) for c, e in failed.items()})
         rep['refused'] += [(x.id, k, why, str(det)) for x in ts for k, why, det in x.refusals]
@@ -468,6 +792,14 @@ def install(m):
     # (syncer.grape:68-77, the state window; basic_window.esp
     # regrow_menu/1, OURS switch)
     m.set_slot(K.ClassRef('simpos##basic_window'), 'menu_regrow', K.Atom('on'))
+    # a pmacs_window sized in dots keeps its size under set_font/2 (the
+    # input window 700 x 349, window.net:130; pmacs_window.esp
+    # fitted_again/1, OURS switch, 2026-12-26)
+    m.set_slot(K.ClassRef('simpos##pmacs_window'), 'font_refit', K.Atom('on'))
+    # the right button is a window's input, mouse#r (draw.graph:531-541,
+    # compare.comp:104; basic_window.esp right_click/3, OURS switch,
+    # 2026-12-26)
+    m.set_slot(K.ClassRef('simpos##basic_window'), 'right_button', K.Atom('on'))
     # draw_string with the op reset: reverse video for every run since the
     # window clean-up milestone (owner decision 10 (b), 2026-12-13;
     # window_pane.esp string_op/3); GRAPE's switch string_reset_opaque
@@ -539,7 +871,70 @@ SELF = SESSION[:3] + [
     # cliant.grape:219-235, HELD menus).  OURS click
     ('same_att', ['click l 575 270', 'quiet']),
 ]
-ROUTES = {'single': SESSION, 'self': SELF}
+# The whole session (2026-12-26, owner decision 11 (a)): SELF, then the
+# phases README 1's flowchart names after the clustering: similar
+# attributes, attributes, the Extended ISM, AHP and the objective decision
+# tree, to 終了.  What to type and choose is what the held windows ask; no
+# held screen shows an input, so the texts, the values and the clicks'
+# places are OURS.  The first click on a window that is not selected only
+# selects it, so some are sent twice.
+
+
+def _c(x, y, n=1):
+    return ['click l %d %d' % (x, y), 'quiet'] * n
+
+
+def _say(*texts):
+    out = _c(500, 800)              # the input window
+    for t in texts:
+        out += ([('text', t)] if t else []) + ['key enter', 'quiet']
+    return out
+
+
+CONFIRM = _c(575, 270)              # the confirm menu's first item, the next state
+ISM_DO, ISM_END = _c(235, 562), _c(235, 598)     # the ISM command menu's 実行, 終了
+WHOLE = SELF + [
+    # get_rui.att: a similar attribute for each fork, the deepest first; an
+    # empty line goes on
+    ('same_1', _say('grain')), ('same_1_next', _say('')),
+    ('same_2', _say('staple')), ('same_2_next', _say('')),
+    ('same_yes', _say('yes')),
+    # get_zoku.att: a concept that tells the children apart, the wanted
+    # direction and its opposite
+    ('att', CONFIRM),
+    ('att_1', _say('price', 'cheap', 'dear')), ('att_1_next', _say('')),
+    ('att_2', _say('health', 'light', 'heavy')),
+    ('att_3', _say('quickness', 'fast', 'slow')),
+    ('att_4', _say('speed', 'fast', 'slow')), ('att_2_next', _say('')),
+    ('att_yes', _say('yes')),
+    # struct.eism: 消す / 残す (a concept given twice: speed goes, quickness
+    # stays), then the start and the end of a dependency (quickness to
+    # health); the first fork has one concept, so its two steps are ended
+    ('ism', CONFIRM),
+    ('ism_1a', ISM_END), ('ism_1b', ISM_END * 2),
+    ('ism_drop', _c(260, 469, 2) + _c(460, 451)), ('ism_drop_do', ISM_DO), ('ism_2a', ISM_END),
+    ('ism_dep', _c(260, 451, 2) + _c(460, 432)), ('ism_dep_do', ISM_DO), ('ism_2b', ISM_END),
+    # comp.comp's menu, 一対比較; a node: the left button shows its name,
+    # another takes it (draw.graph:531-541); the table's cell (row 1, column
+    # 2); the bar toward the first object (4 to 1); 終; 閉; the whole
+    # party's weights; 終了
+    ('ahp', CONFIRM),
+    ('pair_1', _c(540, 331)), ('name_1', _c(313, 749)),
+    ('table_1', ['click r 313 740', 'quiet']), ('bar_1', _c(300, 111, 2)),
+    ('value_1', _c(355, 97)), ('weights_1', _c(538, 41)), ('close_1', _c(410, 12, 2)),
+    ('all_weights', _c(540, 368, 2)), ('ahp_1_end', _c(520, 405)),
+    # the second fork: quickness, the second object 4 to 1; its name has
+    # more than 7 letters, so compare.comp set_menu/3 leaves it out and 終
+    # stands further left
+    ('pair_2', _c(540, 331)), ('table_2', _c(313, 808) + ['click r 313 808', 'quiet']),
+    ('bar_2', _c(300, 111, 2)), ('value_2', _c(520, 97)), ('weights_2', _c(427, 41)),
+    ('close_2', _c(410, 12, 2)),
+    # the last fork done: write_priority/2, the objective decision tree
+    ('decision', _c(520, 405)),
+    # the confirm menu's next state, 終了
+    ('end_all', CONFIRM),
+]
+ROUTES = {'single': SESSION, 'self': SELF, 'whole': WHOLE}
 
 
 def script(upto=None, route='single'):
@@ -606,6 +1001,33 @@ def loopback_ports(m):
     return out[::-1]
 
 
+def decision(sess):
+    """{fork id: [[child id, its weight in the fork], ...]}: what
+    set_priority/3 (datamng.grape:520) kept in the average tree, from which
+    write_priority/2 composes the objective decision tree ({} before AHP)"""
+    import gc
+    import kl0 as K
+    m = sess.m
+
+    def pairs(index):
+        v = K.Var()
+        got = [K.deref(v) for _ in m.solve_send(index, 'get_contents_with_key', [v, index])]
+        t, out = got[0], []
+        while isinstance(t, K.Cons):
+            p = K.deref(t.args[0])
+            out.append((K.deref(p.args[1]), K.deref(p.args[0])))
+            t = K.deref(t.args[1])
+        return out
+    gc.unfreeze()
+    for o in gc.get_objects():
+        if type(o) is K.Instance and o.cid == PACKAGE + '##average_tree':
+            index = m.get_slot(o, 'id_priority_list')
+            if isinstance(index, K.Instance):
+                return {str(i): [[k, round(w.value, 3)] for k, w in pairs(li)]
+                        for i, li in sorted(pairs(index))}
+    return {}
+
+
 def where(sess):
     import disc
     return disc.where(sess)
@@ -623,7 +1045,7 @@ def main(argv):
             # the dots set on each stage's screen (the screens' drawn content)
             dots = {k: sum(bin(v).count('1') for v in rows) for k, rows in frames.items()}
             r = dict(stages=list(frames), where=where(sess), dots=dots,
-                     ports=loopback_ports(sess.m))
+                     ports=loopback_ports(sess.m), decision=decision(sess))
             print('report: ' + json.dumps(r, ensure_ascii=False))
             return 0
         for w in where(sess)[:8]:
@@ -632,12 +1054,16 @@ def main(argv):
             out = argv[argv.index('--png') + 1]
             os.makedirs(out, exist_ok=True)
             # the single route's screens are 1-6; the self route's own
-            # stages follow them, from 7 (its first five are the same)
+            # stages follow them, from 7 (its first five are the same); the
+            # whole route's own (past the self route's) are grape_N, from 27
             names = list(frames)
             own = names if route == 'single' else [n for n in names if n not in dict(script(None, 'single'))]
-            first = 1 if route == 'single' else 7
+            stem, first = 'fuzclust', 1 if route == 'single' else 7
+            if route == 'whole':
+                own = [n for n in own if n not in dict(SELF)]
+                stem, first = 'grape', 27
             for i, name in enumerate(own):
-                tutorial.png(frames[name], os.path.join(out, 'fuzclust_%d_%s.png' % (first + i, name)))
+                tutorial.png(frames[name], os.path.join(out, '%s_%d_%s.png' % (stem, first + i, name)))
         return 0
     if argv and argv[0] == 'compile':
         ts, rep = compile_package()

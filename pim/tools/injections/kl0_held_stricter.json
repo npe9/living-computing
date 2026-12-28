@@ -1,0 +1,109 @@
+{
+ "about": "decisions F6-45 to F6-48 (2026-12-20): the four cases where the held KL0 words are stricter than kl0.py (psi/test_kl0.py HeldStricter), and the two faults of ours they showed. EXPECT is the OBSERVED failed set, 2026-12-20",
+ "tests": [
+  "psi/test_kl0.py::HeldStricter,SlotListSharing"
+ ],
+ "injections": [
+  {
+   "name": "melt_copies",
+   "file": "psi/kl0.py",
+   "old": "MELT_REFUSES = True\n",
+   "new": "MELT_REFUSES = False\n",
+   "expect": [
+    "test_melt_not_frozen"
+   ]
+  },
+  {
+   "name": "melt_stack_vector_copied",
+   "file": "psi/kl0.py",
+   "old": "                isinstance(t, Cons) or isinstance(t, Vec) and not t.heap):\n            raise Trapped('illegal_input', 'melt",
+   "new": "                isinstance(t, Cons)):\n            raise Trapped('illegal_input', 'melt",
+   "expect": [
+    "test_melt_not_frozen"
+   ]
+  },
+  {
+   "name": "frozen_list_read",
+   "file": "psi/kl0.py",
+   "old": "FROZEN_LIST_REFUSED = True\n",
+   "new": "FROZEN_LIST_REFUSED = False\n",
+   "expect": [
+    "test_frozen_list_read",
+    "test_queue_keeps_the_callers_freezing"
+   ]
+  },
+  {
+   "name": "frozen_list_eq",
+   "file": "psi/kl0.py",
+   "old": "            frozen_list(x, '==')\n            frozen_list(y, '==')\n",
+   "new": "",
+   "expect": [
+    "test_frozen_list_read"
+   ]
+  },
+  {
+   "name": "frozen_list_unify",
+   "file": "psi/kl0.py",
+   "old": "            frozen_list(a, 'unify')\n            frozen_list(b, 'unify')\n",
+   "new": "",
+   "expect": [
+    "test_frozen_list_read"
+   ]
+  },
+  {
+   "name": "unbound_stored",
+   "file": "psi/kl0.py",
+   "old": "UNBOUND_STORE_REFUSED = True\n",
+   "new": "UNBOUND_STORE_REFUSED = False\n",
+   "expect": [
+    "test_unbound_not_made_a_list",
+    "test_unbound_stored"
+   ]
+  },
+  {
+   "name": "queue_melts_the_callers",
+   "file": "psi/standin/post_queue.esp",
+   "old": "kept(X, X, own);",
+   "new": "kept(X, X, ours);",
+   "expect": [
+    "test_queue_keeps_the_callers_freezing"
+   ]
+  },
+  {
+   "name": "queue_all_melted",
+   "file": "psi/standin/post_queue.esp",
+   "old": "given(_, Object, Object);",
+   "new": "given(_, F, Object) :- melt(F, Object);",
+   "expect": [
+    "test_queue_keeps_the_callers_freezing"
+   ]
+  },
+  {
+   "name": "slot_sends_by_the_model",
+   "file": "psi/kl0.py",
+   "old": "return self.proceed() if self.unify(self.x[1], store[k]) else self.fail()",
+   "new": "return self.proceed() if self.unify(self.x[1], self.get_slot(obj, slot.name)) else self.fail()",
+   "expect": [
+    "test_slot_sends_are_the_slot"
+   ]
+  },
+  {
+   "name": "stack_vector_refused",
+   "file": "psi/kl0.py",
+   "old": "    if UNBOUND_STORE_REFUSED and isinstance(t, Var) and what",
+   "new": "    if isinstance(t, Vec) and not t.heap:\n        raise Trapped('illegal_input', 'stack vector')\n    if UNBOUND_STORE_REFUSED and isinstance(t, Var) and what",
+   "expect": [
+    "test_stack_vector_still_stored"
+   ]
+  },
+  {
+   "name": "freeze_gives_the_variable",
+   "file": "psi/kl0.py",
+   "old": "FREEZE_VARIABLE = True\n",
+   "new": "FREEZE_VARIABLE = False\n",
+   "expect": [
+    "test_unbound_frozen_is_stored"
+   ]
+  }
+ ]
+}

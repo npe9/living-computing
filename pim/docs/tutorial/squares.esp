@@ -1,0 +1,6 @@
+class squares has
+:total(Class,0,0):- !;
+:total(Class,N,S):- M = N-1, :total(Class,M,R),
+        :square(Class,N,Q), S = R+Q;
+:square(Class,X,Y):- Y = X+X;
+end.

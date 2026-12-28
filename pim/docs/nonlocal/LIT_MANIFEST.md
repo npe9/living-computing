@@ -1583,7 +1583,7 @@ agent reported them (INFERENCE: their title pages have no text layer).
 |---|---|---|---|---|
 | TR-155, Lenstra factorisation (1986-02) | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TR/TRpdf/tr0155.pdf | `lit/trtm/tr0155.pdf` | 768977 | `1ffa01497ffce3ebbd949c47579f59af9194a6a616d8460b970b1c6a5e1588ea` |
 | TR-181, univariate factorisation over finite fields (1986-05) | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TR/TRpdf/tr0181.pdf | `lit/trtm/tr0181.pdf` | 634968 | `30c83d9a392dcc26e45a32983adb3b637d22e50cdde301319e532c6aab518337` |
-| TR-194, primitive elements | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TR/TRpdf/tr0194.pdf | `lit/trtm/tr0194.pdf` | 838382 | `718f82035cc917965710e5aead68e85f0ca527cd804a97914b96e703b93c8659` |
+| TR-194, univariate factorisation over finite fields (1986-07; the English version of TR-181) | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TR/TRpdf/tr0194.pdf | `lit/trtm/tr0194.pdf` | 838382 | `718f82035cc917965710e5aead68e85f0ca527cd804a97914b96e703b93c8659` |
 | TR-329, primitive elements (later J. Symbolic Computation 8, 1989) | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TR/TRpdf/tr0329.pdf | `lit/trtm/tr0329.pdf` | 1448187 | `041d9fe9533a949c7b64f0a1c2bae97540da0e702e56fbad368355c60ac8f2c5` |
 | TR-365, Euclidean rings and GCD | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TR/TRpdf/tr0365.pdf | `lit/trtm/tr0365.pdf` | 1288303 | `bd26e9181b1130bf9f466839cc90a730058b32f21fb9567789c73679f82627e9` |
 | TR-463, multivariate factorisation over algebraically closed fields | https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/TR/TRpdf/tr0463.pdf | `lit/trtm/tr0463.pdf` | 324160 | `5f2e884a5331340e062e37ebff97767936ccd47750673441762997cee9024897` |
@@ -1812,3 +1812,14 @@ it MAY be committed, as `icot-other/pub/klic/v3.0/klic-3.002.tgz` is. It is held
 now because a committed archive under `docs/nonlocal/` needs a row or an EXCLUDE in
 `tools/run_everything.py` (its `--check` fails "unclaimed archive" otherwise), and this search
 was docs-only. 549 members (`tar -tzf`); not built or run.
+
+## Addendum 2026-12-27: the second literature review (nothing fetched)
+
+`docs/literature_review_2026-12-27.md`. No file was added: the cloud environment's network policy refused
+every source host, so there are no new paths, sizes or checksums. What changed is the list of wanted files.
+
+- 1,689 of the 2,203 TR/TM PDFs linked by `lit/trtm/TRlist.html` and `TMlist.html` are not on disk (TR 688,
+  TM 1,001). The fetch order is in `docs/acquisition_ask_list.md` §6. Terms: Rights group A, as the rest of
+  `lit/trtm/`.
+- Held files used for the first time: `lit/fgcs/1988/FGCS88jp-demo/` (most demos) and
+  `lit/fgcs/1992/FGCS92jp-demo/92jDEMO22.pdf`.

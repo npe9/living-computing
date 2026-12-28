@@ -17,9 +17,9 @@ committed (the tools print rows at run time and pin counts and a digest).
     python3 ref/psi3/kl0_check.py --synth        the SYNTHETIC sweep, every case not equal printed
     python3 ref/psi3/kl0_check.py --floats       int -> single (NtoSFL) on the held words vs kl0.py
     python3 ref/psi3/kl0_check.py --cmp          blt f4 / f5's arms against LESST's / noLESST's, word by word
-    python3 ref/psi3/kl0_check.py --injections --check   every injection against its OBSERVED set (~70 s)
-    python3 ref/psi3/kl0_count.py --check        whole methods and our recreated SIMPOS's boot, counted (in run_tests.sh, ~15 s)
-    python3 ref/psi3/kl0_count.py --inject       its injections (~5 min, not in run_tests.sh)
+    python3 ref/psi3/kl0_check.py --injections --check   every injection against its OBSERVED set (126, four at a time: ~6 min)
+    python3 ref/psi3/kl0_count.py --check        whole methods and our recreated SIMPOS's boot, counted (in run_tests.sh, ~1 min)
+    python3 ref/psi3/kl0_count.py --inject       its injections (113, three at a time: ~30 min; not in run_tests.sh)
     python3 ref/psi3/kl0_pu.py --counts          the counts no pin covers (scoped addresses, nano twins, routine twins, DBGF words)
     python3 ref/psi3/alu_old.py --check          the ALU reads a register as it stood before the word: rival on image 2 (~1 min, not in run_tests.sh)
 
@@ -66,7 +66,27 @@ value, and get_atom_token/3 is kl0's (see "Ninth milestone").
   not reached this milestone); pmi ce with a vector element 0 (PAPYRUS's
   new stop).
 
-## Current state (2026-12-26, seventeenth milestone)
+## Current state (2026-12-27, eighteenth milestone)
+
+- **The lockstep runs a whole clause**: draw_box/7 to its return, 108 of
+  108 instructions in each of four icon classes, and the term it built is
+  the model's (67 words). kl0_check 3,725 of 3,725 samples (atom cells,
+  GVCT, UVALT, ULVALT, UINT, GRTRTL new).
+- **crePROC (blt 98) runs to its end** and makes the PCB of the boot's five
+  first runs, the "made" bit too; iniPROC then writes the same words (210
+  of 210). The variable it reads at 4642 is WCS word 7ff1, as the held
+  sysinit leaves it (10400).
+- (Since the printer system, integrate-2 2026-12-27: 6; its two at the
+  coordinator's start are printer_spooler waiting/1 and net_print next_job/5.)
+- **Python models on the counted boot: 4** (gett/2 3, get_class_object/3 1),
+  with 630 device calls and 15 guard calls counted apart (F6-38; the split
+  alone read 12, not 17). retrieve/3, /4 and end_of_input/1 are OURS ESP
+  (`kl0.ESP_ROUTE`). 74,017 instructions, 1,097 distinct held words, 0
+  stores refused, the same stop.
+- FINDING 14, open: the held get_list fails on a frozen list, kl0.py's
+  does not.
+
+## State at the seventeenth milestone (2026-12-26)
 
 - **The kernel's new is kl0.py's default** (decision F6-37): every new/2
   in every PSI test makes its object by blt 1e and fills it by set_slot/3
@@ -80,6 +100,13 @@ value, and get_atom_token/3 is kl0's (see "Ninth milestone").
   sample.
 - Python models 642 (unchanged): 625 are the display device's
   primitives, which have no held routine (owner question 1).
+
+- **The stricter held words** (decisions F6-45..F6-48, ported 2026-12-27
+  from a7a0's unmerged branch): kl0.py refuses melt of an unfrozen list or
+  stack vector, a frozen list read unmelted, and an unbound variable in a
+  slot; freeze of one gives a frozen term. The held census ends alike in
+  522 of 522 (433), 0 stores refused (192). Open: a stack vector in a slot
+  (CAL), a heap vector against a vector pattern.
 
 ## State at the sixteenth milestone (2026-12-26)
 
@@ -2097,10 +2124,8 @@ boot, 119.
    stores a list that is not frozen, on the boot or in any app or tutorial
    test (MEASURED: every refusal was logged). MENDELS freezes even its
    initial values (data_class.esp:495).
-   An unbound variable or a stack vector is refused by the held words too;
-   kl0.py still stores those (the decision names lists). The census has
-   192 such stores, all unbound (its arguments), counted as before; the
-   boot none.
+   An unbound variable or a stack vector is refused by the held words too:
+   decided since (F6-47, "The stricter held words" below).
 2. **An unbound variable against an integer.** On the held words `LESST`,
    `noLESST` and `jmpILET` order two different tags by tag number (104a-104f), so an
    unbound variable (tag 4 / 5) is the greater; TM-388 p.67-68 prints it the
@@ -2176,7 +2201,8 @@ boot, 119.
    same word afterwards, not a copy; kl0.py used to copy the vector and
    drop the inner mark. melt gives back an atom, number, string, object or
    heap vector itself. Still different: melt of a list or stack vector that
-   is not frozen stops on the held words (682c, code 2), kl0.py copies it;
+   is not frozen stops on the held words (682c, code 2), and since F6-45 on
+   kl0.py;
    freeze of an atom, string or heap vector reaches 2008 / 201c, whose
    operand select is not decided, so the stand-ins never freeze [].
 10. **stack_vector/2's size is an integer (a misreading of ours, fixed).**
@@ -3310,6 +3336,9 @@ lost.
 
 ### The Python models (642, unchanged)
 
+(Corrected at the eighteenth milestone: the primitives below sum to 630, not
+625, and the methods to 12, not 17; MEASURED by separate counters.)
+
 The counted boot's 642 model calls (MEASURED, `kl0_count.run_simpos`,
 `lock.models`): 625 are the display device's primitives,
 `simpos##bitmap_display` glyph/6 330, line/8 118, has_glyph/3 91, fill/6
@@ -3354,8 +3383,572 @@ count reduced" is not met this milestone**; owner question 1 below.
    step, re-pinning test_csp once, so the census sees as far as before;
    accepted as re-pinned for now.
 
+## Eighteenth milestone (2026-12-27)
+
+### Owner decisions F6-38..F6-40 (2026-12-27, "do recommended" on the seventeenth milestone's questions)
+
+F6-38. **The display device's primitives are a DEVICE's**: calls to
+    `simpos##bitmap_display` are counted apart from the Python models, as
+    suspend_guard is a guard (F6-36). DONE (`kl0_count.DEVICES`,
+    `GUARDS`): the SIMPOS line reads `Python models N (device calls D,
+    guard calls G)`. **The figures given with the question were wrong**:
+    the seventeenth milestone's text says 625 and 17, but its own list of
+    primitives (330 118 91 57 23 4 4 1 1 1) sums to 630 and its list of
+    methods (4 3 3 1 1) to 12. MEASURED by the new counters: 630 device
+    calls, 12 models. So the count after the split read 12, not 17.
+F6-39. **kl0_check keeps class_new, kl0_count's held census runs the
+    kernel's new.** Both kept; nothing to change.
+F6-40. **fep_machine's step budget is 40,000** (it was 20,000). DONE:
+    test_csp's five figures go back to what they were before the kernel's
+    new (table below); test_espc's FEP censuses, which use the same
+    budget, do not move.
+
+### The atom cells and the rest of the clause (`kl0_check`, `kl0_pu`): lockstep 108 of 108
+
+The workload samples the atom cells now (code cells of tag 60: get atom
+A[n], operation 00-1f; unify atom 4c; put atom 80-9f). The instruction
+word is {20, operation << 24 | the atom's number}, as kl0_count's loader
+lays it. The 32 get entries of the decode table are one entry repeated,
+and so are the 32 puts (the same nano-code and start: MEASURED), so each
+is one kind here. The S-stage rules are kl0_count's, carried as GVCT2's
+was, and so are those of the five other kinds the clause uses:
+
+| Kind | Samples run | Held words (MEASURED) |
+|---|---|---|
+| get atom GATOM | 98 of 98 | an unbound A by get_integer's rows; an atom or an integer 0025 0018 (0019 fails); a stack vector 001a 001b, fails |
+| unify atom UATOM, put atom PATOM | 40, 40 | 016c: the atom at R02, R02 + 1; 0805: A[n] := the atom |
+| get_vector n GVCT (37) | 40 | 0044: the size word {0e, n} at R02; then {17, R02} at A's cell |
+| unify_value_t, unify_local_value_t (43, 45) | 59, 23 | 01bf a bound A's word; an unbound heap cell: {ref, cell}, nothing bound; **an unbound local cell is globalised**: a new variable at R02, the local cell bound to it (01b9 01ba 01bd), the trail pushed below the boundary (01be) |
+| unify_integer UINT (47) | 40 | 016d |
+| get_list of two variables GRTRTL (2b) | 33 | 0074 0062 / 0064 0073 0075 0076; read mode (3 samples, a list there) 0070 0071: references to its two cells |
+
+- Census: 3,725 of 3,725 samples equal (3,352 before); executed 24,884
+  -> 28,941 (the 4,057 atom cells), 98 -> 101 kinds, with a form 10,188
+  -> 14,530.
+- **Lockstep: draw_box/7's clause runs to its return**, @39 to @a4, 108 of
+  108 (36 of 36 before), in the four icon classes that have it (pinned:
+  predicate_bottom_icon, predicate_top_icon, time_bottom_icon,
+  time_top_icon; the last two have bound variables as operands, whose
+  words the lockstep now gives as the census does).
+- New check at the return: the term the held words built in the lockstep's
+  memory is walked and compared with the term the model's variable is
+  bound to (67 words: a list of six draw_line commands). Until now the
+  lockstep compared registers only, so a wrong element went unseen
+  (`gvct_size_plus1` moves `seq` by this check alone).
+- Next stop: `proceed` (pmi f0) and the caller, i.e. a lockstep across
+  clauses; kl0_count does that on its own state already.
+
+| Injection | What it breaks | Outcome (OBSERVED, `--injections`) |
+|---|---|---|
+| `gatom_form_off` | no form for get atom | caught: GATOM, total |
+| `patom_form_off` | none for put atom | caught: PATOM, total |
+| `uatom_form_off` | none for unify atom | caught: UATOM, seq, total |
+| `gvct_form_off` | none for get_vector n | caught: GVCT, seq, total |
+| `uval_form_off` | none for unify_value_t | caught: UVALT, ULVALT, seq, total |
+| `uint_form_off` | none for unify_integer | caught: UINT, seq, total |
+| `grtrtl_form_off` | none for GRTRTL | caught: GRTRTL, seq, total |
+| `atom_cells_off` | the atom cells not sampled | caught: GATOM, UATOM, PATOM, seq, total |
+| `atom_tag_int` | the atom given tag 00 | caught: GATOM, UATOM, PATOM, seq |
+| `atom_reg_x` | get atom's register from the x byte | caught: GATOM |
+| `uatom_row_read` | the entry, not entry \| 4 (unify atom, integer) | caught: UINT, UATOM, seq |
+| `uatom_mar_stale` | no heap top in MAR1 / MAR2 | caught: UINT, UATOM, seq |
+| `gvct_size_plus1` | the size word one more | caught: GVCT, seq |
+| `uval_row_unbound` | a bound word on the unbound row | caught: UVALT, ULVALT, seq |
+| `uval_mode_read` | the read-mode entry | caught: UVALT, ULVALT, seq |
+| `uint_tag_atom` | the integer given tag 01 | caught: UINT, seq |
+| `grtrtl_mar2_stale` | no heap top in MAR2 | caught: GRTRTL, seq |
+| `e18_uw_off` | CCF 1a at 0062 0064 01ba not a write | caught: GRTRTL, UVALT, ULVALT, seq |
+| `e18_cnd1_off` | their CNDF 1 not decided | caught: GRTRTL, UVALT, ULVALT, seq |
+| `e18_cnd1_borrow` | their carry read as a borrow | caught: GRTRTL, UVALT, ULVALT |
+| `seq_bound_off` | the lockstep not given a bound variable's word | caught: seq |
+| `built_check_off` | the built term not compared | caught: seq |
+
+kl0_check `--injections --check`: **126 injections (22 new), 115 caught, none lost** (seventeenth:
+104, 93). It runs four at a time now (about 6 minutes here; it was serial).
+
+### crePROC runs to its end (decision F6-34; `kl0_chg.wcs_evaluate`, `sysinit_var`, `cre_first`)
+
+**4642 reads a word of the WCS as data.** 4642 (JMPF 1, EM3 f) is
+rassy's `load_jr` (HELD-SOURCE name): JR := (EM & 7ff0) | CNDF = 7ff1.
+4643 and 4645 (JMPF 1, EM3 c, SC1F e, EM1 1b / 1a) read parts wcs3 and
+wcs2 of the WCS word at JR + N (N = EM2 = 0) for the next word's DR, and go
+on at the next word. INFERENCE; rassy's `base(goto(N), jr)` is then the
+data word's address. Support, MEASURED:
+
+- With that reading chgPROC's restore writes PCB words e8-ff into WCS
+  7fe8-7fef (parts 2, 1, 0) and the next save reads e8-ef back from the same
+  words, 8 of 8 (`chgPROC with the WCS as data`, pinned). This is also
+  what r5's index N = 8..f is (JR is 7fe0 there). The boot's chgPROC keeps
+  r5 as it is (decision F6-31): owner question 1.
+- The same reading runs sysinit's words without a gap.
+
+**The value is not the image's.** WCS 7ff1 in syspsi's image is filler
+(DBGF alone, as all of 7fe0-7ffb): the variable is written at
+initialisation. Its writer is held: sysinit 5092-509c. Run here on the held
+words (MEASURED): for a memory of 65 pages or more it stores 10400 in parts
+3 2, for less, pages << 10 | 3ff; parts 1 0 get pages << 10. So crePROC reads
+10400 whatever the size the console gave (DERIVED; the page count in the
+harness, 1000, is OURS). What crePROC does with it agrees: it refuses an
+area whose half is over the value less 401, which is ffff, the most the
+16-bit map word can hold; the filler would allow 7ffffbff. This departs from
+F6-34's letter ("from syspsi's WCS image"): owner question 2.
+
+**crePROC N, Code, Vector** (blt 98, 1889 -> 4630), on a PCB in the held
+free image (MEASURED, 638-693 microcycles, 158-164 distinct words, no
+write outside the PCB):
+
+- Vector (tag 17) must have exactly 8 elements (else exception code 2,
+  argument 3, at 4725), one for each area. An element is even and within
+  the limit above, or -1, an area with no map; areas 2, 4 and 6 (the
+  global, local and trail stacks: R02, R1d, R1f) may not be -1. The unit
+  is not decided.
+- It writes the map words e8+i, f0+i, f8+i := 1, ffff, half the element
+  (0, 0, -1 for a -1), then the same 42 words iniPROC writes, and word 0 :=
+  20000000. **So bit 29, "the process is made", is crePROC's** (INFERENCE
+  until now). Words 1 and 2 := 2 and 3ffffff ([31], [32]).
+- It counts pages in WCS 7ff0 (parts 3 2 down by one an area, parts 1 0 up
+  by one). Its start value is not known: the image's filler is left there
+  (OURS). MEASURED with eight start values: no PCB word depends on it;
+  with 8 or 9 pages left the words go on to 7b41, not followed.
+
+**At the boot's five first runs** the held crePROC now makes the PCB from
+the free image and iniPROC runs on it (before, a PCB of zeros with bit 29
+set by hand). Pinned (`kl0_count --check`):
+
+    crePROC at first runs: 5, 3465 held words, 158 distinct; the PCB made by the held words (word 0 bit 29) 5 of 5; iniPROC on it writes the same words 210 of 210; map words e8-ef 1 f0-f7 ffff f8-ff 400
+
+The vector is OURS (eight areas of 800), and the three registers. The
+iniPROC line does not move (27 equal, 2 differ, 6 held only), nor does the
+boot. The PCB's map words come from the held words; the memory
+translation they describe is still not modelled (one memory a process,
+OURS).
+
+### retrieve/3, retrieve/4 and end_of_input/1 no longer Python models (`kl0.ESP_ROUTE`, `standin/directory.esp`, `standin/standard_input_file.esp`): 12 -> 4
+
+No held routine exists for these methods. Their bodies are now OURS ESP in
+the stand-ins, as suspend/2's dispatcher is (owner, 2026-12-26):
+
+- `directory.esp`: retrieve/3 and /4, with the resolution kl0.py's
+  directory_retrieve documents (`>` from the root; `Alias:Rest` in the
+  world's aliases, then the system's; the world's default; the latest
+  version, or `.N`).
+- `standard_input_file.esp`: end_of_input/1. gett/2 (still Python) leaves
+  in a slot how many terms it has not given; after a gett/2 the stream is
+  at its end when that is 0, otherwise when every character is read. OURS:
+  operators added to a pool after the last gett/2 do not change the answer.
+- kl0.py keeps two guards that compute nothing and refuse what the models
+  refused (`retrieve_guard`, `end_guard`; counted as guards). EUODHILOS's
+  harness changes the Python walk of the tree (names ending in `..`), so a
+  machine it marked keeps the Python model.
+- MEASURED: 1,538 lookups (every path of the mounted tree, aliases,
+  versions, defaults, malformed names) give the same answer by both
+  routes but for 10, all an alias defined by itself, which the Python
+  refused (`nested over 8 deep`) and the ESP fails on (OURS).
+
+**What the boot now runs on the held words** (`kl0_count --check`):
+
+| | Before | After |
+|---|---|---|
+| Python models | 12 (642 with the device) | **4** (gett/2 3, library get_class_object/3 1) |
+| device / guard calls | 630 / 7 | 630 / 15 |
+| instructions, kinds | 71,580, 105 | 74,017, 106 |
+| held words, distinct | 336,876, 986 | 352,335, 1,097 |
+| combined steps | 1,291 | 1,283 |
+| quiet at, stop | 30,729, the same | 32,394, the same |
+
+Stores refused 0, every clause 1, as before. Two readings were needed:
+
+- **search_character** (blt 5c schCHA, entry 15c, 2d8c) loads nothing in
+  the S stage (every routing field 0, as inhbINT's); its words fetch the
+  second cell by R04 and the four operands themselves. INFERENCE.
+- **MCF EM1 11** (`-- lc` and set_alf in one word, ref/pu's reading of
+  rassy) for every syspsi word: EQSTR's 279a, reached by strings of three
+  characters or more.
+
+**FINDING 14: a frozen list and get_list.** The held GLIST (2a) fails on a
+frozen list (002c 0038, then the failure); kl0.py's get_list takes it as a
+list. MEASURED on the boot: the first form of the ESP read the world's
+frozen alias list without melt/2, ran in kl0.py and stopped in kl0_count
+(injection `retrieve_no_melt`). The stand-in melts, as define/3 did;
+kl0.py is not changed (owner question 3).
+
+**Left in Python (4 calls):** gett/2 is a term reader (an operator
+grammar, psi/esp_reader.py, shared by MENDELS, KWIC, CAL and others), and
+get_class_object/3 looks a name up in the table of loaded classes, which
+only the host has. Owner question 4.
+
+**PSI test pins moved:**
+
+| Test | Pin | Before -> after | Why |
+|---|---|---|---|
+| test_csp test_totals | outcomes | refused 5,783 -> 5,813, step limit 60 -> 30 | F6-40 |
+| test_csp test_categories | categories | artefact 5,570 -> 5,566, files 128 -> 132 | F6-40 |
+| test_csp test_mixin_artefacts | supplied | (2,158, 2,125) -> (2,177, 2,144) | F6-40 |
+| test_csp_impl test_boot_stops_at_version | `BOOT_STEPS` | 16,611,610 -> 16,613,100 (+1,490) | retrieve as ESP, the same stop |
+| test_csp_pmp test_create8_completes | `r['steps']` | 6,907 -> 7,896 (+989) | the same |
+
+All were re-pinned by hand: test_csp's are dicts and a tuple,
+`BOOT_STEPS` a module constant, and create8's is one line. No window
+test's pin or outcome moved. New: `psi/test_esp_route.py` (4 tests: the
+two routes compared, versions, refusals, the end of input; 9 injections,
+all caught, `tools/injections/esp_route.json`). It holds the case the first run
+of test_cil found: the tree also holds `table_file` nodes, which did
+not answer is_directory/1 (`psi/table_file.py` does now, OURS).
+
+| Injection (`kl0_count --inject`) | What it breaks | Outcome (OBSERVED 2026-12-27) |
+|---|---|---|
+| `cre_wcs_off` | the WCS not read as data (the state before) | caught: Gap 4642 at the first switch (3,447 instructions); census lines |
+| `cre_free_off` | the PCB not in the free image | caught: exception 682c code 2 at the first switch |
+| `cre_first_off` | iniPROC on a PCB made by hand (the state before) | caught: the crePROC line reads 0 (the boot does not move) |
+| `cre_7ff1_image` | 7ff1 the image's filler | caught: an area of 20000 is taken (census); the boot does not move |
+| `cre_jr_plain` | JR without CNDF (7ff0) | caught: sysinit's words write 7ff0 (error) |
+| `schcha_off` | no S stage for schCHA | caught: Gap at directory @79 (3,549) |
+| `rule:lc_alf` | MCF EM1 11 not read | caught: Gap 279a in EQSTR (5,878) |
+| `retrieve_no_melt` | the world's alias list read frozen | caught: Diff, the held GLIST fails (3,596), FINDING 14 |
+| `esp_route_off` | the Python models again | caught: models 12, 71,589 instructions |
+| `end_never` | end_of_input/1 false after gett/2 | caught: models 5, 74,023 instructions |
+| `retrieve_oldest` | the oldest version wins | NOT CAUGHT on the boot (one version a file); caught by test_esp_route |
+
+kl0_count, the full table: **113 injections (11 new), 100 caught**
+(seventeenth: 102, 89). None lost; `rule:ALU_CONST_EM2_SHARED_WORDS` is
+caught now, by the longer boot. Not caught (13): the fifteenth milestone's
+other 11, `route_guard_off` and `retrieve_oldest` (each caught by a PSI test).
+
+The MENDELS tape re-recorded (`tools/mendels_retape.py`): 251 exchanges,
+identical byte for byte.
+
+The PSI test files (47 and the new one) pass. In this cloud container, about
+ten times slower than the machine the limits were set on, three of them
+(test_cil, test_gog_esp, test_kwic_esp) needed their wall-clock LIMIT
+raised for the run; the files' limits are not changed. MEASURED on GOG's
+session: 154 s with the ESP routes, 157 s without, 11,899,163 steps against
+11,881,041, the same end.
+
+### Owner questions (eighteenth milestone)
+
+1. **r5 as reads of WCS 7fe8-7fef.** The round trip above supports it.
+   Recommended: take it for the boot's chgPROC too (it replaces r5 and
+   the eight identical `wcs2` words of the census's save line), revising
+   F6-31.
+2. **WCS 7ff1's value.** Recommended: sysinit's 10400, as done, not the
+   image's filler (8000000000000000), which F6-34's wording names.
+3. **FINDING 14.** Recommended: make kl0.py's get_list (2a, 2b, 3b, 3c)
+   fail on a frozen list as the held words do, in a step of its own: a
+   stand-in or an app that relies on it would show, and pins may move.
+4. **The last four model calls.** Recommended: get_class_object/3 as a
+   host service, counted with the guards (it stands for the loader's
+   table), and gett/2 as OURS ESP in a milestone of its own, checked
+   against esp_reader.py over every file the apps read. The rival: leave
+   both as models.
+
+### Owner decisions F6-41..F6-44 (2026-12-27, the standing answer "do recommended")
+
+F6-41. r5 is read as WCS 7fe8-7fef at the boot's chgPROC too, revising F6-31.
+    Not made yet.
+F6-42. WCS 7ff1 is sysinit's 10400. As done.
+F6-43. kl0.py's get_list (2a, 2b, 3b, 3c) is to fail on a frozen list
+    (FINDING 14), in a step of its own; `ref/psinative` with it. Not made yet.
+    On cloud/integrate-3 the older F6-46, ported beside it, refuses the frozen
+    list there instead of failing, in both engines: a list pattern no longer
+    takes it. Whether the stop then becomes the silent failure is open.
+F6-44. get_class_object/3 is a host service, counted with the guards, and
+    gett/2 becomes OURS ESP in a milestone of its own. Not made yet.
+
+## The Bluespec PU (G4, 2026-12-27)
+
+`bsv/Psi3Pu.bsv` runs the held syspsi words in Bluesim, and `kl0_bsv.py`
+compares it with this directory's PU word by word. Structure, sources and
+unknowns: `../../docs/psi3_hw_spec.md`. Nothing here was changed:
+`kl0_bsv.py` wraps `PU.run` and `KL0PU.step` in its own process.
+
+    bsv/run_psi3_lockstep.sh check synth sweep simpos held rest    (in run_tests.sh, about 1.5 min)
+    python3 ref/psi3/kl0_bsv_inject.py --jobs 4              the injections (about 20 min, not in run_tests.sh)
+
+**What is compared.** The harness pokes state only between two KL0
+instructions: the S stage's set-up, and what psi/kl0.py's side wrote to
+registers and memory. Then the PU gets an entry address and sequences itself
+to the end of the instruction. Each word's record is compared: the reads,
+every register and memory write, COND, TDAR, MCF, flags, the ALF latch, the
+micro stack, special registers, the trail buffer's depth, the next
+microaddress. The cycle count is pinned.
+
+| Job | Harness | Instructions | Words, all equal | Distinct |
+|---|---|---|---|---|
+| check | `kl0_check`'s census, each arm | 4,775 (3,636 samples of 3,636) | 13,984 | 147 |
+| synth | its SYNTHETIC sweep and int -> single | 1,142 | 21,843 | 179 |
+| simpos | `kl0_count`'s counted boot, whole, with chgPROC and iniPROC | 77,865 | 374,359 | 1,462 |
+| held | `kl0_count`'s held census | 31,433 | 211,549 | 721 |
+| sweep | every non-zero syspsi word, from synthetic states (OURS), as itself and as a chgPROC word, up to six words on | 48,821 | 198,119 | 23,106 |
+| rest | the two whole predicates, freeze / melt, search_string_difference, `kl0_chg`'s census | 2,761 | 23,758 | 1,165 |
+
+(These are `cloud/integrate-3`'s, 2026-12-27, with F6-45 to F6-47 and F6 eighteenth's samples,
+the stand-ins of the applications and gap G1's cut of a primary; the branch alone had 4,139, 72,875 and
+198,716 in the first rows.) Two things came with F6 eighteenth. MCF EM1 11,
+"-- lc" and set_alf in one word (279a, EQSTR), was missing in the Bluespec and
+is in `Psi3Phase2.bsv` now (injection lc_alf_no_lc). **crePROC is not in this
+lockstep**: its words read and write the control store as data, which the
+Bluespec PU's store does not do. They run on ref/psi3 alone and are counted and
+pinned (3,476 words in simpos, 7,379 in rest, sysinit's few included); then the
+bench is given every register again. Open: a data port on `Psi3Pu.bsv`'s store.
+
+Stops agree too, by address and reason: 374 in the runs (the exception entries
+682c and 682d, the fail word) and 17,389 in the sweep. In the sweep another
+686 are ref/psi3's alone (a Python error on a synthetic state, memory never
+written): the bench halts there, and the words before are compared. Instructions here count every start of the PU, so
+simpos has more than `kl0_count`'s 75,738: the combined methods' cells (OURS)
+and the process switches are in it.
+
+**One rule set.** The Bluespec has `kl0_count`'s readings, taken at every word;
+the word-scoped ones of `kl0_pu` agree with them on every sample but for a
+marker (CCF 0f, words 1138 and 1143; the bench's MODE bit 0). chgPROC's
+readings r1-r8 are on only while a chgPROC or iniPROC cell runs (MODE bit 1),
+as in `kl0_chg.py`.
+
+**FINDING G4-1** (spec section 3): `kl0_count.install_rules` reads a JMPF 9
+call whose target ends in f as load_jr. Word 2212 runs 28 times in the freeze and
+melt job, never with COND true, so no result changed. The comparison drops ref's jr
+write there and pins the count.
+
+**FINDING G4-2**: a special register written through DSTF e is not the one DR
+reads back, but for jr and 18-1f. `pu.SPECIAL_REGS` and `SREG_READ_NAMES` give
+the two sides different names (`sreg22` and `istr`). The boot is not touched:
+chgPROC's restore writes 08, 09 and 22, always with 0. The Bluespec has one
+register a number; the sweep ends a run after such a write.
+
+**Not covered.** The S stage, D, A, R and the caches are not in Bluespec
+(spec section 7). A reading that both sides share is not tested by the
+lockstep: it checks the Bluespec against this directory, and this directory
+against psi/kl0.py.
+
+**Injections, OBSERVED 2026-12-27** (`kl0_bsv_inject.py`, a private copy of the
+Bluespec each; per injection the jobs that fail and the first word that does
+are in its OBSERVED table). 46 of 47 are caught: phase 1 (8), the ALU, MCF and
+CCF (14), the sequencer (14), the trail buffer (3 of 4), the fetch, the
+registers and the timing (7). Worth knowing:
+
+- Nine are caught by the sweep and by none of check, synth and rest:
+  lc_alf_no_lc, cnd4_off, cnd5_value_only, const_em1_when_free, dbgf_stop, deref_ref_other,
+  load_over_step_off, shl_low5, wmode_off. No run at all, the boot and the
+  held census included, tells CNDF 5 on tag and value from CNDF 5 on the value
+  alone (cnd5_value_only), or reaches 0452 / 0456 (dbgf_stop).
+- Two only the long runs catch: chg_r8_off (the boot) and trb_oldest (the
+  boot and the held census).
+- pipe_jump_bubble (a word every second cycle) and g41_as_ref (G4-1 read as
+  ref/psi3 reads it) leave every word equal: the pinned cycles and the pinned
+  declared count catch them.
+- trb_hold_off is NOT caught and cannot be on the held store: it breaks an
+  undo in the word right after a unify_write, and none of the 201 unify_write
+  words goes on to one of the 3 undo words.
+
+## The cut of a primary on the held words (gap G1, 2026-12-27)
+
+`kl0.METHOD_CUT` now holds 'primary': a cut in a primary goes back to the
+send (`psi/readme/gog_esp.md` "The cut of a primary"). What the held words add:
+
+- HELD, run: d3 (0c3c-0c49) cuts to the choice point the environment saved at
+  its allocate. So with d0-d6 a predicate cuts its own alternatives only;
+  dc / dd / de cut to the barrier in A_arity, which the send wrote.
+- MEASURED (`psi/method_cuts.py`): in the
+  eleven held packages no primary has a d0-d6 at all, and dc / dd / de are in
+  primaries only (8,005).
+- FINDING, `psi/espc.py` (OURS): it writes d0-d6 after the neck in a primary
+  too (432 of d0 / d1 / d3 / d4 in the stand-ins). kl0.py gives the right answer for them; the
+  held words would cut locally. `kl0_count.given_cut` therefore runs such a
+  cell as the held compiler's (dc / dd / de, the barrier in A_arity). Without
+  it the run stops in Diff at `simpos##boot_process @86` (d3), OBSERVED.
+  espc writing dd / de itself (A_arity kept in a Y register) is open.
+- The harness's own call step gave a combined method's part the youngest
+  choice point as its barrier; it now gives the one kl0.py gives.
+- The runs: the recreated SIMPOS 72,424 instructions (71,580), 340,624 held
+  words, 993 distinct (986), quiet at 30,744 and 72,424, no Diff. The held
+  census as before but csp_mm_reg/3 (success -> failure), Diff 5, Gap 3.
+  kl0_check: 11 executed fewer, the same row.
+- FOUND ON THE WAY: `kl0_count.py --check` crashed on cloud/integrate-1,
+  since HELIC-II's `method_cut` had given enter_pred/1 a second argument the
+  harness's wrapper did not take. The argument went with the switch.
+
+## The stricter held words: a7a0's branch, reviewed and ported (2026-12-20; ported 2026-12-27)
+
+A second "thirteenth" agent (worktree a7a0, 11 commits on 3831df68, branch
+`cloud/base-a7a0`) worked beside the thirteenth milestone above and was
+never merged. Its decisions were numbered F6-25 to F6-28, numbers master
+later gave to other decisions (the kernel's new, the process switch, F6-11's
+sign, suspend/2's route); they are **F6-45 to F6-48** here. (They were ported as F6-38 to F6-41,
+and renumbered at cloud/integrate-3: the eighteenth milestone had meanwhile
+taken those numbers.) Reviewed
+2026-12-27: none of its changes was on master and no later owner decision
+contradicts one, so all were ported and every pin re-measured on master
+aed53cfe (after the seventeenth milestone). No text of the owner's answer
+other than a7a0's own record of it ("Do recommended", 2026-12-20) is in the
+repository.
+
+Decisions F6-45 to F6-48 (docs/pu_fast_plan.md): the four cases where the
+held words were stricter than kl0.py. Every refusal below was run on the held
+words (`kl0_count.py --check`, "freeze and melt" cases 15-29, and ICOT's
+switches), except where it says so.
+
+| Decision | Held words (run) | kl0.py now | State |
+|---|---|---|---|
+| F6-45 melt of a list or stack vector not frozen | 21ea-21ee to 682c, code 2 | refused, illegal_input | done |
+| F6-46 a frozen list read as a list | GLIST, GVALT, EQ, LIST? fail; JNLST and SWT do not take the list target: 485 JNLST, 27 SWT at the start of ICOT's predicates | pattern, switch, unify, == stop (`frozen list`); list/1 fails | done |
+| F6-47 an unbound variable stored | stSLOT, stFRST, stSCND, stVelm to 682c, code 2; stsubVC to 682d | refused | done |
+| F6-47 freeze of an unbound variable | 202f gives {1d, A}, a slot and a heap vector take it, melt gives a new variable | the same (FrozenVar); before, the variable itself | done (a fault of ours) |
+| F6-47 a stack vector stored | stSLOT, stFRST the same trap | stored, as before | **stopped: held text does it, under the owner's reading of the cut (FINDING 2)** |
+| F6-48 a heap vector against a vector pattern | GVCT fails | matches, as before | **open** |
+
+### What ran (MEASURED on this tree, 2026-12-27)
+
+| Run | Before (master aed53cfe) | Now |
+|---|---|---|
+| the held census, 530 methods | 433 of 522 end alike with nothing stepped over; 192 stores of an unbound variable taken from the model | **522 of 522; 0 stores taken from the model**; the 5 Diff (FINDING 2 of the twelfth milestone) and 3 Gap rows stay |
+| our recreated SIMPOS's boot | 71,580 instructions, 336,876 held words | 72,168 and 338,526, the same stop, 0 stores refused, Python models 642; post_queue's cell has one element more |
+| `kl0_check --suite` | 24,884 cells, 10,188 with a form | 24,528 and 10,098; every sample equal |
+| the CSP census (kl0.py alone, 11,225 rows; compared row by row, variable numbers apart) | success 3950, failure 1399, refused 5783, exception 33, step limit 60 | 993 rows changed, every one now the store of an unbound variable: 3101, 1394, 5645, 1025, 60 |
+
+On cloud/integrate-3 (2026-12-27, beside the eighteenth milestone, the cut of
+a primary and integrate-1's and -2's stand-ins) the same differences: the held
+census 433 -> 522 of 522 and 192 -> 0 stores (exception 102, failure 13, refused
+161, success 245; 30,889 instructions, 208,417 held words, 703 distinct); the
+boot 75,738 -> 76,326 instructions (+588, as above) and 361,346 held words
+(76,513 and 363,418 with PAPYRUS's window sweeps in the coordinator); the
+CSP census 990 rows of 11,680 (3342, 1478, 5802, 1026, 32); `kl0_check` 28,929 ->
+28,462 cells, 14,324 with a form. Three stand-ins and programs written since
+met the refusals and were changed: `list_index.esp` (melts what it froze,
+the marked vector; a list its caller froze is kept as it is), FORMULA's
+`to_slot` (stack vectors too) and ASTRON's `or_of/2` (a needless melt).
+
+On a7a0's own tree (2026-12-20) each of the 993 was checked to be the
+census's own argument, by identity; the six packages' census (530), the FEP
+census (1,691) and the same with recipes changed 89, 314 and 334 rows, the
+census's own argument in 89, 314 and 326; 2 a size our pmacs_window did not
+get from an unset slot; 6 have a pathname now and stop at the file system.
+psi/test_kl0.py's pins of those censuses hold here unchanged.
+
+### FINDINGS
+
+1. **Two faults of ours that kl0.py's copying hid, fixed.** (a) post_queue
+   melted whatever it gave back, also what the caller had frozen itself;
+   GRAPE freezes its messages and melts what it takes out (msgport.grape:
+   30-36), so it melted twice. A cell now says whose freezing it is. (b)
+   `get_slot/3` and `set_slot/3` as sends went through the Python models'
+   helper, which melts and freezes; they now act on the slot's own word, as
+   blt 27 and 2f do. GRAPE melts after get_slot/3 (ctl.grape:73-74).
+2. **CAL stores a stack vector in a slot only because a cut in a primary is
+   local to it** (the owner's decision 8, psi/readme/gog_esp.md). trnode.esp:20
+   `:name_and_id(Node,Vector,Name,Name):-!, vector_element(Vector,0,Name)`
+   takes the name "root" out of {"root"} and cuts. as_tree_node's create/4
+   then fails on purpose (astrnd.esp:22), and the run backs into the
+   INHERITED primary, astrnd.esp's name_and_id/4, which gives the vector
+   itself; astrnd.esp:70 and gritem.esp:31 store it (12 stores in the start
+   route). MEASURED, with a cut that prunes the other classes' primaries
+   (TH p.244 `method_cut`; patched at run time, nothing committed): CAL
+   stores NO stack vector and its start route prints the same; CAL's text
+   compares those slots as strings (ctree.esp:522, gritem.esp:83). Three
+   things cannot hold together: the held words' trap, CAL's text, the local
+   cut. The same patch moves GOG: after [yes], select(start)'s `fail` goes
+   back to its select_input/2 and waits for a click, where gog_esp.md says
+   it was meant to go (its `repeat`), and no new game starts. An
+   owner question; kl0.py unchanged.
+   Since gap G1 (2026-12-27, `kl0.METHOD_CUT`) a primary's cut goes back to
+   the send, the cut this finding tried by a patch: refusing a stack vector
+   too is now possible as far as CAL goes. Not tried on cloud/integrate-3.
+3. **freeze/2 of an unbound variable was wrong in kl0.py.** PRINTED,
+   program-e.tex:1913: "If the data is a undefined variable, stack vector,
+   or list, it is converted to a special format on the heap"; the held words
+   do it (202f). kl0.py gave the variable back, so with F6-47 it refused
+   what ICOT's code does: scsi_low_if reset/2 makes a result variable, and
+   scsi_communicator @242-243 freezes and stores it. Now a frozen term;
+   pimscsi##scsi reset/1 runs in lockstep past the store. With it **no held
+   class was seen to store an unbound variable of its own** (the four
+   censuses). CIL's position_parser (ds_fep.esp:1716-1725) stored one our
+   search_table stand-in had left unbound; get_table/3 now gives nil there
+   (OURS).
+4. **Heap vector against a vector pattern: nothing held decides.** In the
+   held compiled code (32,901 predicates): 19,882 slot reads, none met by a
+   vector or list pattern before a melt (the values go to heap_vector/2, 11
+   calls, or melt, 9); 69 vector elements met by a vector pattern, none from
+   a vector the predicate shows to be a heap vector; 13 predicates name a
+   heap_vector test and a vector pattern on one register, 12 of them after
+   the register was written again, the last (csp_spy_manager csspy/6) size 3
+   against size 2 (the scan's first version had hits; each was a register
+   written again, and the scan was tightened). All of it agrees with the held words and none of it needs
+   them. (Static scan, following registers within a clause.)
+5. **Programs that match a heap vector today** (would change under F6-48):
+   Utter (tour), PAPYRUS (cc_main, cc_trans, system_filter), SUM
+   (cogito_v32), and our editor_command_interpreter (Pmacs, MENDELS, the
+   live runs). Those of Utter and PAPYRUS are all made by kl0.py's dynamic clauses** (`copy_fresh(..., heap=True)`): ICOT's
+   compiled tour classes take facts apart by pattern. A compiled clause would
+   build a stack vector, so this copy is probably wrong (INFERENCE), and
+   kl0.py cannot follow the held words on F6-48 before it is changed. Not
+   changed here.
+6. **Open beside the decisions**: melt of an unbound variable traps on the
+   held words, kl0.py gives a new one; a frozen VECTOR read by first, second
+   or vector_element traps and by a pattern fails, kl0.py reads it
+   (`simpos##set` and `simpos##list` compare two by ==/unify in EUODHILOS,
+   Utter and KNOV, where the held EQ fails); heap_vector/2 on a frozen vector
+   succeeds on the held words with a size that is not the vector's;
+   set_location_element has no run (FRSTloc's S stage), so an unbound
+   variable is still stored there; the code 682d puts in W16 is not read;
+   the 737 calls of Python models in the boot are not checked for a frozen
+   list handed to one.
+
+7. **DISC stores an unbound variable, one goal before its known stop**
+   (found at the port, 2026-12-27; a7a0's tree had no such route). On route
+   `syntax` (psi/readme/disc.md) the held sentence.esp's sen_set/10 leaves
+   both the paragraph number and BN unbound after two empty lines; its last
+   clause then files the sentence under that unbound number, which our
+   list_index keeps as the entry's key, and next runs `BN2 is BN + 1`. On
+   master the add trapped (illegal_input); now the store traps, the same
+   exception, one goal earlier. It is held text that does it, but on a run
+   that could not go on under either reading, so it is not evidence against
+   F6-47 (INFERENCE); route `syntax_repair` is unchanged. Only our
+   list_index's layout (INTERPOLATED, the key at element 2 as KPPOOL.ESP
+   reads it) makes the key reach a heap vector.
+
+### Injections, OBSERVED (all re-run on this tree, 2026-12-27)
+
+`tools/inject_run.py tools/injections/kl0_held_stricter.json`
+(psi/test_kl0.py HeldStricter and SlotListSharing), 11 of 11 caught:
+
+| Injection | Fails |
+|---|---|
+| melt_copies, melt_stack_vector_copied | test_melt_not_frozen |
+| frozen_list_read | test_frozen_list_read, test_queue_keeps_the_callers_freezing |
+| frozen_list_eq, frozen_list_unify | test_frozen_list_read |
+| unbound_stored | test_unbound_stored, test_unbound_not_made_a_list |
+| freeze_gives_the_variable | test_unbound_frozen_is_stored |
+| queue_melts_the_callers, queue_all_melted | test_queue_keeps_the_callers_freezing |
+| slot_sends_by_the_model | test_slot_sends_are_the_slot |
+| stack_vector_refused (the decision's stopped half) | test_stack_vector_still_stored |
+
+`kl0_check --injections --check`: 104 injections, 93 caught, the counts of
+master aed53cfe. Six sets lose blt 46 SUBcnst (leave_off, sderef_off,
+undf_as_ref, model_trap_off, model_refuses_unbound, illegal_input_code_6),
+whose five trapping samples are gone; each is still caught.
+
+`kl0_count --inject`: **105 injections, 92 caught** (master: 102, 89), the
+same 13 not caught as at the seventeenth milestone, none lost. The three new
+ones put kl0.py's old behaviour back: kl0_unbound_stored and kl0_frozen_read
+are caught on held code (the census; ICOT's switches) and on our cells,
+kl0_melt_copies on our cells only (cases 15 and 16: no held run melts what
+is not frozen).
+
+Spec files: 24 more injections, those that plant in a stand-in the port
+changed (cal_esp, fuzclust, live_memory, papyrus, pmacs_features,
+pmacs_program, simpos_tools, tutorial_t7, whiteboard), DISC's two that
+name test_held_stop, kl0_if_list_get_vector_1 and kl0_slot_lists: all
+caught, as documented. kl0_if_list_get_vector_1's two sets now name
+test_repair_sancho and test_repair_halt, tests newer than the spec (master
+fails the same set).
+
 ## INFERENCE list
 
+- (eighteenth) The S-stage loads of the atom cells, GVCT, UVALT, ULVALT,
+  UINT and GRTRTL (kl0_count's rules carried); schCHA's empty S stage; MCF
+  EM1 11 on syspsi; a JMPF 1 word with EM3 c and SC1F e as a read of the
+  WCS word at JR + N. DERIVED: WCS 7ff1 = 10400 (sysinit's held words run).
+  OURS: the page count, crePROC's vector, operand registers and 7ff0's
+  start; the ESP bodies of retrieve/3, /4 and end_of_input/1.
 - (seventeenth) get_vector_2's S-stage loads (kl0_count's rule carried),
   and the one-step follow of a {ref, cell} register. OURS: blt 1e's
   object handed to a harness's wrapper (`kl0.announce_made`); kl0_check's
@@ -3460,16 +4053,16 @@ count reduced" is not met this milestone**; owner question 1 below.
 
 ## Next
 
-- Done at the seventeenth milestone: FINDING 13 (the harnesses' wrapper),
-  the kernel's new as kl0.py's default, get_vector_2 on the sample path.
-- The lockstep's next stop: @5d, an atom cell (tag 60, unify draw_line).
-  The workload samples only pmi / blt cells; kl0_count's S stage has the
-  atom cells' rule (`sstage`, op < 20), to carry as GVCT2's was.
-- The display device's primitives (625 of 642 model calls): owner
-  question 1 (seventeenth milestone).
-- crePROC past 4642: the firmware variable it reads from WCS, and the
-  page map it walks (a tag-17 vector), so that a created process's PCB
-  comes from blt 98 (owner question 1).
+- Done at the eighteenth milestone: the atom cells and the rest of
+  draw_box/7's clause in the lockstep, crePROC past 4642, the device /
+  guard / model split, three of the five Python models as ESP.
+- gett/2 as OURS ESP, get_class_object/3 (owner question 4, eighteenth
+  milestone): the boot's last 4 model calls.
+- FINDING 14: kl0.py's get_list on a frozen list (owner question 3).
+- r5 read as WCS 7fe8-7fef at the boot too (owner question 1); the memory
+  map crePROC's words e8-ff describe is not modelled.
+- A lockstep across clauses (proceed, the caller's next cell), and the
+  stretches that stop at allocate (no R10 seeded) or put_variable_p.
 - R01's and R11's start values at a first run (FINDING 12, owner
   question 2).
 - Done at the sixteenth milestone: the suspend/2 route (now the

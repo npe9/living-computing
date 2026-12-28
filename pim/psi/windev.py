@@ -113,6 +113,7 @@ SPACE = 0x2121
 PARTNER_ID = 255        # the default font's kanji partner (Device.partner), OURS
 HELD_PARTNER_ID = 254   # its held partner ahead of it, b_8_14's row 0x21 symbols
 SCALED_ID = 253         # the last rung: kanji_16 scaled (scaled_font, below)
+TINY_PARTNER_ID = 252   # tiny_7.font's kana/kanji partner, Misaki (psi/kanji7_font.py), OURS
 
 
 # The bitmap memory of the devices made here (2026-12-13, owner: the
@@ -199,7 +200,7 @@ class Device:
         """{id: Font} of the fonts loaded (ids >= 1), for winfb.run_stream
         and for a tee's own frame."""
         out = {i: f for i, f in enumerate(self.fonts) if i}
-        for pid in (SCALED_ID, HELD_PARTNER_ID, PARTNER_ID):
+        for pid in (TINY_PARTNER_ID, SCALED_ID, HELD_PARTNER_ID, PARTNER_ID):
             if pid in self.frame.fonts:
                 out[pid] = self.frame.fonts[pid]
         return out
@@ -211,7 +212,9 @@ class Device:
         OURS; psi/kanji11_font.py).  The partner is entered in the frame's
         font table at its first use, under a fixed id, so the ids
         load_font/5 gives are not moved."""
-        if fid != 0 or code in winfb.test_11().records:
+        if fid != 0:
+            return self.tiny_partner(fid, code, log)
+        if code in winfb.test_11().records:
             return fid
         import kanji11_font
         h = kanji11_font.held_partner()
@@ -235,6 +238,41 @@ class Device:
             with open(path, 'a') as fh:
                 fh.write('%s %s %04x - - - %s\n' % (app, f.name, code, str(ctx).replace(' ', '_')))
         return pid
+
+    def tiny_partner(self, fid, code, log=True):
+        """FID itself, or, for a code held tiny_7.font lacks that kanji_7.font
+        holds, TINY_PARTNER_ID (2026-12-27, OURS; psi/kanji7_font.py: HELIC-II's
+        English output window, held LWindows.esp:61-66, writes kana and kanji
+        in tiny_7)."""
+        f = self.fonts[fid] if 0 < fid < len(self.fonts) else None
+        if f is None or code in f.records or not is_tiny_7(f):
+            return fid
+        import kanji7_font
+        p = kanji7_font.font()
+        if code not in p.records:
+            return fid
+        self.frame.fonts[TINY_PARTNER_ID] = p
+        path = os.environ.get('WINFB_PARTNER_LOG') if log else None
+        if path:
+            ctx = winfb.CONTEXT() if callable(winfb.CONTEXT) else winfb.CONTEXT
+            app = os.environ.get('WINFB_APP') or os.path.basename(sys.argv[0] or '?')
+            with open(path, 'a') as fh:
+                fh.write('%s %s %04x - - - %s\n' % (app, p.name, code, str(ctx).replace(' ', '_')))
+        return TINY_PARTNER_ID
+
+
+_TINY_7 = []
+
+
+def is_tiny_7(font):
+    """FONT is the held tiny_7.font (its words, as Device.font_id compares)"""
+    if not _TINY_7:
+        import kanji7_font
+        try:
+            _TINY_7.append(kanji7_font.tiny_7().words)
+        except Exception:                   # no >sys>font here: no tiny_7 to match
+            _TINY_7.append(None)
+    return font.words == _TINY_7[0]
 
 
 def device(m):
@@ -415,6 +453,41 @@ def install(models, K):
         winfb.CONTEXT = None
         return m.proceed()
 
+    def glyph_width(m):
+        """celplace (IFS No.57, 2026-12-27; OURS): :glyph_width(#bitmap_display,
+        Font, Code, ^W), the width of the glyph itself, for a label in a font
+        whose glyphs differ (basic_window.esp titled/3); a code the font has
+        not: the cell's"""
+        a = ints(m, 2, 'glyph_width/4')
+        f = device(m).fonts[a[0]] if a[0] else winfb.test_11()
+        rec = f.records.get(a[1])
+        return m.proceed() if m.unify(m.x[2], rec[2] if rec else cell_of(f)[0]) else m.fail()
+
+    def transformed(m):
+        """celplace (IFS No.57, 2026-12-27; OURS): :transformed(#bitmap_display,
+        S, Wd, Ht, {A,B,C,D,E,F}, ^S1, ^Wd1, ^Ht1): the image S (window_pane
+        read_in/6's: a row ceil(Wd/16) words, 1 white) with each black dot
+        (x, y) put at (A x + B y + C, D x + E y + F), for as_graphics.esp
+        copy/9 with a matrix"""
+        src, mat = K.deref(m.x[0]), [K.deref(v) for v in K.deref(m.x[3]).args]
+        wd, ht = K.deref(m.x[1]), K.deref(m.x[2])
+        if not all(isinstance(v, int) for v in mat + [wd, ht]):
+            raise K.Refusal('simpos', 'copy/9 with the matrix %r' % (mat,))
+        codes, wpr, dots = src.codes(), (wd + 15) // 16, set()
+        for y in range(ht):
+            for x in range(wd):
+                if not codes[y * wpr + x // 16] >> (15 - x % 16) & 1:
+                    dots.add((mat[0] * x + mat[1] * y + mat[2], mat[3] * x + mat[4] * y + mat[5]))
+        dots = {d for d in dots if min(d) >= 0}
+        w1, h1 = [max((d[i] for d in dots), default=0) + 1 for i in (0, 1)]
+        wpr1 = (w1 + 15) // 16
+        out = [0xffff] * (wpr1 * h1)
+        for x, y in dots:
+            out[y * wpr1 + x // 16] &= ~(1 << (15 - x % 16))
+        s = K.Str('')
+        s.set_codes(out)
+        return m.proceed() if m.unify(m.x[4], s) and m.unify(m.x[5], w1) and m.unify(m.x[6], h1) else m.fail()
+
     def copy(m):
         a = ints(m, 6, 'copy/8')
         check(device(m).run(winfb.COPY, op_of(m, 6, 'copy/8'), a), 'copy/8')
@@ -488,6 +561,17 @@ def install(models, K):
         # H): they act on that area of bitmap memory (winfb's target, the
         # 2026-11-26 extension) until the next surface/2 or /5
         return aimed(m, tuple(ints(m, 4, 'surface/5', base=0)), 'surface/5')
+
+    def source_area(m):
+        # cbcdss (2026-12-27, OURS): source(#bitmap_display, Base, Pitch, W,
+        # H): copies and reads take their dots from that area while the
+        # destination stays as surface/5 aimed it, until the next surface/2
+        # or /5 (winfb's target 1; no new device command)
+        area = tuple(ints(m, 4, 'source/5', base=0))
+        d = device(m)
+        check(d.run(winfb.TARGET, 0, target_args(1, area)), 'source/5')
+        d.aim = ('source', area)
+        return m.proceed()
 
     def show(m):
         # M8 stops step 3 (OURS): show(#bitmap_display, Base, Pitch, W, H,
@@ -603,6 +687,8 @@ def install(models, K):
     models.update({
         (D, 'class', 'fill', 6): fill,
         (D, 'class', 'glyph', 6): glyph,
+        (D, 'class', 'glyph_width', 4): glyph_width,
+        (D, 'class', 'transformed', 8): transformed,
         (D, 'class', 'bias', 4): bias,
         (D, 'class', 'kanji_font', 4): kanji_font,
         (D, 'class', 'has_glyph', 3): has_glyph,
@@ -614,6 +700,7 @@ def install(models, K):
         (D, 'class', 'read', 7): read,
         (D, 'class', 'surface', 2): surface_frame,
         (D, 'class', 'surface', 5): surface_area,
+        (D, 'class', 'source', 5): source_area,
         (D, 'class', 'show', 7): show,
         (D, 'class', 'show_part', 11): show_part,
         (D, 'class', 'keep_part', 11): keep_part,

@@ -142,6 +142,7 @@ import wininput as W  # noqa: E402
 import win_kl0_host as WH  # noqa: E402
 
 FLUSH_MS = 40
+PAGE_MS = 4000          # a page of the printer, when nothing else happens (OURS)
 POLL_S = 0.02
 SYNC_S = 0.25       # the live disk's sync at most this often (psi/simpos_disk.py)
 MAX_STEPS = 10 ** 12
@@ -543,13 +544,20 @@ class ClipBridge:
                 self.host_text = e[1]
 
 
+# live --login (2026-12-27, OURS): every session of the run starts at SIMPOS's
+# login prompt (user `me`, password `me`; TM-134 p66); its system menu then has
+# the system items (coordinator.esp system_items/1)
+TYPED_LOGIN = [False]
+
+
 class Session(ClipBridge):
     """The stand-in SIMPOS on kl0 with its screen teed to SCREEN; NEXT()
     (the event source) is asked for a batch at every quiet moment and
     answers [json event], ('start', PROGRAM) or None (the end)."""
 
-    def __init__(self, screen, programs=(), max_steps=MAX_STEPS, typed_login=False):
+    def __init__(self, screen, programs=(), max_steps=MAX_STEPS, typed_login=None):
         import held
+        typed_login = TYPED_LOGIN[0] if typed_login is None else typed_login
         # T1 (2026-12-10): TYPED_LOGIN boots to SIMPOS's login prompt
         # (fep_bridge.BOOT_TYPED); the user's first keys are the login
         self.psi = psi = FB.PsiSide(max_steps=max_steps, typed_login=typed_login)
@@ -593,6 +601,7 @@ class Session(ClipBridge):
             while not psi.shell:
                 b = next_batch()
                 if b is None:
+                    psi.ended = True
                     return []
                 if isinstance(b, tuple):
                     prog = b[1]
@@ -603,6 +612,11 @@ class Session(ClipBridge):
                     self.batches.append(['start', prog])
                 else:
                     if not b:
+                        # a quiet moment with no event: the printer has
+                        # one all the same (psi/spooler.py, OURS)
+                        pr = getattr(self.m, 'printer', None)
+                        if pr is not None and pr.due(psi.exchanges + 1):
+                            return []
                         continue
                     evs = [FB.event(e) for e in b]
                     self.from_host(b)
@@ -839,7 +853,8 @@ class Viewer:
 
 def attach_disk(argv, ok=True):
     """The host disk and the sources (psi/simpos_disk.py, 2026-12-14):
-    `--disk DIR` (default ~/simpos-disk), `--no-disk` (the tree in memory
+    `--disk DIR` (default ~/simpos-disk), `--disk FILE.img` (one volume in
+    an image file, psi/simpos_volume.py), `--no-disk` (the tree in memory
     only, as before), `--no-sources` (no app or stand-in sources in the
     tree), `--held` (boot ignores the user's edits of the stand-ins and
     held apps).  OK False (a MENDELS or KL1 development session): neither,
@@ -848,10 +863,22 @@ def attach_disk(argv, ok=True):
     if not ok:
         return
     FB.FS.SOURCES = '--no-sources' not in argv
+    floppies = [argv[k + 1] for k, a in enumerate(argv[:-1]) if a == '--floppy']
+    if floppies:
+        # psi/floppy.py: a standard PSI's two drives
+        if len(floppies) > 2 or not all(os.path.exists(p) for p in floppies):
+            raise SystemExit('--floppy: one or two images (python3 -I psi/floppy.py new IMAGE ID makes one)')
+        FB.FS.FLOPPIES = [os.path.abspath(p) for p in floppies] + [None] * (2 - len(floppies))
     if '--held' in argv:
         os.environ['SIMPOS_HELD'] = '1'
     if '--no-disk' not in argv:
         where = argv[argv.index('--disk') + 1] if '--disk' in argv else simpos_disk.DEFAULT_DISK
+        if where.endswith('.img'):
+            import simpos_volume
+            FB.FS.DISK = simpos_volume.ImageDisk(where, interval=SYNC_S)
+            say('the SIMPOS disk: volume %s in %s (python3 -I psi/simpos_volume.py ls, get, check, import)'
+                % (FB.FS.DISK.volume.id, FB.FS.DISK.root))
+            return
         FB.FS.DISK = simpos_disk.Disk(where, interval=SYNC_S)
         say('the SIMPOS disk: %s (files saved in SIMPOS are kept here; files put here appear '
             'at the next start)' % FB.FS.DISK.root)
@@ -884,6 +911,10 @@ def live(argv):
             raise SystemExit('simpos_live: --program mendels has its own start: --start none')
     else:
         start = argv[argv.index('--start') + 1] if '--start' in argv else ('login' if programs else 'debugger')
+    if '--login' in argv:
+        if programs or pimos or '--start' in argv or '--pre' in argv:
+            raise SystemExit('simpos_live: --login starts at the login prompt, with nothing started')
+        TYPED_LOGIN[0], start = True, 'none'
     if programs and start == 'debugger':
         raise SystemExit('simpos_live: --program with --start debugger does not fit the save memory '
                          '(winfb BADSAVE): use --start login or none')
@@ -986,6 +1017,23 @@ def live_run(v, taken, programs, pimos=None):
     if isinstance(sess, Session) and '--no-font-editor' not in sys.argv:
         import font_editor
         font_editor.install(sess.m)
+    # the PSI graphics tool, the formula editor and Edips (2026-12-27,
+    # psi/readme/drawing.md, formula.md, edips.md), after it
+    if isinstance(sess, Session) and '--no-rcn-tools' not in sys.argv:
+        import drawing
+        import edips
+        import formula
+        for tool in (drawing, formula, edips):
+            tool.install(sess.m)
+        # the magnetic tape manipulator and the system tracer (2026-12-27,
+        # psi/readme/magnetic_tape.md, system_tracer.md); --tape FILE.tap: the
+        # tape image on the drive
+        import magtape
+        import kl0_tracer
+        for tool in (magtape, kl0_tracer):
+            tool.install_item(sess.m)
+        if '--tape' in sys.argv:
+            sess.m.tape = os.path.abspath(os.path.expanduser(sys.argv[sys.argv.index('--tape') + 1]))
     replayed = file_source(list(taken), inp)
     st = dict(replay=True, start=len(taken), last=None)
 
@@ -1016,7 +1064,14 @@ def live_run(v, taken, programs, pimos=None):
                 inp.take(ev)
             now = v.now()
             out = inp.quiet(now)
-            if out:
+            # the printer (psi/spooler.py) prints a page while nobody does
+            # anything too
+            pr = getattr(sess.m, 'printer', None)
+            if pr is None or not pr.online or pr.since is None:
+                st['page'] = None
+            elif st.get('page') is None or st['page'][0] is not pr.now:
+                st['page'] = (pr.now, now)
+            if out or st['page'] and now - st['page'][1] >= PAGE_MS:
                 st['last'] = st['start']
                 taken.append((now, 'Q', []))
                 st['start'] = len(taken)

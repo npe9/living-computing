@@ -1,0 +1,50 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `network_listener_buffer` on a PSI with TCP/IP: psi/standin/'s class of the
+% name (its header has the held callers), with the bytes a line received put
+% in its string.
+
+class network_listener_buffer has
+
+% INTERPOLATED from: psi/standin/network_listener_buffer.esp create/4
+% LABEL: INFERENCE (as there)
+:create(Class, Buffer, First, Second) :- :new(Class, Buffer),
+        Buffer!first_argument := First, Buffer!second_argument := Second;
+
+instance
+
+attribute first_argument := 0, second_argument := 0, data := 0, send_size := 0, received_size := 0;
+
+% INTERPOLATED from: psi/standin/network_listener_buffer.esp
+% LABEL: INFERENCE (as there)
+:data_buffer(Buffer, String) :- Buffer!data == 0, !,
+        new_string(String, Buffer!first_argument, Buffer!second_argument), Buffer!data := String;
+:data_buffer(Buffer, String) :- String = Buffer!data;
+% LABEL: INFERENCE (as there)
+:set_send_data_size(Buffer, Bytes) :- Buffer!send_size := Bytes;
+% INTERPOLATED from pimfep##remote_stream add_last/3 @1a0-1a7 and check_end/2
+% @2bf: six values; no held caller here reads the last four
+% LABEL: INFERENCE (as there)
+:convert(Buffer, String, Bytes, _, _, _, _) :- :data_buffer(Buffer, String), Bytes = Buffer!received_size;
+
+% INTERPOLATED (selectors and bodies OURS), as there
+% LABEL: OURS
+:send_data(Buffer, Copy, Bytes) :- Bytes = Buffer!send_size, W = Buffer!second_argument, :data_buffer(Buffer, S),
+        N = Bytes * 8 / W, new_string(Copy, N, W), copied(N, S, Copy);
+% LABEL: OURS
+:set_received_data(Buffer, Data, Bytes) :- :data_buffer(Buffer, String),
+        set_substring(String, 0, Bytes * 8 / Buffer!second_argument, Data), Buffer!received_size := Bytes;
+% INTERPOLATED (selector and body OURS): Data of 8-bit elements.  A message
+% longer than the buffer loses its end (OURS)
+% LABEL: OURS
+:set_received_bytes(Buffer, Data, Bytes) :- :data_buffer(Buffer, S), string(S, Len, W),
+        :do(#tcpip_driver, {join, Data, S, W}, _), Buffer!received_size := Bytes;
+
+local
+
+copied(0, _, _) :- !;
+copied(N, S, Copy) :- substring(S, 0, N, X), set_substring(Copy, 0, N, X);
+
+end.

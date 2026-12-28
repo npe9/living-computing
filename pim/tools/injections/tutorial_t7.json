@@ -65,11 +65,10 @@
     {
       "name": "gap_down_off_by_one",
       "file": "psi/standin/editor_text_buffer.esp",
-      "old": "        value(G - 1, G1), value(E - 1, E1),\n        string_element(S, G1, C)",
-      "new": "        value(G - 1, G1), value(E - 2, E1),\n        string_element(S, G1, C)",
+      "old": "value(G - P, K), value(E - K, E2), moved(S, P, E2, K);",
+      "new": "value(G - P, K), value(E - K, E2), moved(S, P, E2 - 1, K);",
       "expect": [
         "test_gap_buffer",
-        "test_t7_catalogued_twice",
         "test_t7_curve",
         "test_t7_frames",
         "test_t7_killed",

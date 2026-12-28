@@ -1,0 +1,60 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `network_node_name` on a PSI with TCP/IP: psi/standin/network_node_name.esp's
+% class (its header has the held callers) with the machines of host.dat.
+
+class network_node_name has
+
+% INTERPOLATED: the representation and the value (OURS)
+attribute my_node := "psi";
+
+% INTERPOLATED from: xrmonitor.esp:27-31; fep_node_table initiate/1.
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
+:get_my_node(Class, Node) :- Node = Class!my_node;
+
+% INTERPOLATED from: fep_node_table local_node_name/2; with a name, whether a
+% machine has it (as_pimos_login_requester @6dd)
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:node_name(Class, Node) :- unbound(Node), !, Node = Class!my_node;
+:node_name(Class, Node) :- :node_full_name(Class, Node, _);
+
+% INTERPOLATED from pimfep##net_spawn_user get_your_node/3 @14e; fails for a
+% name not in the table, and its next clauses take an IP address
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:node_full_name(Class, Name, Full) :- equal_string(Name, Class!my_node), !, Full = Class!my_node;
+:node_full_name(_, Name, Full) :- :names(#tcpip_host_table, L), in(L, Name, Full);
+
+% INTERPOLATED from kappa2 RITRAPP.ESP:27-28, HELD-SOURCE comment:
+% `remote_node` or `local_node`
+% LABEL: INFERENCE (selector, arguments and values HELD-SOURCE; body OURS)
+:node_type(Class, Name, local_node) :- equal_string(Name, Class!my_node), !;
+:node_type(Class, Name, remote_node) :- :node_full_name(Class, Name, _);
+
+% INTERPOLATED from pimfep##network_process_name @1e (`lia` or `tcpip`, HELD)
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:network_type(Class, Name, tcpip) :- :node_full_name(Class, Name, _);
+
+% INTERPOLATED from pimfep##remote_pimfep_executor $or$7/3 @436 and
+% pimos_remote_login_server get_address/2: the address of a process name,
+% `NODE::PROCESS`: the node's in host.dat, the process's number in
+% net_config.dat's `@spawn @@process` (e-network.tex has the user add
+% `2010,pimos_remote_login_server;` for this)
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:to_tcpip_address(Class, Name, Address) :- :split(#e_string, Name, #":", [Node, _, Process]),
+        :node_full_name(Class, Node, Full), :service(#tcpip_network_configuration, Process, N),
+        :get_address(#tcpip_host_table, Full, _, Address),
+        :set_port(Class, Address, N);
+
+% INTERPOLATED (selector and body OURS): the port, low byte first (HELD:
+% xrmonitor.esp make_client_socket)
+% LABEL: OURS
+:set_port(_, Address, N) :- set_string_element(Address, 2, N /\ 255), set_string_element(Address, 3, (N >> 8) /\ 255);
+
+local
+
+in([N | _], Name, N) :- equal_string(N, Name), !;
+in([_ | L], Name, N) :- in(L, Name, N);
+
+end.

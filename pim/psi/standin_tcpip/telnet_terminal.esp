@@ -1,0 +1,91 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `telnet_terminal`: one end of a TELNET connection (RFC 854).  Selectors from
+% held compiled code, pimfep##remote_pimfep_executor: accept/2 @230 makes one
+% and puts the connection in its slot `socket` (@247-24a); read/2 (@4b4);
+% write/3 (@1f5, 334, 354) of a string of 8-bit characters or of
+% `{do, suppress_go_ahead}`.
+
+class telnet_terminal has
+
+% INTERPOLATED from pimfep##remote_pimfep_executor accept/2 @230
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:create(Class, T) :- :new(Class, T);
+
+instance
+
+attribute socket := 0, rest := "", his := [], mine := [], asked := [];
+
+% INTERPOLATED from pimfep##remote_pimfep_executor $or$13/5 @4b4-4b9: the
+% characters that have come, the commands taken out; an empty string at the
+% end of the connection (INFERENCE: @4b9 leaves its loop at length 0, and
+% receive/3 @1df then gives "disconnect")
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:read(T, Data) :- new_string(B, 1024, 8), :receive(T!socket, B, N, St, _), come(St, N, T, B, Data);
+
+% INTERPOLATED from pimfep##remote_pimfep_executor @1f5, @334: a string, or
+% {Verb, Option}: `do`, `dont`, `will`, `wont` and an option's name (`do` and
+% `suppress_go_ahead` HELD, `echo` OURS).  A string's "\r", which crlf/1 @313
+% sends as a line's end, goes out as CR LF (INFERENCE, from its name)
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:write(T, String, Status) :- string(String, _, _), !, :do(#tcpip_driver, {telnet_data, String}, {normal, B}),
+        :send(T!socket, B, Status, _);
+:write(T, {V, O}, Status) :- code(O, N), melt(T!asked, L), freeze([{V, N} | L], F), T!asked := F, command(T, V, N, Status);
+
+% INTERPOLATED (selector and body OURS): whether the other end echoes
+% LABEL: OURS
+:is_echoed(T) :- melt(T!his, L), in(1, L);
+
+local
+
+come(normal, 0, _, _, "") :- !;
+come(normal, N, T, B, Data) :- !, :do(#tcpip_driver, {telnet, T!rest, B, N}, {normal, {D, Cs, Rest}}),
+        T!rest := Rest, answered(Cs, T), given(D, T, Data);
+come(_, _, _, _, "");
+
+given(D, T, Data) :- string(D, 0, _), !, :read(T, Data);
+given(D, _, D);
+
+% an option is answered once (RFC 854 "Thus, a party may..., only request a
+% change"): echo and suppress go ahead are taken, any other refused
+answered([], _) :- !;
+answered([{V, N} | Cs], T) :- answer(V, N, T), !, answered(Cs, T);
+answered([_ | Cs], T) :- answered(Cs, T);
+
+answer(will, N, T) :- melt(T!his, L), in(N, L), !;
+answer(will, N, T) :- good(N), !, melt(T!his, L), freeze([N | L], F), T!his := F, reply(do, N, T);
+answer(will, N, T) :- command(T, dont, N, _);
+answer(wont, N, T) :- melt(T!his, L), in(N, L), !, out(L, N, M), T!his := M, reply(dont, N, T);
+answer(do, N, T) :- melt(T!mine, L), in(N, L), !;
+answer(do, 3, T) :- !, melt(T!mine, L), freeze([3 | L], F), T!mine := F, reply(will, 3, T);
+answer(do, N, T) :- command(T, wont, N, _);
+answer(dont, N, T) :- melt(T!mine, L), in(N, L), !, out(L, N, M), T!mine := M, reply(wont, N, T);
+
+% none to an answer to one's own request
+reply(V, N, T) :- melt(T!asked, L), in({V, N}, L), !;
+reply(V, N, T) :- command(T, V, N, _);
+
+good(1);
+good(3);
+code(echo, 1);
+code(suppress_go_ahead, 3);
+
+command(T, V, N, Status) :- verb(V, C), new_string(B, 3, 8), set_string_element(B, 0, 255),
+        set_string_element(B, 1, C), set_string_element(B, 2, N), :send(T!socket, B, Status, _);
+verb(will, 251);
+verb(wont, 252);
+verb(do, 253);
+verb(dont, 254);
+
+in(X, [X | _]) :- !;
+in(X, [_ | L]) :- in(X, L);
+out(L, N, F) :- without(L, N, M), kept(M, F);
+without([], _, []) :- !;
+without([N | L], N, M) :- !, without(L, N, M);
+without([X | L], N, [X | M]) :- without(L, N, M);
+kept([], []) :- !;
+kept(L, F) :- freeze(L, F);
+
+end.

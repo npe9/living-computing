@@ -13,7 +13,8 @@ success !!", then the input editor waits for a key (no kl0 stop).  Since
 the filter-class milestone (2026-12-14) both routes go on to manual 3.9
 step 3: Extract ("end.", through the RECONSTRUCTED filter classes
 system_filter##nj / ##implication_logic, psi/papyrus_esp/system_filter.esp)
-and execute ("fail!": no P_TERM execution system), then wait for a key.
+and execute ("fail!": no P_TERM execution system here; with it on PIMOS:
+psi/papyrus_link.py, test_papyrus_link.py), then wait for a key.
 
 Injections, OBSERVED 2026-12-14 (tools/injections/papyrus_filter.json,
 the filter-class milestone):
@@ -139,10 +140,12 @@ WAIT = 'would suspend: no process is ready: <simpos##process> is suspended'
 # the F6 sixteenth milestone (2026-12-26, decision F6-28); since then the
 # stand-in's kernel_dispatch/1 (process.esp), waiting at its blt 9b
 # (re-pinned by tools/repin.py; the other frames unchanged)
-WAITING = ['simpos##process @47e', 'simpos##stream @78',
-           # (@291 before espc.SHALLOW_ARGS, 2026-12-20: the same instruction)
-           'simpos##stream @54', 'simpos##editor_command_interpreter @2b3',
-           'simpos##editor_command_interpreter @f4', 'papyrus##main_editor_window @f2']
+WAITING = ['simpos##process @4c5', 'simpos##stream @78',
+           # (@291 before espc.SHALLOW_ARGS, 2026-12-20, @2b3 before
+           # set_original_buffer/2, cbcdss, 2026-12-27, @2ba before
+           # command_interpret/1's refresh, TXTSTRCT: the same instruction)
+           'simpos##stream @54', 'simpos##editor_command_interpreter @2d0',
+           'simpos##editor_command_interpreter @102', 'papyrus##main_editor_window @f2']
 
 
 @unittest.skipUnless(have_archive(), 'the PAPYRUS archive is not on disk')
@@ -248,12 +251,16 @@ class Session(unittest.TestCase):
             'macro_class': 165802, 'macro_nature': 166692, 'macro_done': 169402,
             'type_mode': 167748, 'type_file': 170266, 'type_macro': 171235,
             'type_done': 169351, 'ext_mode': 170566, 'ext_file': 171128, 'ext_done': 169351,
-            'definition_exit': 161027, 'setup': 159352, 'setup_default': 165163,
-            'setup_logic': 163133, 'setup_do_it': 158722, 'load': 159373, 'name': 160735,
+            'definition_exit': 161027, 'setup': 159352, 'setup_default': 165609,
+            'setup_logic': 165013, 'setup_do_it': 158722, 'load': 159373, 'name': 160735,
             'theorem': 164170, 'type_class': 164385, 'ext_class': 163590, 'type_a': 163566,
             'type_b': 164410, 'goal_select': 164410, 'prover': 163723,
             'prover_do_it': 165440, 'extract': 165914, 'execute': 166265})
         # 2026-12-14: the press mark `*` drawn (+48), as on the start route
+        # examds, 2026-12-27 (standard_choice_window.esp reads the create
+        # option title(T)): setup_default 165163 -> 165609, setup_logic
+        # 163133 -> 165013, the sheet's own title `set up(default)` in its
+        # label strip and in the status line; nothing else
 
 
 @unittest.skipUnless(have_archive(), 'the PAPYRUS archive is not on disk')
@@ -285,7 +292,7 @@ class Install(unittest.TestCase):
         # RECONSTRUCTED (papyrus_esp/system_filter.esp: manual p16 "filter
         # class", p26-27 3.8.2 :evaluate/3; the body the held
         # system_filter##mu's evaluator, INFERENCE).  The routes' program,
-        # lambda(X,lambda(Y,app(Y,X))), is already normal, so they cannot
+        # lambda(X,lambda(Y,app(X,Y))), is already normal, so they cannot
         # tell a filter from the identity; these redexes can
         import espc
         import kl0 as K

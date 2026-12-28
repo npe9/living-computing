@@ -20,4 +20,16 @@ class menu has
 nature
         standard_menu;
 
+instance
+
+% cohlex (IFS No.65, 2026-12-27; USAGE kio_main.esp init_temp_window/3
+% `:activate(Menu), :warp_mouse(Menu,20,20), :read(Menu,Msg)`).
+% INTERPOLATED (selector and arguments window.md §2 warp_mouse/3 (W, X,
+% Y); body as as_markers.esp's, OURS): the mouse put at (X, Y) of the
+% menu's inside.
+% LABEL: INFERENCE (as_markers.esp's row)
+:warp_mouse(M, X, Y) :- :inside_rectangle(M, AX, AY, _, _), !,
+        :warp_mouse(#coordinator, AX + X, AY + Y);
+:warp_mouse(_, _, _);
+
 end.

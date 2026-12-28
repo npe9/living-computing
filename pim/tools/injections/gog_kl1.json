@@ -1,0 +1,32 @@
+{
+ "about": "psi/readme/gog_kl1.md (GOG, the parallel version, gog_kl1, IFS No.53, 2026-12-27): the link, the files and the stand-in rules its session needed; re-run by tools/inject_run.py.  The native emulator's no_gc_slit (PE_NATIVE_INJECT) is checked by hand (the readme)",
+ "tests": ["psi/test_gog_kl1.py"],
+ "injections": [
+  {"name": "cut_to_step_only", "file": "psi/kl0.py",
+   "old": "METHOD_CUT = ('after', 'primary')", "new": "METHOD_CUT = ()"},
+  {"name": "port_receive_missing", "file": "psi/standin/port.esp",
+   "old": "    :receive(Port, Object) :- :receive(Port, Object, _);\n", "new": ""},
+  {"name": "menu_without_icon", "file": "psi/standin/standard_multi_column_menu.esp",
+   "old": "        with_icon,\n", "new": ""},
+  {"name": "mouse_icon_missing", "file": "psi/standin/window_subsystem.esp",
+   "old": ":add_icon(Class, mouse, Path, Id) :-\n        integer(Id), melt(", "new": ":add_icon(Class, mouse_off, Path, Id) :-\n        integer(Id), melt("},
+  {"name": "choice_window_create_no_cut", "file": "psi/standin/choice_window.esp",
+   "old": "        positioned(Options, W), !;\n", "new": "        positioned(Options, W);\n"},
+  {"name": "message_create_no_cut", "file": "psi/standin/message.esp",
+   "old": ":- :new(Class, Message), !;", "new": ":- :new(Class, Message);"},
+  {"name": "buffer_resign_missing", "file": "psi/standin/editor_text_buffer.esp",
+   "old": ":resign(B) :- not(:assigned(B)), !;\n", "new": ""},
+  {"name": "buffer_kill_keeps", "file": "psi/standin/editor_text_buffer.esp",
+   "old": "unpooled([B | Bs], Name, Bs) :- N = B!name, equal_string(N, Name), !;\n", "new": ""},
+  {"name": "putf_f_refused", "file": "psi/apps_simpos.py",
+   "old": "            if d == 'f' and (mf := re.", "new": "            if d == 'F' and (mf := re."},
+  {"name": "putf_right_not_a_modifier", "file": "psi/apps_simpos.py",
+   "old": "([<~>]*)([A-Za-z])')", "new": "([<~]*)([A-Za-z])')"},
+  {"name": "putf_left_d_first_digits", "file": "psi/apps_simpos.py",
+   "old": "                t = t[-pr:] if left and pr else t[:pr]\n", "new": "                t = t[:pr]\n"},
+  {"name": "font_header_shifted", "file": "psi/gog_kl1.py",
+   "old": "list(w[9:13])", "new": "list(w[8:12])"},
+  {"name": "clock_ticks_on_packets", "file": "psi/gog_kl1.py",
+   "old": "lambda puts: puts[0][0] is not s.fe_in", "new": "lambda puts: True"}
+ ]
+}

@@ -11,6 +11,15 @@
 class window_subsystem has
 
 attribute icons := [];
+% the mouse markers registered (the parallel GOG, 2026-12-27, below)
+attribute mouse_icons := [];
+
+% :system_font(Class, Font) -- INTERPOLATED (selector and arguments USAGE
+% cal-esp deb2.12 init.esp:686, stat.esp:400, create.esp:299 `Font =
+% font(SF)`; S6, 2026-12-27): the default font, font_13 (PRINTED: TM-115
+% p27, TM-125 p20, standin/font_13.esp).
+% LABEL: INFERENCE
+:system_font(_, #font_13);
 
 % :add_icon(Class, icon, Path, Id) -- INTERPOLATED (selector and
 % arguments USAGE window.md §8 c:add_icon/4, utls.esp:19; body OURS): Id
@@ -30,6 +39,22 @@ attribute icons := [];
 % ICOTEXT's: an Id taken by another file still fails)
 :add_icon(Class, icon, Path, Id) :-
         integer(Id), string(Path, _, _), melt(Class!icons, Icons), same_file(Id, Path, Icons),
+        !;
+% GOG, the parallel version (IFS No.53, 2026-12-27): add_icon/4 with the
+% kind `mouse` registers a glyph file as a mouse marker, whose Id
+% reset_mouse_marker/2 then sets on a window (DISPBIG.ESP:187-191
+% "yubi.icon", 19; KE_WINDOW.ESP:190-193, 18; examds,
+% k_sim_win1.esp:34 "me:simulator>sim_atts", 24).  Numbered apart from the
+% icons (OURS); as those, a second registration of the same file under its
+% Id succeeds, another file's fails, and the file is not read (the marker
+% is not drawn: basic_window.esp).
+% LABEL: INFERENCE
+:add_icon(Class, mouse, Path, Id) :-
+        integer(Id), melt(Class!mouse_icons, Is), not_member(Id, Is), !,
+        freeze([{Id, Path}|Is], IconsF), Class!mouse_icons := IconsF;
+% LABEL: INFERENCE
+:add_icon(Class, mouse, Path, Id) :-
+        integer(Id), string(Path, _, _), melt(Class!mouse_icons, Icons), same_file(Id, Path, Icons),
         !;
 
 local

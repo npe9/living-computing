@@ -1,0 +1,74 @@
+% The FGHC system (TM-177), RECONSTRUCTED-FROM-MANUAL.  DEBUG.ESP and
+% LEASH.ESP: the tracer (p8 (a), p9 §5-5).  The guide prints the ports'
+% names and what each number is, not a trace line: the line's layout is
+% INFERENCE (`*No Call`, `Susp(No)`, `Redu(No)`, `reSu(No)`, `Fail`,
+% `Exit`, then the goal).
+
+class fghc_tracer has
+
+% skipping: no, goal (next goal), procedure, spy (next spy) or trace (no
+% trace)
+attribute skipping := no;
+
+:start(C) :- C!skipping := no;
+
+% :port(C, Port, No, Module, Goal, Bound, Id, Shown, ^A): A is
+% shown(Shown1), enqueue, fail or abort
+:port(C, Port, No, M, G, B, Id, Sh, A) :-
+        ( visible(C, Port, M, G, Sh), !, line(Port, No, G, B, Sh, S),
+          ( :leashed(#fghc_state, Port, on), !, asked(C, S, M, G, Sh, A0), A = A0
+          ; :line(#fghc_output, S), A = shown(Sh) )
+        ; A = shown(Sh) ), !;
+
+local
+visible(C, Port, M, G, Sh) :-
+        #fghc_state!trace_mode == trace, M \== 0, M!kind == interpretive,
+        C!skipping \== trace, Sh \== hidden,
+        :traced(#fghc_state, Port, on),
+        met(C!skipping, C, M, G, Sh);
+met(no, _, _, _, _) :- !;
+met(goal, _, _, _, Sh) :- !, Sh == spied;
+met(procedure, _, M, G, _) :- !, spy_point(M, G);
+met(spy, _, _, _, spied) :- !;
+met(spy, _, M, G, _) :- spy_point(M, G);
+spy_point(M, G) :- :functor(#fghc_util, G, F, A), :procedure(M, F, A, P), P!spied == yes;
+
+line(call, _, G, B, Sh, S) :- !, :text(#fghc_output, G, T), :number_text(#fghc_util, B, N),
+        mark(Sh, K), :join(#fghc_util, [K, N, " Call  ", T], S);
+line(suspend, No, G, _, _, S) :- !, numbered("Susp(", No, G, S);
+line(reduced, No, G, _, _, S) :- !, numbered("Redu(", No, G, S);
+line(resume, No, G, _, _, S) :- !, numbered("reSu(", No, G, S);
+line(fail, _, G, _, _, S) :- !, :text(#fghc_output, G, T), :join(#fghc_util, ["     Fail  ", T], S);
+line(exit, _, G, _, _, S) :- :text(#fghc_output, G, T), :join(#fghc_util, ["     Exit  ", T], S);
+% `*` the goal is in trace mode, `#` when it is not (p8): a goal not in it
+% is one shown only for a spy point here (INFERENCE)
+mark(shown, "*") :- !;
+mark(spied, "*") :- !;
+mark(_, "#");
+numbered(P, No, G, S) :- :text(#fghc_output, G, T), :number_text(#fghc_util, No, N),
+        :join(#fghc_util, ["     ", P, N, ")  ", T], S);
+
+% the leash (p9): one key a command
+asked(C, S, M, G, Sh, A) :-
+        W = #fghc_output!window, :put(#fghc_output, S), :putt(W, " ? "), :read(W, K), :new_line(#fghc_output),
+        commanded(K, C, S, M, G, Sh, A);
+commanded(13, C, _, _, _, Sh, shown(Sh)) :- !, C!skipping := no;
+commanded(10, C, _, _, _, Sh, shown(Sh)) :- !, C!skipping := spy;
+commanded(#"e", _, _, _, _, _, enqueue) :- !;
+commanded(#"f", _, _, _, _, _, fail) :- !;
+% the guide's keys are ABORT and HELP (or h); `a` for a keyboard without
+% ABORT is OURS
+commanded(key#abort, _, _, _, _, _, abort) :- !;
+commanded(#"a", _, _, _, _, _, abort) :- !;
+commanded(#"l", C, _, _, _, Sh, shown(Sh)) :- !, C!skipping := goal;
+commanded(#"p", C, _, _, _, Sh, shown(Sh)) :- !, C!skipping := procedure;
+commanded(#"n", C, _, _, _, Sh, shown(Sh)) :- !, C!skipping := trace;
+commanded(#"t", _, _, _, _, _, shown(spied)) :- !;
+commanded(#"r", _, _, _, _, _, shown(shown)) :- !;
+commanded(#"s", _, _, _, _, _, shown(hidden)) :- !;
+commanded(_, C, S, M, G, Sh, A) :- help(L), :lines(#fghc_output, L), asked(C, S, M, G, Sh, A);
+help(["a          abort", "e          enqueue", "f          fail", "h          help",
+      "l          next goal", "p          next procedure", "LINE FEED  next spy",
+      "n          no trace", "r          reset spied goal", "t          set spied goal",
+      "s          suppress", "RETURN     step"]);
+end.

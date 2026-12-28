@@ -1,0 +1,92 @@
+%  TR-226 PDF p19 Fig. 4 (= TR-227 PDF p5 Fig. 3), PRINTED: the te
+%  steel-block-with-bar and the tr on, in the 1986 form, with TM-189 PDF p5
+%  Fig. 3's second interpret and `or`.  OURS: the templates they name
+%  (block, bar, plate, substance, above, contact, under) and the source.
+%  (Fig. 4 writes the condition `> =`; TM-189's figure has ` >= `.)
+te substance
+   attrib position-z default 0 end.
+te block super substance
+   attrib size-x default 2 & size-y default 3 & size-z default 4 end.
+te plate super substance end.
+te bar attrib material end.
+
+te steel-block-with-bar
+   super
+      block
+   attrib
+      material default "steel" &
+      grav default 5 &
+      weight
+         if-gotten , arbit, before
+         weight
+         <- grav * size-x * size-y
+              * size-z
+   has-part
+      bar { bar : (material , "steel") }
+end.
+
+tr above end.
+tr contact end.
+tr under end.
+tr on
+   super
+      above , contact
+   restrict 2
+      ( 1,substance ) ( 2,substance ) :
+      ( 1,position-z ) >= ( 2,position-z )
+   interpret    ( 1,position-z,new )
+      <- ( 2,position-z,new )
+      + (( 1,position-z,old )
+      - ( 2,position-z,old ))
+   interpret    ( 2,position-z,new )
+      <- ( 1,position-z,new )
+      + (( 2,position-z,old )
+      - ( 1,position-z,old ))
+   on ( [upper , lower] )
+      subst
+   above ( [upper , lower] ) &
+   contact ( [upper , lower] )
+      or
+   on ( [upper , lower] )
+      subst
+   under ( [lower , upper] )
+end.
+
+ks:blocks, strategy:do1, type:fc.
+build::
+        hit:single
+==>
+        make(te:plate:P#(position-z^1)),
+        make(te:steel-block-with-bar:B#(position-z^3)),
+        make(te:block:C#(position-z^9)),
+        make(tr:on(B, P)), make(tr:on(C, B)),
+        make(te:block:D#(position-z^0)), make(tr:under(P, D)).
+weigh::
+        hit:single,
+        te:block:B#(weight^W, bar^Bar), te:bar:Bar#(material^M)
+==>
+        {nl, write(B), write(" weighs "), write(W), write(", its bar "), write(M)}.
+%  the interprets: the plate lifted by 10, what is on it goes up with it
+lift::
+        hit:single,
+        te:plate:P#(position-z^Z)
+==>
+        {N is Z + 10}, modify(te:plate:P#(position-z^N)).
+heights::
+        hit:multiple,
+        te:block:B#(position-z^Z)
+==>
+        {nl, write(B), write(" at "), write(Z)}.
+%  on(D, P) by the second substitution: under(P, D)
+on-what::
+        hit:multiple,
+        te:block:B#(), te:plate:P#(), tr:on(B, P)
+==>
+        {nl, write(B), write(" is on "), write(P)}.
+%  refused: the block is lower than the plate
+low::
+        hit:single,
+        te:block:B#(position-z^0), te:plate:P#()
+==>
+        make(tr:on(B, P)), {nl, write("not refused")}.
+end.

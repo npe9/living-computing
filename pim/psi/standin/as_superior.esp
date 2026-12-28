@@ -109,7 +109,13 @@ attribute has_inferiors := yes, inferiors := [], shown_inferiors := [];
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-115 p27, p105: read through the
 % superior with the window it came from; TM-125 p18 the codes; the form
 % USAGE MENDELS, icotext)
-:read(S, Source, Data) :- :get(S!buffer, {Source, Data, _, _, _});
+% ICOTEXT (2026-12-26): the oldest input is taken, then unified, so a
+% read for one window (Source bound) fails on another's input and that
+% input is gone; before, it stayed at the head of the queue and no later
+% input could be read.  INFERENCE from the held ki_h3.esp ki/1 and
+% select_input_mode/2, `repeat, ... :read(Oya, Com, Code)` with Com bound,
+% whose buffer close_loop/1 also puts `close` in (ki_window.esp:45).
+:read(S, Source, Data) :- :get(S!buffer, Input), Input = {Source, Data, _, _, _};
 
 % :read(S, ^Source, ^Data, ^Code, ^X, ^Y) -- INTERPOLATED (selector and
 % arguments USAGE cal-esp cpwindow.esp:124-137, see the head; body OURS):
@@ -127,6 +133,25 @@ attribute has_inferiors := yes, inferiors := [], shown_inferiors := [];
 % OURS): read/6 without the source window and the dot.
 % LABEL: INFERENCE (the meaning from the one held caller)
 :read_with_code(S, Data, Code) :- :get(S!buffer, {_, Data, Code, _, _});
+
+% :read_with_code(S, ^Source, ^Data, ^Code) -- EUODHILOS (IFS No.28) and
+% KWIC (IFS No.47), 2026-12-26.  INTERPOLATED (selector USAGE: TM-125's
+% menu list read_with_code/3,4, subsystems/notes/ifs_window.md:171; three
+% held callers agree on the order source, data, code: euod RULED/
+% ruled1.esp:855 `:read_with_code(Window!window,Source_window,Code,Click)`,
+% whose command/5 takes the source's name, a key or mouse code
+% (key#cr, mouse#l) and then a mouse code (mouse#m, mouse#mm)
+% (ruled1.esp:967-1040); kwic-esp inEditor1.esp:120 `(KeW, Source, Data,
+% Code)`; kwic-esp kwMan.esp:163 `(Man, Menu, Code, Type)`, whose Code is
+% the menu's item id (set_item_status(Menu, Code, on)); body OURS):
+% read/6 without the dot.  cbcdss (IFS No.69, 2026-12-27) the same: cont_ana.
+% esp:29-31 `:read_with_code(TopW,SW,ID,_), (SW == Win, ...)`, cont_spe.esp
+% :151-157.
+% LABEL: INFERENCE (the meaning from the three held callers)
+% cbcdss (IFS No.69, 2026-12-27) reads it the same way: cont_ana.esp:29-31
+% `:read_with_code(TopW,SW,ID,_), (SW == Win, ...)`, cont_spe.esp:151-157
+% (Data an item's id, Code the click's).
+:read_with_code(S, Source, Data, Code) :- :get(S!buffer, {Source, Data, Code, _, _});
 
 % :read_sense(S, ^Source, ^Data, ^Code, ^X, ^Y) -- MENDELS's census-30
 % gaps (2026-12-01).  INTERPOLATED (selector USAGE MENDELS garnet_win.esp
@@ -159,6 +184,15 @@ attribute has_inferiors := yes, inferiors := [], shown_inferiors := [];
 % a freeze/melt copy (OURS, removed).
 :input_data(S, Source, Data, Code, X, Y) :-
         :put(S!buffer, {Source, Data, Code, X, Y});
+
+% ICOTEXT (IFS No.46, 2026-12-26), INTERPOLATED from: `:do_forcing_input(Win, close)` (held
+% dummy_ki.esp close_loop/1, :23,26,29), sent by another process to a
+% superior window whose own loop then reads `close` from read/3 and closes
+% it (kei_main.esp read_loop/1, `Data = close`).  No manual names it
+% (docs/simpos/required/requirements.tsv).  The datum put in the input
+% buffer as an input of the window itself; code and place OURS.
+% LABEL: INFERENCE (USAGE: the three held sends and the loops that read)
+:do_forcing_input(S, Data) :- :put(S!buffer, {S, Data, Data, 0, 0});
 
 local
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a

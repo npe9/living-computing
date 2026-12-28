@@ -548,7 +548,7 @@ Labels: R = RECONSTRUCTED-FROM-MANUAL, I = INFERENCE, O = OURS (§0).
 | N | narrowing | IPSJ §2; HELD papyrus my_changer.esp.1:111, :151 | R that it exists; HELD selectors; I the behaviour | C-x n, C-x w; `narrow_to_region/`, `widen/`; buffer `narrow_buffer/`, `widen_buffer/`, `narrowed/`, `contents/` (whole text while narrowed); mode line `PMACS(fundamental Narrow)` (O word) | test_narrowing | done; positions inside a narrowing count from its start (O, see editor_text_buffer NARROWING) |
 | A | auto-save | IPSJ §2 | R that it exists; I how (every N typed codes, a new version) | state variable auto_save_interval (0: off, the default); `self_insert/`, `auto_save/`; echo `Auto saving...done` (O) | test_auto_save | done |
 | S | incremental search | CIL editor.tex:104-117 | R (keys and cursor placement); echo words `I-search:` and `Failing I-search:` O (Emacs's) | C-s, C-r, and inside: esc, C-g, C-s, C-r, delete, any other key ends the search and runs; `search_forward/`, `search_backward/` | test_search_forward_and_esc, test_search_quit, test_search_again_and_delete, test_search_backward, test_search_failing, test_search_other_key_ends | done |
-| V | state variables | IPSJ §5; HELD overwrite_mode, next_new_line (kappa KMACS.ESP:31-32) | R that they exist and the search-case example; HELD the two names; I their meaning; O the others' names | `set_variable/` (M-x set_variable; O selector); distinguish_case (0), overwrite_mode (0), next_new_line (0), auto_save_interval (0), comment_column (32) | test_search_case, test_overwrite_mode, test_next_new_line, test_auto_save, test_comment | done |
+| V | state variables | IPSJ §5; HELD overwrite_mode, next_new_line (kappa KMACS.ESP:31-32) | R that they exist and the search-case example; HELD the two names; I their meaning; O the others' names | `set_variable/` (M-x set_variable; O selector); distinguish_case (0), overwrite_mode (0), next_new_line (0: a typed C-n stops on the last line; next_line/1 sent by a program adds the line, 2026-12-27, txtstrct str_dsp.esp:473-508, GOG DISPB3.ESP:56), auto_save_interval (0), comment_column (32) | test_search_case, test_overwrite_mode, test_next_new_line, test_auto_save, test_comment | done |
 | K | keyboard macros | IPSJ §5 (the example and "assigned to a key") | R that they exist and can be put on a key; I the keys (Emacs's C-x ( ) e) | C-x (, C-x ), C-x e, M-x bind_keyboard_macro; `start_kbd_macro/`, `end_kbd_macro/`, `call_last_kbd_macro/`, `bind_keyboard_macro/`; interpreter `start_macro/`, `end_macro/`, `call_macro/`, `bind_macro/` | test_keyboard_macro, test_keyboard_macro_on_a_key | done |
 | Q | program macros: a user's editor with its own commands | IPSJ §5 Fig. 3; KWIC classSpec.IO2:2805-2960 | R | a subclass's `:command/3` clauses and methods (§3.1); the harness's m10_feat_editor adds IPSJ's macro example as dot_line on PF1 | test_program_macro (also test_win_m10_cal, test_win_pmacs_delete) | done |
 | X | M-x by name; execute_command/2's held forms | chal INSTALL:5-11; CIL editor.tex:268; HELD kappa2 typewin.esp:303, cil es_trc.esp:765-775 | R (M-x set_size, set_package); I the rest | ESC x; `extended_command/`, `execute_command/` (string, key list, meta code), interpreter `finish/`, `dispatch/`; `set_package/` (`Package Name(user):`, R), `set_size/` (Columns:, Rows:; words O), `catalogue_and_save/` (the buffer saved, then the HELD COPY library_utility's catalogue/4 with option `save` on its file, in the package set_package chose, as the process's package for the call; route I, owner decision 1 of 2026-12-11; echo `Catalogued <path>` / `Not catalogued`, O words; the copy's own messages go to a standard_io_window not shown, O) | test_mx_unknown, test_execute_command_forms, test_set_package, test_menu_set_window_size, test_catalogue_and_save | done; `Undefined command` (O words) |
@@ -626,7 +626,7 @@ methods (86 before): the ten new ones of §5.
 | the input cursor 「 | CIL workspace.tex:201-203 | the cursor is the window system's block (window.md), as the museum video shows it after the conversion (`人工知能█`, simpos.wmv@114, SCREENSHOT); owner decision 2 (2026-12-12) keeps the block cursor and draws the mark and the input start in reverse video beside it (§4.2) |
 | PF1, PF2, PF5, PF6 (MANAGE_KEY) | IPSJ 36239 p6 key help | what they do is not printed; they beep (§9.6 (b)). Owner decision O1 |
 | PF16, the candidate menu, in the keyboard handler | IPSJ 36239 p6 key help `MENU(PF16)` | the handler runs in the coordinator's event loop, which a menu read would block; it beeps. Pmacs's own conversion has the menu |
-| over 100 commands | IPSJ §2 | the count is printed, the list is not; the stand-in binds 78 keys and menu items. each command added belongs to a capability a source names |
+| over 100 commands | IPSJ §2 | the count is printed, the list is not; the stand-in bound 78 keys and menu items until 2026-12-26, and binds 111 commands since (§9.7). each command added belongs to a capability a source names |
 
 ### 9.4 Injections, OBSERVED 2026-12-11
 
@@ -820,3 +820,52 @@ pim-inject-run skill; tests `psi/test_pmacs_followups.py`).
 
 `handler_takes_pmacs` also fails the two Pmacs tests: the handler then
 takes PF10 and the letters from Pmacs's own conversion.
+
+### 9.7 Further commands (2026-12-26)
+
+IPSJ 114007 §2 (PROSE) says that Pmacs has over 100 commands; the CIL
+manual prints about thirty. This step adds the rest of Emacs's basic
+commands of the kinds those pages name, in a nature of standard_editor
+of its own (`psi/standin/as_pmacs_commands.esp`), so
+`standard_editor.esp` changes by one `nature` line. All are INFERENCE
+(Emacs analogy: the ESP overview, PDF p25, calls Pmacs "an editor based
+on Emacs"), except that a buffer is reached by its name, which is
+RECONSTRUCTED-FROM-MANUAL (IPSJ §3, man15 PDF p75). Echo words are
+Emacs's or OURS.
+
+| kind (source that names it) | keys and methods |
+|---|---|
+| by character (IPSJ §2) | C-o `open_line/`; C-j `newline_and_indent/`; TAB `tab_to_tab_stop/`; C-t `transpose_characters/`; C-q `quoted_insert/`; ESC ( `insert_parentheses/` |
+| by line (IPSJ §2) | ESC space `just_one_space/`; M-x `delete_horizontal_space/`; ESC m `back_to_indentation/`; ESC ^ `delete_indentation/`; C-x C-o `delete_blank_lines/`; C-x C-t `transpose_lines/`; ESC g `goto_line/` |
+| by word, sentence, paragraph (IPSJ §2) | ESC t `transpose_words/`; ESC k `kill_sentence/`; C-x DEL `backward_kill_sentence/`; M-x `kill_paragraph/`, `backward_kill_paragraph/`; ESC z `zap_to_char/` |
+| kill and yank (CIL editor.tex:82-95) | ESC C-w `append_next_kill/` (an after-demon on `push_to_yank/`); ESC y `yank_pop/` |
+| the mark (KWIC classSpec.doc:1318) | ESC @ `mark_word/`; ESC C-@ `mark_sexp/`; ESC h `mark_paragraph/` |
+| ESP terms (`next_term/`, HELD) | ESC C-h `mark_term/`; ESC C-a `beginning_of_term/`; ESC C-e `end_of_term/` |
+| brackets (IPSJ §2) | ESC C-k `kill_sexp/`; M-x `backward_kill_sexp/`; ESC C-t `transpose_sexps/`; ESC C-u `backward_up_list/`; ESC C-d `down_list/` |
+| search (CIL editor.tex:104) | ESC % `query_replace/`; M-x `replace_string/` |
+| buffers by name (IPSJ §3) | C-x b and M-x `switch_to_buffer/` (`Switch to buffer(<next>):`; owner decision 2026-12-26: until then C-x b went to the next one unasked); C-x k `kill_buffer/`; M-x `insert_buffer/`, `rename_buffer/`, `revert_buffer/`; ESC ~ `not_modified/` |
+| files (CIL editor.tex:119) | C-x i `insert_file/`; C-x C-r `find_file_read_only/`; M-x `write_region/`, `print_buffer/` (to the spooler, IPSJ 114017) |
+| two windows, the page (CIL editor.tex:98, KWIC) | C-x 0 `delete_window/`; ESC C-v `scroll_other_window/`; ESC r `move_to_window_line/` |
+| told in the echo line | C-x = `what_cursor_position/`; M-x `what_line/`, `describe_key/`; ESC = `count_lines_region/` |
+| arguments and variables (IPSJ §5) | C-u `universal_argument/`, ESC digit `digit_argument/`; C-x ; `set_comment_column/`; C-g `keyboard_quit/` |
+
+The keys are bound in the class's own `command/`, `control_x/` and
+`escape/` clauses, which come after standard_editor's.
+
+Differences from Emacs, all OURS:
+- ESC \ is the kana-kanji conversion (§9.2 row J), so
+  delete_horizontal_space has no key.
+- C-q puts in only a code that has a glyph, or a newline. A control code
+  would show as a box.
+- A number given with C-u or ESC digit repeats the next command; no
+  command reads it.
+- These commands refuse a read-only buffer.
+
+Not added, because no held page hints at them: undo, filling, tags,
+spelling, shell and mail commands, abbreviations, registers, rectangles.
+
+Tests: `psi/test_pmacs_commands.py` (one case or more per row).
+Injections: `tools/injections/pmacs_commands.json`,
+16 of 16 caught, OBSERVED 2026-12-26 (the failed set of each is in the
+file; `first_term_of_the_line` needed a case of its own in test_terms: two
+terms on one line).

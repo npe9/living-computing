@@ -42,8 +42,8 @@
   {
    "name": "clause_args_unshared",
    "file": "psi/kl0.py",
-   "old": "            fact = copy_fresh(Vec([Atom(name)] + args), {}, True)     # one copy: the sharing kept\n",
-   "new": "            fact = Vec([Atom(name)] + [copy_fresh(x, {}, True) for x in args])\n",
+   "old": "            fact = copy_fresh(Vec([Atom(name)] + args), {}, False)    # one copy: the sharing kept\n",
+   "new": "            fact = Vec([Atom(name)] + [copy_fresh(x, {}, False) for x in args])\n",
    "expect": ["test_held_clauses", "test_manual_route", "test_route"],
    "tests": ["psi/test_papyrus.py"]
   },

@@ -61,6 +61,20 @@ nature
 
 instance
 
+% :background(W, black|white) -- sme (IFS No.32, 2026-12-27; b_tree.esp:1261,
+% the tree window's title line white on black): the inside's dots inverted
+% each time it is drawn while black, so text written later is white too
+% (standard_io_window.esp's own background/2 for a top window; as_graphics'
+% keeps one inversion among the drawings, which clear/1 forgets).
+% INTERPOLATED (selector and arguments USAGE; body OURS)
+% LABEL: INFERENCE (USAGE; the inversion OURS)
+:background(W, C) :- W!background := C, :redraw(W);
+% INTERPOLATED (draw_text: selector OURS; body OURS)
+after:draw_text(W) :- W!drawings == [], !, inverted(W);
+after:draw_text(_);
+% INTERPOLATED (drawings_again: selector OURS; body OURS)
+after:drawings_again(W) :- inverted(W);
+
 % :put_line(W, String) -- INTERPOLATED (selector USAGE: MENDELS
 % med_show.esp:113-118, 404-426 on a standard_io_window inferior, kwic-esp
 % windows.esp:148 on an essential_temporary_window; window.md §2.3 "write
@@ -89,6 +103,52 @@ instance
 % LABEL: INFERENCE (window_pane.esp's look; the wrap and scroll OURS)
 :put_codes(W, Cs) :- pieces(W, Cs, [], 0);
 
+% :show_text(W, Buffer) -- TXTSTRCT (2026-12-27), OURS selector: the form
+% made to show the text of Buffer (editor_text_buffer.esp redisplay/1 of
+% an inferior pmacs window).  THE LAYOUT is put_codes/2's above after a
+% clear/1: a line longer than the inside goes on in the next row, and of
+% more rows than the inside holds the last are shown.  New: rows are kept
+% as strings (`drawn_rows`) and compared, and only a row that differs is
+% erased and drawn (basic_window.esp redraw_rows/2).  Before, every
+% row written sent as_output's redraw/1, which drew the whole window, so
+% one redisplay cost the square of the rows, and txtstrct's
+% str_dsp.esp, which writes one character at a time, cost its cube.
+% THE VIEW (OURS): the first row shown, `first_row`, moves only as far as
+% it must to keep the row of the point in the inside, as pmacs_display.esp's;
+% with the point at the text's end that is the last rows, as before.
+% A text with key#cr (13) in it is drawn by clear/1 and put_codes/2.
+% The cursor (as_output) is left where the point is.
+% INTERPOLATED (selector and body OURS): see the note above.
+% LABEL: OURS
+:show_text(W, B) :-
+        flat(B, T, N),
+        search_character(T, 0, N, 13, _), !,
+        :clear(W), W!drawn_rows := 0, W!first_row := 0, W!columns_laid := 0,
+        codes_of(T, 0, N, Cs), :put_codes(W, Cs);
+:show_text(W, B) :-
+        flat(B, T, N), value(B!point, P),
+        columns(W, K0), at_least_1(K0, K), height(W, H),
+        unchanged(W, B, K, Low),
+        value(W!rows_laid, L0), value(L0 - 1, Last), resumed(W, Last, Low, R0, I0),
+        laid_out(W, T, I0, N, K, R0, Total),
+        W!rows_laid := Total, W!columns_laid := K, :drawn(B, W),
+        point_row(W, Total - 1, P, Pr, Pc),
+        value(W!first_row, Top0), view(Top0, H, Pr, Total, Top),
+        W!first_row := Top, W!row := Pr - Top, W!col := Pc,
+        shown_rows(W, H, Old, New),
+        first_compared(New, Top0, Top, R0, H, C),
+        compared(W, C, H, Top, Total, T, N, Old, Changed),
+        rows_changed(W, B, Changed);
+
+% OURS representation: the rows show_text/2 drew, a heap vector of
+% strings (0: none yet), and the text row shown first; where each text
+% row starts (`row_starts`, a heap vector of positions, `rows_laid` of
+% them good at the last show_text/2, for `columns_laid` columns).  A row
+% that starts before the lowest change since (editor_text_buffer.esp
+% unchanged_below/3) starts where it did, so the layout goes on from the
+% last such row, and output at the end of a long text costs its own rows.
+attribute drawn_rows := 0, first_row := 0, row_starts := 0, rows_laid := 0, columns_laid := 0;
+
 % :cell_at(W, X, Y, ^Row, ^Col) -- PAPYRUS (2026-12-10), OURS selector:
 % the text cell under the screen dot X, Y (the pmacs window's mouse_cell/3
 % for its inferior form: the held papyrus my_point.esp.1:14-15 binds both
@@ -105,6 +165,11 @@ instance
         cells(X - X0, Cw, Col), cells(Y - Y0, Ch, Row);
 
 local
+inverted(W) :- W!background == black, !, :on_screen(W),
+        :inside_rectangle(W, X, Y, _, _), :clip_inside(W, _, _, R, B), dark(X, Y, R - X, B - Y);
+inverted(_);
+dark(X, Y, Wd, Ht) :- Wd > 0, Ht > 0, !, :fill(#bitmap_display, X, Y, Wd, Ht, exclusive_or);
+dark(_, _, _, _);
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
 % list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
 % own classes freeze it first (kappa2, 97 places).  [] is an atom.
@@ -134,6 +199,138 @@ rows_up([], []);
 rows_up([[R, _] | Rs], Us) :- R == 0, !, rows_up(Rs, Us);
 rows_up([[R, Cs] | Rs], [[R1, Cs] | Us]) :- value(R - 1, R1), rows_up(Rs, Us);
 
+% show_text/2 (OURS): the buffer's N codes in one string, a 10 after them
+flat(B, T, N) :-
+        :raw(B, S, G, E), value(B!length, N), string(S, Cap, _),
+        new_string(T, N + 1, 16),
+        copy_string_elements(T, 0, G, S, 0),
+        copy_string_elements(T, G, Cap - E, S, E),
+        set_string_element(T, N, 10);
+
+codes_of(_, I, N, []) :- I >= N, !;
+codes_of(S, I, N, [C | Cs]) :- string_element(S, I, C), codes_of(S, I + 1, N, Cs);
+
+at_least_1(K, K) :- K >= 1, !;
+at_least_1(_, 1);
+
+height(W, H) :- :get_inside_size(W, _, Ih), cell_height(W, Ch), cells(Ih, Ch, H0),
+        at_least_1(H0, H);
+
+% the position below which the text is as at the last show_text/2 (0: laid
+% out for other columns, or never)
+unchanged(W, B, K, Low) :- W!columns_laid == K, !, :unchanged_below(B, W, Low);
+unchanged(_, _, _, 0);
+
+% the row to go on from, and its start: the last that starts before Low
+resumed(W, R, Low, 0, 0) :- R =< 0, !;
+resumed(W, R, Low, R, I) :- vector_element(W!row_starts, R, I), I < Low, !;
+resumed(W, R, Low, R0, I) :- resumed(W, R - 1, Low, R0, I);
+
+% the rows from row R, which starts at I, to the end; their number
+laid_out(W, T, I, N, K, R, Total) :-
+        search_character(T, I, N, 10, J),
+        pieces_of(W, I, J, K, R, R1),
+        laid_on(J, W, T, N, K, R1, Total);
+
+laid_on(N, _, _, N, _, R, R) :- !;
+laid_on(J, W, T, N, K, R, Total) :- value(J + 1, I), laid_out(W, T, I, N, K, R, Total);
+
+pieces_of(W, I, J, K, R, R2) :- J - I > K, !,
+        row_starts(W, R, I), value(I + K, I1), value(R + 1, R1), pieces_of(W, I1, J, K, R1, R2);
+pieces_of(W, I, _, _, R, R1) :- row_starts(W, R, I), value(R + 1, R1);
+
+row_starts(W, R, I) :- roomy(W, R), set_vector_element(W!row_starts, R, I);
+
+roomy(W, R) :- V = W!row_starts, V \== 0, heap_vector(V, Size), R < Size, !;
+roomy(W, _) :- W!row_starts == 0, !, new_heap_vector(V, 64), W!row_starts := V;
+roomy(W, _) :- V = W!row_starts, heap_vector(V, Size), new_heap_vector(V2, Size + Size),
+        starts_copied(V, V2, 0, Size), W!row_starts := V2;
+
+starts_copied(_, _, Size, Size) :- !;
+starts_copied(V, V2, I, Size) :-
+        vector_element(V, I, X), set_vector_element(V2, I, X), starts_copied(V, V2, I + 1, Size);
+
+% the point P's row and column (the last row that starts at P or before)
+point_row(W, R0, P, R, C) :- value(R0, R1), vector_element(W!row_starts, R1, I), I =< P, !,
+        R = R1, value(P - I, C);
+point_row(W, R0, P, R, C) :- point_row(W, R0 - 1, P, R, C);
+
+% the first row shown: Top0 while the point's row is in the H rows from
+% it, and no empty rows under the text while rows above it are hidden
+view(Top0, H, Pr, Total, Top) :- nearest(Top0, H, Pr, T1), last_top(Total, H, T1, Top);
+
+nearest(Top0, _, Pr, Top) :- Pr < Top0, !, Top = Pr;
+nearest(Top0, H, Pr, Top) :- Pr >= Top0 + H, !, value(Pr - H + 1, Top);
+nearest(Top0, _, _, Top0);
+
+last_top(Total, H, _, 0) :- Total =< H, !;
+last_top(Total, H, T, Top) :- T > Total - H, !, value(Total - H, Top);
+last_top(_, _, T, T);
+
+shown_rows(W, H, V, no) :- V0 = W!drawn_rows, V0 \== 0, heap_vector(V0, H), !, V = V0;
+shown_rows(W, H, V, yes) :- new_heap_vector(V, H), none_drawn(V, 0, H), W!drawn_rows := V,
+        forgotten(W);
+
+% the rows of another size, or of put_codes/2, are not the view's: the
+% window is drawn whole next
+forgotten(W) :- W!text_rows == [], !;
+forgotten(W) :- W!text_rows := [], W!drawn_whole := none;
+none_drawn(_, H, H) :- !;
+none_drawn(V, I, H) :- set_vector_element(V, I, ""), none_drawn(V, I + 1, H);
+
+% the first row of the view to compare: all, or, in a view that did not
+% move, the row the layout went on from (those above are as drawn)
+first_compared(no, Top, Top, R0, H, C) :- R0 > Top, !, low(R0 - Top, H, C);
+first_compared(_, _, _, _, _, 0);
+
+low(A, B, C) :- A < B, !, value(A, C);
+low(_, B, B);
+
+% each row of the view against the one drawn there: [[Row, Codes], ...]
+% those that differ, kept as drawn
+compared(_, H, H, _, _, _, _, _, []) :- !;
+compared(W, R, H, Top, Total, T, N, V, Cs) :-
+        row_string(W, Top + R, Total, T, N, S), value(R + 1, R1),
+        one_compared(V, R, S, Cs, Rest),
+        compared(W, R1, H, Top, Total, T, N, V, Rest);
+
+one_compared(V, R, S, Cs, Cs) :- vector_element(V, R, S0), equal_string(S0, S), !;
+one_compared(V, R, S, [[R, Ks] | Cs], Cs) :-
+        set_vector_element(V, R, S), string(S, L, _), codes_of(S, 0, L, Ks);
+
+% the text of row R (past the last: empty)
+row_string(_, R, Total, T, _, S) :- R >= Total, !, substring(T, 0, 0, S);
+row_string(W, R0, Total, T, N, S) :-
+        value(R0, R), vector_element(W!row_starts, R, I),
+        row_end(W, R + 1, Total, T, N, E), value(E - I, L), substring(T, I, L, S);
+
+% where row R - 1 ends: before the 10 before row R, or where row R starts
+row_end(_, R, Total, _, N, N) :- R >= Total, !;
+row_end(W, R0, _, T, _, E) :- value(R0, R), vector_element(W!row_starts, R, I),
+        value(I - 1, E0), string_element(T, E0, C), ended_by(C, E0, I, E);
+ended_by(10, E0, _, E0) :- !;
+ended_by(_, _, I, I);
+
+% nothing differs: nothing drawn, unless codes that were on the screen
+% changed (then the window comes to the front: basic_window.esp redraw_rows/2)
+rows_changed(_, B, []) :- B!valid == B!shown, !;
+rows_changed(W, _, Rs) :-
+        melt(W!text_rows, Old), replaced(Rs, Old, New),
+        to_slot(New, NewF), W!text_rows := NewF,
+        rows_redrawn(W, Rs);
+
+% (a black background's inside is inverted whole after it is drawn, see
+% background/2: such a form is drawn whole)
+rows_redrawn(W, _) :- W!background == black, !, :redraw(W);
+rows_redrawn(W, Rs) :- :redraw_rows(W, Rs);
+
+replaced([], New, New);
+replaced([[R, Cs] | Rs], Old, New) :- without_row(Old, R, O1), replaced(Rs, [[R, Cs] | O1], New);
+
+without_row([], _, []);
+without_row([[K, _] | R], K, R) :- !;
+without_row([X | R], K, [X | S]) :- without_row(R, K, S);
+
 columns(W, K) :- :get_inside_size(W, Iw, _), cell_width(W, Cw), cells(Iw, Cw, K);
 
 cells(N, C, 0) :- N < C, !;
@@ -152,8 +349,8 @@ count([_ | R], N0, N) :- count(R, N0 + 1, N);
 fill([], _, _);
 fill([C | R], S, I) :- set_string_element(S, I, C), fill(R, S, I + 1);
 
-cell_width(W, Cw) :- W!font == 0, !, :default_font(#bitmap_display, _, Cw, _);
-cell_width(W, Cw) :- F = W!font, Cw = F!width;
+cell_width(W, Cw) :- W!window_font == 0, !, :default_font(#bitmap_display, _, Cw, _);
+cell_width(W, Cw) :- F = W!window_font, Cw = F!width;
 
 next_row(W) :-
         :get_inside_size(W, _, Ih),
@@ -162,7 +359,7 @@ next_row(W) :-
         W!col := 0, W!row := W!row + 1;
 next_row(W) :- W!col := 0, W!row := 0;
 
-cell_height(W, Ch) :- W!font == 0, !, :default_font(#bitmap_display, _, _, Ch);
-cell_height(W, Ch) :- F = W!font, Ch = F!height;
+cell_height(W, Ch) :- W!window_font == 0, !, :default_font(#bitmap_display, _, _, Ch);
+cell_height(W, Ch) :- F = W!window_font, Ch = F!height;
 
 end.

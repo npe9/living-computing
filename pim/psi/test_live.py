@@ -205,7 +205,8 @@ class Live(unittest.TestCase):
 
     def test_live_takeback(self):
         # the live loop (simpos_live.sessions) on a stand-in viewer: the
-        # system menu's `spooler` (its class not stood in: a refusal; until
+        # system menu's `pattern editor` (its class hidden: a refusal;
+        # `spooler` until the spooler manipulator, 2026-12-26; until
         # P1, 2026-12-03, the item was `pmacs`, now a program) is
         # taken back, the session runs again without that batch, and the
         # line typed next reaches the debugger; the events kept replay to
@@ -233,11 +234,13 @@ class Live(unittest.TestCase):
             evs, t, _p = L.compile_script(lines, t)
             return evs, t + 1000
         pre, t, _p = L.compile_script(L.STARTS['debugger'])
-        menu, t = group(['click r 640 560', 'click r 640 560', 'click l 700 669'], t + 1000)
+        menu, t = group(['click r 640 560', 'click r 640 560', 'click l 700 685'], t + 1000)
         line, t = group(['type :create(#process,P).', 'key enter'], t)
         v = FakeViewer([menu, line])
         taken = list(pre)
-        self.assertEqual(L.sessions(v, taken, []), 1)
+        import simpos_tools
+        with simpos_tools.class_refused('pattern_editor'):
+            self.assertEqual(L.sessions(v, taken, []), 1)
         self.assertEqual([e for e in taken if e[1] != 'Q'], pre[:-1] + line)
         peer = L.Peer()
         sess, stop, inp = L.replay(taken, peer)
@@ -1109,8 +1112,12 @@ class LiveMemory(unittest.TestCase):
     # reverse video (pmacs.md §4.2, owner decision 2): with mark_at/2 and
     # input_at/2 in pmacs_display made to fail, the old pin
     # (1032, '7fac8d26ff77e84d', '2272c8bd31c1a92f') still held, every
-    # batch's frame alike, so only the mark cells moved
-    LONG_EDIT = (1032, 'f1063ac4c8cdc517', 'c4ef26161b08922b')
+    # batch's frame alike, so only the mark cells moved.  Re-pinned
+    # 2026-12-26 for C-x b asking a buffer's name (owner decision): the
+    # first 1,011 batches' frames alike, the last 21 the script's `C-x b main
+    # RETURN` and what follows, typed into the text before; the old pin was
+    # (1032, 'f1063ac4c8cdc517', 'c4ef26161b08922b')
+    LONG_EDIT = (1032, 'ec4d17ba3318e1f0', 'c9c6ede466b985c4')
 
     def test_leaf_cuts(self):
         import kl0 as K
@@ -1129,7 +1136,8 @@ class LiveMemory(unittest.TestCase):
             ('simpos##coordinator', 'part_of', [K.NIL, 0, K.Var()]),
             ('simpos##coordinator', 'unpeel', [K.NIL]),
             ('simpos##waiting_queue', 'append', [K.NIL, K.NIL, K.Var()]),
-            ('simpos##post_queue', 'kept', [K.NIL, K.Var()]),
+            ('simpos##post_queue', 'kept', [K.NIL, K.Var(), K.Var()]),
+            ('simpos##post_queue', 'given', [K.Atom('ours'), K.NIL, K.Var()]),
         ]
         for cid, name, args in cases:
             with self.subTest(pred='%s %s/%d' % (cid, name, len(args))):
@@ -1165,7 +1173,10 @@ class LiveMemory(unittest.TestCase):
         last = regs[-50:]
         self.assertEqual({c for c, _t in last}, {last[0][0]}, last)
         trails = [t for _c, t in last]
-        self.assertLess(max(trails) - min(trails), 50, trails)
+        # the most it rises over any earlier value: it may fall, when a
+        # garbage collection squeezes it (psi/psigc.py, 2026-12-27)
+        rise = max(t - min(trails[:i + 1]) for i, t in enumerate(trails))
+        self.assertLess(rise, 50, trails)
 
     def test_long_edit(self):
         import kl0 as K

@@ -1,0 +1,168 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% `network_cable`: IPSJ 33rd 4D-9's cable object, "a logical circuit; does
+% the NCP's internal processing and state for real communication; between
+% socket pairs; several per socket".  THE PROTOCOL IS OURS: the papers
+% say what it gives (a channel that is reliable and in order, TM-401 PDF
+% p6; a two-phase commitment for 1:n, 4D-8), not how.  Kinds of packet:
+%   1 call, 2 accepted, 3 refused, 4 the call waits, 5 data, 6 prepare,
+%   7 datagram, 8 acknowledge, 9 disconnect, 10 commit, 11 abort.
+% 5, 6, 9, 10 and 11 are numbered; one is outstanding at a time, sent again
+% after 5 ticks without its 8, given up after 5 times.  Each also says what
+% its sender has received, so a disconnect that overtakes a lost 8 does not
+% make a message that arrived look lost.
+
+class network_cable has
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:create(Class, S, To, C) :- :new(Class, C), C!socket := S, C!to := To,
+        :new_circuit(S!node, I), C!circuit := I,
+        :create(#network_message, cable, T), T!cable := C, C!clock := T;
+
+instance
+
+attribute socket := 0, to := 0, circuit := 0, remote := 0, state := closed, group := 0,
+          sent := 0, got := 0, out := 0, retries := 0, clock := 0, call := 0, prepared := no,
+          ( queue := L :- :create(#list, L) ),
+          ( parts := L :- :create(#list, L) );
+
+% INTERPOLATED (selector and body OURS): the caller's side
+% LABEL: OURS
+:call(C, M) :- C!state := calling, C!call := M, command(C, 1, F), transmit(C, F);
+
+% INTERPOLATED (selector and body OURS): the listener takes the call
+% LABEL: OURS
+:accept(C, P) :- C!state := open, :create(#network_group, P, G), C!group := G, :add_last(G!cables, C),
+        reply(C, 2, 0), :create(#network_message, event, M), M!event := connected, M!group := G,
+        :deliver(P, M);
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:refuse(C) :- reply(C, 3, 0), C!state := closed, :remove_cable(C!socket, C);
+
+% INTERPOLATED (selector and body OURS): the call came twice
+% LABEL: OURS
+:called_again(C) :- C!state == calling_in, !, reply(C, 4, 0);
+:called_again(C) :- reply(C, 2, 0);
+
+% INTERPOLATED (selector and body OURS): one message, cut into packets of
+% 700 words.  Kind 5 (data) or 6 (prepare)
+% LABEL: OURS
+:write(C, Kind, M) :- C!state == open, !, cut(C, Kind, M, 0);
+:write(_, _, M) :- :failed(M!group, M);
+
+% INTERPOLATED (selector and body OURS): commit or abort, or disconnect
+% LABEL: OURS
+:order(C, Kind, M) :- C!state == open, !, command(C, Kind, F), F!message := M,
+        :add_last(C!queue, F), pump(C);
+:order(_, _, 0) :- !;
+:order(_, _, M) :- :failed(M!group, M);
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:disconnect(C) :- C!state == open, !, :order(C, 9, 0), C!state := closing;
+:disconnect(C) :- C!state == calling, C!remote \== 0, !, C!state := open, idle(C),
+        :order(C, 9, 0), C!state := closing;
+:disconnect(C) :- C!state == calling, !, idle(C), C!state := closed, :remove_cable(C!socket, C);
+:disconnect(_);
+
+% INTERPOLATED (selector and body OURS): a packet of this circuit
+% LABEL: OURS
+:received(C, F) :- got(F!kind, C, F), !;
+:received(_, _);
+
+% INTERPOLATED (selector and body OURS): no acknowledgement in time
+% LABEL: OURS
+:retry(C) :- C!out == 0, !;
+:retry(C) :- C!retries >= 5, !, broken(C, 903);
+:retry(C) :- C!retries := C!retries + 1, :command(#lib_handler, C!out), :start_timer(C!clock, 5);
+
+local
+
+got(2, C, F) :- !, C!state == calling, idle(C), C!state := open, C!remote := F!from_circuit,
+        M = C!call, C!call := 0, :opened(C!group, M);
+got(3, C, _) :- !, broken(C, 902);
+got(4, C, F) :- !, C!state == calling, C!remote := F!from_circuit, C!retries := 0;
+got(8, C, F) :- !, O = C!out, O \== 0, O!sequence == F!sequence, idle(C), acknowledged(O!kind, C, O!message);
+got(_, C, F) :- O = C!out, O \== 0, O!sequence > 0, F!received >= O!sequence, idle(C),
+        acknowledged(O!kind, C, O!message), fail;
+got(K, C, F) :- F!sequence =< C!got, !, reply(C, 8, F!sequence);
+got(K, C, F) :- F!sequence =:= C!got + 1, C!got := F!sequence, reply(C, 8, F!sequence), taken(K, C, F);
+
+acknowledged(9, C, _) :- !, C!state := closed, :remove_cable(C!socket, C);
+acknowledged(_, C, 0) :- !, pump(C);
+acknowledged(_, C, M) :- :sent(M!group, M), pump(C);
+
+taken(5, C, F) :- !, part(C, F), whole(C, F, data);
+taken(6, C, F) :- !, part(C, F), whole(C, F, prepare);
+taken(10, C, _) :- !, C!prepared == yes, C!prepared := no, message(C);
+taken(11, C, _) :- !, C!prepared := no, :clear(C!parts);
+taken(9, C, _) :- peer_gone(C);
+
+part(C, F) :- :add_last(C!parts, F);
+
+whole(_, F, _) :- F!flags == 1, !;
+whole(C, _, data) :- !, message(C);
+whole(C, _, prepare) :- C!prepared := yes;
+
+message(C) :- :get_contents(C!parts, L), :clear(C!parts), sizes(L, 0, Size),
+        joined(L, Size, Data), :create(#network_message, event, M),
+        M!event := read_additional_completion, M!group := C!group, M!data := Data, M!size := Size,
+        :deliver(C!group!plug, M);
+
+sizes([], N, N) :- !;
+sizes([F | L], N0, N) :- sizes(L, N0 + F!size, N);
+
+joined([F], _, D) :- !, D = F!data;
+joined(L, Size, D) :- new_string(D, (Size + 1) / 2, 16), laid(L, D, 0);
+
+laid([], _, _) :- !;
+laid([F | L], D, P) :- value((F!size + 1) / 2, N), set_substring(D, P, N, F!data), laid(L, D, P + N);
+
+cut(C, Kind, M, P) :- Left = M!size - P * 2, Left > 1400, !,
+        segment(C, Kind, M, P, 1400, F), F!flags := 1, :add_last(C!queue, F), cut(C, Kind, M, P + 700);
+cut(C, Kind, M, P) :- segment(C, Kind, M, P, M!size - P * 2, F), F!message := M,
+        :add_last(C!queue, F), pump(C);
+
+segment(C, Kind, _, _, 0, F) :- !, command(C, Kind, F);
+segment(C, Kind, M, P, Bytes, F) :- command(C, Kind, F), value((Bytes + 1) / 2, N),
+        new_string(D, N, 16), substring(M!data, P, N, S), set_substring(D, 0, N, S),
+        F!data := D, F!size := Bytes;
+
+command(C, Kind, F) :- S = C!socket, :create(#lia_command, Kind, C!to, S!address, F),
+        F!from_circuit := C!circuit;
+
+% an answer is not numbered and not sent again
+reply(C, Kind, Q) :- command(C, Kind, F), F!to_circuit := C!remote, F!sequence := Q, :command(#lib_handler, F);
+
+pump(C) :- C!out == 0, :get_first(C!queue, F), !, :remove_first(C!queue, _),
+        C!sent := C!sent + 1, F!sequence := C!sent, transmit(C, F);
+pump(_);
+
+transmit(C, F) :- F!to_circuit := C!remote, C!out := F, C!retries := 0,
+        F!received := C!got, :command(#lib_handler, F), :start_timer(C!clock, 5);
+
+idle(C) :- C!out := 0, C!retries := 0, :stop_timer(C!clock);
+
+% the other side has disconnected
+peer_gone(C) :- closed(C, 904), :lost(C!group, C);
+
+% nothing came back, or the other side does not know the circuit
+broken(C, St) :- C!state == closing, !, idle(C), C!state := closed, :remove_cable(C!socket, C);
+broken(C, St) :- C!state == calling, !, idle(C), C!state := closed, :remove_cable(C!socket, C),
+        M = C!call, C!call := 0, :not_opened(C!group, C, M, St);
+broken(C, St) :- closed(C, St), :lost(C!group, C);
+
+closed(C, St) :- O = C!out, idle(C), C!state := closed, :remove_cable(C!socket, C),
+        :get_contents(C!queue, L), :clear(C!queue), unsent(O), all_unsent(L);
+
+unsent(0) :- !;
+unsent(F) :- M = F!message, M \== 0, !, :failed(M!group, M);
+unsent(_);
+
+all_unsent([]) :- !;
+all_unsent([F | L]) :- unsent(F), all_unsent(L);
+
+end.

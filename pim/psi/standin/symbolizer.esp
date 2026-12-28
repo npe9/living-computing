@@ -69,6 +69,10 @@ class symbolizer has
 % catch-all for the same value.  A `.` (kappa2 inwin.esp:567 converts a
 % `Floating`) is not modelled: get_number/3 then sends float_number/3,
 % which no stand-in has, and kl0 refuses the send as SIMPOS.
+% A list of codes too (2026-12-27, INFERENCE from USAGE: sum src/you_edit.
+% v32:1759-1766 reads codes into a list and asks `:get_number(#symbolizer,
+% Num,Num_list)`, again when it fails).
+:get_number(Class, Number, L) :- list(L), !, :list_to_string(Class, L, S), :get_number(Class, Number, S);
 :get_number(Class, Number, S) :-
         string(S, L, _),
         0 < L,

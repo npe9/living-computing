@@ -63,6 +63,10 @@ LABELS = {
     ('simpos##pmacs_window', 'class', 'term_of_line', 6):
         'OURS (term_of_line/5, psi/kl1graph_simpos.py, read with the window\'s operator pool when one '
         'was asked for, as a standard_io_buffer reads, owner decision 2026-12-01)',
+    ('simpos##standard_io_buffer', 'instance', 'getb', 3):
+        'INFERENCE (as standard_input_file getb/3; selector and arguments USAGE celplace annealing.esp)',
+    ('simpos##standard_io_buffer', 'instance', 'putf', 2):
+        'INFERENCE (as putf/3 with no arguments; selector USAGE celplace vpnr_parser.esp)',
     ('simpos##standard_io_buffer', 'instance', 'putf', 3):
         'INTERPOLATED (selector and the argument list USAGE docs/simpos/subsystems/window.md §2.4 putf/3, '
         'cil ds_bep.esp:1484; the directives the window.md table\'s, INFERENCE from kwic\'s '
@@ -95,6 +99,14 @@ LABELS = {
         'INTERPOLATED (selector USAGE window.md §2.4 end_of_input/1, the held COPY of library_utility, '
         'cil ds_bep.esp catalogue_by_tap; as standard_input_file end_of_input/1 (kl0): succeeds when '
         'what is left after the read position holds no term, here only layout or comments: OURS)',
+    ('simpos##character', 'class', 'is_control', 2):
+        'INFERENCE (selector and arguments USAGE txtstrct lex.esp:105, :183, the rule compiler skips such a '
+        'code after its own tests for key#lf, tab and space); body OURS: the control codes of JIS X 0201, '
+        '0-31 and 127; fails on any other code',
+    ('simpos##character', 'class', 'to_lowercase', 3):
+        'INFERENCE (selector and arguments USAGE txtstrct lex.esp:195 `(:to_lowercase(#character,ARG,ARG1),!, '
+        '.. ARG1 ; .. ARG)`; sum you_edit.v32:1649): a capital letter\'s small one, else it fails, as cil.py '
+        'to_uppercase/3; body OURS: the JIS letters (0x2341-0x235a) and the ASCII ones',
     ('simpos##pmacs_window', 'class', 'term_text', 6):
         'INFERENCE (putt/4 on a window, KNOV 2026-12-09: inf.esp writes each hypothesis rule with '
         '`:putt(W,Clause,Cvi,_)`, the table gett/4 read with it; the text and the table as standard_output_file '
@@ -152,7 +164,7 @@ def install(models, K):
 
     def text(m, b):
         t = K.deref(m.get_slot(b, 'text'))
-        return t.text if isinstance(t, K.Str) else ''
+        return t.text.replace('<000a>', '\n') if isinstance(t, K.Str) else ''   # a file's line end (celplace)
 
     def set_text(m, b, s):
         v = K.Str('')
@@ -201,8 +213,11 @@ def install(models, K):
     # :51) and its put_number_complemental/3 (:204) leaves the number as
     # it is: INFERENCE (`~` has no effect here, as there); the name says
     # SIMPOS gave it a meaning ("complemental") that no held text shows.
-    # Before, `\3.3~d` was not a directive: `\s` then took the integer
-    DIRECTIVE = re.compile(r'\\([0-9.@]*)([<~]*)([A-Za-z])')
+    # Before, `\3.3~d` was not a directive: `\s` then took the integer.
+    # `>` (the parallel GOG, 2026-12-27: DISPB3.ESP:97 `\.10>s:  \s`): a
+    # modifier there too (:49), and only `<` changes the side (put_aside/7),
+    # so it is the default, right-justified (INFERENCE)
+    DIRECTIVE = re.compile(r'\\([0-9.@]*)([<~>]*)([A-Za-z])')
     PUTF_TILDE = True        # False: `~` not a modifier, as before (injection putf_tilde_not_a_modifier)
 
     def putf3(m):
@@ -215,12 +230,37 @@ def install(models, K):
         `  1011msec` between empty lines (KNOWN-PLAINTEXT for \\n, \\2b and
         \\d)."""
         b = buf(m, 2)
-        set_text(m, b, text(m, b) + formatted(m, 'standard_io_buffer', m.x[0], m.x[1]))
+        set_text(m, b, text(m, b) + formatted(m, 'standard_io_buffer', m.x[0], m.x[1], b))
         return m.proceed()
 
-    def formatted(m, who, f, t):
+    def getb3(m):
+        """:getb(Buf, String, ^N): what is not read yet put in STRING from its
+        first element, N how many (celplace annealing.esp write_to_file/2,
+        IFS No.57, 2026-12-27; as standard_input_file getb/3, simpos_files)"""
+        b = buf(m, 2)
+        pos = K.deref(m.get_slot(b, 'position'))
+        s, t = K.deref(m.x[0]), text(m, b)
+        if not isinstance(s, K.Str):
+            raise K.Refusal('simpos', 'standard_io_buffer getb/3 into %r' % (s,))
+        room = s.codes()
+        got = list(esp_reader.text_codes(K, t[pos if isinstance(pos, int) else 0:]))[:len(room)]
+        s.set_codes(got + list(room[len(got):]))
+        m.set_slot(b, 'position', len(t))
+        return m.proceed() if m.unify(m.x[1], len(got)) else m.fail()
+
+    def putf2(m):
+        """:putf(Buf, Format): no arguments (celplace, IFS No.57, 2026-12-27,
+        vpnr_parser.esp cell_param/6 `:putf(Buff,Ltop)`, a string with no
+        directive in it; as standard_output_file's putf/2)"""
+        b = buf(m, 1)
+        set_text(m, b, text(m, b) + formatted(m, 'standard_io_buffer', m.x[0], K.NIL, b))
+        return m.proceed()
+
+    def formatted(m, who, f, t, b=None):
         """putf's text: the format F with its directives replaced by the
-        argument list T's elements (putf3's doc)"""
+        argument list T's elements (putf3's doc).  B, the buffer written to:
+        `\\q` writes with its operator pool, as putt/2 does (2026-12-27;
+        before, the pool was passed over)"""
         import simpos_files
         f = K.deref(f)
         if not isinstance(f, K.Str):
@@ -263,13 +303,14 @@ def install(models, K):
                 # "\.s => ", the workspace's answer `A => ...`): as none
                 # (INFERENCE: an empty parameter takes its default)
                 ps = ''
-            if d == 'b' and '.' in ps:
+            if d in 'bn' and '.' in ps:
                 # `\N.Mb`: the count is the product of the parameters
-                # (window.md, `\.@b`), an empty one 1 (INFERENCE)
+                # (window.md, `\.@b`), an empty one 1 (INFERENCE); `\.2n`
+                # the same (Kappa-II, 2026-12-26: DBIWD.ESP's heading)
                 cnt = 1
                 for q in ps.split('.'):
                     cnt *= int(q) if q else 1
-                out.append(' ' * cnt)
+                out.append((' ' if d == 'b' else '\n') * cnt)
                 i = mt.end()
                 continue
             left = '<' in mods
@@ -284,7 +325,13 @@ def install(models, K):
                 if not isinstance(a, int) or isinstance(a, bool):
                     raise K.Refusal('simpos', 'putf/3: \\d of %r' % (a,))
                 w, pr = (int(x) for x in ps.split('.'))
-                t = str(int(a))[:pr]
+                # with `<`, the last M digits: the parallel GOG (2026-12-27)
+                # DISPB3.ESP:413-417 writes a time's milliseconds by
+                # `\3.3<d` of Msec+1000, which is their three digits (188 ->
+                # 1188 -> `188`) only so.  INFERENCE from that use, for `<`
+                # only (kwic's cut_list keeps the first ones)
+                t = str(int(a))
+                t = t[-pr:] if left and pr else t[:pr]
                 out.append(t.ljust(w) if left else t.rjust(w))
                 i = mt.end()
                 continue
@@ -336,16 +383,44 @@ def install(models, K):
                     out.append(t.text + pad if left else pad + t.text)
                 i = mt.end()
                 continue
+            if d == 'f' and (mf := re.fullmatch(r'(\d+)\.(\d+)(?:\.(\d+))?', ps)):
+                # the parallel GOG (IFS No.53, 2026-12-27): `\N.M.Kf` and
+                # `\N.Mf`, a floating-point number (DISPB3.ESP:102, :281,
+                # :292 `\6.6.4f`, DS_A_A.ESP:171 `\4.4f`, SCOND.ESP:168
+                # `\3.3f`; candidate values and weights): K digits after the
+                # point, the text cut to M characters and right-justified in N.
+                # Without K the number's text is its decimal form with 7
+                # places (single precision, OURS): seqanal (IFS No.68,
+                # 2026-12-27), paraw.esp put_parameter/6 `:putf(Win," \\3d \\3d
+                # \\4.4f \\4.4f\\n", [PE, NP, CR, MR])` under the title "   PE
+                # NP   CR   MR", and MENDELS's `\\4.4f(\\4.4f)`; with 4 columns
+                # the row's fields end under the title's, the C reading (M
+                # decimals) gives 1.0000 and a row wider than the held 242-dot
+                # window.  INFERENCE:
+                # N and M as `\N.Md` above; K and the digits OURS (kwic's
+                # fncSPutf.esp has no `f`, no held text describes it)
+                a = arg(d)
+                if isinstance(a, bool) or not isinstance(a, (int, K.Flt)):
+                    raise K.Refusal('simpos', 'putf/3: \\f of %r' % (a,))
+                v = float(a.value if isinstance(a, K.Flt) else a)
+                w, pr, kd = int(mf[1]), int(mf[2]), mf[3]
+                t = ('%.*f' % (int(kd), v) if kd else '%.7f' % v)[:pr]
+                out.append(t.ljust(w) if left else t.rjust(w))
+                i = mt.end()
+                continue
             if ps and n is None:
                 raise K.Refusal('simpos', 'putf/3: parameters %r in %r not taken' % (ps, fmt))
             if d == 'n':
                 out.append('\n' * (1 if n is None else n))
             elif d == 'b':
                 out.append(' ' * (1 if n is None else n))
-            elif d == 'd':
+            elif d in ('d', 'i'):
+                # sme (IFS, 2026-12-27): `\\i` with no radix, sme_browse.esp
+                # set_io_window/4 "...\\i<件>\\n" with a count: radix 10
+                # (INFERENCE: window.md's `\\N.M.Ri`, its default)
                 a = arg(d)
                 if not isinstance(a, int) or isinstance(a, bool):
-                    raise K.Refusal('simpos', 'putf/3: \\d of %r' % (a,))
+                    raise K.Refusal('simpos', 'putf/3: \\%s of %r' % (d, a))
                 s = str(int(a))
                 out.append(s if n is None else (s.ljust(n) if left else s.rjust(n)))
             elif d == 's' and n is None and k >= len(args):
@@ -362,8 +437,29 @@ def install(models, K):
                 if not isinstance(a, K.Str):
                     raise K.Refusal('simpos', 'putf/3: \\s of %r' % (a,))
                 out.append(a.text)
+            elif d == 'f' and n is None:
+                # sme (IFS, 2026-12-27): sme_browse.esp gmaps__/2 `\\f` of a
+                # Gmap set's score; INFERENCE: as putt/2 writes the number
+                a = arg(d)
+                if not isinstance(a, K.Flt):
+                    raise K.Refusal('simpos', 'putf/3: \\f of %r' % (a,))
+                out.append(simpos_files.unparse(K, a, who='standard_io_buffer'))
             elif d == 'q' and n is None:
-                out.append(simpos_files.unparse(K, arg(d), who='standard_io_buffer'))
+                # CIL (2026-12-27): the tracer gives its goal window CIL's
+                # operators (es_trc.esp set_operator/3, operator_tool
+                # add_operator/3) and writes each goal by putf's \q (:651),
+                # which the manual shows as `integer(X?)` (tracer.tex)
+                a = arg(d)
+                out.append(window_written(m, b, a).text if has_pool(m, b)
+                           else simpos_files.unparse(K, a, who='standard_io_buffer'))
+            elif d == 'x' and n is None:
+                # an integer in radix 16 (2026-12-27; INFERENCE from C's):
+                # pimfep##remote_pimfep_executor @372, the bytes of an address
+                # in "Request:\\x.\\x.\\x.\\x.\\d"
+                a = arg(d)
+                if not isinstance(a, int) or isinstance(a, bool):
+                    raise K.Refusal('simpos', 'putf/3: \\x of %r' % (a,))
+                out.append('%x' % (a & 0xffffffff))
             elif d == 'c' and n is None:
                 a = arg(d)
                 if not isinstance(a, int):
@@ -406,6 +502,21 @@ def install(models, K):
         return m.proceed() if m.unify(m.x[0], codes[at]) else m.fail()
 
     models[('simpos##standard_input_file', 'instance', 'getc', 2)] = in_getc
+
+    def is_control(m):
+        """:is_control(#character, Code) -- LABELS"""
+        x = K.deref(m.x[0])
+        return m.proceed() if isinstance(x, int) and (0 <= x < 32 or x == 127) else m.fail()
+
+    def to_lowercase(m):
+        """:to_lowercase(#character, Code, ^Small) -- LABELS"""
+        x = K.deref(m.x[0])
+        if isinstance(x, int) and (0x2341 <= x <= 0x235a or 0x41 <= x <= 0x5a):
+            return m.proceed() if m.unify(m.x[1], x + 0x20) else m.fail()
+        return m.fail()
+
+    models[('simpos##character', 'class', 'is_control', 2)] = is_control
+    models[('simpos##character', 'class', 'to_lowercase', 3)] = to_lowercase
     models[('simpos##standard_output_file', 'instance', 'putf', 2)] = lambda m: out_putf(m, 0, None, 1)
     models[('simpos##standard_output_file', 'instance', 'putf', 3)] = lambda m: out_putf(m, 0, 1, 2)
 
@@ -527,6 +638,13 @@ def install(models, K):
         text_ = pat.text
         cut = max(text_.rfind('>'), text_.rfind(':'))
         dpart, npart = text_[:cut + 1], text_[cut + 1:]
+        if npart.endswith('.*') and npart.count('.') >= 2:
+            # NAME.TYPE.VERSION, the version any (cbcdss, 2026-12-27:
+            # compile_r.kl1:25 "car>data>system>*.exe.*", trans.kl1:44
+            # "*.rule.*", sent to str_io_dev.esp:263-268): the newest of each
+            # name, as with no version (INFERENCE; the files' full names are
+            # NAME.TYPE.VERSION, HELD)
+            npart = npart[:-2]
         root = m.get_slot(K.ClassRef('simpos##directory'), 'root')
         d = m.fs_lookup(root, dpart.rstrip('>') if dpart.endswith('>') and len(dpart) > 1 else dpart, 0)
         if not isinstance(d, K.Instance) or d.cid != 'simpos##directory':
@@ -562,6 +680,13 @@ def install(models, K):
         if not isinstance(c, K.Atom):
             raise K.Refusal('unbound argument' if isinstance(c, K.Var) else 'simpos',
                             'library_utility %s on %r' % (what, c))
+        # PAPYRUS's Save (2026-12-27; my_save.esp:20-27, 33-43) asserts into the
+        # class catalogue/3 has just answered, by its bare name, which other
+        # packages may hold too: the class just catalogued.  INFERENCE, as
+        # librarian_simpos entry_named and check_info/3 read a bare name
+        cur = getattr(m, 'catalogue_current', None)
+        if '##' not in c.name and cur and cur.split('##', 1)[1] == c.name and cur in m.lib.templates:
+            return cur
         cid = m.lib_class_named(c.name)
         if cid is None:
             raise K.Refusal('simpos', 'library_utility %s: class %s is not loaded' % (what, c.name))
@@ -603,9 +728,15 @@ def install(models, K):
         else:
             raise K.Refusal('unbound argument' if isinstance(t, K.Var) else 'simpos',
                             'library_utility %s: clause %r' % (what, t))
-        if name == ':-':
-            raise K.Refusal('simpos', 'library_utility %s: a rule (only facts are stood in)' % what)
+        if name == ':-' and n == 2:
+            # a rule: kept under its head, its body run by the interpreter
+            # (S6, 2026-12-27; kl0 dynclause, standin/interpreter.esp)
+            return dyn_key(m, cid, t.args[1], what)
         return (cid, name, n)
+
+    def kind_of(clause):
+        t = K.deref(clause)
+        return 'rule' if isinstance(t, K.Vec) and len(t.args) == 3 and K.deref(t.args[0]) == K.Atom(':-') else 'fact'
 
     def asserted(front):
         def model(m):
@@ -614,7 +745,7 @@ def install(models, K):
             cid = dyn_class(m, what)
             clause = unquoted(m.x[1])
             key = dyn_key(m, cid, clause, what)
-            e = ('fact', K.copy_fresh(clause, {}, True))
+            e = (kind_of(clause), K.copy_fresh(clause, {}, False))
             st = K.dynamic_store(m.lib).setdefault(key, [])
             st.insert(0, e) if front else st.append(e)
             return m.proceed()
@@ -627,10 +758,10 @@ def install(models, K):
         key = dyn_key(m, cid, clause, 'retract/3')
         st = K.dynamic_store(m.lib).get(key, [])
         for i, e in enumerate(st):
-            if e[0] != 'fact':
+            if e[0] != kind_of(clause):
                 continue
             mark = len(m.trail)
-            if m.unify(clause, K.copy_fresh(e[1], {}, True)):
+            if m.unify(clause, K.copy_fresh(e[1], {}, False)):
                 del st[i]
                 return m.proceed()
             while len(m.trail) > mark:
@@ -645,7 +776,7 @@ def install(models, K):
             raise K.Refusal('simpos', 'library_utility retract_all/4 on %r/%r' % (name, n))
         st = K.dynamic_store(m.lib)
         if (cid, name.name, n) in st:
-            st[(cid, name.name, n)] = [e for e in st[(cid, name.name, n)] if e[0] != 'fact']
+            st[(cid, name.name, n)] = [e for e in st[(cid, name.name, n)] if e[0] == 'code']
         return m.proceed()
 
     def get_class_names(m):
@@ -715,6 +846,10 @@ def install(models, K):
                                                   K.deref(K.deref(e.args[1]).args[1]).args[0])]
             out.append((op.name, typ.name, prio))
         return out
+
+    def has_pool(m, b):
+        return isinstance(b, K.Instance) and any(
+            isinstance(K.deref(m.get_slot(b, k)), K.Instance) for k in ('operators', 'unparsing_operators'))
 
     def window_written(m, w, t, names=None):
         """the text pmacs_window putt writes for T in W: the pool's
@@ -841,6 +976,9 @@ def install(models, K):
     models[('simpos##pmacs_window', 'class', 'term_of_line', 6)] = term_of_line
     C = 'simpos##standard_io_buffer'
     models[(C, 'instance', 'putf', 3)] = putf3
+    models[(C, 'instance', 'putf', 2)] = putf2
+    if (C, 'instance', 'getb', 3) not in models:
+        models[(C, 'instance', 'getb', 3)] = getb3
     models[(C, 'instance', 'putc', 2)] = putc2
     models[(C, 'instance', 'text_string', 2)] = text_string
 
@@ -852,3 +990,6 @@ def install(models, K):
     # the shell and the debugger (2026-12-10): their models (psi/simpos_shell.py)
     import simpos_shell
     simpos_shell.install(models, K)
+    # the interpreter (S6, 2026-12-27): psi/interp_simpos.py
+    import interp_simpos
+    interp_simpos.install(models, K)

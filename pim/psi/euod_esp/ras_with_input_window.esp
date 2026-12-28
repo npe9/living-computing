@@ -61,6 +61,19 @@ component   input_window,
     ask_default(Window, Pairs, Answers),
     :deactivate(Window), !;
 
+% :ask_what_multi(Obj, Prompt, ^Answers) -- lines read under one prompt up
+% to an empty one (2026-12-27; the one held caller, PROOF/proof2.esp:
+% 1149-1153 search_rule_input_backward/1, `:ask_what_multi(Theory_db,
+% "Input expressions to be deduced>",Wffs), parse_list(Wffs,...)`: a list
+% of any length of strings).  INFERENCE; that an empty line ends it, OURS
+:ask_what_multi(Obj, Prompt, Answers) :-
+    Window = Obj!input_window,
+    :activate(Window),
+    :putl(Window, ""),
+    :putl(Window, Prompt),
+    ask_lines(Window, Answers),
+    :deactivate(Window), !;
+
 % :ask_which(Obj, Question, Choices, ^Answer) -- one of Choices (atoms),
 % chosen in a menu titled with the question (OURS); `cancel` when the
 % menu is left (the callers then fail `Ans = yes`, DB/db2.esp:253-254)
@@ -99,6 +112,13 @@ ask_default(Window, [{Q,D}|T], [A|AT]) :-
 
 default(A0, D, D) :- string(A0, 0, _), !;
 default(A, _, A) :- !;
+
+ask_lines(Window, Answers) :-
+    :getl(Window, A),
+    lines(A, Window, Answers), !;
+
+lines(A, _, []) :- string(A, 0, _), !;
+lines(A, Window, [A|T]) :- ask_lines(Window, T), !;
 
 choice_items([], []) :- !;
 choice_items([C|T], [{S,common,C,[],off}|T1]) :-

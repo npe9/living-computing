@@ -1,0 +1,19 @@
+compile
+!package work
+squares
+!exit
+listener
+default_package(work).
+squares:total(4,S).
+trace.
+squares:total(3,T).
+
+
+
+
+
+
+
+notrace.
+exit.
+quit

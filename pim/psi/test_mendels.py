@@ -286,7 +286,7 @@ test_sys_refused gained the input and font checks that catch them):
 | get_superior answers 0 | test_sys_click, test_sys_shown |
 | the text buffer not drawn in the form (no set_pane) | test_replay, test_sys_shown |
 | getl on an inferior not refused (reads the interpreter) | test_sys_refused |
-| read_with_prompt on an inferior not refused | test_sys_refused |
+| read_with_prompt on an inferior not refused | test_sys_refused (no longer plantable: stood in since CIL's trace, 2026-12-27) |
 | set_input_buffer on an inferior not refused | test_sys_refused (no longer plantable: stood in since kl1graph K1, 2026-12-02) |
 | mendels.py: the phase/2 watch off | test_replay |
 | mendels.py: the watch fires on any failure inside phase/2 (a clause tried) | test_replay |
@@ -362,7 +362,7 @@ this whole file run on each):
 | end_of_input/1: terms only | test_adapter_off, test_adapter_refusal_stops, test_library_restored, test_object_bytes, test_path_dialog, test_replay, test_write_then_read |
 | getb/3: N one less | the same seven |
 | link_counter/2 answers 2 | test_adapter_off, test_adapter_refusal_stops, test_library_restored, test_path_dialog, test_replay, test_write_then_read |
-| make_only/3: a taken name not refused | test_write_over_a_file_refuses |
+| make_only/3: a taken name not refused | test_write_over_a_file |
 | row_files: text not home_bytes (a space added) | test_adapter_off, test_adapter_refusal_stops, test_library_restored, test_path_dialog, test_replay, test_row_files |
 | get_string/3: the month after | test_adapter_off, test_adapter_refusal_stops, test_library_restored, test_path_dialog, test_replay, test_write_then_read |
 
@@ -643,7 +643,7 @@ SCRIPTED = 106
 # the tape's end frame: the drive's last stop, `WAR: TSL graph data not
 # exist` in the system window and the tsl phase again
 # (test_mendels_drive.OK_FRAME)
-TAPE_FRAME = ('b54903897a346d042ec8b0b0b7b75c548c888e3af08d0acf959546af8f49536a', 156152)
+TAPE_FRAME = ('349bbe88015299702c5dd9a111ba5646f6ace79f4b8b1c22a6621c0a0e4caa06', 156059)
 TAPE_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_ok.png')
 # the manual step the tape's drive reaches (test_mendels_drive.OK)
 TAPE_STEP = ('manual.j:265', '§4 (3) 《定理証明による同期部の作成（ｔｓｌフェーズ）》 [6] タブロー法実行が終了するとメニューが'
@@ -666,7 +666,7 @@ CREATE_AT = 105
 # tools/simpos_live.py, psi/test_live.py): the zone with the Top Menu's
 # `bind` reversed, docs/simpos/screens/mendels_bind.png
 BIND = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_bind.png')
-BIND_FRAME = ('ca510a9ea1de4c0b8f12ad0ec080bd4e8ca97d3f5ddd51c1fc7f0bd430b94418', 147945)
+BIND_FRAME = ('68fc2e3c7ed94085a47ac92d1fdea7ab9a78f0f34d51fd1fc1e7eb191ed8df84', 147852)
 # the Top Menu's `bind` item: x 459-524, y 22-37 (mendels.TOP_MENU_BIND_AT)
 BIND_ITEM = (459, 22, 66, 16)
 # the create step's stop frame (OBSERVED 2026-11-28, the live run's the
@@ -674,7 +674,7 @@ BIND_ITEM = (459, 22, 66, 16)
 # tools/simpos_live.py, psi/test_live.py): BIND with the temporary_menu
 # `create` open at the click, docs/simpos/screens/mendels_create.png
 CREATE = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_create.png')
-CREATE_FRAME = ('101314348f0efa4659751ea4771f0357f79cf3f11331e18f7852be1a073b45f7', 149277)
+CREATE_FRAME = ('357f045bbcd499be1711ac42b3a7cc144f6c49bff8bed5959b46c09f73816aca', 149184)
 # the pop-up's rectangle: at the click (569, 50), 169 x 119 (title strip
 # and six items, the stand-in's look), OBSERVED as the one save
 CREATE_MENU = (569, 50, 169, 119)
@@ -1154,7 +1154,11 @@ class Compile(unittest.TestCase):
         ts, rep = mendels.compile_package()
         # 17 dropped before MENDELS's execute step (2026-12-02): esplex read
         # mendelmain.esp:480 `****` as four `*` and dropped phase(Class,execute)
-        self.assertEqual(len(rep['dropped']), 16)
+        # 16 before the TSL formula step (2026-12-27): esplex takes a quoted
+        # atom as the operator it names (tsl_input.esp:788-828
+        # change_spc_operator/2's ten clauses, mdl_ckpred.esp and
+        # mdl_cksyn.esp's five); obj_editor.esp:428 is left
+        self.assertEqual(len(rep['dropped']), 1)
         self.assertEqual(rep['failed'], {})
         # 8 refused since the doit step (2026-12-02: espc's
         # new_stack_vector/2 and slots named by a variable; reduce 27 -> 0,
@@ -1163,7 +1167,8 @@ class Compile(unittest.TestCase):
         # callers; espc never_bound_slot_object, the simulation step 2026-12-03).
         # 2 -> 1 with vector_tail/3 (KNOV, 2026-12-09): flat_mdl
         # head_name_modify/3 compiles
-        self.assertEqual(len(rep['refused']), 1)
+        # 1 before DESQ (2026-12-26: a never-bound permanent variable)
+        self.assertEqual(len(rep['refused']), 0)
         ids = {t.id for t in ts}
         for c in ('mendel##mendel_esp_device', 'mendel##mendel_loader', 'mendel##esp_utility',
                   'mendel##mendel_path', 'mendel##mendel_main'):
@@ -2229,10 +2234,10 @@ end.
     def test_sys_refused(self):
         # a plain pmacs_window inside a superior: its own input, its font
         # handed on; what a Pmacs window inside a superior does not stand in is
-        # refused loudly, not done as a top window would do it: getl/2 and
-        # read_with_prompt/3 (keys from its own interpreter, while its
-        # input goes to the superior); and a top pmacs_window's
-        # get_inside_size/3.  (set_input_buffer/2 was refused here too until
+        # refused loudly, not done as a top window would do it: a top
+        # pmacs_window's get_inside_size/3.  (getl/2 until 2026-11-28 and
+        # read_with_prompt/3 until 2026-12-27, CIL's editor: both read the
+        # form's own buffer now, below.  set_input_buffer/2 was refused here too until
         # kl1graph K1, 2026-12-02, which stands it in: screen.esp:667-669.)
         import fep_bridge as FB
         m = FB.PsiSide().m
@@ -2258,8 +2263,7 @@ end.
                                          [opts(('superior', b), ('size', 200, 80)), K.Var()])
         m.reset()
         ((_o, top),) = K.call_class_method(m, 'simpos##pmacs_window', 'create', [K.NIL, K.Var()])
-        for obj, name, args in ((w, 'read_with_prompt', [K.NIL, K.Var()]),
-                                (top, 'get_inside_size', [K.Var(), K.Var()])):
+        for obj, name, args in ((top, 'get_inside_size', [K.Var(), K.Var()]),):
             m.reset()
             with self.assertRaises(K.Refusal) as e:
                 any(True for _ in m.solve_send(obj, name, args + [obj]))
@@ -2282,6 +2286,18 @@ end.
             break
         else:
             self.fail('getl/2 failed')
+        # read_with_prompt/3 the same (2026-12-27): `a`, `b`, rubout, `c`, cr
+        for code in [97, 98, 8, 99, 13]:
+            m.reset()
+            entry = K.Vec([w, code, code, A('nil'), A('nil')])
+            self.assertEqual(len(list(m.solve_send(fb, 'put', [entry, fb]))), 1)
+        m.reset()
+        answer = K.Var()
+        for _ in m.solve_send(w, 'read_with_prompt', [K.Cons(K.Str('File:'), K.NIL), answer, w]):
+            self.assertEqual(K.deref(answer).codes(), [97, 99])
+            break
+        else:
+            self.fail('read_with_prompt/3 failed')
         # a pmacs_window that is not a with_superior_input_buffer keeps its
         # input (its form's goes to the form's own buffer); a font set is
         # handed to the form
@@ -2290,7 +2306,7 @@ end.
         font = K.make_instance(m, 'simpos##font')
         m.reset()
         self.assertEqual(len(list(m.solve_send(w, 'set_font', [font, w]))), 1)
-        self.assertIs(K.deref(m.get_slot(f, 'font')), font)
+        self.assertIs(K.deref(m.get_slot(f, 'window_font')), font)
         # the inside size handed to the form: 200 x 80 less the border (2),
         # the label strip (the default font's 14 + 4) and the margin (1),
         # labeled_sash's flags all on when no option turns them off
@@ -2708,28 +2724,20 @@ class FepStore(unittest.TestCase):
         self.assertEqual([o[2] for o in out], [1, 1, 1, 1, 1, 1, 1, 1])
         self.assertEqual(seen, {6: (['b.kl1'], ['a.msg']), 7: (['b.kl1'], [])})
 
-    def test_write_over_a_file_refuses(self):
+    def test_write_over_a_file(self):
         # write_open/4 on a name that is taken: make_only/3 fails, and the
-        # held remove/2's undelete/3 and remove/3 are not stood in, so the
-        # run stops loudly there (not on MENDELS's path: del_file/3 deletes
-        # and expunges the file first)
-        import fep_bridge as FB
-        import struct
-        psi = self.psi()
-        script = [[(71, self.opener(202, self.TEMP + '>a.msg'))], [(71, [60])],
-                  [(72, self.opener(202, self.TEMP + '>a.msg'))]]
-        n = [0]
-
-        def exchange(raws):
-            if n[0] >= len(script):
-                return []
-            s = script[n[0]]
-            n[0] += 1
-            return [struct.pack('>ii', d, 0) + FB.fepm.pack_message(msg) for d, msg in s]
-        stop = psi.run(exchange)
-        self.assertEqual(stop.cause, 'simpos')
-        self.assertIn('not in the stand-in', stop.detail)
-        self.assertIn('remove/3', stop.detail + ' '.join(psi.where()))
+        # held remove/2 takes the file away (undelete/3, then remove/3,
+        # stood in since cbcdss, 2026-12-27: the test pinned its refusal
+        # before) and the open makes it again.  Not on MENDELS's path
+        # (del_file/3 deletes and expunges the file first)
+        J = self.J
+        f = self.TEMP + '>a.msg'
+        out, psi = self.run_script([
+            [(71, self.opener(202, f))], [(71, [111, J('first text')])], [(71, [60])],
+            [(72, self.opener(202, f))], [(72, [111, J('second')])], [(72, [60])],
+            [(73, self.opener(201, f))], [(73, [210, 100])], [(73, [60])]])
+        self.assertEqual([o[2] for o in out], [1] * 9)
+        self.assertEqual(out[7][3], J('second'))
         d, names = self.entries(psi, self.TEMP)
         self.assertEqual(names, ['a.msg'])
 

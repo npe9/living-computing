@@ -282,6 +282,10 @@ pub struct SysCtx {
     pub seq_anom: Vec<u64>,
     pub seq_placed: Vec<u64>,
     pub seq_prog: Vec<u64>,
+    /// serve.rs GO (demo.py) reads none of log, placed and prog: with
+    /// `quiet` they are not kept (a tuple a message; the server grew from 4.2 to 7.3 GB in five minutes
+    /// of CMGTP QG5-13, OBSERVED 2026-12-27).  The anomalies always are
+    pub quiet: bool,
     /// the jitter's state (threads, PE_NATIVE_JITTER): 0 none
     pub jit: u64,
     /// threads: the quiescences met and the WEC checks made at them
@@ -310,6 +314,7 @@ impl SysCtx {
             seq_anom: vec![],
             seq_placed: vec![],
             seq_prog: vec![],
+            quiet: false,
             jit: 0,
             quiescences: 0,
             wec_checks: 0,
@@ -333,6 +338,9 @@ impl SysCtx {
     }
 
     pub fn push_log(&mut self, v: PV) {
+        if self.quiet {
+            return;
+        }
         if let Some(t) = self.stamp() {
             self.seq_log.push(t);
         }
@@ -345,12 +353,18 @@ impl SysCtx {
         self.anomalies.push(v);
     }
     pub fn push_placed(&mut self, v: (usize, usize, u32)) {
+        if self.quiet {
+            return;
+        }
         if let Some(t) = self.stamp() {
             self.seq_placed.push(t);
         }
         self.placed.push(v);
     }
     pub fn push_prog(&mut self, k: usize) {
+        if self.quiet {
+            return;
+        }
         if let Some(t) = self.stamp() {
             self.seq_prog.push(t);
         }
@@ -358,8 +372,12 @@ impl SysCtx {
     }
 }
 
+/// the entry numbers of an external ID (VPIM's 20-bit export offset,
+/// f_int_cl_msg_type.psl.c; docs/multi_pe.md)
+pub const ENTRIES: u32 = 1 << 20;
+
 pub fn ext_id(pe: usize, entry: u32) -> R<u32> {
-    if !(pe < 256 && 0 < entry && entry < 1 << 20) {
+    if !(pe < 256 && 0 < entry && entry < ENTRIES) {
         return unimpl(format!("an external reference ID out of range: PE {}, entry {}", pe, entry));
     }
     Ok((pe as u32) << 24 | entry)
@@ -482,6 +500,30 @@ impl Machine {
         Ok(Next::Inc)
     }
 
+    /// `alternatively`: every external cell on the suspension stack is
+    /// read, the last noted first, the stack as it was (TM-1044 s3 alternatively(); VPIM
+    /// f_reduce_susp_resume.psl.c f_ReadEagerly), so that a goal that
+    /// always goes on past it (ExReps' put_pe_window1/5) sees the value
+    /// the next time.  `suspend` finds the read already sent
+    pub fn pe_read_eagerly(&mut self) -> R<()> {
+        for a in self.waiting.clone().into_iter().rev() {
+            if is_ex_tag(self.get(a).t) {
+                self.ran("eager read");
+                self.send_read(a)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// forward would export the external cell at v again (indirectly)
+    fn goes_indirect(&self, v: W) -> R<bool> {
+        let ent = self.imp(self.get(v.v).v)?;
+        if !ent.black {
+            return Ok(v.t & 1 != 0);
+        }
+        Ok((v.t & 1 != 0 || ent.read.is_some() || ent.multi) && ent.wec.unwrap() < 2)
+    }
+
     pub fn pe_unbound(&mut self, x: u32, y: u32) -> R<Next> {
         let v = self.deref(self.r(x));
         if self.is_ex(v) && self.get(v.v).k() == EXVAL {
@@ -497,6 +539,24 @@ impl Machine {
             let e = self.get(v.v).v;
             let k = id_pe(self.imp(e)?.id);
             let addr = self.stub("unbound")?.addr;
+            let v = if self.goes_indirect(v)? {
+                // the owner would get a reference back to this PE and
+                // throw the goal here again, for ever (ExReps, IFS No.6,
+                // whose abstract PEs poll with unbound/2).  VPIM sends the
+                // cell's own ID (f_Send_IntClMsg_ThrowUnbound_Sub), and
+                // asks for a black one if it cannot.  OURS, the same end
+                // with the messages there are: the external cell made one
+                // with a new variable here by %unify, and the goal thrown
+                // with that: a pair of PEs' messages keep their order, so
+                // the owner's value, if any, is here before the answer
+                self.ran("unbound/2 of a reference that would go indirect");
+                let n = self.new_var()?;
+                let n = w(n.t | 1, n.v);
+                self.send_unify(v.v, n, v.t & 1 != 0)?;
+                n
+            } else {
+                v
+            };
             self.throw(k, addr, &[v, r], None)?;
             self.set_reg(y, r);
             return Ok(Next::Inc);
@@ -670,8 +730,9 @@ impl Machine {
     // ---- sending ------------------------------------------------------------
     pub fn send(&mut self, dst: usize, packet: Packet) {
         let src = self.pe_no();
-        let c = self.ctx();
         let kind = packet[0].v;
+        self.load_sent(kind);
+        let c = self.ctx();
         let n = c.n;
         let k = c.sent.get(&kind).copied().unwrap_or(0);
         c.sent.insert(kind, k + 1);
@@ -719,6 +780,7 @@ impl Machine {
             wtc = WTC_THROW;
             self.ran("throw from a shoen");
         }
+        self.load_encode();
         let n = self.ctx().n as i64;
         let cw = self.code_out(COD, self.load.wrapping_add(code))?;
         // sched.rs (row 9): fields 3, 4 and 9 the shoen's lowest and
@@ -750,9 +812,8 @@ impl Machine {
         if self.p().homes.contains_key(&sh) {
             return Ok(());
         }
+        let e = self.next_entry()?;
         let p = self.pm();
-        let e = p.next_export;
-        p.next_export += 1;
         let wd = w(SHREC, sh);
         p.exports.insert(e, wd);
         p.wec.insert(e, 0);
@@ -818,6 +879,7 @@ impl Machine {
     }
 
     pub fn to_fp(&mut self, sh: u32, k: usize, kind: i64, extra: &[PW], wtc: i64) -> R<()> {
+        self.load_encode();
         let sid = self.mint(sh, wtc)?;
         let mut pk = vec![pint(kind), pint(sid), pint(wtc)];
         pk.extend_from_slice(extra);
@@ -832,6 +894,7 @@ impl Machine {
         }
         info.wtc -= wtc;
         let sid = info.sid;
+        self.load_encode();
         let mut pk = vec![pint(kind), pint(sid), pint(wtc)];
         pk.extend(extra);
         self.send(id_pe(sid), pk);
@@ -1295,9 +1358,8 @@ impl Machine {
             e = *self.p().black.get(&key(x)).unwrap();
             self.ran("black entry again");
         } else {
+            e = self.next_entry()?;
             let p = self.pm();
-            e = p.next_export;
-            p.next_export += 1;
             p.exports.insert(e, x);
             if black {
                 p.black.insert(key(x), e);
@@ -1309,6 +1371,31 @@ impl Machine {
             *self.pm().wec.get_mut(&e).unwrap() -= WEC_UNIT;
         }
         ext_id(self.pe_no(), e)
+    }
+
+    /// The next free export entry: upward from the last one, and past the
+    /// last number from 1 again, over the entries still in use.  A
+    /// released entry is so taken again only after every number after it
+    /// (OURS: the machine kept a free list; the longest wait keeps a
+    /// message to a released entry an error, not another word).
+    pub fn next_entry(&mut self) -> R<u32> {
+        let k = self.pe_no();
+        let p = self.pm();
+        if p.exports.len() as u32 >= ENTRIES - 1 {
+            return unimpl(format!("the export table of PE {} is full: {} entries in use", k, p.exports.len()));
+        }
+        let mut e = p.next_export;
+        loop {
+            if e >= ENTRIES {
+                e = 1;
+            }
+            if !p.exports.contains_key(&e) {
+                break;
+            }
+            e += 1;
+        }
+        p.next_export = e + 1;
+        Ok(e)
     }
 
     pub fn free_entry(&mut self, e: u32) -> R<()> {
@@ -1419,7 +1506,9 @@ impl Machine {
     pub fn level0(&mut self, x: W, dst: usize) -> R<Vec<PW>> {
         let d = self.deref(x);
         let (t, mrb) = (d.t & !1, d.t & 1 != 0);
-        if t == INT || t == ATOM || t == VECT0 {
+        // FLT too: VPIM's `case AtomicGrp(): /* ATOM, INT, FLT */`
+        // (f_int_cl_put_logical_packet_data.psl.c 1229), as pimm_pe.py
+        if t == INT || t == ATOM || t == FLT || t == VECT0 {
             return Ok(vec![pw(t, d.v as i64)]);
         }
         // a module word (MOD, 0x27) goes as a module: its low bit is
@@ -1450,7 +1539,7 @@ impl Machine {
     pub fn level1(&mut self, x: W, dst: usize) -> R<Vec<PW>> {
         let d = self.deref(x);
         let t = d.k();
-        if Machine::unbound(d) || t == INT || t == ATOM || t == VECT0 || t == COD || t == MOD {
+        if Machine::unbound(d) || t == INT || t == ATOM || t == FLT || t == VECT0 || t == COD || t == MOD {
             return self.level0(d, dst);
         }
         self.ran(&format!("level 1 {}", if t == LIST { "list" } else if t == STRG { "string" }
@@ -1491,6 +1580,7 @@ impl Machine {
         let cell = self.get(cell_addr);
         let imp = cell.v;
         if self.imp(imp)?.read.is_none() {
+            self.load_encode();
             let v = self.new_var()?;
             let rid = self.new_export(v, false)?;
             self.pm().reading.insert(id_entry(rid), imp);
@@ -1511,6 +1601,7 @@ impl Machine {
     }
 
     pub fn send_release(&mut self, ent: &Imp) {
+        self.load_encode();
         let mut pk = vec![pint(M_RELEASE), pw(ent.tag, ent.id as i64)];
         if ent.black {
             pk.push(pint(ent.wec.unwrap()));
@@ -1518,11 +1609,33 @@ impl Machine {
         self.send(id_pe(ent.id), pk);
     }
 
-    pub fn send_unify(&mut self, cell_addr: u32, v: W) -> R<()> {
+    /// shared: the reference to the cell has its MRB on.  Then, or when
+    /// the cell was imported twice or has a read pending, something here
+    /// still leads to the cell and so, from now on, to v: v goes out as a
+    /// shared value (its MRB on), so that when it is an external cell too
+    /// its import entry stays (`forward` gives half the WEC or exports it
+    /// indirectly).  OURS, 2026-12-27: with v's own MRB off the entry was
+    /// dropped and the next use of the cell stopped with "KeyError: <import>"
+    /// (recon/timewarp_router on 3 PEs; tests/pes.rs)
+    pub fn send_unify(&mut self, cell_addr: u32, v: W, shared: bool) -> R<()> {
         let cell = self.get(cell_addr);
         let ent = self.drop_import(cell.v)?;
+        // Any value is marked, not only an external cell (celplace,
+        // 2026-12-27: a goal waits on the reply's variable, which v is bound
+        // to below, a second path to v)
+        let mut v = v;
+        if shared || ent.multi || ent.read.is_some() {
+            v = self.deref(v);
+            if self.is_ex(v) {
+                self.ran("external cell to a shared external cell");
+                v = w(v.t | 1, v.v);
+            } else {
+                v = marked(v);
+            }
+        }
         let dst = id_pe(ent.id);
         let n = self.ctx().n as i64;
+        self.load_encode();
         let mut pk = vec![pint(M_UNIFY), pint(0), pint(0), pint(0), pint(0), pint(0), pint(n), pw(cell.t, ent.id as i64)];
         if ent.black {
             pk.push(pint(ent.wec.unwrap()));
@@ -1542,6 +1655,7 @@ impl Machine {
 
     pub fn answer(&mut self, reply: PW, x: W) -> R<()> {
         let dst = id_pe(reply.v as u32);
+        self.load_encode();
         let mut pk = vec![pint(M_ANSWER), reply];
         pk.extend(self.level1(x, dst)?);
         self.send(dst, pk);
@@ -1742,7 +1856,7 @@ impl Machine {
     pub fn pk_get0(&mut self, pk: &Packet, i_: usize) -> R<(W, usize)> {
         let x = pk[i_];
         let k = x.t & !1;
-        if k == INT || k == ATOM || k == VECT0 {
+        if k == INT || k == ATOM || k == FLT || k == VECT0 {
             return Ok((x.word()?, i_ + 1));
         }
         if x.t == COD || x.t == MOD || x.t == CODE_ID || x.t == MODULE_ID {
@@ -1831,7 +1945,9 @@ impl Machine {
     pub fn receive(&mut self, src: usize, packet: &Packet) -> R<()> {
         let sh = self.shoen;
         self.shoen = 0;
+        let t = self.load_received(packet[0].v);
         let r = self.receive_inner(src, packet);
+        self.load_decoded(t);
         self.shoen = sh;
         r
     }
@@ -1945,6 +2061,10 @@ impl Machine {
 
     pub fn pe_bind(&mut self, rf: W, x: W) -> R<()> {
         let c = self.get(rf.v);
+        if c.k() == EHOOK && x.k() == REF && self.get(x.v).t == MGHOK {
+            self.ran("merger input to an exported variable goals wait on");
+            return self.merger_wait(rf, x);         // not bound: it stays exported
+        }
         if c.k() == EHOOK && self.ctx().inject & INJ_NOWAKE == 0 {
             self.put(rf.v, w(HOOK, c.v))?;
         }
@@ -1968,6 +2088,21 @@ impl Machine {
         self.answer(pw(EXREF, r as i64), d)
     }
 
+    /// The binding order rule, which keeps two PEs from pointing at each
+    /// other: an exported variable is not bound to an unsafe external
+    /// reference (TR-390 6.1, printed pp. 16-17; TM-1044 s9 1672-1693:
+    /// unsafe, `%unify` with the variable as its second argument; safe,
+    /// bound here).  Safe: the exporting PE's number is below this PE's
+    /// (TM-1044 s9 799-805).  A variable never exported is bound always
+    /// (s9 1666-1668), and an EXVAL cell is a value on its way.
+    fn unsafe_for(&self, var: W, ex: W) -> R<bool> {
+        let cell = self.get(ex.v);
+        if !is_e_tag(self.get(var.v).t) || cell.k() == EXVAL {
+            return Ok(false);
+        }
+        Ok(id_pe(self.imp(cell.v)?.id) > self.pe_no())
+    }
+
     pub fn pe_unify(&mut self, a: W, b: W) -> R<()> {
         let (mut da, mut db) = (self.deref(a), self.deref(b));
         let (ea, mut eb) = (self.is_ex(da), self.is_ex(db));
@@ -1982,10 +2117,26 @@ impl Machine {
             return Ok(());
         }
         if Machine::unbound(db) && !eb {
+            if self.unsafe_for(db, da)? {
+                self.ran("exported variable to an unsafe external cell");
+                // kept here too, so on a marked path: its one black ID, by
+                // which the other PE knows it again
+                return self.send_unify(da.v, w(db.t | 1, db.v), da.t & 1 != 0);
+            }
             self.ran("variable to external cell");
             return self.bind(db, da);
         }
-        self.send_unify(da.v, db)
+        // the cell held elsewhere too (its path's MRB on) points at db from
+        // now on, so what is sent is not db's only reference.  HELD-SOURCE:
+        // VPIM f_reduce_active_unify.psl.c f_IfSuccessActUnifyWithPtrMRBX,
+        // the new value's MRB the OR of the pointer's and its own.  Before
+        // (celplace on 4 PEs, recon/timewarp_router on 3, 2026-12-27) a
+        // single-reference ID was passed on, its import dropped and the cell
+        // left pointing at it (`KeyError` at the next %read)
+        if da.t & 1 != 0 {
+            self.ran("unify with a cell held elsewhere");
+        }
+        self.send_unify(da.v, db, da.t & 1 != 0)
     }
 }
 
@@ -2180,7 +2331,7 @@ impl Machine {
         let v = self.deref(x);
         if self.is_ex(v) {
             self.ran("merger input to external cell");
-            return self.send_unify(v.v, strm);
+            return self.send_unify(v.v, strm, v.t & 1 != 0);
         }
         if Machine::unbound(v) && self.get(v.v).k() == EUNDF && v.v != strm.v {
             // an exported variable with no goal waiting is a variable:
@@ -2189,6 +2340,10 @@ impl Machine {
             // takes UNDF or EUNDF; native_full_support row 2)
             self.ran("merger input to an exported variable");
             return self.put(v.v, w(REF | (v.t | strm.t) & 1, strm.v));
+        }
+        if Machine::unbound(v) && self.get(v.v).k() == EHOOK {
+            self.ran("merger input to an exported variable goals wait on");
+            return self.merger_wait(v, strm);       // HookGrp() has EHOOK too
         }
         self.merger_bind_base(strm, x)
     }
@@ -2207,18 +2362,31 @@ impl Machine {
             self.put(tref.v, w(REF | tref.t & 1, c))?;
             return Ok(None);
         }
+        if cell.k() == EHOOK {
+            self.ran("merger tail an exported variable goals wait on");
+            self.merger_wait(tref, w(REF, c))?;
+            return Ok(None);
+        }
         if !is_ex_tag(cell.t) {
-            return self.merger_tail_other_base(cell);
+            return self.merger_tail_other_base(tref, c, cell);
         }
         self.ran("merger tail an external cell");
-        self.send_unify(tref.v, w(REF | tref.t & 1, c))?;
+        self.send_unify(tref.v, w(REF | tref.t & 1, c), tref.t & 1 != 0)?;
         Ok(None)
     }
 
     /// PE.i_allow_shoen_resource_report: pimm.py's, then (1) a started
-    /// shoen out of resource with goals parked reports resource_low at
-    /// once (OURS scaffolding for the queue without priorities), and
-    /// (2) the foster parents still asking are supplied (VPIM's order)
+    /// shoen still out of resource with goals parked reports resource_low
+    /// at once, and (2) the foster parents still asking are supplied
+    /// (VPIM's order).  (1) is VPIM's
+    /// f_Send_IntClMsg_SupplyResource_ToResourceRequestFPs_Sub, called by
+    /// f_AllowShoenResourceReport_Sub (f_shoen_control.psl.c), for the
+    /// shoen's own PE, whose parked goals are the request (INFERENCE).
+    /// From 2026-12-23 to 2026-12-27 it ran only without priorities; but
+    /// a job spread over PEs charges the shoens above it by whole
+    /// answers, their deficit can pass one grant (PIMOS adds 10^9), and
+    /// nothing then asked for the next: work(4,400000000,R) and the 10x6
+    /// pentomino ended with no answer
     pub fn pe_allow_shoen_resource_report(&mut self, pc: u32, x: u32, y: u32, z: u32, c16: u32) -> R<crate::machine::Next> {
         let h = self.deref(self.reg[x as usize]);
         let nxt = crate::instr::allow_shoen_resource_report_base(self, pc, x, y, z, c16)?;
@@ -2226,8 +2394,7 @@ impl Machine {
             return Ok(nxt);
         }
         let sh = h.v;
-        if self.prio.is_none()
-            && self.get(sh + SH_STATUS).v == STARTED && self.rsc_left(sh) <= 0 && self.get(sh + SH_GOAL).v != 0
+        if self.get(sh + SH_STATUS).v == STARTED && self.rsc_left(sh) <= 0 && self.get(sh + SH_GOAL).v != 0
             && self.get(sh + SH_RSC_FLAGS).v & RSC_REPORT_DISALLOWED == 0 {
             self.ran("resource_low again after allow_resource_report");
             let f = self.get(sh + SH_RSC_FLAGS).v | RSC_REPORT_DISALLOWED;

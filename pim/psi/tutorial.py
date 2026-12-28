@@ -265,9 +265,10 @@ def t5_script():
 # The places (OURS, MEASURED on the drawn menus): the create/kill pop-up
 # opens at the click on `debugger`, its `kill` the second row (rows 16
 # dots from 21 below the top, as the system menu's); `shut down` is the
-# last item of the system menu's second column (row 5).
+# last item of the system menu's second column (row 8 since the process
+# tools and the whiteboard item, 2026-12-27).
 KILL_ITEM = (DEBUGGER_ITEM[0] + 30, DEBUGGER_ITEM[1] + 45)
-SHUT_DOWN_ITEM = (978, 652)
+SHUT_DOWN_ITEM = (978, 700)
 
 
 def login_script(name='me', password='me'):

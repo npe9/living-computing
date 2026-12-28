@@ -1,0 +1,20 @@
+% SCAFFOLDING stand-in for SIMPOS's class
+% `standard_temporary_scrolling_menu`, compiled by psi/espc.py into the
+% package `simpos`.  It is NOT SIMPOS: the class is lost.  sme (IFS No.32,
+% sm_filesec.esp:8-13, sm_pre.esp:101) and celplace (IFS No.57,
+% annealing.esp) make one with size, title and items_list, clear and add
+% items, then activate/1 and read/2 (the item_id chosen); cbcdss (IFS
+% No.69) window.esp:90, :488, :562 too.  THE NATURE IS
+% INFERENCE: temporary_single_scrolling_menu.esp's menu, standard_ being the
+% complete form of a ready-made class (window.md §1.6).
+% LABEL: INFERENCE
+% EUODHILOS (IFS No.28): PROOF/proof2.esp:2782, its proof name menu; KWIC
+% (IFS No.47) and Kappa-II name it too.  with_shared_window: KWIC assigns
+% its feature-value windows to a process (assign_window/1, a no-op; 2026-12-27).
+
+class standard_temporary_scrolling_menu has
+
+nature
+        temporary_single_scrolling_menu, with_shared_window;
+
+end.

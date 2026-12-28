@@ -94,6 +94,11 @@ attribute title := 0, items := [], label_flag := on, font := 0,
           beeps := 0;
 % USAGE disc util.esp:145-148 (see the head): yes until kill/1.
 attribute alive := yes;
+% cbcdss, OURS: set_size/3's
+attribute size := 0;
+% OURS: yes in a class whose menu a pick does not end
+% (standard_popup_menu.esp).
+attribute stays := no;
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p16-17;
 % body OURS): show, the menu at the mouse (TM-125 p6-7, p7).
@@ -111,7 +116,34 @@ attribute alive := yes;
 % OURS): read, the item_id chosen, or abort (see the head).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p18: the item_id, abort when the
 % mouse exits; off the screen after it INFERENCE; the body OURS)
+:read(M, Code) :- M!stays == yes, :try_to_get(M!answers, C), !, Code = C;
+:read(M, Code) :- M!stays == yes, M!shown == no, !, :show(M), :get(M!answers, Code);
 :read(M, Code) :- :get(M!answers, Code);
+
+% :read_with_click(M, ^Code, ^Click) -- celplace (IFS No.57, 2026-12-27;
+% manipulator.esp execute_command/7 `:read_with_click(S_menu,S_code,Click)`
+% on a standard_temporary_menu; window.md section 2.6's read row): read/2
+% and the button.  The coordinator's pop-up takes the left button's single
+% click only (menu_click/4), so Click is that one (OURS).
+% INTERPOLATED (selector and arguments USAGE; body OURS)
+% LABEL: INFERENCE (as a menu's read_with_click/3)
+:read_with_click(M, Code, mouse#l) :- :read(M, Code);
+
+% :read_with_code(M, ^ItemId, ^Code) -- KWIC (kwic-esp src/displays.esp
+% :602-605 read_option_command/2 on a standard_temporary_menu, 2026-12-27):
+% as read_with_click/3, the code being the button's (the caller keeps it
+% and does not test it: do_option_command/3).
+% INTERPOLATED (selector PRINTED-INTERFACE, TM-125's menu list
+% read_with_code/3,4; arguments USAGE; body OURS)
+% LABEL: INFERENCE (as read_with_click/3)
+:read_with_code(M, Id, Code) :- :read_with_click(M, Id, Code);
+
+% :clear_buffer(M) -- sme browse_win.esp read_loop_/2 and cbcdss br_win.esp:171-174 `:show(TempM), :clear_buffer(
+% TempM), :read(TempM,Dir)`: an answer not yet read is dropped, as
+% basic_window.esp's clear_buffer/1.
+% LABEL: INTERPOLATED (selector PRINTED-INTERFACE window.md §2.7, a window's
+% clear_buffer/1; body OURS)
+:clear_buffer(M) :- drained(M!answers);
 
 % INTERPOLATED (selector and body OURS): chosen, the coordinator's answer
 % (coordinator.esp temporary_menu/5): the pop-up is down, the answer
@@ -135,6 +167,9 @@ attribute alive := yes;
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p18 5.7; `alive` USAGE; the body
 % OURS)
 :kill(M) :- taken_down(M), M!alive := no;
+% INTERPOLATED, LABEL: INFERENCE (alive/1 as basic_window.esp's; examds
+% k_sim_mnu3.esp kill2/1, 2026-12-27)
+:alive(M) :- M!alive == yes;
 
 % INTERPOLATED (selector USAGE MENDELS med_comm.esp:74-77 create/1,
 % `object(CkWin,_,_), :name(CkWin,_)`: the menus are made again only when
@@ -148,12 +183,38 @@ attribute alive := yes;
 % OURS): set_title, the label's title from the next show.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16; the body OURS)
 :set_title(M, Title) :- M!title := Title;
+% :get_title(M, ^Title) -- cbcdss (IFS No.69, 2026-12-27): str_io_dev.esp
+% read_filename_and_change_menu/3 keeps the menu's title and items and puts
+% them back.  INTERPOLATED (selector HELD, pimos_window_editor get_title/4
+% sends it to a window; body OURS).
+% LABEL: INFERENCE (what set_title/2 set)
+% A menu made without one: "" (TM-125 p14, blank by default; HELD-SOURCE
+% caller constraint.esp:386 label_check/2 compares it as a string).
+:get_title(M, Title) :- M!title == 0, !, Title = "";
+:get_title(M, Title) :- Title = M!title;
 
 % INTERPOLATED (selector USAGE, window.md §2.14; body OURS): set_font,
 % the font kept, the items drawn with it (see the head).
 % LABEL: INFERENCE (a font object, disc system_data.esp:87; drawing with it
 % OURS-omitted)
 :set_font(M, Font) :- M!font := Font;
+
+% :get_size(M, ^Width, ^Height) and :set_size(M, Width, Height) -- cbcdss.
+% INTERPOLATED (selectors PRINTED-INTERFACE TM-115 p50, TM-125 p15 on
+% windows; USAGE adviser.esp set_size/5, `:set_size(Menu, X, ch(Y_Size))`
+% before the items are added; bodies OURS).  A pop-up here is always as
+% large as its items and title (menu_pane.esp made/9), which is what that
+% caller computes, so the size answered is that one in dots, and the size
+% set is kept only for the next get_size/3.
+% LABEL: INFERENCE (USAGE; the bodies OURS)
+:get_size(M, W, H) :- melt(M!size, Size), Size = [Wd, Ht], !,
+        cell(M!font, Cw, Ch), dots(Wd, Cw, W), dots(Ht, Ch + 2, H);
+:get_size(M, W, H) :- title(M!title, T), string(T, N0, _), melt(M!items, Items),
+        size_of(Items, N0, N, 0, Rows), cell(M!font, Cw, Ch),
+        dots(ch(N + 2), Cw, W), dots(ch(Rows + 1), Ch + 2, H);
+% INTERPOLATED (body OURS): set_size; basis above.
+% LABEL: INFERENCE (USAGE; the body OURS)
+:set_size(M, W, H) :- freeze([W, H], SizeF), M!size := SizeF;
 
 % INTERPOLATED (selector USAGE, window.md §2.14; body OURS): set_label_font.
 % LABEL: INFERENCE (as set_font/2, for the label: the title drawn with it)
@@ -219,7 +280,21 @@ attribute alive := yes;
         melt(M!status, Status1), without_key(Status1, Id, Ss),
         freeze([[Id, Status] | Ss], StatusF), M!status := StatusF;
 
+% KWIC in ESP (IFS No.47, 2026-12-27): `:assign_window(Menu)`,
+% `:resign_window(Menu)` around the use of a menu made with nature([
+% as_menu_input,with_shared_window]), HELD USAGE kwic-esp windows.esp:660-
+% 708 (the names typed before, 入力履歴): no-ops, as basic_window.esp's
+% assign_window/2 (any process may read any menu here).
+% INTERPOLATED (selectors USAGE; body OURS)
+% LABEL: INFERENCE
+:assign_window(_);
+% INTERPOLATED (selector USAGE, above; body OURS)
+% LABEL: INFERENCE
+:resign_window(_);
+
 local
+drained(S) :- :try_to_get(S, _), !, drained(S);
+drained(_);
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
 % list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
 % own classes freeze it first (kappa2, 97 places).  [] is an atom.
@@ -245,6 +320,19 @@ shown(M) :-
         M!shown := yes,
         :temporary_menu(#coordinator, M, T, M!label_flag, [C], M!font,
                         M!label_font);
+
+% cbcdss, OURS: get_size/3's cell, dots, and the longest label and count
+cell(0, 11, 14) :- !;
+cell(F, F!width, F!height);
+dots(ch(N), C, D) :- !, N1 = N, times(N1, C, 0, D);
+dots(D, _, D);
+times(N, _, P, P) :- N =< 0, !;
+times(N, C, P0, P) :- times(N - 1, C, P0 + C, P);
+size_of([], N, N, R, R) :- !;
+size_of([I | Is], N0, N, R0, R) :- vector_element(I, 0, L), string(L, K, _),
+        longer(K, N0, N1), size_of(Is, N1, N, R0 + 1, R);
+longer(A, B, A) :- A > B, !;
+longer(_, B, B);
 
 title(0, "") :- !;
 title(T, T);

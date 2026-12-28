@@ -1,0 +1,228 @@
+% The FGHC system (TM-177), RECONSTRUCTED-FROM-MANUAL.  BUILTIN.ESP,
+% BLT1-4.ESP: the built-in predicates of appendix 1 (p11), described on
+% p3-5.  Outcomes: ok, fail, susp(Vars) (Vars the variables waited for).
+
+class fghc_builtin has
+
+:guard(_, G, R) :- guard(G, R0), !, R = R0;
+:guard(_, _, fail);
+
+% the head: each argument against its pattern, left to right, stopping at
+% the first that fails or suspends (p2 (2))
+:passive(_, Ps, As, R) :- passive(Ps, As, R0), !, R = R0;
+
+% :body(C, G, ^R): a body goal; R also unknown (not a built-in)
+:body(_, G, R) :- body(G, R0), !, R = R0;
+:body(_, _, unknown);
+
+:guard_name(_, F, N) :- guard_name(F, N), !;
+:body_name(_, F, N) :- body_name(F, N), !;
+
+local
+passive([], [], ok) :- !;
+passive([P | Ps], [A | As], R) :- match(P, A, R0), !, on(R0, Ps, As, R);
+on(ok, Ps, As, R) :- !, passive(Ps, As, R);
+on(R, _, _, R);
+
+match({v, X}, A, ok) :- !, X = A;
+match({t, X}, A, R) :- !, same(X, A, R);
+match(_, A, susp([A])) :- unbound(A), !;
+match({c, C}, A, R) :- !, ( atomic(A), A == C, !, R = ok ; R = fail );
+match({l, P, Q}, A, R) :- !, ( list(A), !, A = [X | Y], passive([P, Q], [X, Y], R) ; R = fail );
+match({s, N, Ps}, A, R) :- ( stack_vector(A, N), !, elements(0, N, A, As), passive(Ps, As, R) ; R = fail );
+
+elements(N, N, _, []) :- !;
+elements(I, N, V, [E | Es]) :- vector_element(V, I, E), J = I + 1, elements(J, N, V, Es);
+
+% two terms of the goal: nothing is bound, and two variables suspend even
+% when they are one (p2 (7))
+same(X, Y, susp(Vs)) :- unbound(X), !, ( unbound(Y), !, Vs = [X, Y] ; Vs = [X] );
+same(_, Y, susp([Y])) :- unbound(Y), !;
+same([A | B], [C | D], R) :- !, same(A, C, R0), then(R0, B, D, R);
+same(X, Y, R) :- stack_vector(X, N), !,
+        ( stack_vector(Y, N), !, elements(0, N, X, Xs), elements(0, N, Y, Ys), all_same(Xs, Ys, R)
+        ; R = fail );
+same(X, Y, R) :- atomic(X), !, ( atomic(Y), X == Y, !, R = ok ; R = fail );
+same(X, Y, R) :- ( X == Y, !, R = ok ; R = fail );
+then(ok, B, D, R) :- !, same(B, D, R);
+then(R, _, _, R);
+all_same([], [], ok) :- !;
+all_same([X | Xs], [Y | Ys], R) :- same(X, Y, R0), rest_same(R0, Xs, Ys, R);
+rest_same(ok, Xs, Ys, R) :- !, all_same(Xs, Ys, R);
+rest_same(R, _, _, R);
+
+% -- guard built-ins (Pass column) ---------------------------------------
+guard(true, ok) :- !;
+guard(fail, fail) :- !;
+guard({unbound, X}, R) :- !, ( unbound(X), !, R = ok ; R = fail );
+guard({wait, X}, R) :- !, given(X, R);
+guard({F, X}, R) :- type_test(F), !, given(X, R0), typed(R0, F, X, R);
+guard({structure, X, P}, R) :- !, given(X, R0), structured(R0, X, P, R);
+guard({element, S, I, P}, R) :- !, element(S, I, E, R0), output(R0, P, E, R);
+guard({(\=), X, Y}, R) :- !, same(X, Y, R0), differ(R0, R);
+guard({F, X, Y}, R) :- comparison(F), !, value(X, A, R1), value(Y, B, R2), compared(R1, R2, F, A, B, R);
+guard({(:=), P, E}, R) :- !, evaluated(E, V, R0), output(R0, P, V, R);
+guard({minus, X, P}, R) :- !, evaluated(X, V, R0), negative(R0, V, W), output(R0, P, W, R);
+guard({make_symbol, L, P}, R) :- !, symbol_of(L, S, R0), output(R0, P, S, R);
+guard({symbol_name, S, P}, R) :- !, name_of(S, L, R0), output(R0, P, L, R);
+guard({ground_term, X}, R) :- !, ( variable_in(X, V), !, R = susp([V]) ; R = ok );
+guard({member, X, L}, R) :- !, member(L, X, R);
+guard({method_call, G}, R) :- !, called(G, object, R);
+guard({class_method_call, G}, R) :- !, called(G, class, R);
+
+guard_name(F, 0) :- zero(F);
+zero(true); zero(fail); zero(otherwise);
+guard_name(F, 1) :- type_test(F);
+guard_name(unbound, 1);
+guard_name(wait, 1);
+guard_name(ground_term, 1);
+guard_name(method_call, 1);
+guard_name(class_method_call, 1);
+guard_name(structure, 2);
+guard_name(minus, 2);
+guard_name(make_symbol, 2);
+guard_name(symbol_name, 2);
+guard_name(member, 2);
+guard_name((\=), 2);
+guard_name((:=), 2);
+guard_name(F, 2) :- comparison(F);
+guard_name(element, 3);
+
+body_name(true, 0);
+body_name(fail, 0);
+body_name((=), 2);
+body_name((:=), 2);
+body_name(new_structure, 2);
+body_name(element, 3);
+body_name(minus, 2);
+body_name(make_symbol, 2);
+body_name(symbol_name, 2);
+body_name(reduce, 2);
+body_name(call, 3);
+body_name(get_class_object, 2);
+body_name(create_io_stream, 3);
+body_name(merge, 2);
+
+type_test(atom); type_test(atomic); type_test(integer); type_test(list); type_test(object);
+given(X, susp([X])) :- unbound(X), !;
+given(_, ok);
+typed(ok, F, X, R) :- !, ( of_type(F, X), !, R = ok ; R = fail );
+typed(R, _, _, R);
+of_type(atom, X) :- atom(X);
+of_type(atomic, X) :- atomic(X);
+of_type(integer, X) :- integer(X);
+of_type(list, X) :- list(X);
+of_type(object, X) :- object(X, _, _);
+structured(ok, X, P, R) :- !, ( stack_vector(X, N), !, output(ok, P, N, R) ; R = fail );
+structured(R, _, _, R);
+
+output(ok, P, V, R) :- !, match(P, V, R);
+output(R, _, _, R);
+
+element(S, _, _, susp([S])) :- unbound(S), !;
+element(_, I, _, susp([I])) :- unbound(I), !;
+% positions from 0: element({1,2,3},1,2), appendix 3 (p12)
+element(S, I, E, ok) :- stack_vector(S, N), integer(I), I >= 0, I < N, !, vector_element(S, I, E);
+element(_, _, _, fail);
+
+differ(ok, fail) :- !;
+differ(fail, ok) :- !;
+differ(R, R);
+
+comparison((<)); comparison((>)); comparison((=<)); comparison((>=));
+comparison((=:=)); comparison((=\=));
+% <Expression> ::= <Term> | <Integer Expression> (p11)
+value(X, _, susp([X])) :- unbound(X), !;
+value(X, V, R) :- operation(X), !, evaluated(X, V, R);
+value(X, X, ok);
+compared(ok, ok, F, A, B, R) :- !, ( holds(F, A, B), !, R = ok ; R = fail );
+compared(ok, R, _, _, _, R) :- !;
+compared(R, _, _, _, _, R);
+holds((<), A, B) :- A < B;
+holds((>), A, B) :- A > B;
+holds((=<), A, B) :- A =< B;
+holds((>=), A, B) :- A >= B;
+holds((=:=), A, B) :- integer(A), integer(B), A == B;
+holds((=\=), A, B) :- integer(A), integer(B), A \== B;
+
+operation(X) :- stack_vector(X, 3), first(X, F), operator(F);
+operator((+)); operator((-)); operator((*)); operator((/)); operator(mod);
+evaluated(X, _, susp([X])) :- unbound(X), !;
+evaluated(X, X, ok) :- integer(X), !;
+evaluated(X, V, R) :- operation(X), !, first(X, F), second(X, A), vector_element(X, 2, B),
+        evaluated(A, VA, RA), second_operand(RA, F, VA, B, V, R);
+evaluated(_, _, fail);
+second_operand(ok, F, A, B, V, R) :- !, evaluated(B, VB, RB), computed(RB, F, A, VB, V, R);
+second_operand(R, _, _, _, _, R);
+computed(ok, F, A, B, V, R) :- !, ( result(F, A, B, V), !, R = ok ; R = fail );
+computed(R, _, _, _, _, R);
+result((+), A, B, V) :- !, V = A + B;
+result((-), A, B, V) :- !, V = A - B;
+result((*), A, B, V) :- !, V = A * B;
+result((/), A, B, V) :- !, B \== 0, V = A / B;
+result(mod, A, B, V) :- B \== 0, divide_with_remainder(A, B, _, V);
+negative(ok, V, W) :- !, W = 0 - V;
+negative(_, _, _);
+
+symbol_of(L, S, R) :- code_list(L, R0), ( R0 == ok, !, :string_of(#fghc_util, L, T),
+        :enter_atom(#symbolizer, S, T), R = ok ; R = R0 );
+code_list(L, susp([L])) :- unbound(L), !;
+code_list([], ok) :- !;
+code_list([C | L], R) :- !, ( unbound(C), !, R = susp([C]) ; integer(C), !, code_list(L, R) ; R = fail );
+code_list(_, fail);
+name_of(S, _, susp([S])) :- unbound(S), !;
+name_of(S, L, ok) :- atom(S), !, :get_atom_string(#symbolizer, S, T), :codes(#fghc_util, T, L);
+name_of(_, _, fail);
+
+variable_in(X, X) :- unbound(X), !;
+variable_in([X | _], V) :- variable_in(X, V), !;
+variable_in([_ | Y], V) :- !, variable_in(Y, V);
+variable_in(X, V) :- stack_vector(X, N), elements(0, N, X, Es), variable_among(Es, V);
+variable_among([E | _], V) :- variable_in(E, V), !;
+variable_among([_ | Es], V) :- variable_among(Es, V);
+
+member(L, _, susp([L])) :- unbound(L), !;
+member(_, X, susp([X])) :- unbound(X), !;
+member([], _, fail) :- !;
+member([E | L], X, R) :- !, same(X, E, R0), ( R0 == fail, !, member(L, X, R) ; R = R0 );
+member(_, _, fail);
+
+% ESP's methods (p4 (n), (o)): m(Object, Arguments...)
+called(G, _, susp([G])) :- unbound(G), !;
+called(G, How, R) :- stack_vector(G, N), N > 1, first(G, F), second(G, O), !,
+        ( unbound(F), !, R = susp([F]) ; unbound(O), !, R = susp([O])
+        ; receiver(How, O, Obj), K = N - 2, arguments(2, N, G, K, As, Os), :refute(Obj, F, As), returned(Os), !,
+          R = ok
+        ; R = fail );
+called(_, _, fail);
+receiver(object, O, O) :- !;
+receiver(class, Name, O) :- :get_class_object(#library, Name, O);
+arguments(I, N, G, K, V, Os) :- new_stack_vector(V, K), copied(I, N, G, 0, V, Os);
+copied(N, N, _, _, _, []) :- !;
+copied(I, N, G, J, V, Os) :- vector_element(G, I, E), vector_element(V, J, A),
+        ( unbound(E), !, Os = [{E, A} | Os1] ; A = E, Os = Os1 ),
+        I1 = I + 1, J1 = J + 1, copied(I1, N, G, J1, V, Os1);
+% the values given back are converted (p5, note): a string is its codes,
+% FGHC having no strings (p6 (4-2)); other data is taken as it is (OURS)
+returned([]) :- !;
+returned([{E, A} | Os]) :- ( bound(A), string(A, _, _), !, :codes(#fghc_util, A, E) ; E = A ), returned(Os);
+
+% -- body built-ins (Act column) that need nothing of the scheduler ------
+body(true, ok) :- !;
+body(fail, fail) :- !;
+body({(=), X, Y}, R) :- !, unified(ok, X, Y, R);
+body({(:=), X, E}, R) :- !, evaluated(E, V, R0), unified(R0, X, V, R);
+body({new_structure, S, N}, R) :- !, given(N, R0), new_one(R0, N, V, R1), unified(R1, S, V, R);
+body({element, S, I, E}, R) :- !, element(S, I, V, R0), unified(R0, E, V, R);
+body({minus, X, Y}, R) :- !, evaluated(X, V, R0), negative(R0, V, W), unified(R0, Y, W, R);
+body({make_symbol, L, S}, R) :- !, symbol_of(L, T, R0), unified(R0, S, T, R);
+body({symbol_name, S, L}, R) :- !, name_of(S, T, R0), unified(R0, L, T, R);
+body({get_class_object, N, O}, R) :- !, given(N, R0), class_of(R0, N, C, R1), unified(R1, O, C, R);
+
+new_one(ok, N, V, R) :- !, ( integer(N), N >= 0, !, new_stack_vector(V, N), R = ok ; R = fail );
+new_one(R, _, _, R);
+class_of(ok, N, C, R) :- !, ( atom(N), :get_class_object(#library, N, C), !, R = ok ; R = fail );
+class_of(R, _, _, R);
+unified(ok, X, V, R) :- !, ( X = V, !, R = ok ; R = fail );
+unified(R, _, _, R);
+end.

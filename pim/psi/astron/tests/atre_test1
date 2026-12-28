@@ -1,0 +1,7 @@
+rule1: if [not(X),X] then nogood([not(X),X]).
+rule2: if [bird(name(X))] then justify_assume(fly(name(tweety))).
+rule3: if [penguin(name(tweety))] then justify(not(fly(name(tweety)))).
+assertion(bird(name(tweety))).
+run.
+assertion(penguin(name(tweety))).
+run.

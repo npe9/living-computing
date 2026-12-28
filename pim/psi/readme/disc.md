@@ -24,16 +24,22 @@ runs now.** `python3 -I psi/disc.py run --route syntax` takes
 ex_bunkaiseki from the system menu (the held login.com's item
 `jo_exk##exec_bunkaiseki`): it reads Data:test.doc into the data pool
 (sentence.esp) and **stops in the held code**: `exception:
-('illegal_input', 'add on _G..')` at tjbunmyaku##sentence @e0. The held
+('illegal_input', 'an unbound variable stored in a heap vector ..')`
+under tjbunmyaku##sentence @df (since decision F6-47, 2026-12-27; before,
+`'add on _G..'` at @e0, the next goal of the same clause). The held
 test.doc has two empty lines before each title; sen_set/10 reads empty
 lines as states sen -> para -> para2 -> chap, and only `chap` ends a
 chapter. After two (para2) the title line falls to the last clause,
-whose `BN2 is BN + 1` meets the BN the para2 clause left unbound: the
+which files the sentence under the Para the para2 clause left unbound
+(a key in our list_index's entry) and whose `BN2 is BN + 1` meets the BN
+it left unbound: either way the
 firmware's illegal-input exception (kl0.Trapped), which nothing catches
 (no SIMPOS handler is modelled). A FINDING in held code and held data,
-like Utter's held route. The opt-in OURS route `--route syntax_repair`
-gives test.doc a third empty line before each title (INFERENCE: what
-the clauses read as a chapter's end; DATA/test1.doc ends with three):
+like Utter's held route (checked again 2026-12-27, "Gap G2" below: not
+the reader). The opt-in OURS route `--route syntax_repair`
+gives test.doc a third empty line before each title (what the held
+clauses read as a chapter's end, OBSERVED; DATA/test1.doc ends with
+three):
 then the 12 sentences of its three chapters are read, **every one is
 parsed** by the grammar object unilingua##bobj_TOSSFTB50 (analy.esp; the
 pool's 12 Results are structures, none `[]`), through runs its eleven
@@ -42,7 +48,7 @@ paragraph 1 and waits (about 125 s; RUNS-NO-ORACLE: the held files are
 analysis.data's, not test.doc's). It needed one session class, builtin
 (below). Owner question: keep `syntax_repair` as the route past the held
 stop (recommended, as Utter's decision (b)), or record the held stop
-only.
+only. **Owner, 2026-12-27 (standing answer, "do recommended"):** kept.
 
 Before (2026-12-09):
 **RUNS-MATCHES on the three files the held route writes; then the held
@@ -68,9 +74,10 @@ the two earlier stops; both are labelled (OURS, INFERENCE).
   the eleven progress lines.
 - **The oracle.** The archive holds the files a 1992 run wrote:
   display1.data, display2.data and bunmyaku.view. The run writes each of
-  them again as a new version. Each is the held text exactly, except
-  that the held copy has one more newline at the end (2113 / 6225 / 3545
-  characters, the held ones 2114 / 6226 / 3546). This checks:
+  them again as a new version. Each is the held text exactly (2113 /
+  6225 / 3545 characters as stored; until 2026-12-27 this page said "but
+  for the held copy's final newline": that newline was the stand-in's,
+  `txtstrct.file_codes`, not the archive's). This checks:
   - the whole analysis chain (the data pool built from analysis.data and
     title.data);
   - putf/3's `\q` and putt/2 to a file;
@@ -141,6 +148,44 @@ the two earlier stops; both are labelled (OURS, INFERENCE).
   with every process waiting (`would suspend: no process is ready`),
   context_disp's select_disp/1 in read/3 (@175).
 
+## Gap G2: the first route's stop is not the reader's (2026-12-27)
+
+`docs/gaps_plan_2026-12-27.md` G2 asked for the cause of the first
+route's stop, expecting it in our text reader, and for test.doc to parse
+as printed. **It does not: the held test.doc and the held sentence.esp
+do not fit each other, and no fault of ours was found.** The stop is
+kept and syntax_repair stays OURS.
+
+- **What the program is given.** The getl/2 answers up to the stop have
+  the lengths of the printed lines 1 to 10: the title, six sentences,
+  `""`, `""`, the second title (test_held_stop, `lines`).
+- **What it needs.** The held sentence.esp, run on two short chapters
+  (OURS) with N empty lines between them (test_chapter_end_is_three_
+  empty_lines): N = 0 or 1 gives one chapter, the title read as a
+  sentence; 2 the stop; 3 two chapters; 4 a refusal (string_element of
+  the empty line taken for a title). Only three will do. No held .doc has
+  three between chapters: test.doc has two, test1.doc and test2.doc one.
+- **getl/2 gives each line once** (HELD USAGE). KWIC's held copy/3
+  (getl, putl to the end), run on our reader, copies test.doc, test1.doc
+  and test2.doc code for code (test_getl_through_held_copy); putl's
+  layout is KNOWN-PLAINTEXT. DISC's own util.esp:316-329 file_to_window/2
+  and CHAL's file.esp:155-164 rebuild a file the same way. A getl that
+  gave three `""` for two empty lines would break all of them.
+- **The archive kept the empty lines.** bunmyaku.view, written on the PSI
+  by code we hold, has five pairs of empty lines and no final newline,
+  and the run writes the same text. So the transfer that made the archive
+  did not drop empty lines from that file (for test.doc: INFERENCE).
+- **The trap.** `BN2 is BN + 1` with BN unbound: the held syspsi words
+  take the exception (MEASURED, `ref/psi3/README.md`). They are the
+  PSI-III's; INSTALL names a PSI-II (INFERENCE: the same). If SIMPOS's
+  handler made the goal fail instead, exbunseki.esp would print
+  `<< sentence error >>`: no parse either.
+- **No sign that ICOT ran this pair.** No output for test.doc is held.
+  analysis.data has test1.doc's subject and five chapters, but its
+  sentences differ in places and its fourth number is always 0, where
+  this sentence.esp counts from 1: it came from another text and another
+  version of the program (INFERENCE).
+
 ## Classes and rules added (labels)
 
 Stand-in classes (`psi/standin/`, package simpos):
@@ -201,10 +246,12 @@ Methods and rules:
   form commented out). The conditions that reach it are unifications
   (`SYN = [...]`, `REL = [...]`, `F = (...)`). INFERENCE: is_builtin/2
   succeeds for a built-in espc compiles or `=`/2; execute_builtin/2 runs
-  `=`/2 and refuses any other goal loudly (none met). Tests
+  `=`/2, or `unify`/2, which a `X = Y` written as data becomes (espc
+  `GENERATED`, 2026-12-27), and refuses any other goal loudly (none met). Tests
   test_builtin, test_repair_route.
 - Data:test.doc for route syntax_repair: a third empty line before each
-  title (OURS, `disc.repaired_test_doc`; test_repaired_test_doc).
+  title (OURS, `disc.repaired_test_doc`; test_repaired_test_doc). Still
+  needed after gap G2: it is the only way on from the held stop.
 - A kl0 exception (Raised / Trapped) that nothing catches is the run's
   stop (`exception: ...`), not a Python traceback (OURS, disc.run).
 
@@ -241,9 +288,36 @@ was (no longer rendered).
 
 ## Injections
 
-14 of 14 caught (`python3 tools/inject_run.py tools/injections/disc.json`,
-re-observed 2026-12-26 on 10ceef5e); the observed sets are in
-`psi/test_disc.py`'s header. 2026-12-26: three added for route syntax
+17 of 17 caught (`python3 tools/inject_run.py tools/injections/disc.json`,
+re-observed 2026-12-27); the observed sets are in
+`psi/test_disc.py`'s header. 2026-12-27 (gap G2): three added, two of
+them the tempting false fixes (getl/2 giving three `""` for two empty
+lines; an unbound operand taken as 0). 2026-12-26: three added for route syntax
 (eq_not_builtin, test_doc_not_repaired, exception_not_the_stop); the
 earlier eleven now also fail the new route tests (test_repair_route, and
 title_not_put / less_than_not_builtin test_pool_route_parsed).
+
+## The nemuri text (2026-12-27)
+
+`psi/disc_nemuri.py` (test `psi/test_disc_nemuri.py`) runs DISC's own demonstration text against the analysis printed
+at FGCS'92 (`docs/literature_review_2026-12-27.md` §2.1). Chapter 2 of the held DATA/nemuri_a.data is the booklet's
+14-sentence text; DATA/nemuri_d.data (HELD) is its final tree, equal to the PRINTED one (test_held_trees).
+
+- **The display: matches.** The held demo_disp's "display", chapter 2, draws 1 説明 ((2 並列 3) 順接 4), the booklet's
+  tree over the four paragraphs (`docs/simpos/screens/disc_nemuri_6_chapter.png`). Two OURS steps: display2.data is
+  given nemuri_d.data's text (the held line naming `<file>_d.data` is commented out, demo_disp.esp:163), and the system
+  menu gets an item for tjbunmyaku##demo_disp.
+- **The generator: gives every printed tree** (struct process/4 on each paragraph's relation sequence). With the
+  printed marks, `2 @` leaves only the printed tree for paragraph 1, and `[5 .. 7]` drops two of paragraph 2's five.
+- **FINDING: the held scorer does not choose the printed trees.** Without the marks it puts the printed tree first for
+  paragraph 3 only; for the chapter and paragraphs 1, 2 and 4 it comes last (scores -21, -1, -11, -2). The booklet's rules score
+  -1 each; the held struct_rule takes -10 for a table hit. The scorer itself is checked: `through` rewrites the held
+  bunmyaku.view exactly. With the held segrule.tbl empty (0 bytes), the marks cannot come from the release, so
+  the printed analysis cannot be reached from the text. INFERENCE: the demonstration used rules that were not released.
+
+Open:
+1. The first click after "display" is answered "set the chapter number again", and the message waits for a click
+   (OBSERVED; whether the PSI did this is not known).
+2. After the chapter is drawn, a click on `all` or `intra` in the execute window closes the menu window and draws
+   nothing (OBSERVED). `all` should draw the whole 14-sentence tree, the booklet's figure 2. Cause not found: the
+   window stand-ins, or the click's reading.

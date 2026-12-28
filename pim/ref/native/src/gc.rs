@@ -772,7 +772,9 @@ impl<'a> Collector<'a> {
 /// One collection (pimm_gc.collect): then deadlock detection's tables
 /// are dropped
 pub fn collect(m: &mut Machine) -> R<String> {
+    m.load_gc_start()?;
     let r = run(m);
+    m.load_gc_stop()?;
     m.dl_void = None;
     m.dl_alone = None;
     let line = r?;
@@ -918,7 +920,7 @@ fn run(m: &mut Machine) -> R<String> {
     m.gc_lines.push(line.clone());
     m.gc_moves.push((lo, hp, to, top));
     m.ev(|| line.clone());
-    if m.heap_limit != 0 && (top - to) as i64 > m.heap_limit as i64 - HEAP_INSURANCE as i64 {
+    if m.heap_limit != 0 && (top - to) as i64 > m.heap_limit as i64 - m.heap_insurance as i64 {
         return runtime(format!("gc: memory shortage: {} cells live, the limit {}", top - to, m.heap_limit));
     }
     Ok(line)

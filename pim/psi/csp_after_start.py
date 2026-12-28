@@ -397,6 +397,11 @@ GET_PE = 'refused simpos: send simpos##monogyny_hash_index:get_pe/3 (not in the 
 # (above); its send at pimmcsp##csp_stream_interface @127 was the stop before.
 START_AT = {(0x200, True): 'simpos##stream_set @67',
             (0x20c, True): 'pimmcsp##pseudo_csp_pes_control @153'}
+# The console line `start(0)` pinned here until 2026-12-27 was kl0's fault:
+# {start,0} is handled (the lamp, run/2) by csp_write_messages_before's
+# write/2 behind a cut, and the `fail` of system_start/1's loop went back into
+# csp_default_write's (kl0.METHOD_CUT, psi/readme/gog_esp.md "The cut of a
+# primary").
 PACKETS_IPL = (
     '00 00 00 ff 00 00 0f 7f ff ff ff 7e ff ff ff 00 00 00 01 ff ff ff ff 00 00 00 00 ff ff '
     'ff ff 00 00 00 05 00 00 00 00 01 32 00 20 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 '
@@ -404,11 +409,11 @@ PACKETS_IPL = (
     '00 00 06 32 00 00 00 02 32 ff 20 00 01 ff 00',
 )
 START = {
-    (0x20c, True): (GET_PE, (('pe_state run', 0),), ('start(0)',)),
+    (0x20c, True): (GET_PE, (('pe_state run', 0),), ()),
     (0x200, True): (WAIT, (('packet', PACKETS_IPL[0]), ('packet', PACKETS_IPL[1]),
                             ('pe_state run', 0)),
                     ('Throw_goal & read Messages were thrown from FEP1 to PE0.',
-                     "(Number of FEPs = 1      Offset = 16'5c)", 'start(0)')),
+                     "(Number of FEPs = 1      Offset = 16'5c)")),
     # (0x200, False) and (0x202, True) stopped at blt 81 in
     # csp_read_console_utility @37 until KNOV (2026-12-09) named it level/1
     # (kl0_opcodes.tsv); now the prompt's answer is asked for (a get_one_line

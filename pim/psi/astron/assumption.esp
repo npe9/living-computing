@@ -1,0 +1,31 @@
+% ASTRON (TM-587) §8.1 ATMS file (5), RECONSTRUCTED-FROM-MANUAL (bodies OURS).
+% An assumption <A, {{A}}, {{A}}> has itself as its environment (p7 (2)).
+
+class assumption has
+nature tms_label;
+
+attribute assumptions := [], counter := 0;
+
+:clear(C) :- C!assumptions := [], C!counter := 0;
+
+:create(C, Datum, A) :-
+        :new(C, A),
+        C!counter := C!counter + 1,
+        A!index := C!counter,
+        :new_name(#basic, "ass", C!counter, Name), A!name := Name,
+        :kept(#basic, Datum, DF), A!datum := DF,
+        melt(C!assumptions, As0), :append(#basic, As0, [A], As), freeze(As, AF),
+        C!assumptions := AF,
+        :of(#environment, [A], E), freeze([E], LF), A!label := LF, :clean_label(A);
+
+% p36
+:check_assumption(C, Name) :-
+        melt(C!assumptions, As), :named(#basic, Name, As, A), :assumption(#print, A);
+
+instance
+% `node`: the node it was first used for (the assumed node of p7 (3), or
+% the temporary node of Fig. 10)
+attribute name := 0, index := 0, datum := 0, node := 0;
+
+:datum(A, D) :- melt(A!datum, D);
+end.

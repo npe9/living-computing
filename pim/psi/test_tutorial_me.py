@@ -18,8 +18,8 @@
 2. TestLoginDialogue: short sessions on the typed login: a wrong password
    answers `Login incorrect.` and asks again; the registered pmpsi logs in
    typed too (`USER : pmpsi`); the system menu's `garbage collection`
-   (C7) counts a request and changes nothing on the screen; after shut
-   down the coordinator takes no event (the menu does not open).
+   (C7) collects (S13, psi/psigc.py) and shows the figures until a click;
+   after shut down the coordinator takes no event (the menu does not open).
 3. TestStopWatch, TestCallCounter: S24 / C1, the ESP manual's
    "Evaluation method" (program-e.tex:9993-10290): Example 1's sequence
    on stop_watch with the time stand-in's clock set; call_counter's
@@ -57,7 +57,8 @@ FRAMES_ME = {
     # re-measured 2026-12-14: the menu opens over Fig. 6-3's moved window
     'kill_menu': 'cec8d362155d603d',
     'kill': 'da01a60e8c22981d',
-    'shut_down_menu': 'f158d191a9030cea',
+    # re-measured 2026-12-27: the process tools' and the whiteboard's items
+    'shut_down_menu': 'e2679c3f5b44a83e',
     'shut_down': 'a868565022e78a17',
 }
 BAND_Y = 944               # the status band's first row (status_band.esp)
@@ -211,15 +212,26 @@ class TestLoginDialogue(unittest.TestCase):
         self.assertEqual(band(frames['login']), 'USER : pmpsi')
 
     def test_garbage_collection_and_after_shut_down(self):
+        import psigc
+        n = len(psigc.HEAP[0].stats) if psigc.HEAP[0] else 0
         sess, stop, frames = session([
             ('login', typed_login('me', 'me')),
             ('gc', MENU + ['click l %d %d' % GC_ITEM, 'quiet']),
+            ('gc_closed', ['click l 300 700', 'quiet']),
             ('shut', MENU + ['click l %d %d' % T.SHUT_DOWN_ITEM, 'quiet']),
             ('after', MENU)])
         m = sess.m
-        # C7: one request counted, the screen unchanged
+        # C7: one request counted; since S13 (2026-12-27) it collects the
+        # whole heap (TM-1021 mode 1) and shows the figures until a click
         self.assertEqual(K.deref(m.get_slot(C, 'collections')), 1)
-        self.assertEqual(frames['gc'], frames['login'])
+        if psigc.HEAP[0] is None:           # PSI_GC=off, or ref/psinative: nothing is collected or shown
+            return self.assertEqual(frames['gc'], frames['login'])
+        # (with collections forced, PSI_GC_EVERY, others stand round it)
+        asked = [s for s in psigc.HEAP[0].stats[n:] if s['mode'] == 1]
+        self.assertTrue(asked)
+        self.assertGreater(asked[0]['freed'], 0)
+        self.assertNotEqual(frames['gc'], frames['login'])
+        self.assertEqual(frames['gc_closed'], frames['login'])
         # T6: after shut down the system menu no longer opens
         self.assertEqual(frames['shut'], frames['login'])
         self.assertEqual(frames['after'], frames['login'])

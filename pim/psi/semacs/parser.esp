@@ -1,0 +1,147 @@
+% SEMACS (TM-784, TM-639), RECONSTRUCTED-FROM-MANUAL.  The grammars in use,
+% and the parser, bottom up from the left (TM-639 p2, p6).  Bodies OURS.
+%
+% A tree's node (OURS):
+%   {n, Category, Children, H}  H: holophrasted from that depth, or off;
+%                               Category `optional` for an optional part;
+%                               a list's children are its elements, its
+%                               separators not among them (Fig. 3-2)
+%   {k, Keyword}   {t, Type, Text}   (both atoms)
+%   {e, Symbol}    not yet expanded: written `$` and the symbol
+
+class semacs_grammar has
+
+nature semacs_node;
+
+% the grammars read, [{Name, Grammar} ...]
+attribute read := [];
+
+% :get(C, Name, ^G): G = {g, Name, Top, Rules, Ldt}, from Name.gid and
+% Name.ldt.  Fails when they are not there (p2: made by :pre_parse)
+:get(C, Name, G) :- melt(C!read, L), found(L, Name, G), !;
+:get(C, Name, G) :- D = #parser_generator!directory,
+        :append(#string, [D, Name, ".gid"], P1), :file_codes(#semacs_util, P1, Cs1), :codes_term(#semacs_util, Cs1, Rs),
+        :append(#string, [D, Name, ".ldt"], P2), :file_codes(#semacs_util, P2, Cs2), :codes_term(#semacs_util, Cs2, Ldt),
+        top(Rs, Top), G = {g, Name, Top, Rs, Ldt},
+        melt(C!read, L), freeze([G | L], F), C!read := F, !;
+:forget(C) :- C!read := [];
+
+:rule(_, {g, _, _, Rs, _}, Cat, As) :- rule(Rs, Cat, As), !;
+% a list's {Element, Separator}
+:list_rule(_, {g, _, _, Rs, _}, Cat, X, S) :- rule(Rs, Cat, As), as_list(As, X, S), !;
+
+local
+found([{g, N, T, Rs, L} | _], Name, G) :- equal_string(N, Name), !, G = {g, N, T, Rs, L};
+found([_ | L], Name, G) :- found(L, Name, G);
+top([{top_category, [[{c, C}]]} | _], C) :- !;
+top([_ | Rs], C) :- top(Rs, C);
+rule([{C, As} | _], C, As) :- !;
+rule([_ | Rs], C, As) :- rule(Rs, C, As);
+as_list([{list, X, S} | _], X, S) :- !;
+as_list([_ | As], X, S) :- as_list(As, X, S);
+end.
+
+class semacs_node has
+% a node's symbol, and whether it has a category of its own
+:symbol(_, {n, optional, _, _}, {o, []}) :- !;
+:symbol(_, {n, C, _, _}, {c, C}) :- !;
+:symbol(_, {k, A}, {s, A}) :- !;
+:symbol(_, {t, T, _}, {t, T}) :- !;
+:symbol(_, {e, S}, S);
+end.
+
+class semacs_parser has
+
+% how far the last text was read before it failed
+attribute far := 0;
+
+% :parse(C, G, Symbol, Codes, ^Node): the whole text is one Symbol
+:parse(C, G, S, Cs, N) :- C!far := 0,
+        parse(S, {Cs, 0}, G, N, At), end(At), !;
+
+local
+end({Cs, P}) :- skipped(Cs, P, [], _), !;
+
+parse({c, C}, At, {g, _, _, _, {ldt, Es, Rs, Ws}}, N, Out) :- !, parsed(C, At, {Es, Rs, Ws}, N, Out);
+parse(S, At, {g, _, _, _, {ldt, Es, Rs, Ws}}, N, Out) :- terminal(S, At, {Es, Rs, Ws}, N, Out);
+one({c, C}, At, D, N, Out) :- !, parsed(C, At, D, N, Out);
+one(S, At, D, N, Out) :- terminal(S, At, D, N, Out);
+
+% a category: a terminal that can begin it, then up from there
+parsed(C, {Cs, P}, {Es, Rs, Ws}, N, Out) :- reach(Rs, C, Reach), skipped(Cs, P, Ds, Q),
+        begun(Ds, Reach, {Ds, Q}, {Es, Rs, Ws}, S, N1, At1),
+        up(S, N1, At1, C, Reach, {Es, Rs, Ws}, N, Out);
+begun([#"$" | _], Reach, At, _, S, {e, S}, Out) :- !, unexpanded(At, S, Out), :member(#semacs_util, S, Reach);
+begun(_, [S | _], At, D, S, N, Out) :- terminal(S, At, D, N, Out);
+begun(Cs, [_ | Ss], At, D, S, N, Out) :- begun(Cs, Ss, At, D, S, N, Out);
+
+% the longer right sides first: an `else` goes to the nearest `if`
+up(S, N1, At, C, Reach, D, N, Out) :- D = {Es, _, _}, entry(Es, S, Ls, T),
+        ( listed(Ls, S, N1, At, Reach, D, C1, N2, At2) ; followed(T, [N1], At, Reach, D, C1, N2, At2) ),
+        up({c, C1}, N2, At2, C, Reach, D, N, Out);
+up({c, C}, N, At, C, _, _, N, At);
+
+listed([{C, Sep} | _], S, N1, At, Reach, D, C, {n, C, [N1 | Ns], off}, Out) :-
+        :member(#semacs_util, {c, C}, Reach), elements(Sep, S, At, D, Ns, Out);
+listed([_ | Ls], S, N1, At, Reach, D, C, N, Out) :- listed(Ls, S, N1, At, Reach, D, C, N, Out);
+elements(Sep, S, At, D, [N | Ns], Out) :- separated(Sep, At, D, At1), one(S, At1, D, N, At2),
+        elements(Sep, S, At2, D, Ns, Out);
+elements(_, _, At, _, [], At);
+separated(none, At, _, At) :- !;
+separated(Sep, At, D, Out) :- terminal(Sep, At, D, _, Out);
+
+followed({_, Bs}, Ns, At, Reach, D, C, N, Out) :- branch(Bs, Ns, At, Reach, D, C, N, Out);
+followed({Es, _}, Ns, At, Reach, _, C, N, At) :- ended(Es, Reach, C, Sh),
+        :reverse(#semacs_util, Ns, Ms), shaped(Sh, Ms, Ks, []), N = {n, C, Ks, off};
+branch([{Y, Cs, T} | _], Ns, At, Reach, D, C, N, Out) :- wanted(Cs, Reach), one(Y, At, D, M, At1),
+        followed(T, [M | Ns], At1, Reach, D, C, N, Out);
+branch([_ | Bs], Ns, At, Reach, D, C, N, Out) :- branch(Bs, Ns, At, Reach, D, C, N, Out);
+wanted([C | _], Reach) :- :member(#semacs_util, {c, C}, Reach), !;
+wanted([_ | Cs], Reach) :- wanted(Cs, Reach);
+ended([{C, Sh} | _], Reach, C, Sh) :- :member(#semacs_util, {c, C}, Reach);
+ended([_ | Es], Reach, C, Sh) :- ended(Es, Reach, C, Sh);
+shaped([], Ns, [], Ns) :- !;
+shaped([x | Sh], [N | Ns], [N | Ks], Rs) :- !, shaped(Sh, Ns, Ks, Rs);
+shaped([{o, Sg} | Sh], Ns, [{n, optional, Js, off} | Ks], Rs) :- shaped(Sg, Ns, Js, Ms), shaped(Sh, Ms, Ks, Rs);
+
+reach([{C, L} | _], C, L) :- !;
+reach([_ | Rs], C, L) :- reach(Rs, C, L);
+entry([{S, Ls, T} | _], S, Ls, T) :- !;
+entry([_ | Es], S, Ls, T) :- entry(Es, S, Ls, T);
+
+% -- the text
+skipped([C | Cs], P, Ds, Q) :- :blank(#semacs_util, C), !, P1 = P + 1, skipped(Cs, P1, Ds, Q);
+skipped(Cs, P, Cs, P) :- ( P > #semacs_parser!far, !, #semacs_parser!far := P ; true );
+
+terminal(S, {Cs, P}, D, N, Out) :- skipped(Cs, P, Ds, Q), token(S, Ds, Q, D, N, Out);
+token(S, [#"$" | Cs], Q, _, {e, S}, Out) :- !, unexpanded({[#"$" | Cs], Q}, T, Out), T == S;
+token({s, A}, Cs, Q, _, {k, A}, {Rs, R}) :- :atom_codes(#semacs_util, A, As), spelled(As, Cs, Q, no, W, Rs, R),
+        apart(W, Rs), !;
+% INFERENCE: a name may begin with a capital too.  The guide's lexical rule
+% (p12) says a small letter, its examples (p16, p23-31) have A, B, C, D
+token({t, name}, [C | Cs], Q, {_, _, Ws}, {t, name, A}, {Rs, R}) :- :letter(#semacs_util, C), !,
+        Q1 = Q + 1, word(Cs, Q1, As, Rs, R), :codes_atom(#semacs_util, [C | As], A),
+        not_in(A, Ws);
+token({t, integer}, [#"-", C | Cs], Q, _, {t, integer, A}, Out) :- digit(C), !, Q1 = Q + 2,
+        digits(Cs, Q1, Ds, Out), :codes_atom(#semacs_util, [#"-", C | Ds], A);
+token({t, integer}, [C | Cs], Q, _, {t, integer, A}, Out) :- digit(C), !, Q1 = Q + 1,
+        digits(Cs, Q1, Ds, Out), :codes_atom(#semacs_util, [C | Ds], A);
+not_in(A, Ws) :- :member(#semacs_util, A, Ws), !, fail;
+not_in(_, _);
+spelled([], Rs, R, W, W, Rs, R) :- !;
+spelled([C | As], [C | Cs], Q, _, W, Rs, R) :- Q1 = Q + 1, ( :alnum(#semacs_util, C), !, V = yes ; V = no ),
+        spelled(As, Cs, Q1, V, W, Rs, R);
+apart(yes, [C | _]) :- :alnum(#semacs_util, C), !, fail;
+apart(_, _);
+word([C | Cs], Q, [C | As], Rs, R) :- :alnum(#semacs_util, C), !, Q1 = Q + 1, word(Cs, Q1, As, Rs, R);
+word(Cs, Q, [], Cs, Q);
+digit(C) :- C >= #"0", C =< #"9";
+digits([C | Cs], Q, [C | Ds], Out) :- digit(C), !, Q1 = Q + 1, digits(Cs, Q1, Ds, Out);
+digits(Cs, Q, [], {Cs, Q});
+% `$category`, `$t(name)`, `$t(integer)`
+unexpanded({[#"$", #"t", #"(" | Cs], Q}, {t, A}, {Rs, R}) :- !, Q1 = Q + 3, word(Cs, Q1, As, [#")" | Rs], R0),
+        :codes_atom(#semacs_util, As, A), R = R0 + 1;
+unexpanded({[#"$" | Cs], Q}, {c, A}, {Rs, R}) :- Q1 = Q + 1, category(Cs, Q1, As, Rs, R), :codes_atom(#semacs_util, As, A);
+category([C | Cs], Q, [C | As], Rs, R) :- ( :alnum(#semacs_util, C), ! ; C == #"-" ), !, Q1 = Q + 1, category(Cs, Q1, As, Rs, R);
+category(Cs, Q, [], Cs, Q);
+end.

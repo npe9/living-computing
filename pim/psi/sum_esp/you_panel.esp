@@ -1,0 +1,65 @@
+% RECONSTRUCTION, compiled by psi/espc.py into COGITO's package cogito_v32
+% (IFS No.45): a window drawn on in dots and in 28-dot cells, the base of
+% the menu, message and input windows of the Man-machine Interface, whose
+% classes are not in the archive (psi/readme/sum.md "Not held").  OURS;
+% 2026-12-27, for its 印刷 (psi/readme/spooler.md).
+%
+% The held program's screen is 1600 x 1120 dots (text_anal.v32's frame
+% window); SIMPOS's here is 1280 wide.  OURS: a panel is drawn 4/5 as
+% large, and its places are given and answered in the program's own dots,
+% so the held tests of you_edit.v32:162-327 work as they are.  DERIVED: the
+% cell is 28 dots (kanji_28, you_edit.v32:2037): move_cursor/3's (10, 3),
+% (10, 5) and (44, 7) then stand right of the items 開始, 終了 and
+% ボーダライン (:112-252, 980-1204).
+
+class you_panel has
+
+% :panel(Class, Title, X, Y, Wd, Ht, Items, ^P) -- Items [{X, Y, Wd, Ht,
+% Label}], a frame each, or with Ht 0 the label alone
+:panel(Class, Title, X, Y, Wd, Ht, Items, P) :-
+        :new(Class, P), :create(#font, "font:kanji_16.font", F),
+        :create(#you_panel_window, [title(Title), position(X * 4 / 5, Y * 4 / 5), size(Wd * 4 / 5, Ht * 4 / 5),
+                font(F), label_font(F)], W),
+        P!window := W, P!font := F, freeze(Items, ItemsF), P!items := ItemsF, drawn_items(P);
+
+instance
+
+attribute window := 0, font := 0, items := [], col := 0, row := 0;
+
+:show(P) :- :activate(P!window), :select_window(#coordinator, P!window);
+:hide(P) :- :deactivate(P!window);
+:activate(P) :- :activate(P!window);
+:deactivate(P) :- :deactivate(P!window);
+:kill(P) :- :kill(P!window);
+:read(P, C) :- :read(P!window, C);
+:get_mouse_dot_position(P, X, Y) :- :get_mouse_dot_position(P!window, X0, Y0), X = X0 * 5 / 4, Y = Y0 * 5 / 4;
+:draw_filled_rectangle(P, X, Y, Wd, Ht, Op) :-
+        :draw_filled_rectangle(P!window, X * 4 / 5, Y * 4 / 5, Wd * 4 / 5, Ht * 4 / 5, Op);
+:move_cursor(P, C, R) :- P!col := C, P!row := R;
+:clear(P) :- :clear(P!window), P!col := 0, P!row := 0, drawn_items(P);
+% the string at the cursor, a character a cell; the cursor stays
+% (you_edit.v32 puts blanks and then a number, each after a move_cursor)
+:put_line_at(P, S) :- string(S, N, _), cells(S, 0, N, P, P!col);
+% a character typed, echoed; key#del takes the last away
+:write(P, C) :- C == key#del, !, P!col := P!col - 1, put(P, P!col, #" ");
+:write(P, C) :- put(P, P!col, C), P!col := P!col + 1;
+
+local
+
+drawn_items(P) :- melt(P!items, Is), items(Is, P);
+items([], _) :- !;
+items([{X, Y, Wd, Ht, L} | Is], P) :- framed(P, X, Y, Wd, Ht), string(L, N, _),
+        labelled(P, X, Y, Wd, Ht, L, N * 16), items(Is, P);
+framed(_, _, _, _, 0) :- !;
+framed(P, X, Y, Wd, Ht) :- :draw_rectangle(P!window, X * 4 / 5, Y * 4 / 5, Wd * 4 / 5 + 1, Ht * 4 / 5 + 1, 1, solid, set);
+% the label in the middle of its frame
+labelled(P, X, Y, _, 0, L, _) :- !, :draw_string(P!window, X * 4 / 5, Y * 4 / 5, L, P!font, set);
+labelled(P, X, Y, Wd, Ht, L, N) :-
+        :draw_string(P!window, X * 4 / 5 + (Wd * 4 / 5 - N) / 2, Y * 4 / 5 + (Ht * 4 / 5 - 16) / 2, L, P!font, set);
+cells(_, N, N, _, _) :- !;
+cells(S, I, N, P, C) :- string_element(S, I, K), put(P, C, K), cells(S, I + 1, N, P, C + 1);
+put(P, C, K) :- X = C * 112 / 5, Y = P!row * 112 / 5,
+        :draw_filled_rectangle(P!window, X, Y, 22, 22, reset),
+        new_string(S, 1, 16), set_string_element(S, 0, K), :draw_string(P!window, X + 3, Y + 3, S, P!font, set);
+
+end.

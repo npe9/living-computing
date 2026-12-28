@@ -1,0 +1,1006 @@
+{
+"log": [
+[
+"status",
+"result_show_status(normal,[])"
+],
+[
+"create cider",
+"result_create_database(normal,{1,[1]})"
+],
+[
+"cider 1",
+"result_query(normal,answer([answer_element([],[var_cnstr(var(ind,\"Z\"), ==,c_o_term(ferment,[],[]))],'&void')]))"
+],
+[
+"cider 2",
+"result_query(normal,answer([answer_element([dot_cnstr(c_o_term(japan,[],[]),dot(c_o_term(cider,[],[]),ind(c_o_term(alcohol,[],[]))), ==,c_o_term(non,[],[]))],[],'&void')]))"
+],
+[
+"cider 3",
+"result_query(normal,answer([answer_element([],[],'&void')]))"
+],
+[
+"close cider",
+"result_close_database(normal)"
+],
+[
+"create sumo",
+"result_create_database(normal,{1,[1]})"
+],
+[
+"sumo 1",
+"result_query(normal,answer([answer_element([dot_cnstr(c_o_term(現在,[],[]),dot(c_o_term(花田勝,[],[]),ind(c_o_term(成績,[],[]))), ==,c_o_term(優勝,[],[]))],[var_cnstr(var(ind,\"X\"), ==,c_o_term(大関,[],[]))],'&void'),answer_element([],[var_cnstr(var(ind,\"X\"), ==,c_o_term('Unbound',[],[]))],'&void')]))"
+],
+[
+"sumo 2",
+"result_query(normal,answer([answer_element([],[var_cnstr(var(ind,\"X\"), ==,c_o_term(大関,[],[]))],'&void')]))"
+],
+[
+"close sumo",
+"result_close_database(normal)"
+],
+[
+"create demo",
+"result_create_database(normal,{1,[1]})"
+],
+[
+"demo 1",
+"result_query(normal,answer([answer_element([dot_cnstr(c_o_term(japan,[],[]),dot(c_o_term(cider,[],[]),ind(c_o_term(alcohol,[],[]))), ==,c_o_term(non,[],[]))],[var_cnstr(var(ind,\"X\"), ==,c_o_term(no_tax,[],[]))],'&void')]))"
+],
+[
+"demo 2",
+"result_query(normal,answer([answer_element([],[var_cnstr(var(ind,\"X\"), ==,c_o_term(no_tax,[],[]))],'&void')]))"
+],
+[
+"close demo",
+"result_close_database(normal)"
+],
+[
+"get switch",
+"result_get_DBswitch(normal,null)"
+],
+[
+"set switch",
+"result_set_DBswitch(normal)"
+],
+[
+"store",
+"result_create_database(normal,{1,[1]})"
+],
+[
+"close stored",
+"result_close_database(normal)"
+],
+[
+"store again",
+"result_create_database(normal,{2,[1]})"
+],
+[
+"close again",
+"result_close_database(normal)"
+],
+[
+"pwd",
+"result_pwd(normal,\"/\")"
+],
+[
+"ls",
+"result_ls(normal,[\"cider.db\"],[\"cider\"])"
+],
+[
+"ls -l",
+"result_ls_l(normal,[\"cider.db\"],[{\"cider\",[{1,[[1],[2]]},{2,[[1],[2]]}]}])"
+],
+[
+"text",
+"result_get_text_DB(normal,2,[\"%%   Quixote sample program.\",\"%%       \"\"cider\"\"\",\"%%\",\"&program;;\",\"&subsumption;;\",\"    apple >= {macintosh,fuji,kokkou,indian_delicious};;\",\"    apple =< {rose,food};;\",\"%% \"\"Macintosh is an apple.\"\", \"\"Apple is a rose.\"\", etc.\",\"\",\"&submodule;;\",\"    usa >- west;;\",\"    uk >- west;;\",\"%%  'west' is a supermodule of 'usa' and 'uk'\",\"\",\"&rule;;\",\"%% In Japan, cider is made of soda_pop.\",\"%% Non-alcoholic drink is tax free.\",\"japan::{cider/[source=soda_pop];;\",\"\tdrink[name=X]/[trade=no_tax]\",\"\t\t<= X/[alcohol=non]};;\",\"%% In western countries, cider is made from apple by fermentation.\",\"west::cider/[source=apple, process=ferment];;\",\"%% In UK, cider is an alcoholic drink.\",\"uk::cider/[alcohol=yes];;\",\"%% In UK, cider isn't an alcoholic drink.\",\"usa::cider/[alcohol=non];;\",\"&end.\"],\"/\")"
+],
+[
+"open",
+"result_open_database(normal)"
+],
+[
+"stored 1",
+"result_query(normal,answer([answer_element([],[var_cnstr(var(ind,\"Z\"), ==,c_o_term(ferment,[],[]))],'&void')]))"
+],
+[
+"close opened",
+"result_close_database(normal)"
+],
+[
+"purge",
+"result_purge(normal)"
+],
+[
+"ls -l after",
+"result_ls_l(normal,[\"cider.db\"],[{\"cider\",[{2,[[1],[2]]}]}])"
+],
+[
+"mkdir",
+"result_mkdir(normal)"
+],
+[
+"cd",
+"result_cd(normal)"
+],
+[
+"pwd there",
+"result_pwd(normal,\"/fruit\")"
+],
+[
+"cd up",
+"result_cd(normal)"
+],
+[
+"rm all",
+"result_rm_all(normal)"
+],
+[
+"ls at end",
+"result_ls(normal,[\"fruit\"],[])"
+]
+],
+"wire": [
+[
+"S",
+"+OK Greeting "
+],
+[
+"C",
+"USER icot"
+],
+[
+"S",
+"+OK Welcome to Quixote world,icot!"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"show_status"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_show_status(normal,[])"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{create_database,cider,[\"%%   Quixote sample program.\",\"%%       \"\"cider\"\"\",\"%%\",\"&program;;\",\"&subsumption;;\",\"    apple >= {macintosh,fuji,kokkou,indian_delicious};;\",\"    apple =< {rose,food};;\",\"%% \"\"Macintosh is an apple.\"\", \"\"Apple is a rose.\"\", etc.\",\"\",\"&submodule;;\",\"    usa >- west;;\",\"    uk >- west;;\",\"%%  'west' is a supermodule of 'usa' and 'uk'\",\"\",\"&rule;;\",\"%% In Japan, cider is made of soda_pop.\",\"%% Non-alcoholic drink is tax free.\",\"japan::{cider/[source=soda_pop];;\",\"\tdrink[name=X]/[trade=no_tax]\",\"\t\t<= X/[alcohol=non]};;\",\"%% In western countries, cider is made from apple by fermentation.\",\"west::cider/[source=apple, process=ferment];;\",\"%% In UK, cider is an alcoholic drink.\",\"uk::cider/[alcohol=yes];;\",\"%% In UK, cider isn't an alcoholic drink.\",\"usa::cider/[alcohol=non];;\",\"&end.\"],{program,'&void','&void',{obj_def,[{obj_sub,macintosh,apple},{obj_sub,fuji,apple},{obj_sub,kokkou,apple},{obj_sub,indian_delicious,apple},{obj_sub,apple,rose},{obj_sub,apple,food}]},{mod_def,[{m_sub,{c_o_term,usa,[],[]},{m_id,{c_o_term,west,[],[]}}},{m_sub,{c_o_term,uk,[],[]},{m_id,{c_o_term,west,[],[]}}}]},'&void',{rule_def,[{rule,'&noupdate',[{c_o_term,japan,[],[]}],'&void','&void','&void',{a_term,{c_o_term,cider,[],[]},[{attr,{ind,{c_o_term,source,[],[]}},'=',{c_o_term,soda_pop,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,japan,[],[]}],'&void','&void','&void',{a_term,{c_o_term,drink,[{attr,{ind,{c_o_term,name,[],[]}},'=',{var,ind,\"X\"}}],[]},[{attr,{ind,{c_o_term,trade,[],[]}},'=',{c_o_term,no_tax,[],[]}}],[]},[{normal,{'&void',{a_term,{var,ind,\"X\"},[{attr,{ind,{c_o_term,alcohol,[],[]}},'=',{c_o_term,non,[],[]}}],[]}}}],[]},{rule,'&noupdate',[{c_o_term,west,[],[]}],'&void','&void','&void',{a_term,{c_o_term,cider,[],[]},[{attr,{ind,{c_o_term,source,[],[]}},'=',{c_o_term,apple,[],[]}},{attr,{ind,{c_o_term,process,[],[]}},'=',{c_o_term,ferment,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,uk,[],[]}],'&void','&void','&void',{a_term,{c_o_term,cider,[],[]},[{attr,{ind,{c_o_term,alcohol,[],[]}},'=',{c_o_term,yes,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,usa,[],[]}],'&void','&void','&void',{a_term,{c_o_term,cider,[],[]},[{attr,{ind,{c_o_term,alcohol,[],[]}},'=',{c_o_term,non,[],[]}}],[]},[],[]}]}}}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_create_database(normal,{1,[1]})"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{query,{query,'&noupdate','&void',[{normal,{{c_o_term,uk,[],[]},{a_term,{c_o_term,cider,[],[]},[{attr,{ind,{c_o_term,process,[],[]}},'=',{var,ind,\"Z\"}}],[]}}}],[],[],'&void'}}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_query(normal,answer([answer_element([],[var_cnstr(var(ind,\"Z\"), ==,c_o_term(ferment,[],[]))],'&void')]))"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{query,{query,'&noupdate','&void',[{normal,{{c_o_term,japan,[],[]},{a_term,{c_o_term,drink,[{attr,{ind,{c_o_term,name,[],[]}},'=',{c_o_term,cider,[],[]}}],[]},[{attr,{ind,{c_o_term,trade,[],[]}},'=',{c_o_term,no_tax,[],[]}}],[]}}}],[],[],'&void'}}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_query(normal,answer([answer_element([dot_cnstr(c_o_term(japan,[],[]),dot(c_o_term(cider,[],[]),ind(c_o_term(alcohol,[],[]))), ==,c_o_term(non,[],[]))],[],'&void')]))"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{query,{query,'&noupdate','&void',[{normal,{{c_o_term,japan,[],[]},{a_term,{c_o_term,drink,[{attr,{ind,{c_o_term,name,[],[]}},'=',{c_o_term,cider,[],[]}}],[]},[{attr,{ind,{c_o_term,trade,[],[]}},'=',{c_o_term,no_tax,[],[]}}],[]}}}],[],[],{program,'&void','&void','&void','&void','&void',{rule_def,[{rule,'&noupdate',[{c_o_term,japan,[],[]}],'&void','&void','&void',{a_term,{c_o_term,cider,[],[]},[{attr,{ind,{c_o_term,alcohol,[],[]}},'=',{c_o_term,non,[],[]}}],[]},[],[]}]}}}}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_query(normal,answer([answer_element([],[],'&void')]))"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{close_database,'&end'}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_close_database(normal)"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{create_database,sumo,[\"% Quixote 5Gシンポジウム用プログラム\t\t\",\"%   スポーツ、相撲の知識表現\",\"%   「若ノ花は大関になれるか?」\",\"&program;;\",\"\",\"%%% 基礎オブジェクト項の包摂関係(概念の上下関係)の定義  %%%\",\"&subsumption;;\t\t\",\"\tスポーツ \t>= {相撲,野球,スキー,サッカー};;\",\"\t相撲 \t\t>= {大相撲,学生相撲};;\",\"\t野球 \t\t>= {プロ野球,高校野球,六大学野球};;\",\"\tサッカー \t>= {ジェーリーグ};;\",\"\tスキー \t\t>= {ノルディック,アルペン};;\",\"\tノルディック \t>= {クロスカントリー,ジャンプ};;\",\"\tアルペン \t>= {滑降,回転,大回転,スーパー大回転};;\",\"\t力士\t\t>= {花田満,花田勝治,花田光司,花田勝,\",\"\t\t\t    ローウェンチャドジョージハヘオ};;\",\"\t番付\t\t>= {横綱,大関,関脇,小結};;\",\"\",\"%%% モジュール間関係(知識分割の枠組)の定義  %%%\",\"%%% 「相撲」は「昭和」「平成五年初場所」「現在」「次場所」の上位モジュール\",\"&submodule;;\",\"\t昭和 >- 相撲;;\",\"\t平成五年初場所 >- 相撲;;\",\"\t現在 >- 相撲;;\",\"\t次場所 >- 相撲;;\",\"\",\"%%% ルール定義  %%%\",\"&rule;;\",\"%% 相撲一般の事実/ルールの定義\",\"相撲::{\t横綱/[上位=横綱, 下位=大関];;\",\"\t大関/[上位=横綱, 下位=関脇];;\",\"\t関脇/[上位=大関, 下位=小結];;\",\"\tローウェンチャドジョージハヘオ/[国籍=米国,生年月日=\"\"S44.5.8\"\"];;\",\"\t花田光司/[生年月日=\"\"S47.8.12\"\"];;\",\"\t花田勝/[生年月日=\"\"S46.1.20\"\"];;\",\"\t花田満/[生年月日=\"\"S25.2.19\"\"];;\",\"\t親子[父=花田満, 子=花田勝];;\",\"\t親子[父=花田満, 子=花田光司] };;\",\"\",\"%% 場所毎の事実/ルールの定義\",\"昭和::{\t花田満/[四股名=貴ノ花, 番付=大関];;\",\"\t花田勝治/[四股名=若乃花, 番付=横綱] };;\",\"平成五年初場所::{\",\"\tローウェンチャドジョージハヘオ/[四股名=曙, 番付=大関];;\",\"\t花田光司/[四股名=貴花田, 番付=関脇];;\",\"\t花田勝/[四股名=若花田, 番付=前頭] };;\",\"現在::{\tローウェンチャドジョージハヘオ/[四股名=曙, 番付=横綱];;\",\"\t花田光司/[四股名=貴ノ花, 番付=大関];;\",\"\t花田勝/[四股名=若ノ花, 番付=関脇] };;\",\"\",\"次場所::X/[番付=Z] <= 現在:X/[番付=Y, 成績=優勝],Y/[上位=Z]||\",\"\t\t\t{X=<力士,Y=<番付};;\",\"\t\t%「今場所優勝した人は、次の場所では番付が一つ上がる」 \",\"&end.\"],{program,'&void','&void',{obj_def,[{obj_sub,相撲,スポーツ},{obj_sub,野球,スポーツ},{obj_sub,スキー,スポーツ},{obj_sub,サッカー,スポーツ},{obj_sub,大相撲,相撲},{obj_sub,学生相撲,相撲},{obj_sub,プロ野球,野球},{obj_sub,高校野球,野球},{obj_sub,六大学野球,野球},{obj_sub,ジェーリーグ,サッカー},{obj_sub,ノルディック,スキー},{obj_sub,アルペン,スキー},{obj_sub,クロスカントリー,ノルディック},{obj_sub,ジャンプ,ノルディック},{obj_sub,滑降,アルペン},{obj_sub,回転,アルペン},{obj_sub,大回転,アルペン},{obj_sub,スーパー大回転,アルペン},{obj_sub,花田満,力士},{obj_sub,花田勝治,力士},{obj_sub,花田光司,力士},{obj_sub,花田勝,力士},{obj_sub,ローウェンチャドジョージハヘオ,力士},{obj_sub,横綱,番付},{obj_sub,大関,番付},{obj_sub,関脇,番付},{obj_sub,小結,番付}]},{mod_def,[{m_sub,{c_o_term,昭和,[],[]},{m_id,{c_o_term,相撲,[],[]}}},{m_sub,{c_o_term,平成五年初場所,[],[]},{m_id,{c_o_term,相撲,[],[]}}},{m_sub,{c_o_term,現在,[],[]},{m_id,{c_o_term,相撲,[],[]}}},{m_sub,{c_o_term,次場所,[],[]},{m_id,{c_o_term,相撲,[],[]}}}]},'&void',{rule_def,[{rule,'&noupdate',[{c_o_term,相撲,[],[]}],'&void','&void','&void',{a_term,{c_o_term,横綱,[],[]},[{attr,{ind,{c_o_term,上位,[],[]}},'=',{c_o_term,横綱,[],[]}},{attr,{ind,{c_o_term,下位,[],[]}},'=',{c_o_term,大関,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,相撲,[],[]}],'&void','&void','&void',{a_term,{c_o_term,大関,[],[]},[{attr,{ind,{c_o_term,上位,[],[]}},'=',{c_o_term,横綱,[],[]}},{attr,{ind,{c_o_term,下位,[],[]}},'=',{c_o_term,関脇,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,相撲,[],[]}],'&void','&void','&void',{a_term,{c_o_term,関脇,[],[]},[{attr,{ind,{c_o_term,上位,[],[]}},'=',{c_o_term,大関,[],[]}},{attr,{ind,{c_o_term,下位,[],[]}},'=',{c_o_term,小結,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,相撲,[],[]}],'&void','&void','&void',{a_term,{c_o_term,ローウェンチャドジョージハヘオ,[],[]},[{attr,{ind,{c_o_term,国籍,[],[]}},'=',{c_o_term,米国,[],[]}},{attr,{ind,{c_o_term,生年月日,[],[]}},'=',{string,\"S44.5.8\"}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,相撲,[],[]}],'&void','&void','&void',{a_term,{c_o_term,花田光司,[],[]},[{attr,{ind,{c_o_term,生年月日,[],[]}},'=',{string,\"S47.8.12\"}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,相撲,[],[]}],'&void','&void','&void',{a_term,{c_o_term,花田勝,[],[]},[{attr,{ind,{c_o_term,生年月日,[],[]}},'=',{string,\"S46.1.20\"}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,相撲,[],[]}],'&void','&void','&void',{a_term,{c_o_term,花田満,[],[]},[{attr,{ind,{c_o_term,生年月日,[],[]}},'=',{string,\"S25.2.19\"}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,相撲,[],[]}],'&void','&void','&void',{a_term,{c_o_term,親子,[{attr,{ind,{c_o_term,父,[],[]}},'=',{c_o_term,花田満,[],[]}},{attr,{ind,{c_o_term,子,[],[]}},'=',{c_o_term,花田勝,[],[]}}],[]},[],[]},[],[]},{rule,'&noupdate',[{c_o_term,相撲,[],[]}],'&void','&void','&void',{a_term,{c_o_term,親子,[{attr,{ind,{c_o_term,父,[],[]}},'=',{c_o_term,花田満,[],[]}},{attr,{ind,{c_o_term,子,[],[]}},'=',{c_o_term,花田光司,[],[]}}],[]},[],[]},[],[]},{rule,'&noupdate',[{c_o_term,昭和,[],[]}],'&void','&void','&void',{a_term,{c_o_term,花田満,[],[]},[{attr,{ind,{c_o_term,四股名,[],[]}},'=',{c_o_term,貴ノ花,[],[]}},{attr,{ind,{c_o_term,番付,[],[]}},'=',{c_o_term,大関,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,昭和,[],[]}],'&void','&void','&void',{a_term,{c_o_term,花田勝治,[],[]},[{attr,{ind,{c_o_term,四股名,[],[]}},'=',{c_o_term,若乃花,[],[]}},{attr,{ind,{c_o_term,番付,[],[]}},'=',{c_o_term,横綱,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,平成五年初場所,[],[]}],'&void','&void','&void',{a_term,{c_o_term,ローウェンチャドジョージハヘオ,[],[]},[{attr,{ind,{c_o_term,四股名,[],[]}},'=',{c_o_term,曙,[],[]}},{attr,{ind,{c_o_term,番付,[],[]}},'=',{c_o_term,大関,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,平成五年初場所,[],[]}],'&void','&void','&void',{a_term,{c_o_term,花田光司,[],[]},[{attr,{ind,{c_o_term,四股名,[],[]}},'=',{c_o_term,貴花田,[],[]}},{attr,{ind,{c_o_term,番付,[],[]}},'=',{c_o_term,関脇,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,平成五年初場所,[],[]}],'&void','&void','&void',{a_term,{c_o_term,花田勝,[],[]},[{attr,{ind,{c_o_term,四股名,[],[]}},'=',{c_o_term,若花田,[],[]}},{attr,{ind,{c_o_term,番付,[],[]}},'=',{c_o_term,前頭,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,現在,[],[]}],'&void','&void','&void',{a_term,{c_o_term,ローウェンチャドジョージハヘオ,[],[]},[{attr,{ind,{c_o_term,四股名,[],[]}},'=',{c_o_term,曙,[],[]}},{attr,{ind,{c_o_term,番付,[],[]}},'=',{c_o_term,横綱,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,現在,[],[]}],'&void','&void','&void',{a_term,{c_o_term,花田光司,[],[]},[{attr,{ind,{c_o_term,四股名,[],[]}},'=',{c_o_term,貴ノ花,[],[]}},{attr,{ind,{c_o_term,番付,[],[]}},'=',{c_o_term,大関,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,現在,[],[]}],'&void','&void','&void',{a_term,{c_o_term,花田勝,[],[]},[{attr,{ind,{c_o_term,四股名,[],[]}},'=',{c_o_term,若ノ花,[],[]}},{attr,{ind,{c_o_term,番付,[],[]}},'=',{c_o_term,関脇,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,次場所,[],[]}],'&void','&void','&void',{a_term,{var,ind,\"X\"},[{attr,{ind,{c_o_term,番付,[],[]}},'=',{var,ind,\"Z\"}}],[]},[{normal,{{c_o_term,現在,[],[]},{a_term,{var,ind,\"X\"},[{attr,{ind,{c_o_term,番付,[],[]}},'=',{var,ind,\"Y\"}},{attr,{ind,{c_o_term,成績,[],[]}},'=',{c_o_term,優勝,[],[]}}],[]}}},{normal,{'&void',{a_term,{var,ind,\"Y\"},[{attr,{ind,{c_o_term,上位,[],[]}},'=',{var,ind,\"Z\"}}],[]}}}],[{cnstr,'&void',{var,ind,\"X\"},'=<','&void',{c_o_term,力士,[],[]}},{cnstr,'&void',{var,ind,\"Y\"},'=<','&void',{c_o_term,番付,[],[]}}]}]}}}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_create_database(normal,{1,[1]})"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{query,{query,'&noupdate','&void',[{normal,{{c_o_term,次場所,[],[]},{a_term,{c_o_term,花田勝,[],[]},[{attr,{ind,{c_o_term,番付,[],[]}},'=',{var,ind,\"X\"}}],[]}}}],[],[],'&void'}}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_query(normal,answer([answer_element([dot_cnstr(c_o_term(現在,[],[]),dot(c_o_term(花田勝,[],[]),ind(c_o_term(成績,[],[]))), ==,c_o_term(優勝,[],[]))],[var_cnstr(var(ind,\"X\"), ==,c_o_term(大関,[],[]))],'&void'),answer_element([],[var_cnstr(var(ind,\"X\"), ==,c_o_term('Unbound',[],[]))],'&void')]))"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{query,{query,'&noupdate','&void',[{normal,{{c_o_term,次場所,[],[]},{a_term,{c_o_term,花田勝,[],[]},[{attr,{ind,{c_o_term,番付,[],[]}},'=',{var,ind,\"X\"}}],[]}}}],[],[],{program,'&void','&void','&void','&void','&void',{rule_def,[{rule,'&noupdate',[{c_o_term,現在,[],[]}],'&void','&void','&void',{a_term,{c_o_term,花田勝,[],[]},[{attr,{ind,{c_o_term,成績,[],[]}},'=',{c_o_term,優勝,[],[]}}],[]},[],[]}]}}}}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_query(normal,answer([answer_element([],[var_cnstr(var(ind,\"X\"), ==,c_o_term(大関,[],[]))],'&void')]))"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{close_database,'&end'}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_close_database(normal)"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{create_database,demo,[\"%%   Quixote sample program.\",\"%%       \"\"cider\"\"\",\"%%\",\"&program;;\",\"&subsumption;;\",\"    apple >= {macintosh,fuji,kokkou,indian_delicious};;\",\"    apple =< {rose,food};;\",\"%% \"\"Macintosh is an apple.\"\", \"\"Apple is a rose.\"\", etc.\",\"\",\"&submodule;;\",\"    usa >- west;;\",\"    uk >- west;;\",\"%%  'west' is a supermodule of 'usa' and 'uk'\",\"\",\"&rule;;\",\"%% In Japan, cider is made of soda_pop.\",\"%% Non-alcoholic drink is tax free.\",\"japan::{cider/[source=soda_pop];;\",\"\tdrink[name=X]/[trade=no_tax]\",\"\t\t<= X/[alcohol=non]};;\",\"%% In western countries, cider is made from apple by fermentation.\",\"west::cider/[source=apple, process=ferment];;\",\"%% In UK, cider is an alcoholic drink.\",\"uk::cider/[alcohol=yes];;\",\"%% In UK, cider isn't an alcoholic drink.\",\"usa::cider/[alcohol=non];;\",\"&end.\"],{program,'&void','&void',{obj_def,[{obj_sub,macintosh,apple},{obj_sub,fuji,apple},{obj_sub,kokkou,apple},{obj_sub,indian_delicious,apple},{obj_sub,apple,rose},{obj_sub,apple,food}]},{mod_def,[{m_sub,{c_o_term,usa,[],[]},{m_id,{c_o_term,west,[],[]}}},{m_sub,{c_o_term,uk,[],[]},{m_id,{c_o_term,west,[],[]}}}]},'&void',{rule_def,[{rule,'&noupdate',[{c_o_term,japan,[],[]}],'&void','&void','&void',{a_term,{c_o_term,cider,[],[]},[{attr,{ind,{c_o_term,source,[],[]}},'=',{c_o_term,soda_pop,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,japan,[],[]}],'&void','&void','&void',{a_term,{c_o_term,drink,[{attr,{ind,{c_o_term,name,[],[]}},'=',{var,ind,\"X\"}}],[]},[{attr,{ind,{c_o_term,trade,[],[]}},'=',{c_o_term,no_tax,[],[]}}],[]},[{normal,{'&void',{a_term,{var,ind,\"X\"},[{attr,{ind,{c_o_term,alcohol,[],[]}},'=',{c_o_term,non,[],[]}}],[]}}}],[]},{rule,'&noupdate',[{c_o_term,west,[],[]}],'&void','&void','&void',{a_term,{c_o_term,cider,[],[]},[{attr,{ind,{c_o_term,source,[],[]}},'=',{c_o_term,apple,[],[]}},{attr,{ind,{c_o_term,process,[],[]}},'=',{c_o_term,ferment,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,uk,[],[]}],'&void','&void','&void',{a_term,{c_o_term,cider,[],[]},[{attr,{ind,{c_o_term,alcohol,[],[]}},'=',{c_o_term,yes,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,usa,[],[]}],'&void','&void','&void',{a_term,{c_o_term,cider,[],[]},[{attr,{ind,{c_o_term,alcohol,[],[]}},'=',{c_o_term,non,[],[]}}],[]},[],[]}]}}}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_create_database(normal,{1,[1]})"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{query,{query,'&noupdate','&void',[{normal,{{c_o_term,japan,[],[]},{a_term,{c_o_term,drink,[{attr,{ind,{c_o_term,name,[],[]}},'=',{c_o_term,cider,[],[]}}],[]},[{attr,{ind,{c_o_term,trade,[],[]}},'=',{var,ind,\"X\"}}],[]}}}],[],[],'&void'}}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_query(normal,answer([answer_element([dot_cnstr(c_o_term(japan,[],[]),dot(c_o_term(cider,[],[]),ind(c_o_term(alcohol,[],[]))), ==,c_o_term(non,[],[]))],[var_cnstr(var(ind,\"X\"), ==,c_o_term(no_tax,[],[]))],'&void')]))"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{query,{query,'&noupdate','&void',[{normal,{{c_o_term,japan,[],[]},{a_term,{c_o_term,drink,[{attr,{ind,{c_o_term,name,[],[]}},'=',{c_o_term,cider,[],[]}}],[]},[{attr,{ind,{c_o_term,trade,[],[]}},'=',{var,ind,\"X\"}}],[]}}}],[],[],{program,'&void','&void','&void','&void','&void',{rule_def,[{rule,'&noupdate',[{c_o_term,japan,[],[]}],'&void','&void','&void',{a_term,{c_o_term,cider,[],[]},[{attr,{ind,{c_o_term,alcohol,[],[]}},'=',{c_o_term,non,[],[]}}],[]},[],[]}]}}}}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_query(normal,answer([answer_element([],[var_cnstr(var(ind,\"X\"), ==,c_o_term(no_tax,[],[]))],'&void')]))"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{close_database,'&end'}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_close_database(normal)"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"get_DBswitch"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_get_DBswitch(normal,null)"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{set_DBswitch,simpos}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_set_DBswitch(normal)"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{create_database,cider,[\"%%   Quixote sample program.\",\"%%       \"\"cider\"\"\",\"%%\",\"&program;;\",\"&subsumption;;\",\"    apple >= {macintosh,fuji,kokkou,indian_delicious};;\",\"    apple =< {rose,food};;\",\"%% \"\"Macintosh is an apple.\"\", \"\"Apple is a rose.\"\", etc.\",\"\",\"&submodule;;\",\"    usa >- west;;\",\"    uk >- west;;\",\"%%  'west' is a supermodule of 'usa' and 'uk'\",\"\",\"&rule;;\",\"%% In Japan, cider is made of soda_pop.\",\"%% Non-alcoholic drink is tax free.\",\"japan::{cider/[source=soda_pop];;\",\"\tdrink[name=X]/[trade=no_tax]\",\"\t\t<= X/[alcohol=non]};;\",\"%% In western countries, cider is made from apple by fermentation.\",\"west::cider/[source=apple, process=ferment];;\",\"%% In UK, cider is an alcoholic drink.\",\"uk::cider/[alcohol=yes];;\",\"%% In UK, cider isn't an alcoholic drink.\",\"usa::cider/[alcohol=non];;\",\"&end.\"],{program,'&void','&void',{obj_def,[{obj_sub,macintosh,apple},{obj_sub,fuji,apple},{obj_sub,kokkou,apple},{obj_sub,indian_delicious,apple},{obj_sub,apple,rose},{obj_sub,apple,food}]},{mod_def,[{m_sub,{c_o_term,usa,[],[]},{m_id,{c_o_term,west,[],[]}}},{m_sub,{c_o_term,uk,[],[]},{m_id,{c_o_term,west,[],[]}}}]},'&void',{rule_def,[{rule,'&noupdate',[{c_o_term,japan,[],[]}],'&void','&void','&void',{a_term,{c_o_term,cider,[],[]},[{attr,{ind,{c_o_term,source,[],[]}},'=',{c_o_term,soda_pop,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,japan,[],[]}],'&void','&void','&void',{a_term,{c_o_term,drink,[{attr,{ind,{c_o_term,name,[],[]}},'=',{var,ind,\"X\"}}],[]},[{attr,{ind,{c_o_term,trade,[],[]}},'=',{c_o_term,no_tax,[],[]}}],[]},[{normal,{'&void',{a_term,{var,ind,\"X\"},[{attr,{ind,{c_o_term,alcohol,[],[]}},'=',{c_o_term,non,[],[]}}],[]}}}],[]},{rule,'&noupdate',[{c_o_term,west,[],[]}],'&void','&void','&void',{a_term,{c_o_term,cider,[],[]},[{attr,{ind,{c_o_term,source,[],[]}},'=',{c_o_term,apple,[],[]}},{attr,{ind,{c_o_term,process,[],[]}},'=',{c_o_term,ferment,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,uk,[],[]}],'&void','&void','&void',{a_term,{c_o_term,cider,[],[]},[{attr,{ind,{c_o_term,alcohol,[],[]}},'=',{c_o_term,yes,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,usa,[],[]}],'&void','&void','&void',{a_term,{c_o_term,cider,[],[]},[{attr,{ind,{c_o_term,alcohol,[],[]}},'=',{c_o_term,non,[],[]}}],[]},[],[]}]}}}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_create_database(normal,{1,[1]})"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{close_database,'&end'}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_close_database(normal)"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{create_database,cider,[\"%%   Quixote sample program.\",\"%%       \"\"cider\"\"\",\"%%\",\"&program;;\",\"&subsumption;;\",\"    apple >= {macintosh,fuji,kokkou,indian_delicious};;\",\"    apple =< {rose,food};;\",\"%% \"\"Macintosh is an apple.\"\", \"\"Apple is a rose.\"\", etc.\",\"\",\"&submodule;;\",\"    usa >- west;;\",\"    uk >- west;;\",\"%%  'west' is a supermodule of 'usa' and 'uk'\",\"\",\"&rule;;\",\"%% In Japan, cider is made of soda_pop.\",\"%% Non-alcoholic drink is tax free.\",\"japan::{cider/[source=soda_pop];;\",\"\tdrink[name=X]/[trade=no_tax]\",\"\t\t<= X/[alcohol=non]};;\",\"%% In western countries, cider is made from apple by fermentation.\",\"west::cider/[source=apple, process=ferment];;\",\"%% In UK, cider is an alcoholic drink.\",\"uk::cider/[alcohol=yes];;\",\"%% In UK, cider isn't an alcoholic drink.\",\"usa::cider/[alcohol=non];;\",\"&end.\"],{program,'&void','&void',{obj_def,[{obj_sub,macintosh,apple},{obj_sub,fuji,apple},{obj_sub,kokkou,apple},{obj_sub,indian_delicious,apple},{obj_sub,apple,rose},{obj_sub,apple,food}]},{mod_def,[{m_sub,{c_o_term,usa,[],[]},{m_id,{c_o_term,west,[],[]}}},{m_sub,{c_o_term,uk,[],[]},{m_id,{c_o_term,west,[],[]}}}]},'&void',{rule_def,[{rule,'&noupdate',[{c_o_term,japan,[],[]}],'&void','&void','&void',{a_term,{c_o_term,cider,[],[]},[{attr,{ind,{c_o_term,source,[],[]}},'=',{c_o_term,soda_pop,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,japan,[],[]}],'&void','&void','&void',{a_term,{c_o_term,drink,[{attr,{ind,{c_o_term,name,[],[]}},'=',{var,ind,\"X\"}}],[]},[{attr,{ind,{c_o_term,trade,[],[]}},'=',{c_o_term,no_tax,[],[]}}],[]},[{normal,{'&void',{a_term,{var,ind,\"X\"},[{attr,{ind,{c_o_term,alcohol,[],[]}},'=',{c_o_term,non,[],[]}}],[]}}}],[]},{rule,'&noupdate',[{c_o_term,west,[],[]}],'&void','&void','&void',{a_term,{c_o_term,cider,[],[]},[{attr,{ind,{c_o_term,source,[],[]}},'=',{c_o_term,apple,[],[]}},{attr,{ind,{c_o_term,process,[],[]}},'=',{c_o_term,ferment,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,uk,[],[]}],'&void','&void','&void',{a_term,{c_o_term,cider,[],[]},[{attr,{ind,{c_o_term,alcohol,[],[]}},'=',{c_o_term,yes,[],[]}}],[]},[],[]},{rule,'&noupdate',[{c_o_term,usa,[],[]}],'&void','&void','&void',{a_term,{c_o_term,cider,[],[]},[{attr,{ind,{c_o_term,alcohol,[],[]}},'=',{c_o_term,non,[],[]}}],[]},[],[]}]}}}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_create_database(normal,{2,[1]})"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{close_database,'&end'}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_close_database(normal)"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"pwd"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_pwd(normal,\"/\")"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"ls"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_ls(normal,[\"cider.db\"],[\"cider\"])"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{ls_l,{[l],'&void'}}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_ls_l(normal,[\"cider.db\"],[{\"cider\",[{1,[[1],[2]]},{2,[[1],[2]]}]}])"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{get_text_DB,[\"/\"],\"cider\",'&void'}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_get_text_DB(normal,2,[\"%%   Quixote sample program.\",\"%%       \"\"cider\"\"\",\"%%\",\"&program;;\",\"&subsumption;;\",\"    apple >= {macintosh,fuji,kokkou,indian_delicious};;\",\"    apple =< {rose,food};;\",\"%% \"\"Macintosh is an apple.\"\", \"\"Apple is a rose.\"\", etc.\",\"\",\"&submodule;;\",\"    usa >- west;;\",\"    uk >- west;;\",\"%%  'west' is a supermodule of 'usa' and 'uk'\",\"\",\"&rule;;\",\"%% In Japan, cider is made of soda_pop.\",\"%% Non-alcoholic drink is tax free.\",\"japan::{cider/[source=soda_pop];;\",\"\tdrink[name=X]/[trade=no_tax]\",\"\t\t<= X/[alcohol=non]};;\",\"%% In western countries, cider is made from apple by fermentation.\",\"west::cider/[source=apple, process=ferment];;\",\"%% In UK, cider is an alcoholic drink.\",\"uk::cider/[alcohol=yes];;\",\"%% In UK, cider isn't an alcoholic drink.\",\"usa::cider/[alcohol=non];;\",\"&end.\"],\"/\")"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{open_database,cider,'&void',[],'&exclusive',obj}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_open_database(normal)"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{query,{query,'&noupdate','&void',[{normal,{{c_o_term,uk,[],[]},{a_term,{c_o_term,cider,[],[]},[{attr,{ind,{c_o_term,process,[],[]}},'=',{var,ind,\"Z\"}}],[]}}}],[],[],'&void'}}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_query(normal,answer([answer_element([],[var_cnstr(var(ind,\"Z\"), ==,c_o_term(ferment,[],[]))],'&void')]))"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{close_database,'&end'}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_close_database(normal)"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{purge,\"cider\"}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_purge(normal)"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{ls_l,{[l],'&void'}}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_ls_l(normal,[\"cider.db\"],[{\"cider\",[{2,[[1],[2]]}]}])"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{mkdir,\"fruit\"}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_mkdir(normal)"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{cd,\"fruit\"}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_cd(normal)"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"pwd"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_pwd(normal,\"/fruit\")"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{cd,\"..\"}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_cd(normal)"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"{rm_all,\"cider\",'&void'}"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_rm_all(normal)"
+],
+[
+"C",
+"CMD"
+],
+[
+"S",
+"+OK Enter term level protocol, end with newline"
+],
+[
+"C",
+"ls"
+],
+[
+"S",
+"+OK Executing... "
+],
+[
+"S",
+"+OK Executing...done. Result is:"
+],
+[
+"S",
+"result_ls(normal,[\"fruit\"],[])"
+],
+[
+"C",
+"QUIT"
+],
+[
+"S",
+"+OK GOOD BYE"
+]
+]
+}

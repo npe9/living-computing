@@ -1,0 +1,21 @@
+% assign_value.kl1: the variables' values found, into the dictionary
+% (TM-882 p. 1).  RECONSTRUCTED-FROM-MANUAL.
+
+:- module assign_value.
+:- public assign/4.
+
+% assign(Vars,SupInfList,Dic,DicNew)
+assign([],[],D,D1) :- true | D1=D.
+assign([X|Xs],[(Sup,Inf,_)|L],D,D1) :- true |
+    determined(Sup,Inf,V), put_in_dic:update(X,bounds(V,Sup,Inf),D,D2),
+    assign(Xs,L,D2,D1).
+
+% "ValueX: the value of VarX (when it is determined)", p. 2: sup = inf
+determined(S,I,V) :- floating_point(S), floating_point(I) |
+    D$:=S-I, formula_proc:sign(D,G), determined1(G,S,V).
+otherwise.
+determined(S,I,V) :- wait(S), wait(I) | V=unknown.
+
+determined1(zero,S,V) :- true | V=S.
+otherwise.
+determined1(_,_,V) :- true | V=unknown.

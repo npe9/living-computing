@@ -33,7 +33,7 @@ cache ($SIMPOS_CACHE in a temporary directory); none touches ~/simpos-disk.
    repository's (`file_manipulator_1`); an edit that does not compile is
    passed over with a notice.
 4. TakeBack.no_double_write: the live loop (simpos_live.sessions) on a
-   stand-in viewer: Pmacs writes keep.txt (version 1), the spooler item is
+   stand-in viewer: Pmacs writes keep.txt (version 1), the pattern editor item is
    refused and taken back (the session boots again and replays), C-x C-s
    gives version 2; then a batch that saves and is refused in the same
    batch.  The disk holds keep.txt.1 and keep.txt.2, each written once,
@@ -253,7 +253,13 @@ class Sources(unittest.TestCase):
         # 225 since master's kana_kanji_keyboard.esp (2026-12-14), 226
         # since the whiteboard stand-in (2026-12-15); each new one exact
         # 227 and 226 since with_character.esp (2026-12-18, pmeter)
-        self.assertEqual((len(same), sum(same)), (227, 226))
+        # 231 and 230 since EUODHILOS's four menu and window stand-ins
+        # (2026-12-26), each exact; 234 and 233 since KWIC's editor and
+        # COGITO's wkm stand-ins (as_lasting_resource, with_two_labels,
+        # as_turning_menu, 2026-12-26), each exact
+        # 234 and 233 since GRAPE's seven (2026-12-26: chained_*.esp,
+        # list_index_tap.esp, with_cell_units.esp)
+        self.assertEqual((len(same), sum(same)), (324, 323))      # 323, 322 before scrolling_on_off_menu (CIL's tracer, 2026-12-27); 310, 309 before the tape system's and the tracer's thirteen (2026-12-27); 307, 306 before interpreter, interpreter_builtin and memory_manager (2026-12-27); 302, 301 before the printer system's five (2026-12-27); 297, 296 before rs232c and the process tools (five, 2026-12-27); 267, 266 before LIA-net's thirty (2026-12-27); 263, 262 before the four of EUODHILOS, KWIC and COGITO not there already; 256, 255 before GRAPE's; 247, 246 before cbcdss's nine (2026-12-27); 227, 226 before the seven stand-ins of 2026-12-26 and the thirteen of 2026-12-27
 
 
 class Loop(unittest.TestCase):
@@ -337,7 +343,8 @@ class TakeBack(unittest.TestCase):
                 self.t = g[-1][0]
                 return g
         groups, t = [], 0
-        spooler = ['click r 640 560', 'click r 640 560', 'click l 730 669']
+        # (`spooler` until the spooler manipulator, 2026-12-26)
+        spooler = ['click r 640 560', 'click r 640 560', 'click l 730 685']
         (x1, y1), (x2, y2) = T.SWEEP7
         for lines in (['click r %d %d' % T.SYSTEM_MENU, 'click r %d %d' % T.SYSTEM_MENU],
                       ['click l %d %d' % T.PMACS_ITEM], ['click l %d %d' % (x1, y1)],
@@ -352,7 +359,9 @@ class TakeBack(unittest.TestCase):
         root = fresh_disk()
         with Attached(root) as dsk:
             v = FakeViewer(groups)
-            self.assertEqual(L.sessions(v, [], []), 2)
+            import simpos_tools
+            with simpos_tools.class_refused('pattern_editor'):
+                self.assertEqual(L.sessions(v, [], []), 2)
             home = os.path.join(root, 'sys', 'user', 'pmpsi')
             self.assertEqual([os.path.relpath(p, home) for p in dsk.written], ['keep.txt.1', 'keep.txt.2'])
             self.assertEqual(sorted(f for f in os.listdir(home) if f.startswith('keep')),

@@ -104,6 +104,14 @@ attribute pool := [], count := 0;
 % INTERPOLATED (body OURS): see THE BUFFER POOL above.
 :get_buffer_instance_list(Class, List) :- melt(Class!pool, Pool), List = Pool;
 
+% :kill(#editor_text_buffer, Name) -- the buffer of that name taken out of
+% the pool.  INTERPOLATED (USAGE: GOG DISPB1.ESP:69-75 close_board/1, on
+% the information window's own buffer; MENDELS swindow.esp:124; body OURS):
+% a name that is not in the pool (a window's own buffer, new_buffer/3) has
+% nothing to take out, and the call succeeds.
+% LABEL: INFERENCE
+:kill(Class, Name) :- melt(Class!pool, Pool), unpooled(Pool, Name, Rest), to_slot(Rest, F), Class!pool := F;
+
 % LIVE FAULT (g) (2026-12-14): THE POOL NAMED.  create_in/5,
 % get_buffer_instance_in/4 and get_buffer_instance_list_in/3 are OURS
 % selectors: create/4, get_buffer_instance/3 and get_buffer_instance_list/2
@@ -145,6 +153,16 @@ attribute name := "", text := [], length := 0, point := 0, region := 0,
 % answers as with the list alone.
 attribute buf := 0, gap := 0, gap_end := 0;
 
+% :resign(B) -- the parallel GOG (IFS No.53, 2026-12-27): its board's
+% close_board/1 (DISPB1.ESP:69-75) sends the information window's own
+% buffer resign/1, then kills it by name and kills the windows, so the
+% resign succeeds for a buffer the window made.  This stand-in does not
+% put a window's own buffer in its process's resources (new_buffer/3), so
+% a buffer that is not there has nothing to give back; one that is goes
+% to as_resource's resign/1.  INTERPOLATED (from that USAGE; body OURS)
+% LABEL: INFERENCE
+:resign(B) :- not(:assigned(B)), !;
+
 % INTERPOLATED from putb/4 @181 (USAGE): the point.
 :current_position(B, P) :- P = B!point;
 
@@ -163,12 +181,29 @@ attribute buf := 0, gap := 0, gap_end := 0;
 % the buffer's list; Kind is kept and not drawn (`transparence`, INFERENCE:
 % a region that is not shown).
 % LABEL: INFERENCE (USAGE; bodies OURS)
+% 2026-12-27: the regions follow their text (moved_in/3, moved_out/4
+% below).  HELD USAGE: my_press.esp puts `*` in at a goal's start and
+% reset_press_mark/2 deletes the character at that goal's start again, so
+% text put in at a region's start is inside it and text at its end is not;
+% insert_since_block/4 then puts a proof in where the next goal starts and
+% sets that goal's start itself (my_pdl_print.esp
+% set_brother_region_start_position/3, "Call after widen buffer!").
 attribute regions := [];
 % INTERPOLATED (USAGE pdl_print.esp.1:238; body OURS): a region made
 :set_region(B, S, E, Kind, R) :-
         :create(#buffer_region, R), :set_position(R, S, E), :set_type(R, Kind),
+        :set_buffer(R, B),
         melt(B!regions, Regions), freeze([{R, Kind} | Regions], RegionsF),
         B!regions := RegionsF;
+% :set_region(B, Size, Kind, ^Region) and :get_regions_list(B, ^Regions) --
+% 2026-12-27, USAGE sum src/you_edit.v32: `:move_to(B,P_s), :set_region(B,
+% Size,Type,Region)` (:1276-1277), Size characters from the point
+% (INFERENCE), `:get_regions_list(B,L)`, each then remove_region/2 (:523-556)
+% LABEL: INFERENCE (USAGE; bodies OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:set_region(B, N, Kind, R) :- :set_region(B, B!point, B!point + N, Kind, R);
+% INTERPOLATED (selector USAGE; body OURS): see set_region/4
+:get_regions_list(B, L) :- melt(B!regions, Regions), only_regions(Regions, L);
 % INTERPOLATED (USAGE goal_op.esp.1:86, 96; body OURS): a region taken out
 :remove_region(B, R) :- melt(B!regions, Regions), without_region(Regions, R, Rs),
         to_slot(Rs, RegionsF), B!regions := RegionsF;
@@ -219,6 +254,11 @@ attribute read_only := off;
 % LABEL: INFERENCE (a code at the point, from the held calls)
 :insert(B, Code) :- :insert_code(B, Code);
 
+% :size(B, ^N) -- PAPYRUS (2026-12-27): INTERPOLATED (selector USAGE
+% my_save.esp:99-107, that many characters then read with see_position/4;
+% body OURS): the length
+:size(B, N) :- N = B!length;
+
 % INTERPOLATED from getl_from_buffer/3 @423 and after attention/1 @303
 % (USAGE): the position after the last code.
 :end_of_buffer(B, E) :- E = B!length;
@@ -262,14 +302,48 @@ attribute read_only := off;
         new_string(String, N, 16),
         fill(Rest, String, 0, N);
 
+% :see_position(B, From, String) -- 2026-12-27: String, the caller's own,
+% filled with the codes from From on (INFERENCE, USAGE kappa2 user_if/pb/
+% typewin.esp:351-352, KMACS.ESP:165-166, REPPROCESS.ESP:350-351: String is
+% a substring/4 of a string kept for the next time, as long as the text)
+% LABEL: INFERENCE (USAGE; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:see_position(B, From, String) :- string(String, N, _), From + N =< B!length,
+        text(B, T), drop(T, From, Rest), fill(Rest, String, 0, N);
+
+% :see(B, N, ^String) -- KWIC in ESP (IFS No.47, 2026-12-27): the keyword
+% editor's text, HELD USAGE kwic-esp src/inEditor1.esp:311-319
+% get_string_from_input_window/2: the point moved to the input position,
+% `:see( Buffer , StringArea_End - StringArea_Bigin , String )`, then
+% `:move_to( Buffer , StringArea_End )`: the N codes after the point.
+% INTERPOLATED (selector and arguments USAGE kwic-esp; body OURS)
+% LABEL: INFERENCE (USAGE; the point left where it is, OURS)
+:see(B, N, String) :- :see_position(B, B!point, N, String);
+
 % :delete(B, From, To) -- INTERPOLATED from after attention/1 @2f2
 % ($or$6/3, USAGE): the codes From .. To-1 removed; the point is kept
 % before them (OURS).
+% With To unbound, delete/3 is SIMPOS's `:delete(Buffer, N, ^M)`, N codes
+% after the point (PAPYRUS, 2026-12-27; HELD USAGE my_press.esp
+% reset_press_mark/2 `:move_to(Buffer,Pos), :delete(Buffer,1,_)`; M as
+% delete_backward/3's, INFERENCE, no held caller reads it).
+:delete(B, N, M) :- unbound(M), !, P = B!point, value(B!length - P, Rest),
+        fewer(N, Rest, M), value(P + M, To), :delete(B, P, To);
 :delete(B, From, To) :-
         From =< To, To =< B!length, !,
         cut(B, From, To),
         changed(B, From),
         shrunk(B, To - From, From);
+
+% :delete_backward(B, N, ^M) -- cbcdss (IFS No.69, 2026-12-27): special_i.esp
+% :738-741 `:move_to_last(Buf), ..., :delete_backward(Buf,Length,_)`, the
+% last string typed taken back.  The N codes before the point removed, M the
+% number that was there to remove (INFERENCE; no held caller reads M; body
+% OURS).
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE)
+:delete_backward(B, N, M) :- N =< B!point, !, M = N, P = B!point,
+        :delete(B, P - N, P);
+:delete_backward(B, _, M) :- P = B!point, M = P, :delete(B, 0, P);
 
 % INTERPOLATED from clear/3 @3b (USAGE): the buffer emptied (OURS: the
 % region and the point home).
@@ -289,10 +363,15 @@ attribute read_only := off;
 % INTERPOLATED (selector and body OURS): redisplay; basis above and in
 % the head comment.
 :redisplay(B) :- B!pane == 0, !;
+% TXTSTRCT (2026-12-27, OURS): an inferior pmacs window's form lays the
+% text out itself and draws only the rows that differ
+% (inferior_io_form.esp show_text/2)
+:redisplay(B) :- B!form == 1, !,
+        :show_text(B!pane, B),
+        B!shown := B!length, B!valid := B!length;
 :redisplay(B) :-
         B!valid == B!shown, !,
-        text(B, T),
-        drop(T, B!shown, Rest),
+        text_from(B, B!shown, Rest),
         :put_codes(B!pane, Rest),
         B!shown := B!length, B!valid := B!length;
 :redisplay(B) :-
@@ -306,7 +385,12 @@ attribute read_only := off;
 % is on it yet.
 % INTERPOLATED (selector and body OURS): set_pane; basis above and in
 % the head comment.
-:set_pane(B, Pane) :- B!pane := Pane, B!shown := 0, B!valid := 0;
+:set_pane(B, Pane) :- B!pane := Pane, B!form := 0, B!shown := 0, B!valid := 0;
+% :set_form(B, Form) -- OURS selector (TXTSTRCT, 2026-12-27): as
+% set_pane/2, the pane an inferior_io_form, which show_text/2 draws.
+% INTERPOLATED (selector and body OURS): see set_pane/2.
+:set_form(B, Form) :- :set_pane(B, Form), B!form := 1;
+attribute form := 0;
 
 % WINDOW M10 (2026-11-26): THE EDITOR'S BUFFER.  The point, lines and
 % files of a buffer a Pmacs editor visits (standard_editor.esp's commands,
@@ -335,9 +419,9 @@ attribute file := 0, modified := 0, number := 0;
 % INTERPOLATED (selector and body OURS): see Navigation above.
 :backward_character(B) :- P = B!point, P > 0, B!point := P - 1;
 % INTERPOLATED (selector and body OURS): see Navigation above.
-:beginning_of_line(B) :- text(B, T), line_start(T, B!point, S), B!point := S;
+:beginning_of_line(B) :- line_from(B, B!point, S), B!point := S;
 % INTERPOLATED (selector and body OURS): see Navigation above.
-:end_of_line(B) :- text(B, T), line_end(T, B!point, E), B!point := E;
+:end_of_line(B) :- line_to(B, B!point, E), B!point := E;
 % txtstrct (2026-12-08): str_dsp.esp:977-981 `:current_buffer(E, B),
 % :move_begin_of_line(B), :current_position(B, P1), :move_end_of_line(B),
 % :current_position(B, P2)` (a line's length).
@@ -347,18 +431,16 @@ attribute file := 0, modified := 0, number := 0;
 % INTERPOLATED (selector USAGE txtstrct str_dsp.esp:980; body OURS)
 :move_end_of_line(B) :- :end_of_line(B);
 % INTERPOLATED (selector and body OURS): see Navigation above.
-:column(B, C) :- text(B, T), line_start(T, B!point, S), value(B!point - S, C);
+:column(B, C) :- line_from(B, B!point, S), value(B!point - S, C);
 % INTERPOLATED (body OURS): see Navigation above.
 :next_line(B, Col) :-
-        text(B, T),
-        line_end(T, B!point, E), E < B!length,
-        line_end(T, E + 1, E2),
+        line_to(B, B!point, E), E < B!length,
+        line_to(B, E + 1, E2),
         at_column(E + 1, E2, Col, P), B!point := P;
 % INTERPOLATED (body OURS): see Navigation above.
 :previous_line(B, Col) :-
-        text(B, T),
-        line_start(T, B!point, S), S > 0,
-        line_start(T, S - 1, S2),
+        line_from(B, B!point, S), S > 0,
+        line_from(B, S - 1, S2),
         at_column(S2, S - 1, Col, P), B!point := P;
 % INTERPOLATED (body OURS): see Navigation above; the current line, the
 % point unchanged.
@@ -379,6 +461,13 @@ attribute file := 0, modified := 0, number := 0;
         to_slot(Codes, TextF), B!text := TextF, B!length := N, B!point := 0, B!buf := 0,
         lines(Codes, 0, K), B!lines := K,
         B!file := File, B!modified := 0;
+
+% :size(B, ^N) -- 2026-12-27: how many characters the text has.  USAGE sum
+% src/you_edit.v32:2335 `:size(T,Size)`, then positions up to Size; kappa2
+% typewin.esp:343 (its own extension until now, kappa2_esp/ext_windows.esp)
+% LABEL: INFERENCE (USAGE; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:size(B, N) :- N = B!length;
 
 % :contents(B, String) -- OURS selector: the whole text as a new 16-bit
 % string (what a save writes).
@@ -433,13 +522,15 @@ attribute narrow_head := 0, narrow_tail := 0;
 :narrow_buffer(B, S, E) :-
         0 =< S, S =< E, E =< B!length, !,
         L = B!length, P = B!point, M = B!mark, Mod = B!modified,
+        Rs = B!regions, B!regions := [],
         :see_position(B, 0, S, H), :see_position(B, E, L - E, T),
         :delete(B, E, L), :delete(B, 0, S),
         joined_head(B!narrow_head, H, H1), joined_tail(T, B!narrow_tail, T1),
         B!narrow_head := H1, B!narrow_tail := T1, B!modified := Mod,
         value(E - S, N),
         narrowed_position(P, S, N, P1), B!point := P1,
-        narrowed_mark(M, S, N, M1), B!mark := M1;
+        narrowed_mark(M, S, N, M1), B!mark := M1,
+        B!regions := Rs, melt(Rs, Regions), regions_by(Regions, 0 - S);
 % :widen_buffer(B) -- HELD selector (papyrus, see NARROWING): the whole
 % text again, the point and the mark where they were in it; nothing when
 % B is not narrowed.  INFERENCE.
@@ -447,11 +538,13 @@ attribute narrow_head := 0, narrow_tail := 0;
 :widen_buffer(B) :- H = B!narrow_head, H \== 0, !,
         T = B!narrow_tail, P = B!point, M = B!mark, Mod = B!modified,
         string(H, NH, _),
+        Rs = B!regions, B!regions := [],
         B!point := B!length, :insert_string(B, T),
         B!point := 0, :insert_string(B, H),
         B!narrow_head := 0, B!narrow_tail := 0, B!modified := Mod,
         value(P + NH, P1), B!point := P1,
-        widened_mark(M, NH, M1), B!mark := M1;
+        widened_mark(M, NH, M1), B!mark := M1,
+        B!regions := Rs, melt(Rs, Regions), regions_by(Regions, NH);
 :widen_buffer(_);
 % :narrowed(B) -- OURS selector: B is narrowed (the mode line's `Narrow`,
 % pmacs_display.esp).  OURS.
@@ -507,7 +600,7 @@ attribute converting := none;
 % :set_converting(B, From, To) -- OURS selector: From .. To is being
 % converted.
 % INTERPOLATED (selector and body OURS): see THE TEXT BEING CONVERTED.
-:set_converting(B, From, To) :- B!converting := {From, To};
+:set_converting(B, From, To) :- freeze({From, To}, F), B!converting := F;
 % :clear_converting(B) -- OURS selector: no conversion under way.
 % INTERPOLATED (selector and body OURS): see THE TEXT BEING CONVERTED.
 :clear_converting(B) :- B!converting := none;
@@ -515,7 +608,7 @@ attribute converting := none;
 % cut to the text; fails when none is.
 % INTERPOLATED (selector and body OURS): see THE TEXT BEING CONVERTED.
 :get_converting(B, From, To) :- C = B!converting, C \== none, !,
-        C = {F0, T0}, inside(F0, B!length, From), inside(T0, B!length, To), From < To;
+        melt(C, {F0, T0}), inside(F0, B!length, From), inside(T0, B!length, To), From < To;
 
 % :move_to_cell(B, Line, Col) -- OURS selector: the point to column Col
 % of line Line (from 0), or the line's end if it is shorter; the last
@@ -608,6 +701,8 @@ to_slot(X, X);
 
 
 % remove_region/2: the list less R (R not there: the list as it is, OURS)
+only_regions([], []) :- !;
+only_regions([{R, _} | Rs], [R | L]) :- only_regions(Rs, L);
 without_region([], _, []) :- !;
 without_region([{R0, _} | Rs], R, Rs) :- R0 == R, !;
 without_region([X | Rs0], R, [X | Rs]) :- without_region(Rs0, R, Rs);
@@ -641,6 +736,11 @@ set_codes([C | Cs], S, I) :- set_string_element(S, I, C), set_codes(Cs, S, I + 1
 
 pooled([B | _], Name, B) :- N = B!name, equal_string(N, Name), !;
 pooled([_ | Bs], Name, B) :- pooled(Bs, Name, B);
+
+% kill/2: the pool less the buffer of that name (OURS)
+unpooled([], _, []) :- !;
+unpooled([B | Bs], Name, Bs) :- N = B!name, equal_string(N, Name), !;
+unpooled([B | Bs], Name, [B | Rs]) :- unpooled(Bs, Name, Rs);
 
 pool_in(Class, B) :-
         value(Class!count + 1, N),
@@ -736,6 +836,34 @@ ends([], I, I);
 ends([10 | _], I, I) :- !;
 ends([_ | R], I, E) :- ends(R, I + 1, E);
 
+% (TXTSTRCT, 2026-12-27, OURS) the same two read in place from the gap
+% buffer with search_character/5, not from the text made into a list:
+% str_dsp.esp reaches line Y by goto_beginning and Y - 1 next_line/1 for
+% every piece it writes, and each step had walked the whole text.
+line_from(_, 0, 0) :- !;
+line_from(B, P0, F) :- value(P0, P), :raw(B, S, G, E), line_from(S, G, E, P, F);
+
+% the start of P's line: a 10 looked for backwards from P - 1, first
+% after the gap (elements E ..), then before it (0 .. G - 1)
+line_from(S, G, E, P, F) :- P > G, value(E - G, D),
+        search_character(S, P - 1 + D, E, 10, J), !, value(J - D + 1, F);
+line_from(S, G, _, P, F) :- low(P, G, Q), Q > 0,
+        search_character(S, Q - 1, 0, 10, J), !, value(J + 1, F);
+line_from(_, _, _, _, 0);
+
+% the position of the 10 that ends P's line, or the length
+line_to(B, P0, T) :- value(P0, P), :raw(B, S, G, E), line_to(B, S, G, E, P, T);
+
+line_to(_, S, G, _, P, T) :- P < G, search_character(S, P, G - 1, 10, T), !;
+line_to(_, S, G, E, P, T) :- string(S, Cap, _), high(P, G, Q), value(E - G, D),
+        Q + D < Cap, search_character(S, Q + D, Cap - 1, 10, J), !, value(J - D, T);
+line_to(B, _, _, _, _, T) :- T = B!length;
+
+low(A, B, A) :- A =< B, !;
+low(_, B, B);
+high(A, B, A) :- A >= B, !;
+high(_, B, B);
+
 % the position of column Col in the line from S to E (E its end)
 at_column(S, E, Col, E) :- S + Col >= E, !;
 at_column(S, _, Col, P) :- value(S + Col, P);
@@ -768,6 +896,16 @@ fill([C | R], S, I, N) :- set_string_element(S, I, C), fill(R, S, I + 1, N);
 text(B, T) :- B!buf == 0, !, melt(B!text, Text), T = Text;
 text(B, T) :- melt(B!text, T0), T0 \== stale, !, T = T0;
 text(B, T) :- whole(B, T), to_slot(T, TextF), B!text := TextF;
+
+% the codes from position P on (DESQ, 2026-12-27, for speed: redisplay/1
+% of what was added at the end took the whole text as a list first, and
+% desq's trace writes thousands of pieces); out of the gap buffer when P
+% is before its gap, else out of the list
+text_from(B, P, Rest) :- B!buf \== 0, P =< B!gap, !,
+        S = B!buf, string(S, Cap, _),
+        codes(S, P, B!gap, Front), codes(S, B!gap_end, Cap, Back),
+        append(Front, Back, Rest);
+text_from(B, P, Rest) :- text(B, T), drop(T, P, Rest);
 
 whole(B, T) :-
         S = B!buf, string(S, Cap, _),
@@ -810,17 +948,16 @@ gap_to(B, P) :- P < B!gap, !,
 gap_to(B, P) :-
         up(B!buf, B!gap, P, B!gap_end, E), B!gap := P, B!gap_end := E;
 
-down(_, G, P, E, E) :- G =< P, !;
-down(S, G, P, E, E2) :-
-        value(G - 1, G1), value(E - 1, E1),
-        string_element(S, G1, C), set_string_element(S, E1, C),
-        down(S, G1, P, E1, E2);
+% (TXTSTRCT, 2026-12-27, OURS: K codes by copy_string_elements/5 through
+% a string of their own, not one at a time)
+down(S, G, P, E, E2) :- value(G - P, K), value(E - K, E2), moved(S, P, E2, K);
 
-up(_, G, P, E, E) :- G >= P, !;
-up(S, G, P, E, E2) :-
-        string_element(S, E, C), set_string_element(S, G, C),
-        value(G + 1, G1), value(E + 1, E1),
-        up(S, G1, P, E1, E2);
+up(S, G, P, E, E2) :- value(P - G, K), value(E + K, E2), moved(S, E, G, K);
+
+moved(S, From, To, K) :-
+        new_string(M, K, 16),
+        copy_string_elements(M, 0, K, S, From),
+        copy_string_elements(S, To, K, M, 0);
 
 % room for N codes in the gap: the string twice as long (and N more),
 % the codes after the gap moved to its end
@@ -853,8 +990,39 @@ lowered(_, _);
 
 % the length and the point after N codes went in at P (the point moves
 % past them: see insert_string/2)
-grown(B, N, P) :- B!length := B!length + N, B!point := P + N;
-shrunk(B, N, From) :- B!length := B!length - N, B!point := From;
+grown(B, N, P) :- B!length := B!length + N, B!point := P + N, in_regions(B!regions, P, N);
+shrunk(B, N, From) :- B!length := B!length - N, B!point := From, out_regions(B!regions, From, N);
+
+% the regions of set_region/5 after N codes put in at P, or cut out from
+% From (see `regions`)
+in_regions([], _, _) :- !;
+in_regions(RegionsF, P, N) :- melt(RegionsF, Regions), moved_in(Regions, P, N);
+
+moved_in([], _, _) :- !;
+moved_in([{R, _} | Rs], P, N) :- :position(R, S, E), after_in(S, P, N, S1), after_in(E, P, N, E1),
+        :set_position(R, S1, E1), moved_in(Rs, P, N);
+
+after_in(X, P, _, X) :- X =< P, !;
+after_in(X, _, N, Y) :- value(X + N, Y);
+
+out_regions([], _, _) :- !;
+out_regions(RegionsF, From, N) :- melt(RegionsF, Regions), moved_out(Regions, From, N);
+
+moved_out([], _, _) :- !;
+moved_out([{R, _} | Rs], F, N) :- :position(R, S, E), after_out(S, F, N, S1), after_out(E, F, N, E1),
+        :set_position(R, S1, E1), moved_out(Rs, F, N);
+
+after_out(X, F, _, X) :- X =< F, !;
+after_out(X, F, N, F) :- X - F =< N, !;
+after_out(X, _, N, Y) :- value(X - N, Y);
+
+% every region by D (a narrowed buffer's positions count from its start)
+regions_by([], _) :- !;
+regions_by([{R, _} | Rs], D) :- :position(R, S, E), value(S + D, S1), value(E + D, E1),
+        :set_position(R, S1, E1), regions_by(Rs, D);
+
+fewer(N, M, N) :- N =< M, !;
+fewer(_, M, M);
 
 
 % NARROWING (2026-12-11, OURS): the parts outside kept, nested

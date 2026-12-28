@@ -398,6 +398,10 @@ The KL1 microcode itself is **held**: `pimm.MEkbn`, run by `ref/pu`
 - Route / oracle: none needed beyond P5b. Record the differences.
 - Size: n/a. Unblocks: nothing held.
 - Verdict: **not** (as a real-machine program). U1 D2.
+- **Since 2026-12-27**: a stand-in, `psi/csp_console.py`, OURS: the held
+  package's commands, help and panel texts, TM-671's command form and
+  status panel, TM-1213's maintenance path, over the held CSP's `impl`
+  and `ipl` and a PIMOS on `ref/pimm` ([`csp_console.md`](csp_console.md)).
 
 The firmware's resource defaults (the shoen allowance and threshold) and
 its GC triggers are not printed (`environment_audit.md` §8.3). The held
@@ -416,6 +420,10 @@ image's own routines are the route, per the U-rungs of
   installation used FEP files.
 - Size: L. Unblocks: an on-PIM-disk configuration only.
 - Verdict: **partial**. U1 D2 S5.
+- **Since 2026-12-27**: built, OURS, from the two papers:
+  [`../ref/pimosfs/README.md`](../ref/pimosfs/README.md). It runs on
+  PIMOS as a KL1 program on a SCSI disk; Kappa-P's held `pimos:` back end
+  uses it through `request(pimos_file, ...)`.
 
 **O2. IPL module source.**
 - Layer: O.
@@ -488,6 +496,7 @@ image's own routines are the route, per the U-rungs of
   tables, read); Mitsubishi Denki Giho PSI II and PSI/UX articles (held,
   via `LIT_MANIFEST.md` §1.7).
 - Completeness: specifications.
+- Sound (2026-12-27): `sound_generator` plays to WAV files (`psi/readme/sound.md`); the serial line, `psi/readme/rs232c.md`.
 - Today: display and keyboard (`winfb`, `winview`); disk as host files
   (`psi/simpos_fs.py`). Floppy, tape and printer: none.
 - Route / oracle: devices only as the programs need them (no held
@@ -520,7 +529,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   Uncompile, Delete and Predicates answer `not stood in.`; the class
   object is made by espc, not by the held `librarian_class_generator`
   (L3's second half). The host loader `psi/librarian.py` (OURS) stays
-  the reference.
+  the reference. Since 2026-12-26 also in its 5.0 form, with the menus of IPSJ 118681, packages and environments (`psi/readme/simpos_tools.md` §2b).
 - Route / oracle: §1.3 L1-L3. Oracles: Fig. 6-4, TM-143 messages, and
   the loader's own results as a cross-check.
 - Size: L.
@@ -553,7 +562,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
     `man15`, the KWIC manual, held call sites);
   - TM-229 p6, p7-8 (menu screenshot; kana-kanji);
   - TM-181 p4; TM-225 p7;
-  - TM-639 p9: SEMACS, 93 classes, about 14,300 lines (via
+  - TM-639 p8: Pmacs, 93 classes, about 14,300 lines (via
     `notes/trtm_progsys.md`).
 - Completeness: behaviour and screens.
 - Today: **the documented feature set runs** (2026-12-11, `pmacs.md`
@@ -574,7 +583,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   the mark and the input start drawn in reverse video (owner decision 2,
   `pmacs.md` §4.2).
 - Open (`pmacs.md` §9.3): the rest of the "over 100 commands" (the list
-  is not printed); the 「 cursor (the block cursor is kept).
+  is not printed); the 「 cursor (the block cursor is kept). Since 2026-12-26 111 bound commands (`pmacs.md` §9.7).
 - Route / oracle: §1.3 P1, then the open items, each from `pmacs.md`.
   Oracles: TM-229 p6's menu; TM-134 T3 (the saved file equals the
   transcription).
@@ -603,9 +612,11 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   CALL / EXIT / FAIL lines with step, skip_predicate, leap, fail and
   no_trace; `spy(Sel).` (TM-229 p7); TM-181 p5's error window word for
   word. RECONSTRUCTED-FROM-MANUAL from the manuals, not compiled from
-  deb2.12. Not built: leash, the Debugger Menu, the state window, the
-  whiteboard, and a trace below a typed send (compiled classes are one
-  box; simpos_shell.md open decision 2).
+  deb2.12. The leash, the Debugger Menu, the state window and the
+  whiteboard items followed (2026-12-13, -14), and on 2026-12-26 the trace
+  below a typed send in interpretive classes, a gate per port, the Spy
+  window whole, break, the inputs and a settings file. Not built: the
+  clause ports and built-in goals.
 - Route / oracle: compile deb2.12 with espc. Strip the CAL edits (dated
   1990-91), labelled. The oracle is debug.tex's menus and the trace line
   of TM-181 p4.
@@ -623,8 +634,9 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   `psi/test_simpos_shell.py`) opens a pop-up `Inspector`: the object,
   one item per slot `name = value`, `exit`, descending into an object
   slot (RECONSTRUCTED-FROM-MANUAL from that screen; the pop-up form and
-  the typed goal OURS). Not stood in: changing a value, `parameters`,
-  `break`, `from_WB`, the Memory pane.
+  the typed goal OURS). `from_WB` since
+  2026-12-14; changing a value, `parameters`, `break` and the objects of
+  the Memory pane since 2026-12-26.
 - Route / oracle: the screen above; more only from §7 (a3), the 1988
   操作説明書.
 - Verdict: **partial** (was **not** until the 2.50 screen was read,
@@ -636,7 +648,10 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   `finds.md` §2); TM-225 p7 (interpretive against compiled code); call
   sites in CHAL.
 - Completeness: interfaces plus the built-in table.
-- Today: nothing.
+- Today: **runs** (2026-12-27, `psi/readme/interpreter_gc.md`): 106 of the
+  held table's 187 built-ins, sends, macros, cuts by level, `bind_hook`, an
+  interpreted class's asserted facts and rules; CAL's ESP goals, KWIC's
+  `comm/4` and CIL's control built-ins run through it.
 - Route / oracle: a meta-interpreter over kl0, OURS body, with the held
   built-in table. The oracle is CHAL's README session.
 - Size: M.
@@ -674,7 +689,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   directories; a file's pop-up copies, renames, deletes, describes,
   counts words, dumps, or types it in a Pmacs window; `copy to fdd`,
   `pattern search` and `to whiteboard` answer `not stood in.`
-  (SCAFFOLDING: no program held).
+  (SCAFFOLDING: no program held). Pattern search since 2026-12-26.
 - Route / oracle: from screens only, so most of it would be OURS.
 - Size: M. Unblocks: file handling by hand in a tutorial.
 - Verdict: **partial** (thin). U3 D1 S3.
@@ -755,12 +770,12 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 - Docs: **TM-1021** (read): measurements (Tables 1-5), execution modes
   1-3, and the system-menu item "garbage collection" (TM-181 p3).
 - Completeness: design plus measurements.
-- Today: the system-menu item `garbage collection` (C7, 2026-12-10,
-  after a typed login): it counts the request (coordinator.esp slot
-  `collections`) and collects nothing (Python memory).
-- Route / oracle: only as a menu item and a statistics display (the
-  memory is the host's). The oracle is TM-1021 Table 1's area names
-  (the statistics display not made).
+- Today: **runs** (2026-12-27, `psi/psigc.py`,
+  `psi/readme/interpreter_gc.md`): TM-1021's old and new area, heap trail,
+  modes 1-3 and choice of mode over kl0's heap; the system-menu item
+  collects and shows the figures.
+- Route / oracle: TM-1021 (Table 3's modes, Table 1's area names); every
+  PSI test run with collections forced.
 - Size: S. Unblocks: the system-menu item.
 - Verdict: **partial**. U1 D3 S2.
 
@@ -776,10 +791,11 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 
 **S15. The KL0 tracer.**
 - Layer: S.
-- Docs: `overview-e.tex` kernel table (one line).
-- Completeness: name.
-- Today: nothing.
-- Verdict: **not**. U1 D1.
+- Docs: `overview-e.tex` kernel table (one line); TR-087 PDF p11 §5.4 (a
+  paragraph: "the system tracer").
+- Completeness: name and one paragraph.
+- Today: built 2026-12-27 (`psi/readme/system_tracer.md`, `psi/test_system_tracer.py`): a separate process that traces another at the KL0 level, ports and instructions; its commands are the ESP debugger's by INFERENCE.
+- Verdict: **partial** (was **not**). U1 D1.
 
 **S16. The network.**
 - Layer: S.
@@ -789,26 +805,31 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   `simpos/subsystems/notes/ipsj.md`); "Down-sized PSI/SIMPOS TCP/IP
   Network System Manual" (cited `Eman/e-network.tex:56,80`, not held).
 - Completeness: behaviour for ROAM, prose for the rest.
-- Today: `tcpip_network_subsystem`, `network_subsystem`,
+- Today: LIA-net (PSI-NET) runs, with Talk and the lia login to PIMOS
+  (2026-12-27, `docs/lia_net.md`); `tcpip_network_subsystem` and
   `common_network` (INTERPOLATED, minimal).
 - Route / oracle: read the IPSJ papers first. ROAM only if a
   remote-file caller appears.
+- TCP/IP, FTP, TELNET, mail, ROAM and the files of other PSIs run since
+  2026-12-27 (`docs/simpos/tcpip.md`, `psi/test_tcpip.py`).
 - Size: L. Unblocks: pimscsi's socket services (P5a).
 - Verdict: **partial**. U2 D2 S5.
 
 **S17. The magnetic tape system and manipulator.**
 - Layer: S.
-- Docs: `overview-e.tex` I/O table (ANSI/JIS labelled and unlabelled).
-- Completeness: name and one paragraph.
-- Today: nothing.
-- Verdict: **not**. U1 D1.
+- Docs: `overview-e.tex` I/O table (ANSI/JIS labelled and unlabelled); IPSJ
+  36239 p7 (the manipulator's menu); Kappa-II's calls (IFS No.12,
+  `TGTSMT.ESP`, `BCKFIF.ESP`: the classes and selectors, HELD usage).
+- Completeness: name, one paragraph, one screen, an interface by its use.
+- Today: built 2026-12-27 (`psi/readme/magnetic_tape.md`, `psi/test_magtape.py`): the tape classes and the manipulator on a tape image; ICOT's compiled Kappa-II tape code writes and reads one. Not built: a file over several volumes, the package `cmt`.
+- Verdict: **partial** (was **not**). U1 D1.
 
 **S18. The printer system and spooler manipulator.**
 - Layer: S.
 - What: the held `login.com` item `spooler_manipulator`; HARDCOPY.
 - Docs: `overview-e.tex` (format control, spooling); menu names.
 - Completeness: name and one paragraph.
-- Today: nothing.
+- Today: runs (2026-12-26/27, `psi/readme/spooler.md`; `psi/test_printer.py`, `test_spooler.py`, `test_printing.py`): the queue on the disk, the spooler's process, the manipulator, HARDCOPY, `printer`, `format_printer`, `hard_copy/9`, pages as PNG files; EUODHILOS, Kappa-II, KWIC and COGITO print through it. No code of it is held. Not built: a real circuit under remote print (it waits for LIA-net).
 - Route / oracle: IPSJ 33rd convention 4D-12 (`lit/ipsj/114017_KJ00001330823.pdf` pp. 1-2, read 2026-12-12): `virtual_printer`, `printer_spooler` inheriting `as_spooler`, a management file that survives shut-down, the manipulator's four functions; `overview-e.tex` 1271-1273, 1432-1435. Survey grade B (`reconstruction_survey.md`, 2026-12-12).
 - Verdict: **partial** (was **not** until the 4D-12 paper was read, 2026-12-12). U1 D2.
 
@@ -818,7 +839,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   format family f822 is decoded; the held `psdpim/FONT.DIR` holds 6
   fonts and an icon.
 - Completeness: behaviour and screens.
-- Today: built 2026-12-14 (psi/readme/font_editor.md): system-menu item, char and pattern modes, TM-112's first trip, an edit saved and read back equal; ROTATE, REFLECT, DRAW LINE, FLOPPY not implemented, as in TM-112.
+- Today: built 2026-12-14 (psi/readme/font_editor.md): system-menu item, char and pattern modes, TM-112's first trip, an edit saved and read back equal; ROTATE, REFLECT, DRAW LINE, FLOPPY not implemented, as in TM-112. Since 2026-12-27 DRAW follows the mouse and the middle button moves the box.
 - Route / oracle: from TM-115's screens and dialogues. The oracle is
   TM-115 plus the held fonts read back.
 - Size: L. Unblocks: no held program.
@@ -833,7 +854,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
     4), not held;
   - pattern and graphics editors: names only.
 - Completeness: name to prose.
-- Today: nothing.
+- Today: Edips built in part 2026-12-27 (psi/readme/edips.md): the screens' window, menu and messages, both modes, the transducer, macros and undo; the graphics editor taken to be the PSI graphics tool (psi/readme/drawing.md); the pattern editor taken to be the font editor under its later name (`psi/standin/pattern_editor.esp`, owner 2026-12-26). Document processing: nothing.
 - Route / oracle: none faithful except Edips' menu.
 - Survey grade B (`reconstruction_survey.md`, 2026-12-12): Edips (TR-087 p. 8, TM-126 p. 6, the video's `edips` window); the graphics editor (`overview-e.tex` 1467-1469) is probably the PSI graphics tool of TM-785, a full manual (INFERENCE; register row RCN-graphics_tool).
 - Verdict: **partial** (Edips and the graphics editor; the pattern editor and document processing stay names). U1 D2.
@@ -846,10 +867,12 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   `psi/standin/whiteboard.esp`, shell.md §2.5): the coordinator's object, Pmacs's
   From/To Whiteboard, the Debugger Menu's items, the inspector's from_WB, the file
   manipulator's to whiteboard, control#"r"/"w" in the line readers, and the OURS
-  macOS clipboard bridge; its system-menu item is not built. The others: nothing.
-- Route / oracle: from the screens.
+  macOS clipboard bridge. Since 2026-12-27 the system menu has its item, the
+  user process list and the process manipulator (`psi/readme/simpos_tools.md`
+  §1b, `psi/test_procman.py`). Their windows are OURS: no picture is held.
+- Route / oracle: from the texts (TM-181 p3, fuzclust README, TM-100 Fig. 3.1).
 - Size: S each. Unblocks: system-menu completeness.
-- Verdict: **partial**. U1 D2 S2.
+- Verdict: **partial** (the windows' look; `window manipulator`, `network`, `kanakan initiate`, `login` as menu items). U1 D2 S2.
 
 **S22. System fonts (`>sys>font>kanji_16.font` etc.).**
 - Layer: S.
@@ -978,7 +1001,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 - Docs: abstract only, `ifs/_catalogue/abst/027.html` (read: features
   list, "manual (Japanese)").
 - Completeness: abstract.
-- Today: nothing.
+- Today: reconstructed 2026-12-27 (`psi/readme/sam.md`, `psi/sam_esp/`, `psi/test_sam.py`): 16 ESP classes run from the system menu; the algebra from the algorithm reports, every printed result in the reports in git matched; the language and command names INFERENCE (the 5L-10 paper and the thesis were not reachable).
 - Route / oracle: acquisition. The commented path
   `solver-prover/simpos/sam.tar.Z` gives HTTP 500 and 404
   (`IFS_MANIFEST.md`).
@@ -1018,8 +1041,10 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 **A4. QUTE, IFS 26.**
 - Layer: A.
 - What: a UNIX program, not this machine.
-- Docs: FGCS'84 `fgcs/1984/FGCS84en-proc/84eFLP1-2.pdf` (9 pp.): syntax, semantics, examples. Survey grade B (`reconstruction_survey.md`, 2026-12-12); not this machine (DEC-2060).
-- Verdict: **partial**.
+- Docs: FGCS'84 `fgcs/1984/FGCS84en-proc/84eFLP1-2.pdf` (9 pp.): syntax, semantics, examples. Survey grade A (`reconstruction_survey.md`; TR-106, the operating manual); not this machine (DEC-2060).
+- Today: built 2026-12-27 (`psi/readme/qute.md`): a standalone interpreter (host OURS); TR-106's debugger session and its seven programs run.
+- Route / oracle: TR-106's printed sessions and results; an original from a holder would replace it.
+- Verdict: **partial** (the language and top level from the manual; the DEC-10 Prolog host is not here).
 
 **A5. The CAL cross system.**
 - Layer: A.
@@ -1037,6 +1062,9 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   them lost.
 - Printed text found (survey grade B (`reconstruction_survey.md`, 2026-12-12)): FGCS'92 `92ePIM-2.pdf` pp. 8-9 (the programs, problem sizes, speed-up figures), TM-1260 p. 30, TR-742 pp. 9-11, TR-799 pp. 11, 20-22.
 - Verdict: **partial** (pentomino and best-path rebuilt from the descriptions; the figures and the problems' known answers as oracle).
+- **Rebuilt 2026-12-27** (`fgcs92_benchmarks.md`): both programs run on
+  PIMOS and agree with independent programs of ours; the speed-up figures
+  are not reproduced.
 
 **A7. helic2's missing files (about 390 of 590) and rodin's modules (4 of 111 recovered).**
 - Layer: A.
@@ -1159,7 +1187,7 @@ for a witness.
 | C4 | done 2026-12-10: the nine App. A classes stood in (`psi/readme/simpos_fs_classes.md`); `directory.esp` stays INTERPOLATED | TR-524 App. A printed file classes; `morphana/_simpos/bfiles.esp` | M |
 | C5 | `basic_window.esp` (14 PRINTED, 117 OURS labels) | TM-065 pp. 15-16 printed `bare_window`, `with_border`, `with_label`, `window_with_border_and_label` | M |
 | C6 | tutorial run on `pimos_login_requester` | TM-134's own program (A1) | S |
-| C7 | DONE (item only, 2026-12-10): `garbage collection` on the system menu after a typed login, counted, nothing collected | TM-1021 (GC modes, area table); label TM-181 p3 | S |
+| C7 | DONE (2026-12-10 the item; 2026-12-27 it collects and shows the figures, S13) | TM-1021 (GC modes, area table); label TM-181 p3 | S |
 | C8 | DONE (2026-12-10): `me`/`me` typed at `login_program.esp`, footer `USER : me`; `pmpsi` kept for the boot route | TM-134 folio 62: `me`/`me` for unregistered users; footer `USER : me` | XS |
 
 ## 7. Documents referenced in what we hold but not held (acquisition gaps)
@@ -1237,11 +1265,11 @@ outside the repository and needs the owner.
 | M | 5 | 0 | 3 (M1, M3, M4) | 2 (M2, M5) | 0 |
 | O | 3 | 0 | 1 (O1) | 1 (O3) | 1 (O2, not needed) |
 | H | 4 | 1 (H1, from held binary plus docs) | 3 (H2, H3, H4) | 0 | 0 |
-| S | 24 | 7 (S1, S3, S4, S9, S11, S19, S24) | 15 (S2, S5, S6, S7, S8, S10, S12, S13, S14, S16, S18, S20, S21, S22, S23) | 2 (S15, S17) | 0 |
+| S | 24 | 7 (S1, S3, S4, S9, S11, S19, S24) | 17 (S2, S5, S6, S7, S8, S10, S12, S13, S14, S15, S16, S17, S18, S20, S21, S22, S23) | 0 | 0 |
 | E | 3 | 0 | 3 (E1, E2, E3) | 0 | 0 |
 | A | 7 | 2 (A1, A2) | 3 (A3, A4, A6) | 1 (A5) | 1 (A7, unknown) |
-| all | 46 | 10 | 28 | 6 | 2 |
+| all | 46 | 10 | 30 | 4 | 2 |
 
 Notes on the table:
-- S20 counts as partial (Edips and the graphics editor). S18, S20, S22, E3, A3, A4 and A6 moved from "not" to partial on 2026-12-12, after `reconstruction_survey.md` found held text for each.
+- S20 counts as partial (Edips and the graphics editor). S18, S20, S22, E3, A3, A4 and A6 moved from "not" to partial on 2026-12-12, after `reconstruction_survey.md` found held text for each. S15 and S17 moved on 2026-12-27, when both were built.
 - A2's demo programs are "not". Its printed examples are recreatable.

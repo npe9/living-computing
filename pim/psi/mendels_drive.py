@@ -106,6 +106,14 @@ EDGES_TAPE = os.path.join(HERE, 'mendels_tapes', 'tsl.json')
 # the doc route with test_mendels_drive.SAVE; tsl.json's 253 exchanges,
 # then 5 empty ones (PIMOS is not asked again)
 SAVE_TAPE = os.path.join(HERE, 'mendels_tapes', 'tsl_save.json')
+# the constraint step's live recording (psi/readme/mendels_drives.md "The
+# TSL formula, proved and run", 2026-12-27): PIMOS from PROMPT.pkl on the
+# execute route with test_mendels_drive.CONSTRAIN and a budget (example1's
+# net never ends by itself)
+CONSTRAIN_TAPE = os.path.join(HERE, 'mendels_tapes', 'constrain.json')
+# the data phase's list format (same page, "The list format"): the execute
+# route with test_mendels_drive.LIST; the net ends by itself
+LIST_TAPE = os.path.join(HERE, 'mendels_tapes', 'list.json')
 
 # the Top Menu's items' centres (mendel_win.esp create_phase_window/6,
 # :522-539; inside (338, 22), 16 high)

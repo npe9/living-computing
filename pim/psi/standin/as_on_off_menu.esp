@@ -17,6 +17,10 @@ class as_on_off_menu has
 
 instance
 
+% OURS (2026-12-27): the mark of an on/off menu (psi/cil.py as_menu_input
+% read/2 leaves such a menu's reading to read/2 below)
+attribute on_off := yes;
+
 % :read(W, ^Code) -- INTERPOLATED (selector TM-125 p18 read/2; the answer
 % Id(Status) HELD-SOURCE celplace main.esp:461, above; body OURS): the
 % next item picked (as_menu.esp item_clicked/3 puts its Id in the buffer),

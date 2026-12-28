@@ -1,0 +1,70 @@
+{
+ "about": "ref/flib/src/mpsi_fel.kl1 (RCN-flib) on PIMOS 3.6: needs FLIB_SNAP, a snapshot of ref/native/export_image.py; re-run by tools/inject_run.py",
+ "tests": [
+  "ref/flib/test_flib.py"
+ ],
+ "injections": [
+  {
+   "name": "statistics_not_halved",
+   "file": "ref/flib/src/mpsi_fel.kl1",
+   "old": "N := L / 2 |",
+   "new": "N := 0 - L |",
+   "expect": [
+    "test_string_util_fel"
+   ]
+  },
+  {
+   "name": "jis_letters_off",
+   "file": "ref/flib/src/mpsi_fel.kl1",
+   "old": "A := C - 16#\"2300\"",
+   "new": "A := C - 16#\"2301\"",
+   "expect": [
+    "test_string_util_fel"
+   ]
+  },
+  {
+   "name": "mask_takes_the_systems_tags",
+   "file": "ref/flib/src/mpsi_fel.kl1",
+   "old": "M = -65408",
+   "new": "M = -1",
+   "expect": [
+    "test_section_9_1",
+    "test_section_9_2"
+   ]
+  },
+  {
+   "name": "wrong_package",
+   "file": "ref/flib/src/mpsi_fel.kl1",
+   "old": "get_code(work, M, P, A, S)",
+   "new": "get_code(pimos, M, P, A, S)",
+   "expect": [
+    "test_devices",
+    "test_par",
+    "test_section_9_1",
+    "test_section_9_2",
+    "test_string_util_fel"
+   ]
+  },
+  {
+   "name": "no_code_in_place_of_a_raise",
+   "file": "ref/flib/src/mpsi_fel.kl1",
+   "old": "predicate_to_code(module#fel, nothing, 0, C)",
+   "new": "C = []",
+   "expect": [
+    "test_devices",
+    "test_section_9_1",
+    "test_section_9_2",
+    "test_string_util_fel"
+   ]
+  },
+  {
+   "name": "append_opens_for_writing",
+   "file": "ref/flib/src/mpsi_fel.kl1",
+   "old": "opening(r, Name, FR, R) :- true | FR = [open(Name, read(R))].",
+   "new": "opening(r, Name, FR, R) :- true | FR = [open(Name, write(R))].",
+   "expect": [
+    "test_devices"
+   ]
+  }
+ ]
+}

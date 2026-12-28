@@ -22,4 +22,16 @@ class standard_popup_menu has
 nature
         temporary_menu;
 
+instance
+
+% ICOTEXT (2026-12-26), INFERENCE (USAGE): a pick does not end a pop-up
+% menu, deactivate/1 does.  The held kei_select.esp show_menu/4 shows one,
+% then reads in a loop, turning the picked item on, until DECIDE or
+% CANCEL, and only then sends deactivate/1; user_int.esp mode_select/2 too
+% deactivates after its read.  The stand-in's menu is taken off at a pick,
+% so temporary_menu read/2 puts it up again when it is read with no pick
+% waiting (OURS way; in temporary_menu, as an inherited primary is an
+% alternative of an overriding one, TM-388 3.4).
+attribute stays := yes;
+
 end.

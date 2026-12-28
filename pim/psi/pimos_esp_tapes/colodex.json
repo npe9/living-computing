@@ -1,0 +1,206 @@
+{
+ "app": "colodex",
+ "typed": [
+  "package:define(colodex,user)",
+  "setenv task:package=colodex",
+  "cd \">sys>user>colodex\"",
+  "load(\"colodex.exe\")",
+  "listener"
+ ],
+ "exchanges": [
+  {
+   "from_psi": [],
+   "to_psi": [
+    "00000026000000000000006800000003000000000000000a000000002370236d237023732369234c"
+   ]
+  },
+  {
+   "from_psi": [
+    "00000026000000000000000100000000"
+   ],
+   "to_psi": [
+    "00000026000000000000007e00000000"
+   ]
+  },
+  {
+   "from_psi": [],
+   "to_psi": []
+  },
+  {
+   "from_psi": [
+    "00000026000000000000000100000000"
+   ],
+   "to_psi": [
+    "000000260000000000000082000000010000001a2121234b234c23312121234c2369237323742365236e236523722373"
+   ]
+  },
+  {
+   "from_psi": [
+    "00000026000000000000000100000000"
+   ],
+   "to_psi": [
+    "0000002600000000000000840000000100000000"
+   ]
+  },
+  {
+   "from_psi": [
+    "00000026000000000000000500000000"
+   ],
+   "to_psi": [
+    "00000026000000000000008f00000000"
+   ]
+  },
+  {
+   "from_psi": [
+    "00000026000000000000000100000000"
+   ],
+   "to_psi": [
+    "00000026000000000000004600000000",
+    "00000026000000000000006f00000001000000d82176217621762121234b234c23312121234c2349235323542345234e234523522121214a2356212123332125233623302330212123322330215d234d23612379215d23392333214b2121217621762176000a23442345234623412355234c23542121235023412343234b234123472345212121212121212721212363236f236c236f236423652378000a23432355235223522345234e23542121234423492352234523432354234f2352235921212127212121642373237923732164237523732365237221642363236f236c236f236423652378000a000a"
+   ]
+  },
+  {
+   "from_psi": [
+    "00000026000000000000000100000000"
+   ],
+   "to_psi": [
+    "00000026000000000000006f0000000100000008214e2331214f2121"
+   ]
+  },
+  {
+   "from_psi": [
+    "00000026000000000000000100000000"
+   ],
+   "to_psi": [
+    "00000026000000000000007000000000"
+   ]
+  },
+  {
+   "from_psi": [
+    "00000026000000000000000100000000"
+   ],
+   "to_psi": [
+    "00000026000000000000006e00000000"
+   ]
+  },
+  {
+   "from_psi": [],
+   "to_psi": []
+  },
+  {
+   "from_psi": [
+    "000000260000000000000001000000010000001423612364236423652372233821272367236f2125"
+   ],
+   "to_psi": [
+    "00000026000000000000004600000000",
+    "00000028000000000000025900000004000000000000000a00000000000000222370236d237023732369235423752373236523722174217423642365236d236f234d236123722331233923392331234d"
+   ]
+  },
+  {
+   "from_psi": [
+    "00000028000000000000000100000000"
+   ],
+   "to_psi": [
+    "00000028000000000000026c00000002ffffffff0000000000000000"
+   ]
+  },
+  {
+   "from_psi": [
+    "0000002800000000000000010000000100000000"
+   ],
+   "to_psi": [
+    "00000028000000000000026c00000002ffffffff0000000600000001233523352335236d"
+   ]
+  },
+  {
+   "from_psi": [],
+   "to_psi": []
+  },
+  {
+   "from_psi": [],
+   "to_psi": []
+  },
+  {
+   "from_psi": [
+    "0000002800000000000000010000000100000004ffffffff"
+   ],
+   "to_psi": [
+    "00000028000000000000026c00000002ffffffff00000248000000022150237923652373214a214e21502330212423732375236323632365237323732151212421502331212423732375236323632365237323732151212421502332212423732375236323632365237323732151212421502333212423732375236323632365237323732151212421502334212423732375236323632365237323732151212421502335212423732375236323632365237323732151212421502336212423732375236323632365237323732151214f214b2124214e215023302124214e21502330212423312334233323362151212421502336233721242332233123342336233923302151214f21512124215023312124214e21502330212423312334233323362151212421502336233721242332233123342336233923302151214f21512124215023322124214e21502330212423312334233323362151212421502339233721242332233023392332233023302151214f21512124215023332124214e215023302124233123342333233621512124215023312331233221242332233023392332233023302151214f21512124215023342124214e215023302124233123342333233621512124215023312332233721242332233023392332233023302151214f21512124215023352124214e215023302124233123342333233621512124215023312334233221242332233023392332233023302151214f21512124215023362124214e215023302124233123342333233621512124215023312334233821242332233023392332233023302151214f2151214f212423312330233123362151"
+   ]
+  },
+  {
+   "from_psi": [],
+   "to_psi": []
+  },
+  {
+   "from_psi": [
+    "000000280000000000000001000000010000000223300000"
+   ],
+   "to_psi": [
+    "00000026000000000000006f0000000100000002000a0248",
+    "00000028000000000000004600000000",
+    "00000028000000000000003c00000000"
+   ]
+  },
+  {
+   "from_psi": [
+    "00000026000000000000000100000000",
+    "00000028000000000000000100000000"
+   ],
+   "to_psi": [
+    "00000026000000000000006f0000000100000008214e2332214f2121"
+   ]
+  },
+  {
+   "from_psi": [
+    "00000026000000000000000100000000"
+   ],
+   "to_psi": [
+    "00000026000000000000007000000000"
+   ]
+  },
+  {
+   "from_psi": [
+    "00000026000000000000000100000000"
+   ],
+   "to_psi": [
+    "00000026000000000000006e00000000"
+   ]
+  },
+  {
+   "from_psi": [],
+   "to_psi": []
+  }
+ ],
+ "result": {
+  "stop": "would suspend: no process is ready: <simpos##process> is suspended",
+  "where": "['simpos##process @47e', 'simpos##process:suspend/2 @6', 'simpos##stream @78', 'simpos##stream @54', 'simpos##editor_command_interpreter @2b3', 'simpos##editor_command_interpreter @f4', 'pimfep##pimos_window_process @1a8', 'pimfep##pimos_window_process @1c6', 'pimfep##pimos_window_process:goal/1 @4', 'simpos##as_program @74', 'simpos##as_program @6a', '<simpos##process> ends @0']",
+  "window": "olodex:: f_multiplexer\" Loaded\n\"colodex:: test_MagCost1\" Loaded\n\"colodex:: cell_library\" Loaded\n\"colodex:: agent\" Loaded\n\"colodex:: r8b\" Loaded\n\"colodex:: combination8_6\" Loaded\n\"colodex:: f_ctrlMag1\" Loaded\n\"colodex:: sseo\" Loaded\n\"colodex:: a1n\" Loaded\n\"colodex:: main_block\" Loaded\n\"colodex:: r9b\" Loaded\n\"colodex:: design0\" Loaded\n\"colodex:: f_ctrlMag2\" Loaded\n\"colodex:: f_block\" Loaded\n\"colodex:: f_imultiplexer\" Loaded\n\"colodex:: translate_s\" Loaded\n\"colodex:: agent_storage\" Loaded\n\"colodex:: a2n\" Loaded\n\"colodex:: sub_block\" Loaded\n\"colodex:: rcb\" Loaded\n\"colodex:: agent_addValue\" Loaded\n\"colodex:: c_alternative\" Loaded\n\"colodex:: design1\" Loaded\n\"colodex:: a4h\" Loaded\n\"colodex:: cell\" Loaded\n\"colodex:: f_delay\" Loaded\n\"colodex:: rgb\" Loaded\n\"colodex:: distributer\" Loaded\n\"colodex:: make_NJ_d\" Loaded\n\"colodex:: f_andlist\" Loaded\n\"colodex:: load_balancer\" Loaded\n\"colodex:: d24\" Loaded\n\"colodex:: combination16\" Loaded\n\"colodex:: process\" Loaded\n\"colodex:: t24\" Loaded\n\"colodex:: adder64\" Loaded\n\"colodex:: adder8\" Loaded\n\"colodex:: c_delay\" Loaded\n\"colodex:: evaluate_dl\" Loaded\n\"colodex:: i2b\" Loaded\n\"colodex:: combination17\" Loaded\n\"colodex:: t2b\" Loaded\n\"colodex:: agent_util\" Loaded\n\"colodex:: rules\" Loaded\n\"colodex:: f_add_sub_comp\" Loaded\n\"colodex:: agent_reduct_NJ\" Loaded\n\"colodex:: mc4\" Loaded\n\"colodex:: f_ctrlBoxMag\" Loaded\n\"colodex:: combination4\" Loaded\n\"colodex:: combination11\" Loaded\n\"colodex:: make_NJ_c\" Loaded\n\"colodex:: t2d\" Loaded\n\"colodex:: t_alternative\" Loaded\n\"colodex:: n2n\" Loaded\n\"colodex:: agent_transmit\" Loaded\n\"colodex:: combination5\" Loaded\n\"colodex:: v1n\" Loaded\n\"colodex:: n2p\" Loaded\n\"colodex:: combination6\" Loaded\n\"colodex:: f_adderN\" Loaded\n\"colodex:: x1b\" Loaded\n\"colodex:: storage\" Loaded\n\"colodex:: agent_delay\" Loaded\n\"colodex:: n3n\" Loaded\n\"colodex:: combination7_1\" Loaded\n\"colodex:: x2b\" Loaded\n\"colodex:: f_alu0\" Loaded\n\"colodex:: combination8_7\" Loaded\n\"colodex:: n3p\" Loaded\n\"colodex:: combination7_2\" Loaded\n\"colodex:: combine_nj\" Loaded\n\"colodex:: fdn\" Loaded\n\"colodex:: f_register\" Loaded\n\"colodex:: reduct_NJ\" Loaded\n\"colodex:: n4n\" Loaded\n\"colodex:: util\" Loaded\n\"colodex:: product_NJ\" Loaded\n\"colodex:: f_comparator\" Loaded\n\"colodex:: fdp\" Loaded\n\"colodex:: f_adderList\" Loaded\n\"colodex:: test_MagSpeed16\" Loaded\n\"colodex:: combination8_8\" Loaded\n\"colodex:: combination10\" Loaded\n\"colodex:: n4p\" Loaded\n\"colodex:: fdr\" Loaded\n\"colodex:: f_bit_adder\" Loaded\n\"colodex:: combination9\" Loaded\n\"colodex:: f_twos_complement\" Loaded\n\"colodex:: n6b\" Loaded\n\"colodex:: test_diffeq\" Loaded\n\"colodex:: f_ram\" Loaded\n\"colodex:: agent_2\" Loaded\n\"colodex:: fds\" Loaded\n\"colodex:: agent_redesign\" Loaded\n\"colodex:: agent_product_NJ\" Loaded\n\"colodex:: n8b\" Loaded\n\"colodex:: combination8_1\" Loaded\n\"colodex:: fj4\" Loaded\n\"colodex:: f_flipflop\" Loaded\n\"colodex:: n9b\" Loaded\n\"colodex:: agent_evaluate\" Loaded\n\"colodex:: r256\" Loaded\n\"colodex:: makeConstraint\" Loaded\n\"colodex:: ncb\" Loaded\n\"colodex:: f_InTerminal\" Loaded\n\"colodex:: ngb\" Loaded\n\"colodex:: f_adders\" Loaded\n\"colodex:: main\" Loaded\n\"colodex:: combination8_2\" Loaded\n\"colodex:: o2b\" Loaded\n\"colodex:: alt_redesign\" Loaded\n\"colodex:: plib\" Loaded\n\"colodex:: combination8_3\" Loaded\n\"colodex:: from_C\" Loaded\n\"colodex:: f_OutTerminal\" Loaded\n\"colodex:: agent_4\" Loaded\n\"colodex:: r2n\" Loaded\n\"colodex:: designl\" Loaded\n\"colodex:: f_ctrlBox\" Loaded\n\"colodex:: evaluate_c\" Loaded\n\"colodex:: r2p\" Loaded\n\"colodex:: f_adder_subtracter\" Loaded\n\"colodex:: agent_1\" Loaded\n\"colodex:: f_adders2\" Loaded\n\"colodex:: test_gcd\" Loaded\n\"colodex:: u_pool\" Loaded\n\"colodex:: f_gate\" Loaded\n\"colodex:: r3n\" Loaded\n\"colodex:: f_ctrlBox_gcd\" Loaded\n\"colodex:: f_subtracter\" Loaded\n\"colodex:: evaluate_c1\" Loaded\n\"colodex:: combination12\" Loaded\n\"colodex:: f_incrementer\" Loaded\n\"colodex:: r3p\" Loaded\n\"colodex:: f_PFmultiplier\" Loaded\n\"colodex:: f_multiplier\" Loaded\n\"colodex:: combination13\" Loaded\n\"colodex:: r4n\" Loaded\n\"colodex:: f_adder\" Loaded\n\"colodex:: f_BoothC\" Loaded\nLoad Succeeded\nShell>> ",
+  "instructions": 70880401,
+  "exchanges": 23,
+  "given": [
+   [
+    3,
+    "listener_place"
+   ],
+   [
+    11,
+    "go"
+   ],
+   [
+    15,
+    "area_max"
+   ],
+   [
+    16,
+    "time_max"
+   ],
+   [
+    18,
+    "quit"
+   ]
+  ],
+  "left": [],
+  "written": {}
+ }
+}

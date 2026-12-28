@@ -25,7 +25,22 @@ class abort_handler has
 % INTERPOLATED from: the front end's create/6 @5d-61.
 :create(Class, Handler) :- :new(Class, Handler);
 
+% the coordinator's own (coordinator.esp abort/2), 0 until asked for
+% INTERPOLATED (representation OURS)
+attribute coordinators := 0;
+
 instance
+
+% 2026-12-27: USAGE kwic-esp src/searchMan.esp:274-338: the coordinator's
+% handler has a window, a menu of what can be aborted, `:window(H,W)` and
+% `H!window := MyMenu`, and the place and size a program's own menu takes
+% there, H!size_w, size_h, position_w, position_h.  INFERENCE: that menu is
+% shown when the user asks to abort; no key asks for it here (OURS: no
+% throw is modelled), so window is 0 and the numbers are OURS.
+% INTERPOLATED (slots USAGE; values OURS)
+attribute window := 0, size_w := 360, size_h := 120, position_w := 460, position_h := 400;
+% INTERPOLATED (selector USAGE searchMan.esp:281; body OURS)
+:window(H, W) :- W = H!window;
 
 % INTERPOLATED from: fep_services.md §6.7 (abort_device/4's send).
 % No throw is modelled: it succeeds and does nothing.

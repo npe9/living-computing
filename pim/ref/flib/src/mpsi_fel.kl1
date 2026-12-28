@@ -1,0 +1,121 @@
+%% FLIB (TR-529), RECONSTRUCTED-FROM-MANUAL.  No source is held: the manual
+%% gives each predicate's arguments and meaning, and the bodies are OURS.
+%% Module fel for the Multi-PSI, PIMOS 3.6 (section 2, pp. 5-6): the
+%% predicates of pdss_fel.kl1 on PIMOS's devices and builtins (the PIMOS
+%% manual, e-*.tex).
+
+:- module fel.
+:- public open_window/3, open_file/4, timer/1,
+          appendstring/3, appendstring/2, sub_string/5, setsubstring/4, char_to_ascii/2,
+          mini/3, maxi/3, atom_to_name/2, name_to_atom/2, atom_to_number/2,
+          get_code/5, shoen_execute/7, shoen_raise/3, version/2,
+          if_unbound/3, console/2, new_default_string/2, processor/1, supply/2,
+          stats_tag/2, nothing/0.
+
+% 2.1 Virtual device open
+open_window(Stream, Name, Status) :- true |
+    shoen:raise(pimos_tag#task, general_request, [window(normal(WR,_,_))]),
+    WR = [create(Name, R)], window1(R, Stream, Status).
+window1(normal(W,_,_), Stream, Status) :- true |
+    Status = normal, buffer:interaction_filter(B, W), B = [show(_)|Stream].
+otherwise.
+window1(_, _, Status) :- true | Status = abnormal.
+
+% Mode r, w or a (p. 5), PIMOS's read, write, append
+open_file(Stream, Name, Mode, Status) :- true |
+    shoen:raise(pimos_tag#task, general_request, [file(normal(FR,_,_))]),
+    opening(Mode, Name, FR, R), file1(R, Mode, Stream, Status).
+opening(r, Name, FR, R) :- true | FR = [open(Name, read(R))].
+opening(w, Name, FR, R) :- true | FR = [open(Name, write(R))].
+opening(a, Name, FR, R) :- true | FR = [open(Name, append(R))].
+file1(normal(F,_,_), r, Stream, Status) :- true | Status = normal, buffer:input_filter(Stream, F).
+otherwise.
+file1(normal(F,_,_), _, Stream, Status) :- true | Status = normal, buffer:output_filter(Stream, F).
+otherwise.
+file1(_, _, _, Status) :- true | Status = abnormal.
+
+% PIMOS's timer has the messages of p. 5 itself; the count is taken in
+% milliseconds, as PDSS's
+timer(Stream) :- true |
+    shoen:raise(pimos_tag#task, general_request, [timer(normal(TR,_,_))]),
+    TR = [create(R)], timer1(R, Stream).
+timer1(normal(T,_,_), Stream) :- true | T = [set_time_unit(msec, _)|Stream].
+
+% 2.2 Strings
+appendstring(A, B, R) :- true | builtin#append_string(A, B, R).
+appendstring(L, R) :- true | builtin#append_string(L, R).
+sub_string(S, P, L, Sub, Copy) :- true | builtin#substring(S, P, L, Sub, Copy).
+setsubstring(S, P, R, New) :- true | builtin#set_substring(S, P, R, New).
+% PIMOS's strings are JIS X 0208: digits and letters at 16#2300 above their
+% ASCII, the symbols by table (the JIS cells, two characters an entry)
+char_to_ascii(C, A) :- C < 256 | A = C.
+char_to_ascii(C, A) :- C >= 16#"2330", C =< 16#"237A" | A := C - 16#"2300".
+otherwise.
+char_to_ascii(C, A) :- true |
+    symbol(0, C, {16#"2121",32, 16#"212A",33, 16#"2149",34, 16#"2174",35, 16#"2170",36, 16#"2173",37,
+                  16#"2175",38, 16#"2147",39, 16#"214A",40, 16#"214B",41, 16#"2176",42, 16#"215C",43,
+                  16#"2124",44, 16#"215D",45, 16#"2125",46, 16#"213F",47, 16#"2127",58, 16#"2128",59,
+                  16#"2163",60, 16#"2161",61, 16#"2164",62, 16#"2129",63, 16#"2177",64, 16#"214E",91,
+                  16#"2140",92, 16#"214F",93, 16#"2130",94, 16#"2132",95, 16#"212E",96, 16#"2150",123,
+                  16#"2143",124, 16#"2151",125, 16#"2141",126}, A).
+symbol(I, C, T, A) :- I < 66, vector_element(T, I, C), J := I + 1, vector_element(T, J, X) | A = X.
+symbol(66, C, _, A) :- true | A = C.
+otherwise.
+symbol(I, C, T, A) :- true | J := I + 2, symbol(J, C, T, A).
+
+% 2.3 Comparison
+mini(A, B, M) :- A =< B | M = A.
+mini(A, B, M) :- A > B | M = B.
+maxi(A, B, M) :- A >= B | M = A.
+maxi(A, B, M) :- A < B | M = B.
+
+% 2.4 Atoms
+atom_to_name(A, N) :- true | atom_table:get_atom_name(A, S), object(S, N).
+name_to_atom(N, A) :- true | atom_table:intern(N, S), object(S, A).
+object(normal(X), Y) :- true | Y = X.
+% p. 6: "On Multi-Psi II : the hash value of the atom"
+atom_to_number(A, N) :- true | hash(A, N, _).
+
+% 2.5 Code: the module in the package FLIB is compiled in (work, OURS)
+get_code(M, P, A, Code, Status) :- true |
+    module_table:cache_table([get_code(work, M, P, A, S)]), code1(S, Code, Status).
+code1(normal(C), Code, Status) :- true | Code = C, Status = normal.
+otherwise.
+code1(_, _, Status) :- true | Status = abnormal.
+
+% 2.6 Shoen.  statistics(High, Low), twice the reductions
+% (e-shoen.tex), given as one integer (p. 6)
+shoen_execute(Code, Argv, Min, _Max, Mask, Ctl, Rpt) :- true |
+    shoen:execute(Code, Argv, Min, 4096, Mask, Ctl, R), report(R, Rpt).
+report([exception(raised, {_,Type,Info}, C, A)|R], Rpt) :- true |
+    predicate_to_code(module#fel, nothing, 0, C), A = {},
+    Rpt = [raised(Type,Info)|Rpt1], report(R, Rpt1).
+report([statistics(_, L)|R], Rpt) :- N := L / 2 | Rpt = [statistics(N)|Rpt1], report(R, Rpt1).
+report([], Rpt) :- true | Rpt = [].
+otherwise.
+report([X|R], Rpt) :- true | Rpt = [X|Rpt1], report(R, Rpt1).
+shoen_raise(Tag, Info, Data) :- true | shoen:raise(Tag, Info, Data).
+
+% 2.7 Version: the manual's own, 1.0 (p. 1)
+version(Num, Comment) :- true |
+    Num = {1,0}, Comment = "FLIB 1.0 fel for PIMOS, reconstructed from TR-529".
+
+% -- OURS ---------------------------------------------------------------
+if_unbound(X, R, X1) :- true | unbound(X, V), unbound1(V, R, X1).
+unbound1({X}, R, X1) :- true | R = no, X1 = X.
+otherwise.
+unbound1({_,_,X}, R, X1) :- true | R = yes, X1 = X.
+% console(String, ^Done): the shell's standard output
+console(S, D) :- true |
+    shoen:raise(pimos_tag#shell, get_std_out, W), W = [putb(S),flush(D0)], flushed(D0, D).
+flushed(X, D) :- wait(X) | D = done.
+new_default_string(S, N) :- true | new_string(S, N, 16).
+processor(P) :- true | current_node(P, _).
+supply(C, C1) :- true | C = [add_resource(0, 2000000000),allow_resource_report|C1].
+% stats_tag(^Tag, ^Mask): start_stats's own exception, one of the user's
+% bits 0-7, and its shoen's mask, that bit and the language's 16-31: the
+% system's own, 8-15, by which a program gets its devices, pass (Fig.
+% "Exception Tag Bit Position Allocations")
+stats_tag(T, M) :- true | T = 128, M = -65408.
+% what goes on in place of a goal that raised
+nothing :- true | true.

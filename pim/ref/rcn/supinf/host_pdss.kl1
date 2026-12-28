@@ -1,0 +1,21 @@
+% host_pdss.kl1: what the SUP-INF solver takes from its host, for PDSS.
+% fel:open_file/4 is FLIB's (TM-882 p. 2, "not strictly needed"); only the
+% call the solver makes is here, OURS.  atom_string/2: OURS.
+
+:- module fel.
+:- public open_file/4.
+
+open_file(Stream,FileN,Mode,Status) :- true |
+    si_host:atom_string(FileN,Name), open1(Name,Mode,Status,Stream).
+
+open1(Name,Mode,Status,Stream) :- wait(Name) |
+    file:create(Stream,Name,Mode,St), status(St,Status).
+
+status(success,Status) :- true | Status=normal.
+otherwise.
+status(St,Status) :- wait(St) | Status=abnormal.
+
+:- module si_host.
+:- public atom_string/2.
+
+atom_string(X,S) :- true | atom_name(X,S).

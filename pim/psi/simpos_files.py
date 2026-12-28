@@ -59,6 +59,12 @@ LABELS = {
         '`:purge(Directory)`; the meaning RECONSTRUCTED-FROM-MANUAL TM-401 PDF p11 (folio 10) (7): of the files '
         'in the remote side\'s current directory, every same-name file but the latest version erased; the same on '
         'a local directory INFERENCE; TR-524 PDF p9: versions kept until the user purges them; body OURS)',
+    ('simpos##directory', 'instance', 'purge', 2):
+        'INTERPOLATED (selector USAGE cbcdss analyzer.esp:745-748: a dictionary written again, then '
+        '`:purge(Dir,Obj!pred_name)`; the meaning INFERENCE, purge/1 for the files of one name; body OURS)',
+    ('simpos##directory', 'instance', 'remove', 3):
+        'INTERPOLATED (selector and arguments HELD, pimos_file remove/2 @1e4-1ea; the meaning INFERENCE from '
+        'write_open/4, which makes the file again after it; body OURS)',
     ('simpos##directory', 'instance', 'expunge', 1):
         'INTERPOLATED (selector HELD, pimos_directory expunge/3 @13f-142; TR-524 Table 3 :expunge/i; body OURS)',
     ('simpos##directory', 'class', 'parent_directory', 5):
@@ -106,6 +112,9 @@ LABELS = {
     ('simpos##standard_output_file', 'instance', 'putt', 2):
         'INTERPOLATED (selector HELD-SOURCE MENDELS med_util.esp:171; the text KNOWN-PLAINTEXT from the held '
         'example*.med, simpos_files.unparse; body OURS)',
+    ('simpos##standard_output_file', 'instance', 'putt', 3):
+        'INTERPOLATED (selector HELD-SOURCE desq compp4t.esp:222, 2026-12-27; INFERENCE putt/4 without VarsOut; '
+        'body OURS)',
     ('simpos##standard_output_file', 'instance', 'putt', 4):
         'INTERPOLATED (selector and form HELD-SOURCE MENDELS cpro_sys.esp:31, window.md §2.4; the named '
         'variables KNOWN-PLAINTEXT the held mendels/tree.key; an unnamed variable `A` KNOWN-PLAINTEXT the held '
@@ -135,12 +144,23 @@ def wildcard_match(pattern, name, version):
     want = None
     if len(parts) >= 3 and parts[-1].isdigit():
         pattern, want = '.'.join(parts[:-1]), int(parts[-1])
+    elif len(parts) >= 3 and parts[-1] == '*':
+        # any version: "*.sme.*" lists flow.sme (HELD-SOURCE USAGE sme, IFS,
+        # 2026-12-27, sm_filesec.esp:37 find_with_wildcard/3, which must
+        # find the `….sme` files sme.doc has the user save; INFERENCE)
+        pattern = '.'.join(parts[:-1])
     if want is not None and want != version:
         return False
     return fnmatch.fnmatchcase(name, pattern.replace('[', '[[]').replace('?', '[?]'))
 
 
-PUTT_NAME = re.compile(r'^[a-z][A-Za-z0-9_$]*$')
+# the rest may be two-byte characters: KNOWN-PLAINTEXT (cbcdss, IFS No.69,
+# 2026-12-27): the held Aircon6.anal, written by analyzer.esp's putt/2, has
+# `f11<kanji>...`, `p<kanji>...` bare (3,000-odd names) and quotes only the
+# names with `=`, `>`, `<` in them and the functor `'[]'`.  _TWO: a two-byte
+# character as kl0 writes it, `<hhhh>`, or itself
+_TWO = r'<[0-9a-f]{4}>|[^\x00-\x7f]'
+PUTT_NAME = re.compile(r'^[a-z](%s|[A-Za-z0-9_$])*$' % _TWO)
 PUTT_SYMBOL = re.compile(r'^[-+*/\\^<>=~:.?@#&]+$')
 # a name whose first character is a two-byte JIS character (kl0 writes it
 # <hhhh>, asm/ptfdump.py ch), the rest two-byte characters or ASCII
@@ -149,7 +169,7 @@ PUTT_SYMBOL = re.compile(r'^[-+*/\\^<>=~:.?@#&]+$')
 # make_wmdat.esp's putt/2, has `stype0 = 叙述文;`, `[、,kigou,E]`,
 # `[「,kigou,A]` bare and `'ヘルス・リスナー(上手な聴き役)'` (ASCII
 # brackets in it) quoted; a two-byte character then ASCII is INFERENCE
-PUTT_JIS = re.compile(r'^<[0-9a-f]{4}>(<[0-9a-f]{4}>|[A-Za-z0-9_])*$')
+PUTT_JIS = re.compile(r'^(%s)(%s|[A-Za-z0-9_])*$' % (_TWO, _TWO))
 
 
 def bare_atom(name):
@@ -181,10 +201,21 @@ def write_ops():
 SYMBOL_CHARS = set('+-*/\\^<>=~:.?@#&$`')
 
 
+CELL_NAME = re.compile(r'<[0-9a-f]{4}>$')
+
+
+def comma_term(K, t):
+    t = K.deref(t)
+    return (isinstance(t, K.Vec) and len(t.args) == 3
+            and getattr(K.deref(t.args[0]), 'name', None) == ',')
+
+
 def joined(*parts):
     """PARTS written one after another, a space between two that would
     otherwise read as one token (two symbol characters, or two name
-    characters, meeting; OURS)"""
+    characters, meeting; OURS).  Two two-byte cells, written `<hhhh>`, meet
+    as `>` and `<`, so they too are parted: `⇒ ○` as printed (SCREENSHOT
+    FGCS'92 demo 18, unparse below)"""
     out = ''
     for x in parts:
         if out and x and ((out[-1] in SYMBOL_CHARS and x[0] in SYMBOL_CHARS)
@@ -305,7 +336,15 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None, ops=None, q
             if len(el) == 2 and 'prefix' in d:
                 pr, typ = d['prefix']
                 a = unparse(K, el[1], pr if typ == 'fy' else pr - 1, who, names, ops, quote)
-                if a[:1] == '(' or f in ('-', '+') and a[:1].isdigit():
+                if a[:1] == '(' and CELL_NAME.match(f) and not comma_term(K, el[1]):
+                    # a two-byte operator before a bracketed operator term:
+                    # one pair of brackets after a space, SCREENSHOT
+                    # FGCS'92 demo 18 (92jDEMO18.pdf p4), on its 16-dot
+                    # cells: `□ (append_datas⇒ ○ (¬renew_DB∪find_c`
+                    # (the MENDELS formula step, 2026-12-27); the ASCII
+                    # ones below keep the OURS second pair
+                    s = '%s %s' % (f, a)
+                elif a[:1] == '(' or f in ('-', '+') and a[:1].isdigit():
                     # f((A)): a functor right before `(` reads as one
                     # (`public (a,b)` would read as public/2), and `-1` as
                     # a number
@@ -324,14 +363,19 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None, ops=None, q
                 a = unparse(K, el[1], pr if typ == 'yf' else pr - 1, who, names, ops, quote)
                 s = joined(a, f)
                 return s if prec >= pr else '(%s)' % s
-        if len(el) > 1 and isinstance(el[0], K.Atom) and el[0].name != '[]':
-            f = el[0].name
+        if len(el) > 1 and isinstance(el[0], K.Atom):
+            # the vector {[],[],[]} too: KNOWN-PLAINTEXT, the held
+            # Aircon6.anal's `synchroInfo('[]'([],[]))` for the held
+            # Aircon6.a_save's three empty lists (cbcdss, 2026-12-27)
+            f = '[]' if el[0] is K.NIL else el[0].name
             # a functor that is not a plain name is quoted, `'::'(a,b)`
             # (OURS, 2026-11-30: no held file shows one; written bare,
             # psi/esp_reader.py cannot read it back, and standard_io_buffer
             # putt/2 then gett/2 round-trip MENDELS's terms, e.g. PIMOS's
             # loaded_library(normal([mendel::example1, ...])))
-            fs = f if PUTT_NAME.match(f) or not quote else "'%s'" % f.replace("'", "''")
+            # (a name of two-byte characters is plain: KNOWN-PLAINTEXT, the
+            # held Aircon6.anal, cbcdss 2026-12-27)
+            fs = f if PUTT_NAME.match(f) or PUTT_JIS.match(f) or not quote else "'%s'" % f.replace("'", "''")
             return '%s(%s)' % (fs, ','.join(unparse(K, e, 999, who, names, ops, quote) for e in el[1:]))
         return '{%s}' % ','.join(unparse(K, e, 999, who, names, ops, quote) for e in el)
     if isinstance(t, K.Instance):
@@ -563,7 +607,16 @@ def install(models, K):
         (抹消, not the deleted list: TM-401's purge, beside its separate
         expunge of deleted files).  A directory entry is kept.  OURS: a
         file with no version counts as version 0."""
-        d = directory(m, 0)
+        purged(m, directory(m, 0), None)
+        return m.proceed()
+
+    def purge2(m):
+        """:purge(Dir, Name) (cbcdss, 2026-12-27, LABELS): purge/1 for the
+        files of that name only."""
+        purged(m, directory(m, 1), string_arg(m, 0, 'purge/2 name'))
+        return m.proceed()
+
+    def purged(m, d, only):
         es = items(m.get_slot(d, 'entries'))
         newest = {}
         for e in es:
@@ -575,9 +628,30 @@ def install(models, K):
                     newest[n] = (v, x)
         keep = [e for e in es if not (isinstance(K.deref(e.args[1]), K.Instance)
                                       and K.deref(e.args[1]).cid == 'simpos##binary_file')
+                or only is not None and K.deref(e.args[0]).text != only
                 or newest[K.deref(e.args[0]).text][1] is K.deref(e.args[1])]
         m.set_slot(d, 'entries', as_list(keep))
-        return m.proceed()
+
+    def remove(m):
+        """:remove(Dir, It, _) (cbcdss, 2026-12-27, LABELS): PIMOS writes a
+        file whose name is taken (`unload` of the same network again).  HELD
+        call site: pimos_file remove/2 @1e4-1ea, Dir and It
+        parent_directory/5's (It the file's pathname), the third argument
+        not looked at; write_open/4 then sends make_only/3 again, which must
+        find the name free.  OURS: every version of the name goes to the
+        directory's deleted list, as delete_with_wildcard/3's, and the third
+        argument is the list of the files.  No such file: fails."""
+        d = directory(m, 2)
+        base = string_arg(m, 0, 'remove/3 name').rsplit('>', 1)[-1]
+        es = items(m.get_slot(d, 'entries'))
+        gone = [e for e in es if K.deref(e.args[0]).text == base
+                and K.deref(e.args[1]).cid == 'simpos##binary_file']
+        if not gone:
+            return m.fail()
+        m.set_slot(d, 'entries', as_list([e for e in es if e not in gone]))
+        old = K.deref(m.get_slot(d, 'deleted'))
+        m.set_slot(d, 'deleted', as_list(gone + (items(old) if isinstance(old, K.Cons) else [])))
+        return m.proceed() if m.unify(m.x[1], as_list([K.deref(e.args[1]) for e in gone])) else m.fail()
 
     def expunge(m):
         """:expunge(Dir).  HELD call site: pimos_directory expunge/3
@@ -807,6 +881,12 @@ def install(models, K):
         path = K.deref(m.x[0])
         if isinstance(path, K.Str) and '::' not in path.text and not m.unify(m.x[3], path):
             return m.fail()
+        # the sixth, the kind of node (celplace, IFS No.57, 2026-12-27; HELD
+        # USAGE vpnr parser.esp:134-145, :169-176: the callers' clauses take
+        # the atom remote_node, else local): `local_node`, INFERENCE by its
+        # pair; unbound, it unified with remote_node
+        if isinstance(path, K.Str) and '::' not in path.text and not m.unify(m.x[4], K.Atom('local_node')):
+            return m.fail()
         return remote_or_local_kl0(m)
 
     def input_stream(m, i, what):
@@ -842,7 +922,12 @@ def install(models, K):
         :97-100 (`:end_of_input(File)` tested first, then `:getl(File,
         LineS)` on TEMP>compiler.msg, opened by med_utility open_file/5).
         INFERENCE: the next line without its newline (0x000a); OURS: fails
-        at the end."""
+        at the end.  HELD USAGE that each line, an empty one too, is given
+        once (gap G2, 2026-12-27): the loops that rebuild a file line by
+        line, kwic-esp src/functions.esp:132-137 copy/3 (getl, putl; run
+        on DISC's texts in test_disc.py), disc util.esp:316-329
+        file_to_window/2 and chal file.esp:155-164 (getl, insert_string,
+        a line feed)."""
         s, codes = input_stream(m, 1, 'getl/2')
         at = m.get_slot(s, 'chars')
         if at >= len(codes):
@@ -1064,7 +1149,11 @@ def install(models, K):
         # DISC (2026-12-09): after unquote_atom/1 atoms are written bare
         # (standin/standard_output_file.esp, INFERENCE there)
         q = K.deref(m.get_slot(s, 'quote_atom'))
-        v.text = unparse(K, m.x[0], quote=not (isinstance(q, K.Atom) and q.name == 'off'))
+        # cbcdss (2026-12-27): with the pool set_unparsing_operator/2 gave
+        # (standin/standard_output_file.esp), as the buffer's putt/2 (PAPYRUS)
+        import mendels_simpos
+        v.text = unparse(K, m.x[0], quote=not (isinstance(q, K.Atom) and q.name == 'off'),
+                         ops=mendels_simpos.unparsing_ops(K, m, s))
         output_add(m, s, v.codes())
         return m.proceed()
 
@@ -1099,6 +1188,22 @@ def install(models, K):
         for var, name in reversed(given):
             out = K.Cons(K.Vec([K.Str(name), var]), out)
         return m.proceed() if m.unify(m.x[2], out) else m.fail()
+
+    def output_putt3(m):
+        """:putt(Out, Term, Table).  HELD-SOURCE callers: desq
+        compp4t.esp:222, :229 `:putt(Fo,Comp_buff,Nvi)`, Nvi bound nowhere
+        and not read again; cal2.12 translate.esp:403, chal
+        translate.esp:250 with a table gett/3 gave.  INFERENCE: putt/4
+        without VarsOut (as standard_io_buffer's putt/3,
+        mendels_simpos.py); an unbound Table is an empty one and gets the
+        table of the names given (DESQ, IFS No.64, 2026-12-27)"""
+        table = K.deref(m.x[1])
+        out = m.x[2]
+        if isinstance(table, K.Var):
+            m.x[1], m.x[2], m.x[3] = K.NIL, table, out
+        else:
+            m.x[2], m.x[3] = K.Var(), out
+        return output_putt4(m)
 
     def putt4_names(term, names):
         """[(Var, name)] for the variables of TERM the table does not name,
@@ -1210,6 +1315,7 @@ def install(models, K):
         (('simpos##standard_output_file', 'instance', 'putl', 1), output_putl1),
         (('simpos##standard_output_file', 'instance', 'putt', 2), output_putt),
         (('simpos##standard_output_file', 'instance', 'putt', 4), output_putt4),
+        (('simpos##standard_output_file', 'instance', 'putt', 3), output_putt3),
         (('simpos##standard_output_file', 'instance', 'putb', 3), output_putb),
         (('simpos##standard_output_file', 'instance', 'putc', 2), output_putc),
         (('simpos##standard_output_file', 'instance', 'close_output', 1), output_close),
@@ -1226,7 +1332,9 @@ def install(models, K):
         (('simpos##directory', 'instance', 'find_with_wildcard', 3), find_with_wildcard),
         (('simpos##directory', 'instance', 'delete_with_wildcard', 3), delete_with_wildcard),
         (('simpos##directory', 'instance', 'expunge', 1), expunge),
+        (('simpos##directory', 'instance', 'remove', 3), remove),
         (('simpos##directory', 'instance', 'purge', 1), purge),
+        (('simpos##directory', 'instance', 'purge', 2), purge2),
         (('simpos##directory', 'class', 'delete', 4), class_delete),
         (('simpos##directory', 'class', 'delete', 3), class_delete3),
         (('simpos##directory', 'class', 'rename', 5), class_rename),

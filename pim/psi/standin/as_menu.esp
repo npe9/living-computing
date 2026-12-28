@@ -57,6 +57,9 @@ instance
 attribute menu := yes, item_status := [];
 % PAPYRUS (2026-12-10, OURS): background/2's colour (below)
 attribute menu_background := white, help_click := off;
+% MENDELS's formula step (2026-12-27, OURS): the row of a single-column
+% menu drawn first (change_top_item/2 below; 0: from the first)
+attribute menu_top := 0;
 
 % INTERPOLATED (selector OURS): the inside size of the items (TM-125 p7,
 % see the head), for a menu made with no size (basic_window.esp
@@ -77,7 +80,7 @@ attribute menu_background := white, help_click := off;
 :draw_items(W) :-
         :inside_rectangle(W, X, Y, Iw, Ih),
         cell(W, Id, Cw, Ch),
-        melt(W!items, Items), columns(Items, Cs),
+        melt(W!items, Items), columns(Items, Cs0), from_top(W, Cs0, Cs),
         layout(Cs, Cw, Iw, Ws),
         one(Cs, One),
         :clip_inside(W, _, _, R, B),
@@ -128,7 +131,7 @@ attribute menu_background := white, help_click := off;
 :item_at(W, X, Y, Item) :-
         :inside_rectangle(W, IX, IY, Iw, _),
         cell(W, _, Cw, Ch),
-        melt(W!items, Items), columns(Items, Cs),
+        melt(W!items, Items), columns(Items, Cs0), from_top(W, Cs0, Cs),
         layout(Cs, Cw, Iw, Ws),
         column_at(Ws, X - IX, 0, C),
         quotient(Y - IY, Ch + 2, 0, R),
@@ -137,7 +140,7 @@ attribute menu_background := white, help_click := off;
 % INTERPOLATED (selector USAGE, see the head; body OURS): every item
 % removed (and its status).
 % LABEL: INFERENCE (USAGE MENDELS, cal-esp; the body OURS)
-:clear_items(W) :- W!items := [], W!item_status := [], :redraw(W);
+:clear_items(W) :- W!items := [], W!item_status := [], W!menu_top := 0, :redraw(W);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p15; body
 % OURS): Item inserted at Position (0..n) of a single-column menu.
@@ -158,6 +161,23 @@ attribute menu_background := white, help_click := off;
         W!items := ItemsF, regrown(W),
         :redraw(W);
 
+% :add_item(W, Item, Column, Position), :add_items(W, Items, Column,
+% Position) -- examds (IFS No.67, 2026-12-27): tpg_base.win's and
+% sel_func.esp's three-column menus, state.esp's; INTERPOLATED (add_item/4
+% `(M, Item, Col, Pos)` PRINTED-INTERFACE TM-125 p15, "for a column of a
+% multi-column menu"; add_items/4 its list form as add_items/3; body OURS):
+% inserted at Position (0..n) of the column numbered from 0; a menu emptied
+% by clear_items/1 gets its columns again as they are added to.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15 add_item/4; the body OURS)
+:add_item(W, Item, Column, Position) :- :add_items(W, [Item], Column, Position);
+% INTERPOLATED, LABEL: INFERENCE (as add_items/3)
+:add_items(W, Items, Column, Position) :-
+        impure_items(Items, New),
+        melt(W!items, Items0), in_column(Items0, Column, New, Position, Is),
+        to_slot(Is, ItemsF),
+        W!items := ItemsF, regrown(W),
+        :redraw(W);
+
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p15; body
 % OURS): the first item whose item_string is String removed.  MENDELS's
 % census-30 gaps (2026-12-01): an argument that is not a string removes
@@ -172,6 +192,14 @@ attribute menu_background := white, help_click := off;
 % OURS); the id match INFERENCE (USAGE MENDELS)
 :delete_item(W, String) :-
         melt(W!items, Items), without_label(Items, String, Is), to_slot(Is, ItemsF),
+        W!items := ItemsF, :redraw(W);
+
+% :delete_items(M, Ids) -- cbcdss (IFS No.69, 2026-12-27): data_f_s.esp:89
+% `:delete_items(ComW,[modify,do_it,abort])`, the items of each id.
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE; body
+% OURS)
+:delete_items(W, Ids) :-
+        melt(W!items, Items), without_ids(Items, Ids, Is), to_slot(Is, ItemsF),
         W!items := ItemsF, :redraw(W);
 
 % INTERPOLATED (selector and arguments USAGE `(M, Id, on|off)`, see the
@@ -192,7 +220,17 @@ attribute menu_background := white, help_click := off;
 % as given (a single-column menu's list).
 % LABEL: INFERENCE (USAGE MENDELS turn_down.esp, kwic; the status not
 % merged in, OURS)
-:retrieve_all_items(W, Items) :- melt(W!items, Items1), Items = Items1;
+% MENDELS's method editor (2026-12-27): each item comes back as five
+% elements, the fifth its status now (get_item_status/3's: the one set,
+% else the item's own, else off).  HELD-SOURCE, two programs that add a
+% FOUR-element item and take it back as five: MENDELS med_show.esp:286-289
+% `{"*- input -*",common,input,_off}` read at :345 `{_,_,ItemID,_,_}` (else
+% save_meth/0 fails and no edit of a method is ever kept), and EUODHILOS
+% RULED/ruled2.esp:561-567 `Item = {Item_st,Item_type,Item_id,_}` read at
+% :584 `{_,_,Item_id1,_,_}`; and the status read there after
+% set_item_status/3: MENDELS graph_sel.esp:1757 id_list_of_on/3, kappa2
+% user_if/pb/attr_menu.esp:423.  Before, the vectors as given (OURS).
+:retrieve_all_items(W, Items) :- melt(W!items, Items1), with_status(Items1, W, Items);
 
 % INTERPOLATED (selector and arguments USAGE `(M, Id, ^Vector)`, window.md
 % §2.9, cal-esp astree.esp:216; MENDELS extern.esp:131, :344
@@ -206,7 +244,14 @@ attribute menu_background := white, help_click := off;
 % LABEL: INFERENCE (USAGE MENDELS, cal-esp; the status not merged in, OURS,
 % as retrieve_all_items/2)
 % MENDELS's create step drives (2026-11-28) met it first.
-:retrieve_item(W, Id, I) :- melt(W!items, Items), columns(Items, Cs), found(Cs, Id, I);
+% examds (IFS No.67, 2026-12-27): an item given with four fields, {String,
+% Type, Id, Doc}, is answered with its on/off status as a fifth (HELD-SOURCE
+% diag2/diag_demo.esp:239-241 change_selection/3 `:retrieve_item(Obj,ID,{Str,
+% Type,ID,CC,X}), :change_item(Obj,ID,{Str,SEL,ID,CC,X})` on a menu whose
+% items have four, :270-280; tpg_base.esp:132, 188; window.md §2.9 "with
+% current on/off status").  LABEL: INFERENCE (USAGE examds)
+:retrieve_item(W, Id, I) :- melt(W!items, Items), columns(Items, Cs), found(Cs, Id, I0),
+        five_fields(W, I0, I);
 
 % INTERPOLATED (selector and arguments USAGE `(M, Id, NewItem)`,
 % docs/simpos/subsystems/window.md change_item/3 rows, "replace an item";
@@ -220,14 +265,65 @@ attribute menu_background := white, help_click := off;
 % it fails loud.
 % LABEL: INFERENCE (USAGE; the body OURS)
 % The MENDELS port step (2026-12-04) met it first.
+% examds (IFS No.67, 2026-12-27; k_sim_mnu0.esp change_items/2) the same.
+% cbcdss (2026-12-27, br_win.esp:17): in a column of a multiple-column menu
+% too.
+% cbcdss (2026-12-27): the attribute list.  INTERPOLATED (USAGE advise_t.esp
+% :40 `:change_item(Menu,ma,[item_string(St)])`, data_flow.esp:1470-1497
+% `[item_string(Str),item_type(no_select),documentation("deleted")]` and
+% item_status(on|off); the names are TM-125 p14's item elements; body
+% OURS): the item whose id is Id, of a single- or a multiple-column menu,
+% with those elements changed and the others kept.  An attribute of
+% another name goes on to change_item_attributes/3 and fails loud.
+% LABEL: INFERENCE (USAGE and TM-125 p14's names; the body OURS)
+:change_item(W, Id, Attributes) :- bound(Attributes), list(Attributes), known_attributes(Attributes), !,
+        melt(W!items, Items), columns(Items, Cs), found(Cs, Id, I),
+        changed(I, Attributes, New), status_changed(W, Id, Attributes),
+        replaced_in(Items, Id, New, Is), to_slot(Is, ItemsF),
+        W!items := ItemsF, :redraw(W);
+:change_item(W, Id, Item) :- bound(Item), list(Item), !, :change_item_attributes(W, Id, Item);
 :change_item(W, Id, Item) :-
         vector_element(Item, 0, _), !,
         impure_items([Item], [New]),
-        melt(W!items, Items), replaced(Items, Id, New, Is), to_slot(Is, ItemsF),
+        melt(W!items, Items), replaced_in(Items, Id, New, Is), to_slot(Is, ItemsF),
         W!items := ItemsF, :redraw(W);
 :change_item(W, Id, Item) :- :change_item_attributes(W, Id, Item);
 
+% INTERPOLATED (selector and arguments USAGE `(M, Id)`; body OURS): the
+% menu scrolled so that the item whose item_id is Id is the first one
+% shown; no such item: fails, as retrieve_item/3.  HELD-SOURCE callers:
+% MENDELS tsl_input.esp:928-933 show_last_TSL/3, "show last TSL ( scroll
+% TSL-window )", a formula appended to the pane that is not the current
+% one; kwic-esp src/expMan.esp:201, the last item's id once the menu is
+% shown.  A click is read on the rows as drawn (from_top/3).  How SIMPOS
+% placed an item too near the end to fill the window is not held: here it
+% is the top row all the same (the selector's own words).
+% LABEL: INFERENCE (USAGE and the name; the body OURS)
+% The MENDELS formula step (2026-12-27) met it first.
+:change_top_item(W, Id) :-
+        melt(W!items, Items), columns(Items, [C]), place(C, Id, 0, N),
+        W!menu_top := N, :redraw(W);
+
+% `:retrieve_all_strings(M, ^Strings)` cbcdss contex.esp:68-75: the items'
+% strings in the menu's order (INFERENCE: it reads the one string of a
+% one-item menu back as a term; EUODHILOS, IFS No.28,
+% DEF/def.esp:2394-2398 get_item_position/4 sorts them with a new name to
+% find its place; body OURS).
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE)
+:retrieve_all_strings(W, Strings) :- melt(W!items, Items), columns(Items, Cs),
+        strings_of(Cs, Strings);
+
 local
+% an item, or a column of items, of the ids Ids left out
+without_ids([], _, []) :- !;
+without_ids([I | Is], Ids, [J | Js]) :- list(I), !, without_ids(I, Ids, J), without_ids(Is, Ids, Js);
+without_ids([I | Is], Ids, Js) :- one_labelled(I, Ids), !, without_ids(Is, Ids, Js);
+without_ids([I | Is], Ids, [I | Js]) :- without_ids(Is, Ids, Js);
+one_labelled(I, [Id | _]) :- labelled(I, Id), !;
+one_labelled(I, [_ | Ids]) :- one_labelled(I, Ids);
+strings_of([], []) :- !;
+strings_of([[] | Cs], Ss) :- !, strings_of(Cs, Ss);
+strings_of([[I | Is] | Cs], [S | Ss]) :- vector_element(I, 0, S), strings_of([Is | Cs], Ss);
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
 % list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
 % own classes freeze it first (kappa2, 97 places).  [] is an atom.
@@ -264,13 +360,13 @@ regrown(_);
 impure_items(Items, Copy) :- freeze(Items, F), melt(F, Copy);
 
 
-cell(W, Id, Cw, Ch) :- W!font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
+cell(W, Id, Cw, Ch) :- W!window_font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
 % KWIC (IFS No.47, 2026-12-12): `font(#font_13)`, the class object as the
 % font (kwic-esp inSheet1.esp:303, the keyword sheet's wildcard window),
 % is the default font, as as_graphics's font_arg/2 takes it.  An addition
 % (before, refused reading the slot id of the class).  LABEL: OURS
-cell(W, Id, Cw, Ch) :- W!font == #font_13, !, :default_font(#bitmap_display, Id, Cw, Ch);
-cell(W, Id, Cw, Ch) :- F = W!font, Id = F!id, Cw = F!width, Ch = F!height;
+cell(W, Id, Cw, Ch) :- W!window_font == #font_13, !, :default_font(#bitmap_display, Id, Cw, Ch);
+cell(W, Id, Cw, Ch) :- F = W!window_font, Id = F!id, Cw = F!width, Ch = F!height;
 
 % a multi-column menu's items are columns (lists); a single-column menu's
 % are items (vectors): one column
@@ -280,6 +376,19 @@ columns(Is, [Is]);
 
 list([]);
 list([_ | _]);
+
+% from_top(W, Columns, Shown) -- OURS: a single column from its top row
+% (menu_top) on; at most its last item is left when items were deleted
+% since
+from_top(W, Cs, Cs) :- W!menu_top == 0, !;
+from_top(W, [C], [S]) :- !, dropped(C, W!menu_top, S);
+from_top(_, Cs, Cs);
+
+dropped([_, X | R], N, S) :- N > 0, !, dropped([X | R], N - 1, S);
+dropped(C, _, C);
+
+place([I | _], Id, N, N) :- vector_element(I, 2, K), bound(K), same_id(K, Id), !;
+place([_ | R], Id, N0, N) :- place(R, Id, N0 + 1, N);
 
 one([_], yes) :- !;
 one(_, no);
@@ -332,10 +441,24 @@ drawn_items(W, [I | Is], One, Id, Cw, Ch, X, R, Y, B) :-
         text_x(One, X, R, N, Cw, Tx),
         low(Y + Ch + 2, B, Yb),
         low(Y + 1, Yb - Ch, Ty),
-        glyphs(S, 0, N, Id, Cw, Tx, Ty, R),
+        text_right(W, R, Cw, Tr),
+        glyphs(S, 0, N, Id, Cw, Tx, Ty, Tr),
         vector_element(I, 2, Key),
         reversed_if_on(W, I, Key, X, Y, R - X, Yb - Y),
         drawn_items(W, Is, One, Id, Cw, Ch, X, R, Y + Ch + 2, B);
+
+% the right end of an item's text: the last cell of a scrolling menu
+% whose size is asked in characters (inside_in) is left free, as its
+% first is.  SCREENSHOT, FGCS'92 demo 18 (92jDEMO18.pdf p4), both TSL
+% panes: a row too long shows exactly the inside's characters less 2
+% (`domain([init_act,appe` then `nd_datas,find_cha`, no character twice),
+% while HELD-SOURCE MENDELS turn_down.esp:53-62, :165-173 add_item2/7
+% gives the menu the whole string for the first row and starts the next
+% one at (inside - 2); before, the row's next character showed at its end
+% too (the MENDELS formula step, 2026-12-27).  A menu sized in dots keeps
+% its text to the edge (OURS).
+text_right(W, R, _, R) :- W!inside_in == dots, !;
+text_right(_, R, Cw, R - Cw);
 
 % a single column's text one cell from the left; a multi-column menu's
 % centred in its column
@@ -366,11 +489,33 @@ status_of(_, _, off);
 status_of_item(W, _, Key, S) :- melt(W!item_status, ItemStatus), key_of(ItemStatus, Key, S), !;
 status_of_item(_, I, _, S) :- fifth(I, S);
 
+five_fields(W, I0, {A, B, C, D, S}) :- size_of(I0, 4), !,
+        vector_element(I0, 0, A), vector_element(I0, 1, B),
+        vector_element(I0, 2, C), vector_element(I0, 3, D),
+        status_of_item(W, I0, C, S);
+five_fields(_, I, I);
+
 fifth(I, S) :- size_of(I, N), N >= 5, !, vector_element(I, 4, S);
 fifth(_, off);
 
 size_of(V, N) :- stack_vector(V, N), !;
 size_of(V, N) :- heap_vector(V, N);
+
+% retrieve_all_items/2's items (above); a column of a multi-column menu is
+% a list of them
+with_status([], _, []) :- !;
+with_status([X | R], W, [Y | S]) :- list(X), !, with_status(X, W, Y), with_status(R, W, S);
+with_status([X | R], W, [Y | S]) :- five(X, W, Y), !, with_status(R, W, S);
+with_status([X | R], W, [X | S]) :- with_status(R, W, S);
+
+five(I, W, {S, T, Id, D, St}) :- size_of(I, N), N >= 4, N =< 5,
+        vector_element(I, 0, S), vector_element(I, 1, T),
+        vector_element(I, 2, Id), vector_element(I, 3, D),
+        status_now(I, N, W, Id, St);
+
+status_now(_, _, W, Id, St) :- bound(Id), melt(W!item_status, Ss), key_of(Ss, Id, S0), !, St = S0;
+status_now(I, 5, _, _, St) :- !, vector_element(I, 4, S0), St = S0;
+status_now(_, _, _, _, off);
 
 find([C | _], Id, I) :- find_in(C, Id, I), !;
 find([_ | Cs], Id, I) :- find(Cs, Id, I);
@@ -386,9 +531,64 @@ found_in([I | _], Id, I) :- vector_element(I, 2, K), bound(K), same_id(K, Id), !
 found_in([_ | Is], Id, I) :- found_in(Is, Id, I);
 
 same_id(K, Id) :- string(K, _, _), !, string(Id, _, _), equal_string(K, Id);
-same_id(K, Id) :- K == Id;
+% (F6-46: KWIC's keyword list has ids that hold frozen lists, and `==` reads
+% no frozen list; OURS: the same when the terms frozen in them are)
+same_id(K, Id) :- atom(K), !, K == Id;
+same_id(K, Id) :- thawed(K, A), thawed(Id, B), A == B;
+% X with every frozen term in it melted (a frozen term keeps those it holds)
+thawed(X, X) :- unbound(X), !;
+thawed(X, Y) :- frozen(X, _), !, melt(X, M), thawed(M, Y);
+thawed([H | T], [H1 | T1]) :- !, thawed(H, H1), thawed(T, T1);
+thawed(X, Y) :- stack_vector(X, N), !, new_stack_vector(Y, N), thawed_elements(0, N, X, Y);
+thawed(X, Y) :- heap_vector(X, N), !, new_stack_vector(Y, N), thawed_elements(0, N, X, Y);
+thawed(X, X);
+thawed_elements(N, N, _, _) :- !;
+thawed_elements(I, N, X, Y) :- vector_element(X, I, E), thawed(E, E1), vector_element(Y, I, E1),
+        thawed_elements(I + 1, N, X, Y);
+
+% change_item/3's attribute list (cbcdss, OURS)
+known_attributes([]) :- !;
+known_attributes([A | As]) :- known_attribute(A), known_attributes(As);
+known_attribute(item_string(_));
+known_attribute(item_type(_));
+known_attribute(item_status(_));
+known_attribute(documentation(_));
+
+changed(I, As, New) :- vector_element(I, 0, S0), vector_element(I, 1, T0),
+        vector_element(I, 2, K), documented(I, D0), fifth(I, St),
+        changed(As, S0, T0, D0, S, T, D),
+        new_status(As, St, St1),
+        impure_items([{S, T, K, D, St1}], [New]);
+changed([], S, T, D, S, T, D) :- !;
+changed([item_string(S1) | As], _, T0, D0, S, T, D) :- !, changed(As, S1, T0, D0, S, T, D);
+changed([item_type(T1) | As], S0, _, D0, S, T, D) :- !, changed(As, S0, T1, D0, S, T, D);
+changed([documentation(D1) | As], S0, T0, _, S, T, D) :- !, changed(As, S0, T0, D1, S, T, D);
+changed([_ | As], S0, T0, D0, S, T, D) :- changed(As, S0, T0, D0, S, T, D);
+% the status is kept in the item too: data_flow.esp:1429-1431, 1448-1450
+% reads it back with retrieve_item/3 and retrieve_all_items/2 (HELD-SOURCE)
+new_status([], S, S) :- !;
+new_status([item_status(S) | _], _, S) :- !;
+new_status([_ | As], S0, S) :- new_status(As, S0, S);
+documented(I, D) :- size_of(I, N), N >= 4, !, vector_element(I, 3, D);
+documented(_, "");
+
+status_changed(_, _, []) :- !;
+status_changed(W, Id, [item_status(S) | _]) :- !, :set_item_status(W, Id, S);
+status_changed(W, Id, [_ | As]) :- status_changed(W, Id, As);
+
+% in the columns of a multiple-column menu, or in the one list
+replaced_in([C | Cs], Id, New, [C1 | Cs]) :- list(C), replaced(C, Id, New, C1), !;
+replaced_in([C | Cs], Id, New, [C | R]) :- nonvector(C), !, replaced_in(Cs, Id, New, R);
+replaced_in(Items, Id, New, Is) :- replaced(Items, Id, New, Is);
+nonvector(C) :- list(C), !;
+nonvector([]);
 
 % change_item/3's replacement: the first item whose id is Id (same_id)
+% (a multi-column menu's items are a list of columns: sme, IFS No.32,
+% 2026-12-27, browse_win.esp:18-19 `:delete_item(Menu,exit),
+% :change_item(Menu,others,{...})`; the column that has the item)
+replaced([C | R], Id, New, [C1 | R]) :- list(C), in_column(C, Id), !, replaced(C, Id, New, C1);
+replaced([C | R], Id, New, [C | R1]) :- list(C), !, replaced(R, Id, New, R1);
 replaced([I | R], Id, New, [New | R]) :- vector_element(I, 2, K), bound(K), same_id(K, Id), !;
 replaced([I | R], Id, New, [I | R2]) :- replaced(R, Id, New, R2);
 
@@ -406,22 +606,43 @@ quotient(D, Q, R0, R) :- quotient(D - Q, Q, R0 + 1, R);
 nth([X | _], 0, X) :- !;
 nth([_ | R], N, X) :- N > 0, nth(R, N - 1, X);
 
+in_column([C | Cs], 0, Xs, N, [C1 | Cs]) :- !, inserted(C, Xs, N, C1);
+in_column([], 0, Xs, _, [Xs]) :- !;
+in_column([C | Cs], K, Xs, N, [C | Ds]) :- !, in_column(Cs, K - 1, Xs, N, Ds);
+in_column([], K, Xs, N, [[] | Ds]) :- in_column([], K - 1, Xs, N, Ds);
+
 inserted(L, Xs, 0, R) :- !, appended(Xs, L, R);
 inserted([X | L], Xs, N, [X | R]) :- N > 0, inserted(L, Xs, N - 1, R);
 inserted([], Xs, _, Xs);
 
-appended([], L, L);
+% (the empty-list clause's cut: 2026-12-27, the parallel GOG, OURS: the
+% next clause cannot match, and a caller's `fail` re-ran the call)
+appended([], L, L) :- !;
 appended([X | R], L, [X | S]) :- appended(R, L, S);
 
 without_label([], _, []);
+% a multiple-column menu's columns: the first that has it (cbcdss
+% circuit_c.esp:126 `:delete_item(CommandMenu2,modify)`, 2026-12-27); a
+% column left empty stays, so the others keep their numbers (OURS)
+without_label([C | Cs], S, [C1 | Cs]) :- list(C), column_has(C, S), !, without_label(C, S, C1);
+without_label([C | Cs], S, [C | R]) :- nonvector(C), !, without_label(Cs, S, R);
 without_label([I | Is], S, Is) :- labelled(I, S), !;
 without_label([I | Is], S, [I | R]) :- without_label(Is, S, R);
+
+in_column([I | _], Id) :- vector_element(I, 2, K), bound(K), same_id(K, Id), !;
+in_column([_ | Is], Id) :- in_column(Is, Id);
+changed_column(C, C1) :- count(C, 0, N), count(C1, 0, N1), N1 < N;
+column_left([], R, R) :- !;
+column_left(C, R, [C | R]);
 
 % delete_item/2's match: a string by the item's label (TM-125 p15), any
 % other argument by the item's id (INFERENCE, see delete_item/2)
 labelled(I, S) :- string(S, _, _), !, vector_element(I, 0, L),
         string(L, _, _), equal_string(L, S);
 labelled(I, S) :- vector_element(I, 2, K), bound(K), K == S;
+
+column_has([I | _], S) :- labelled(I, S), !;
+column_has([_ | Is], S) :- column_has(Is, S);
 
 without_key([], _, []);
 without_key([[K, _] | R], K, R) :- !;

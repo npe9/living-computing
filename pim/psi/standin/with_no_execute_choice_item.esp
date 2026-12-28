@@ -3,9 +3,25 @@
 % the class body is lost.  A nature of 3 held classes (papyrus 3, kappa2;
 % classes.tsv, evidence tier A); no held report names it.  By its name
 % (INFERENCE) a choice window whose items are not executed when chosen
-% (as_choice.esp).  Empty: no route reaches a choice window.
-% LABEL: INFERENCE (the name; empty)
+% (as_choice.esp).
+% examds (IFS No.67, 2026-12-27) reaches one: k_sim_mnu1.esp k_sim_in_choice,
+% whose read/3 takes `{'$$', do_it}`, `{'$$', file}` (its own row of choices)
+% or `{Pin, String}` (a text field) for each item answered: no do_it row, and
+% a choice picked or a text field ended by RETURN is itself the answer, as in
+% temporary_choice_window_with_no_execute.esp (standard_choice_window.esp's
+% slot `execute`).  Of the held classes with this nature first in the list,
+% its initial value goes before standard_choice_window's.
+% LABEL: INFERENCE (the name; USAGE examds; the bodies OURS)
 
 class with_no_execute_choice_item has
+
+instance
+
+attribute execute := no;
+
+% INTERPOLATED (selector the coordinator's typed/2; body OURS)
+before:typed(W, 13) :- K = W!editing, K \== 0, !,
+        :get_item_value(W, K, V), :put(W!answers, {K, V});
+before:typed(_, _);
 
 end.

@@ -17,6 +17,10 @@
 % reads its own buffer, TM-125 p18) and the base inferior_window in place
 % of temporary_window (a window that stays where it is put).  It has no
 % method of its own.
+% sme (IFS, 2026-12-27): with_icon among them, from its sends close/1 and
+% open_icon/1 to a #standard_superior_window (sm_mg1.esp:57, sm_tremenu.esp:143,
+% input_win's superior; sme.doc (c) exit: the window closes and an icon shows
+% at the screen's lower right).
 % LABEL: INFERENCE (the composition; every body the natures')
 
 class standard_superior_window has
@@ -25,6 +29,22 @@ nature
         labeled_sash,
         as_superior,
         as_input,
+        with_icon,
         inferior_window;
+
+instance
+
+% :read_with_click(S, ^Source, ^Data, ^Click) -- cbcdss data_flow.esp:1867
+% `:read_with_click(SuperW,SourW,Data,Code), is_mouse(Code,SuperW)`, Data the
+% chosen item's id: read_with_code/4 (the name is TM-125's on a menu,
+% as_mouse_input.esp).  celplace (IFS No.57) g_read.esp goal/1
+% `:read_with_click(Menu,Sub_menu,Code,Click)` on the superior of two menus
+% too, Click compared with mouse#ll.
+% Here and not in as_superior.esp: a window that has as_mouse_input too
+% (gog's go_disp_window) would get two primaries and read twice on
+% backtracking.
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE from
+% that caller; body OURS)
+:read_with_click(S, Source, Data, Click) :- :get(S!buffer, {Source, Data, Click, _, _});
 
 end.

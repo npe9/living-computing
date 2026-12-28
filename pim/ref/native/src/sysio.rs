@@ -63,7 +63,14 @@ pub fn new_system(base: &Base, n: usize, mods: &[Option<u32>]) -> System {
     let mut pes = vec![];
     for _ in 0..n {
         let mut mem = vec![0u64; base.size as usize];
-        mem[..base.mem.len()].copy_from_slice(&base.mem);
+        // a page of the base with nothing written is left untouched: the
+        // slim machine's live cells lie above ~70M cells of nothing, and
+        // copying those zeros gave every PE 0.6 GB resident (OURS)
+        for (d, s) in mem.chunks_mut(512).zip(base.mem.chunks(512)) {
+            if s.iter().any(|c| *c != 0) {
+                d[..s.len()].copy_from_slice(s);
+            }
+        }
         let mut m = crate::snapshot::blank_arc(base.st.clone(), base.size, mem, base.hp);
         m.deadlocks = true;
         pes.push(Box::new(m));
@@ -231,6 +238,10 @@ fn machine_in(m: &mut Machine, pj: &J) {
     m.alarm_var = jow(pj.get("alarm_var"));
     m.tick_skip = pj.get("tick_skip").u();
     m.heap_limit = pj.get("heap_limit").u();
+    // a PE's own; PIMNATIVE_HEAP_INSURANCE goes before it (many_pim.py)
+    if !pj.get("heap_insurance").is_null() && std::env::var_os("PIMNATIVE_HEAP_INSURANCE").is_none() {
+        m.heap_insurance = pj.get("heap_insurance").u();
+    }
     m.gc_request = pj.get("gc_request").b();
     m.gc_count = pj.get("gc_count").u();
     m.heap_alert_var = jow(pj.get("heap_alert_var"));

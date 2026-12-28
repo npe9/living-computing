@@ -349,7 +349,91 @@ class Census(unittest.TestCase):
         # (success), save_full_color_image/6 (step limit: unbound sizes) and
         # restore_full_color_image/6 (trap, subtract on an unbound Y)
         # inherited by csp_boot_redio_back_window; none gone
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11225, 280))
+        # HARDCOPY (2026-12-27, rows listed): 3 rows more, standard_io_window
+        # hardcopy/1, /2 and /5 inherited by csp_eyecon (failure: no pane)
+        # PIMOS applications with an ESP front end (2026-12-27, row by row
+        # against master 7516255a's stand-ins): 9 rows more, the new
+        # standard_io_window drop_kept/1, putt/2, assign_window/2,
+        # middle_click/3, double_click/3 (success), putb/3, read_click_with_
+        # position/4, draw_polygon/5 (refused: unbound arguments) inherited
+        # by csp_eyecon, and as_output change_font/2 (success) by
+        # csp_boot_redio_back_window; none gone, none changed
+        # examds (2026-12-27, row by row against master 8ada926d): 58 rows
+        # more, the selectors new in the shared window stand-ins, inherited
+        # (alive/1, set_mouse_marker/2, add_item/4, add_items/4, put_line/2,
+        # set_margin_flag/2, and the choice window's activate/2, add_item/3,
+        # add_items/3, clear_items/1, get_position/3, hide/1, show/1,
+        # retrieve_all_items/2); none gone, none changed
+        # MENDELS's rest of manual §4 (2026-12-27, rows listed against
+        # the tree before it): 11 rows more, the new as_menu
+        # change_top_item/2 inherited by seven break, spying, inspecting
+        # and schedule-rule menus and the new editor_waits/1 (OURS) by
+        # fep_window, pimos_physical_window, fep_monitor_window and
+        # csp_eyecon, all failure; none gone, none changed
+        # seqanal, sme and celplace beside the above: 101 more of these (argus_v to
+        # celplace; row by row against 672e9141, variable names normalised):
+        # 110 rows more, the methods new in basic_window, as_graphics,
+        # as_superior, standard_choice_window, as_output and with_icon as
+        # their pimmcsp heirs have them (103 answer or fail, 6 refuse on an
+        # unbound argument, one on a style), none gone; 2 changed,
+        # fep_monitor_window write_packet/3 and write_received_packet/3, past
+        # the buffer's getb/3 to the next send (a slot constant)
+        # Co-HLEX (2026-12-27, row by row against its parent commit; the last two here before it): 5 rows
+        # more, menu warp_mouse/3 inherited by three csp menus (success),
+        # essential_window set_margins/5 (success) and set_label_height/2
+        # (failure: an unbound height) by csp_boot_redio_back_window; none
+        # gone, none changed
+        # cbcdss (2026-12-27; alone, row by row against 7516255a: 100 rows more,
+        # its new stand-in methods inherited: basic_window never_activated/1,
+        # superior_up/1, get_maximum_size/3, set_margins/5 (12 each), as_menu
+        # delete_items/2, add_item/4, add_items/4, retrieve_all_strings/2 (7
+        # each), set_label_position/2 6, clear/1 4, read_with_code/4 4,
+        # set_superior/2 3 and seven single ones; none gone.  Its editors:
+        # labeled_sash get_title/2, 6 rows more, all success).  Beside the
+        # above, row by row against that tree: 67 rows more (39 of its
+        # methods were there already), none gone
+        # ICOTEXT past LAX (2026-12-26, rows listed): 4 rows more, the new
+        # as_superior do_forcing_input/2 (INFERENCE) inherited by the four
+        # superior windows named above, all refused (the probe's slot 0 for
+        # the buffer); none gone
+        # 2026-12-26 (GRAPE, 11,225 -> 11,239): basic_window dot_set/4 on
+        # the 12 held window classes, as_graphics get_point_value/4 and
+        # as_output put_line/2 on csp_boot_redio_back_window; each runs
+        # and fails on the census's arguments (failure 1,399 -> 1,413); 13
+        # rows beside the above (integrate-2), put_line/2 being examds's row
+        # TXTSTRCT's structure display (2026-12-27, row by row against
+        # 249903ec's stand-ins, variable names normalised): 15 rows more,
+        # the new (OURS) basic_window redraw_rows/2 inherited by 12 csp
+        # windows and menus (success: not on the screen), as_output
+        # draw_rows/2 by csp_boot_redio_back_window (failure) and
+        # standard_editor stops_on_last_line/1 by fep_editor and
+        # pimos_window_editor (refused, get_interpreter/2 to a slot
+        # constant); none gone, none changed
+        # EUODHILOS's sheet of thought (2026-12-26, row by row against
+        # master 95ab25e5, variable names normalised): 19 rows more, none
+        # gone, none changed: the new labeled_sash get_title/2 (6, success)
+        # and as_menu retrieve_all_strings/2 (7, success) on the csp menus;
+        # as_superior read_with_code/4 (4, refused: get/2 to the slot
+        # constant 0, as read_with_code/3's rows); as_markers
+        # get_marker_type/3 and reshape_marker/7 (2, refused, unbound
+        # receiver) on csp_boot_redio_back_window
+        # KWIC's editor (2026-12-26, row by row against d15b041b):
+        # standard_editor is_word_processor_mode/1 (2, failure) on
+        # pimmcsp##fep_editor and pimos_window_editor
+        # LIA-net (2026-12-27; row by row against 5471d881): 11 rows more, the
+        # methods remote_device_manager inherits from as_server_program (10)
+        # and process get_program_name/2; 2 changed (as_fep_receiver and
+        # as_remote_sender go on: network_type/3, nline connect/3), none gone
+        # TCP/IP (2026-12-27: pmacs_window resign_window/1, alarm_watch
+        # on_after/4 and the messenger's vector): 2 rows more
+        # the printer system (2026-12-27, row by row against cloud/
+        # integrate-1 5471d881): 44 rows more, new stand-in methods
+        # inherited: basic_window inside_dots/3 and middle_click/4 (12
+        # each), warp_mouse/3 8, as_resource assign/2 3, with_lock locked/2 2,
+        # and one each of as_graphics hardcopy/1, /2, /5, expand/9,
+        # draw_graph/2, process parent/2, as_output text_into/3; none gone,
+        # none changed
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11680, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -435,14 +519,46 @@ class Census(unittest.TestCase):
         # refused +3
         # the performance meter (2026-12-18, test_totals' 4 rows): success
         # +2, step limit +1, exception +1
+        # Kappa-II (2026-12-26; row by row against 95ab25e5): blt 7d has a
+        # row now (kl0_opcodes.tsv), so mpsi_csp_main_program and its
+        # pseudo_ sister's get_mpc_debugger/2 run past @194 and fail on an
+        # unbound argument: refused -2, failure +2; nothing else
+        # cbcdss (2026-12-27, test_totals' 100 rows and test_categories' 19):
+        # success +102, failure +8, refused -12, exception +2; its editors:
+        # success +6 (get_title/2) and -5, failure +5 (basic_window
+        # right_click/3, now an input, on windows never shown); beside the
+        # above: success +58 +12 -5, failure +5, refused +7 -12, exception +2
         # F6 seventeenth (2026-12-26): the kernel's new is kl0.py's default
         # (blt 1e and set_slot/3 for every new/2), so rows that make objects
         # take more instructions: 30 rows refused -> step limit within the
         # census's 20,000 (19 'no slot', 7 'receiver a slot constant', 4
         # simpos).  MEASURED: run again at 40,000 steps, all 30 end as they
         # did with class_new (the same refusal)
-        self.assertEqual(dict(out), {'success': 3950, 'failure': 1399, 'refused': 5783, 'step limit': 60,
-                                     'exception': 33})
+        # TXTSTRCT (the 15 rows above): success +12, failure +1, refused +2
+        # F6 eighteenth (2026-12-27, decision F6-40): the census's budget is
+        # 40,000 steps (kl0.fep_machine): those 30 rows reach their refusal
+        # again, 5,783 -> 5,813 and step limit 60 -> 30, the figures before
+        # the kernel's new
+        # EUODHILOS's sheet of thought (2026-12-26, test_totals' 19 rows):
+        # success +13, refused +6
+        # KWIC's editor (2026-12-26, test_totals' 2 rows): failure +2
+        # gap G1 (2026-12-27, kl0.METHOD_CUT: a primary's cut goes back to the
+        # send; row by row): no new row, 14 changes, all through the pseudo
+        # CSP's csp_mm_reg/3, whose first clause `avoid_reg(Name), !, fail`
+        # the census's unbound Name meets: its 4 rows success -> failure, and
+        # 10 rows of pseudo_csp_pe that ask it (get_packet/4, get_goal_args/3,
+        # ..) refused (receiver a slot constant) -> failure
+        # the printer system (test_totals' 44 new rows): success +25, failure
+        # +13, refused +3, step limit +2, exception +1
+        # F6-47 (2026-12-20, a7a0's change; every changed row listed on
+        # cloud/integrate-3, 2026-12-27): 990 rows now stop on the store of an
+        # unbound variable, each the census's own argument: success -859,
+        # refused -126, failure -5; every other row ends as it did
+        # with_lock locked/2 fails on an object not locked (KWIC's held lock/3,
+        # cloud/integrate-3; every changed row listed): 2 rows, success ->
+        # failure, nothing else
+        self.assertEqual(dict(out), {'success': 3340, 'failure': 1480, 'refused': 5802, 'step limit': 32,
+                                     'exception': 1026})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -533,14 +649,41 @@ class Census(unittest.TestCase):
         # live fault (g) (test_totals' 2 new rows): run +2
         # CIL follow-ups (test_totals' 15 new rows): run +12, artefact +3
         # The performance meter (test_totals' 4 new rows): run +3, artefact +1
+        # Kappa-II (test_totals' 2 rows, opcode -> failure): opcode -2, run +2
+        # HARDCOPY (test_totals' 3 new rows): run +3
+        # PIMOS applications (test_totals' 9 new rows): run +6, artefact +2,
+        # standin +1
+        # examds (test_totals' 58 new rows): run +56, artefact +2
+        # MENDELS (test_totals' 11 new rows): run +11
+        # the linked applications (test_totals' 110 new and 2 changed rows)
+        # Co-HLEX (test_totals' 3 new rows here): run +3
+        # cbcdss (test_totals' 100 new rows: run +93, artefact +7), and 19
+        # rows refused -> run: set_superior/2's clause for the screen (12
+        # succeed), change_item/3's attribute list (7 fail); get_title/2 +6
+        # (alone; beside the above, the 67 new and 17 changed rows)
         # F6 seventeenth (2026-12-26, test_totals' 30 rows refused -> step
         # limit, the kernel's new): artefact +4, files -4
-        self.assertEqual(dict(cats), {'run': 5382, 'artefact': 5570, 'standin': 53, 'machine': 8,
-                                      'simpos': 60, 'files': 128, 'opcode': 24})
+        # ICOTEXT past LAX (test_totals' 4 new rows): artefact +4
+        # TXTSTRCT (test_totals' 15 new rows): run +13, artefact +2
+        # F6 eighteenth (2026-12-27, F6-40's 40,000 steps): both back
+        # EUODHILOS's sheet of thought (test_totals' 19 new rows): run +13,
+        # artefact +6
+        # KWIC's editor (test_totals' 2 new rows): run +2
+        # LIA-net (test_totals' 11 new and 2 changed rows): run +10,
+        # artefact +2, standin -1
+        # gap G1 (2026-12-27): test_totals' 10 refused rows, artefact -> run
+        # TCP/IP (test_totals' 2 new rows): run +2; one row standin -> artefact
+        # the printer system (test_totals' 44 new rows): run +39, artefact +5
+        # The garbage collector (S13, 2026-12-27): memory_manager is now a
+        # stand-in, so the one send of it no model answers is `standin`, not
+        # `simpos` (the rows are the same but for that refusal's words)
+        # F6-47 (test_totals' 990 rows): run +126, artefact -120, files -6
+        self.assertEqual(dict(cats), {'run': 5846, 'artefact': 5563, 'standin': 55, 'machine': 8,
+                                      'simpos': 60, 'files': 126, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),
-                         [('pimmcsp##csp_eyecon:graphics_refused/2', 8)])
+                         [('pimmcsp##csp_eyecon:graphics_refused/2', 9)])
         # the machine rows: the built-ins (no model attached in the census:
         # they refuse as before).  Step 2 had area_address/3's 10 << 28 too
         # (141 rows), which kl0's 32-bit shift_left runs since step 3
@@ -549,7 +692,7 @@ class Census(unittest.TestCase):
         # blt e7 (csp_pes get_pe/3 @34c, 9 rows) has a handler since step 3
         # blt 63 (state_pe @114, 2 rows) has a handler since Utter (2026-12-09)
         # pmi 31 (5 rows) has a handler since the F6 sixth milestone
-        self.assertEqual(dict(keys['opcode']), {'pmi 00': 22, 'blt 7d': 2})
+        self.assertEqual(dict(keys['opcode']), {'pmi 00': 22})
 
     def test_mixin_artefacts(self):
         # 'no method' and 'no slot' stops: the method or slot is supplied
@@ -565,7 +708,9 @@ class Census(unittest.TestCase):
         # command/7's new 'no method' stop
         # F6 seventeenth (2026-12-26): (2,158, 2,125), the 19 'no slot' rows
         # that reach the step limit first under the kernel's new (test_totals)
-        self.assertEqual(S.supplied(self.m, self.rows), (2158, 2125))
+        # F6 eighteenth (2026-12-27, F6-40's 40,000 steps): (2,177, 2,144) again
+        # F6-47: (2,171, 2,138), six such rows stop at a store before it
+        self.assertEqual(S.supplied(self.m, self.rows), (2171, 2138))
 
     def test_boot_path_first_stops(self):
         # the first stop of each boot-path method run alone (directed by
@@ -580,9 +725,10 @@ class Census(unittest.TestCase):
         self.assertEqual(by[('pseudo_csp_pes', 'impl/3')],
                          ('refused', 'send get_contents_with_key/2 to 0 (a slot constant)'))
         # (step 2: list put_contents/2; the census mounts no file system,
-        # test_csp_impl.py does)
+        # test_csp_impl.py does; since F6-47, 2026-12-20, it stops before
+        # that, storing the census's unbound window)
         self.assertEqual(by[('pseudo_csp_pes', 'create/5')],
-                         ('refused', 'directory retrieve/3: no file system is mounted (root 0 (a slot constant))'))
+                         ('exception', "('illegal_input', 'an unbound variable stored in a slot win')"))
         # (step 2: stream_set create/2)
         self.assertEqual(by[('pseudo_mpsi_csp_main_program', 'go/1')],
                          ('refused', 'send simpos##date:now/2 (class class not loaded)'))
@@ -628,7 +774,8 @@ class Scan(unittest.TestCase):
         # 23 since CIL (2026-12-15): blt 53 complement and pmi d8
         # absolute_cut rows (kl0_opcodes.tsv, INFERENCE; 9 cells; the only
         # table change, MEASURED)
-        self.assertEqual(len(self.s['unnamed']), 23)
+        # 20 since Kappa-II (2026-12-26): blt 7d (kl0_opcodes.tsv; 3 cells)
+        self.assertEqual(len(self.s['unnamed']), 20)
         self.assertEqual(c['pmi 31'], 0)
         self.assertEqual(c['pmi f4'], 15)
 

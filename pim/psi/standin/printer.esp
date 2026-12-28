@@ -1,0 +1,118 @@
+% SCAFFOLDING stand-in for SIMPOS's class `printer`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (2026-12-27; psi/readme/spooler.md).
+%
+% THE SOURCES
+%   - USAGE, the held programs that print: `:get(#printer,P)`, put_line/2,
+%     new_line/1, new_page/1, `:release(P)` (euod WFFED/wffed2.esp:
+%     1061-1084, kappa2 kernel/net/REMLOG.ESP:39-46); set_font/2,
+%     set_left_margin/2, set_line_pitch/2 (sum src/you_edit.v32:1390-1405);
+%     `:create(#printer,P)` (kwic-esp src/outDev.esp:134);
+%     `:get(Printer_id,P,[dest(Node)])`, Node a string such as "mjpsi307"
+%     (kappa2 user_if/pb/pcn.esp:3040-3041): the printer of another PSI;
+%   - IPSJ 114017 (4D-12, 1986) p1-2 (PROSE, docs/simpos/subsystems/notes/
+%     ipsj.md): a user prints to a `virtual_printer`, with the node's name
+%     for remote print; Fig. 1 has `printer` and `laser_printer` inside the
+%     spooler;
+%   - TM-125 PDF p8: the manipulator's item 9) HARDCOPY "take the window's
+%     hardcopy".
+%
+% INFERENCE: that `printer`, got and released by a program, is a
+% virtual_printer to it, the job given to the spooler at release/1 (held
+% programs name no virtual_printer; notes/ipsj.md's open question 6).
+% OURS: the job's name; a new page is a form feed, code 12; a font, margin,
+% pitch or underline is a setting in the job (setting/4, psi/printing.py),
+% and psi/printer_page.py has what each does to the page and how its unit was
+% read; the form of a hardcopy (window_hardcopy/2).
+
+class printer has
+
+% :get(#printer, ^P), :get(#printer, ^P, Options) -- a printer to print to.
+% INTERPOLATED (selectors and arguments USAGE; bodies OURS)
+:get(Class, P) :- :get(Class, P, []);
+% INTERPOLATED (selector and dest(Node) USAGE pcn.esp:3040; body OURS)
+% (one printer: a subclass's job_name/2 is tried before this class's)
+:get(Class, P, Options) :- :new(Class, P), dest(Options, Node), :job_name(Class, N), !,
+        :create(#virtual_printer, N, Node, V), P!output := V;
+% INTERPOLATED (selector USAGE outDev.esp:134; body OURS, as get/2)
+:create(Class, P) :- :get(Class, P, []);
+% INTERPOLATED (selector and body OURS): the name of a job no program names
+:job_name(_, "printer");
+
+% :window_hardcopy(#printer, W), /6 -- the shown window W, or its part of
+% Wd x Ht dots at (X, Y), printed: the windows above it lifted while its
+% dots are read (coordinator uncover/3), so it is the whole window.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 PDF p8 "take the window's
+% hardcopy"); selector and body OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:window_hardcopy(Class, W) :- P = W!pane, P \== 0, :window_hardcopy(Class, W, 0, 0, P!w, P!h);
+% LABEL: RECONSTRUCTED-FROM-MANUAL (as /2; the part USAGE cbcdss
+% util_scr.esp:200 `:hardcopy(W,X,Y,W,H)`)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:window_hardcopy(Class, W, X, Y, Wd, Ht) :- :window_image(Class, W, X, Y, Wd, Ht, S), :image_printed(Class, S);
+% INTERPOLATED (selector and body OURS): the picture S as a job
+:image_printed(_, S) :- :create(#virtual_printer, "hardcopy", V), :put_picture(V, S), :close(V);
+% :window_image(#printer, W, X, Y, Wd, Ht, ^Text) -- its dots as a page; a
+% window not shown (euod DEF/def.esp:906-910 prints one it never activates)
+% has them in its area of bitmap memory (window_pane.esp create_surface/5).
+% INTERPOLATED (selector and body OURS)
+:window_image(Class, W, X, Y, Wd, Ht, S) :- P = W!pane, P \== 0, P!surface == 0, !,
+        value(P!x + X, X1), value(P!y + Y, Y1),
+        :uncover(#coordinator, P, Lifted),
+        :image_text(Class, X1, Y1, Wd, Ht, S),
+        :unpeel(#coordinator, Lifted);
+:window_image(Class, W, X, Y, Wd, Ht, S) :- P = W!pane, P \== 0,
+        melt(P!surface, Area), Area = [_, Base, _],
+        :area_text(Class, Base, P!pitch, X, Y, Wd, Ht, S);
+
+local
+dest([], none) :- !;
+dest([dest(N) | _], N) :- !;
+dest([_ | R], N) :- dest(R, N);
+
+instance
+
+% INTERPOLATED (representation OURS)
+attribute output := 0;
+
+% INTERPOLATED (selector USAGE; body OURS): a line
+:put_line(P, S) :- :putl(P!output, S);
+% INTERPOLATED (selector a window's, INFERENCE; body OURS)
+:putl(P, S) :- :putl(P!output, S);
+% INTERPOLATED (selector USAGE outDev.esp:148; body OURS): no new line
+:put_string(P, S) :- string(S, N, _), codes(S, 0, N, P!output);
+% INTERPOLATED (selector USAGE; body OURS)
+:new_line(P) :- :putl(P!output, "");
+% INTERPOLATED (selector USAGE; body OURS)
+:new_page(P) :- :putc(P!output, 12);
+% INTERPOLATED (selector USAGE you_edit.v32:1391 `kanji`, outDev.esp:136
+% `kanji` or `an`; body OURS). Any other font fails.
+:set_font(P, F) :- set(P, "F", F);
+% INTERPOLATED (selector USAGE you_edit.v32:1392, outDev.esp:137; body OURS)
+:set_left_margin(P, D) :- set(P, "L", D);
+% INTERPOLATED (selector USAGE you_edit.v32:1393; body OURS)
+:set_line_pitch(P, D) :- set(P, "P", D);
+% INTERPOLATED (selector USAGE you_edit.v32:1422, outDev.esp:292; body OURS)
+:put_string_with_underline(P, S) :- set(P, "U", 1), :put_string(P, S), set(P, "U", 0);
+% :hard_copy(P, Bitmap, Extention, Background, X, Y, W, H, ^Status) -- the
+% W x H dots at (X, Y) of a window's saved bits (get_save_area/2), Extention
+% normal or double, Background normal or reverse (their items: menus.esp:
+% 451-457), on a page of its own.
+% INTERPOLATED (selector and arguments USAGE pcn.esp:3043-3045; body OURS,
+% Status `normal` too)
+:hard_copy(P, {Window}, Ext, Back, X, Y, W, H, Status) :-
+        :window_image(#printer, Window, X, Y, W, H, S0), :image_changed(#printer, S0, Ext, Back, S),
+        :put_picture(P!output, S), Status = normal;
+% :release(P) -- the job given to the spooler
+% INTERPOLATED (selector USAGE; meaning INFERENCE, body OURS)
+:release(P) :- :close(P!output);
+% INTERPOLATED (selector USAGE outDev.esp:198, DBCOUWIN.ESP:78; INFERENCE
+% that it is release/1; body OURS)
+:close_output(P) :- :release(P);
+
+local
+set(P, K, V) :- :setting(#printer, K, V, S), :insert_string(P!output!data, S);
+codes(_, N, N, _) :- !;
+codes(S, I, N, V) :- string_element(S, I, C), :putc(V, C), codes(S, I + 1, N, V);
+
+end.

@@ -462,6 +462,13 @@ MODELS = {
 # buffer, as the as_input stand-in's read/2 (TM-125 p18 5.6).  For this
 # session only (a new stand-in class moves test_csp, kwic_esp.py's note).
 # LABEL: INTERPOLATED (as as_input.esp read/2)
+# see_buffer/2 (2026-12-27): HELD USAGE es_trc.esp:633-637 control_c/2,
+# before every gate, `:see_buffer(Window,Code), :read(Window,Code), Code =
+# control#"c"` on the tracer's window: the oldest input's data, left in the
+# buffer, failing at once when there is none (as as_input_buffer.esp's,
+# gog-esp).  tracer_window names as_input, not as_input_buffer, so SIMPOS's
+# as_input most likely had it; kept here for this session only.
+# LABEL: INTERPOLATED (selector HELD USAGE; body as as_input_buffer.esp's)
 # SIMPOS methods the SPEC environment sends that the shared stand-ins lack,
 # written in ESP for this session (OURS bodies) as class methods of
 # cil_simpos, `:Name(Class, Receiver, Args...)`; the send to the stand-in
@@ -543,8 +550,16 @@ def forward(method, n):
 # (psi/kwic_esp.py SIMPOS_SRC, reasons there: a shared stand-in class moves
 # test_csp): read/2 as the standard_menu stand-in's (TM-125 p18 5.6).
 # LABEL: INTERPOLATED (as standard_menu.esp read/2)
+# An on/off menu (spec_es##tracer_gate_menu, es_trc.esp:1877-1888, natures
+# as_on_off_menu and as_menu_input) is read by as_on_off_menu's read/2 alone:
+# inherited primaries are alternatives (TM-388 p.43), and the held gate
+# reader fails back into them (:1612-1616 read_and_set/1, `repeat, :read(
+# Gate!menu,Code), do_code(Code,Gate), Code = exit(on)`), so this read/2
+# would take every second click, without its status (2026-12-27; evidence
+# for gog_esp's owner decision 8, kl0.COMMIT_PRIMARIES).  The guard OURS
 SIMPOS_SRC = """class as_menu_input has
 instance
+:read(W, _) :- :slot(W, on_off), !, fail;
 :read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});
 end.
 class code_conversion_utility has
@@ -559,6 +574,7 @@ end.
 class with_key_select has
 instance
 :read(W, Code) :- :input_buffer(W, B), !, :get(B, {_, Code, _, _, _});
+:see_buffer(W, Code) :- :try_to_see(W!buffer, {_, Code, _, _, _});
 end.
 class initiation_table has
 :create(C, T) :- :new(C, T);
@@ -787,9 +803,14 @@ def buffer_size(m):
 
 def buffer_file_name(m):
     import kl0 as K
-    p = K.deref(m.get_slot(K.deref(m.x[1]), 'path'))
+    b = K.deref(m.x[1])
+    p = K.deref(m.get_slot(b, 'path'))
     if p == 0:
-        return m.fail()
+        # no name set: the file the buffer visits, else the atom nil (HELD
+        # form, the SPEC editor's ds_edt.esp:750-753 get_compile_file_name(
+        # nil, ...); it failed until 2026-12-27)
+        f = K.deref(m.get_slot(b, 'file'))
+        p = K.deref(m.get_slot(f, 'full_name')) if isinstance(f, K.Instance) else K.Atom('nil')
     return m.proceed() if m.unify(m.x[0], p) else m.fail()
 
 
@@ -1385,7 +1406,124 @@ def unsuppress(t):
     return walk(t)
 
 
+# The editor's compile (editor.tex §コンパイルする; 2026-12-27): the SPEC
+# editor's 「コンパイル」 (HELD ds_edt.esp spec_compile_buffer/1 :726-762) asks
+# the buffer its edit mode and its file's name, and with none proposes
+# "program.spec" in the current directory.  HELD USAGE for each; bodies OURS,
+# kept here (the shared editor_text_buffer is pinned by test_csp and test_espc):
+#   edit_mode/2, set_edit_mode/2 (:730 `Mode == file`; :852 spec_dired):
+#     the mode set, `file` until one is (INFERENCE);
+#   directory current_directory/3 (:756-757, its third argument appended to
+#     by pathname append/4, a string): the login user's directory, me:
+#     (INFERENCE; no command here changes it).
+def buffer_fact(m, kind, value=None):
+    import kl0 as K
+    d = m.__dict__.setdefault('cil_buffers', {}).setdefault(kind, {})
+    b = K.deref(m.x[1])
+    if value is not None:
+        d[b.serial] = value
+    return b, d.get(b.serial)
+
+
+def edit_mode(m):
+    import kl0 as K
+    v = buffer_fact(m, 'mode')[1]
+    return m.proceed() if m.unify(m.x[0], K.Atom('file') if v is None else v) else m.fail()
+
+
+def set_edit_mode(m):
+    import kl0 as K
+    buffer_fact(m, 'mode', K.deref(m.x[0]))
+    return m.proceed()
+
+
+def current_directory(m):
+    import kl0 as K
+    root = m.get_slot(K.ClassRef('simpos##directory'), 'root')
+    d = m.fs_lookup(root, 'me:', 0)
+    if d is None:
+        raise K.Refusal('simpos', 'current_directory/3: me: not found')
+    name = m.get_slot(d, 'full_name')
+    return m.proceed() if m.unify(m.x[0], d) and m.unify(m.x[1], name) else m.fail()
+
+
+def window_message(m):
+    """:message(Window, String): HELD USAGE ds_edt.esp message/2 (:622-625,
+    "compiling", "no file name"), on the editor's pmacs window.  INFERENCE:
+    Pmacs's echo line, as standard_editor's message/2 (the window's echo/2
+    run in its place, OURS)"""
+    import kl0 as K
+    w = K.deref(m.x[1])
+    co = m.lib.build(w.cid)
+    return m.run_combined(co, m.lib.send(co, 'instance', 'echo', 2), None)
+
+
+def unbound_class_id(t):
+    """'##'(Package, Name) with either part unbound"""
+    import kl0 as K
+    t = K.deref(t)
+    return isinstance(t, K.Vec) and len(t.args) == 3 and any(isinstance(K.deref(a), K.Var) for a in t.args)
+
+
+def nameless_class_id(m):
+    """library check_class_id/3 fails on a class id with no name, as
+    make_class_object/2 does (install_models; the shared models refuse it).
+    HELD USAGE (2026-12-27): es_trc.esp trace/4's second clause (:580-585)
+    asks module_manager for the module of a goal's box, with `notrace`,
+    before the clause that takes a box not traced; for the body `true` of a
+    fact the box says trace_off and has no module id (make_box_info(body),
+    its last clause), so `:get(#module_manager, [module(Mod_id), ...])`
+    comes to ms_mdm.esp get(class(Module_id)) (:1933-1948) with both parts
+    unbound.  INFERENCE: it fails there, and the trace goes on to the
+    clauses below (the manual's trace shows no box for that body)."""
+    C = ('simpos##library', 'class', 'check_class_id', 3)
+    shared = m.models[C]
+
+    def check_class_id(m):
+        return m.fail() if unbound_class_id(m.x[0]) else shared(m)
+    m.models[C] = check_class_id
+
+
+def unhook_reader(m):
+    """waiting_queue unhook(Queue, ^Process) for the tracer (2026-12-27):
+    the first process hooked that waits for nothing else, else the first.
+
+    HELD USAGE: es_trc.esp get_tracer_command/4 (:754-761, change note (33)
+    "suspend process before method :get1"): the traced program, stopped at a
+    leash gate, suspends the tracer's own process (which waits in get1/2 on
+    the same window, command_loop/1) before it reads the leash command, and
+    resumes it after.  waiting_queue.esp's unhook/2 (INTERPOLATED, the first
+    hooked) gives the key to the tracer's process, still suspended, and
+    every other key was lost (OBSERVED).  INFERENCE from that note: the
+    process a stream wakes is one that can run.  Kept in the driver (OURS):
+    the shared stand-in runs in the counted boots.  LABEL: INFERENCE"""
+    import kl0 as K
+    q = K.deref(m.x[1])         # the receiver is last
+    frames, t = [], m.get_slot(q, 'frames')
+    while isinstance(t, K.Cons):
+        frames.append(K.deref(t.args[0]))
+        t = K.deref(t.args[1])
+    if not frames:
+        return m.fail()
+    free = [f for f in frames if m.get_slot(f, 'suspend_flag') == K.NIL
+            or m.get_slot(f, 'suspend_flag') == K.Atom('nil')]
+    p = (free or frames)[0]
+    rest = K.NIL
+    for f in reversed([f for f in frames if f is not p]):
+        rest = K.Cons(f, rest)
+    m.set_slot(q, 'frames', K.frozen_copy(rest))
+    return m.proceed() if m.unify(m.x[0], p) else m.fail()
+
+
+EDITOR_MODELS = {('simpos##waiting_queue', 'instance', 'unhook', 2): unhook_reader,
+                 ('simpos##as_inferior', 'instance', 'message', 2): window_message,
+                 ('simpos##editor_text_buffer', 'instance', 'edit_mode', 2): edit_mode,
+                 ('simpos##editor_text_buffer', 'instance', 'set_edit_mode', 2): set_edit_mode,
+                 ('simpos##directory', 'class', 'current_directory', 3): current_directory}
+
+
 def install_models(m):
+    m.models.update(EDITOR_MODELS)
     import espc
     import kl0 as K
     # the workspace's command submenu is a standard_menu made with
@@ -1401,6 +1539,10 @@ def install_models(m):
     ts, failed = espc.compile_text(SIMPOS_SRC, 'simpos')
     assert not failed, failed
     for t in ts:
+        # character: a stand-in of its own since 2026-12-27 (standin/
+        # character.esp); the model to_uppercase/3 below stays this run's
+        if t.id == 'simpos##character' and t.id in m.lib.templates:
+            continue
         assert not t.refusals and t.id not in m.lib.templates, t.id
         t.standin = True
         m.lib.add(t)
@@ -1544,11 +1686,14 @@ def install_models(m):
 
     def make_class_object(m):
         import kl0 as K
+        if unbound_class_id(m.x[0]):
+            return m.fail()
         name = K.class_atom_name(K.deref(m.x[0]))
         if name is not None and m.lib_class_named(name) is None:
             return m.fail()
         return held(m)
     m.models[L] = make_class_object
+    nameless_class_id(m)
 
 
 # ---------------------------------------------------------------- the session
@@ -1676,6 +1821,64 @@ ROUTES['tools'] = (MENU + INSTALL + AFTER + TOOLS['tracer']
                    + [('select_1', SELECT), ('spec_es_2', SPEC_ES[0][1])] + TOOLS['inspector'][1:]
                    + [('select_2', SELECT)] + TOOLS['editor'])
 
+# the manual's trace of a(X) (tracer.tex §トレース・コントロール・モデル, its
+# program and its listing; 2026-12-27).  The program is typed in the editor,
+# compiled and used; the tracer traces its module, the expand box's gates
+# turned on (the listing prints ECALL and EEXIT; the manual's next paragraph:
+# they are off by default); the goal is typed in the workspace and stepped
+# with `c` (child) at every leash point.  OURS: the line `:-define test.`
+# before the manual's `:-define test/a.` (the held compiler refuses a module
+# whose capsule is not defined, 「モジュール名(test/a)が不正です」; the
+# manual's listing takes the capsule as there), the program file accepted
+# under the name the editor offers, and the clicks that only select a window
+TRACE_PROGRAM = (':-define test.', ':-define test/a.', ':-view a/1.', ':-environment cil.',
+                 'a(X):- integer(X?), one(X).', 'one(1).')
+TRACE_STEPS = 16                # the leash points, MEASURED (the 16th `c` ends the goal)
+TRACE_POS = {                   # MEASURED on the drawn screens (--png)
+    'editor_text': (800, 600), 'compile': (540, 378), 'editor_icon': (788, 378),
+    'tracer': (1093, 585), 'tracer_window': (600, 800), 'trace': (433, 619), 'gate': (520, 619),
+    'capsule_test': (486, 820), 'module_a': (512, 568), 'module_do': (540, 527),
+    'expand': (586, 860), 'gate_exit': (843, 932),
+    'coordinator_title': (1075, 555), 'workspace_2': (1093, 604),
+    'use': (545, 705), 'use_test': (590, 820), 'use_a': (619, 568), 'use_do': (640, 527),
+    'tracer_edge': (395, 800), 'workspace_edge': (600, 903)}
+
+
+def _clicks(*names):
+    pos = dict(POS, **TRACE_POS)
+    out = []
+    for n in names:
+        out += ['click l %d %d' % pos[n], 'quiet']
+    return out
+
+
+_IDLE = ['moveto %d %d' % POS['idle'], 'quiet']
+TRACE = (SPEC_DS
+         + [('editor', _clicks('editor')),
+            ('program', _clicks('editor_text')
+             + [x for t in TRACE_PROGRAM for x in ('type ' + t, 'key enter')] + ['quiet']),
+            ('compile', _clicks('compile')),
+            ('file', ['key enter', 'quiet'] + _IDLE),
+            ('editor_icon', _clicks('editor_icon', 'editor_icon')),
+            ('spec_es', _clicks('coordinator_empty', 'spec_es')),
+            ('tracer', _clicks('tracer')),
+            ('capsule', _clicks('tracer_window', 'trace')),
+            ('modules', _clicks('capsule_test')),
+            ('module_on', _clicks('module_a')),
+            ('gate', _clicks('module_do', 'gate', 'gate')),
+            ('expand_on', _clicks('expand')),
+            ('spec_es_2', _clicks('gate_exit', 'coordinator_title', 'spec_es')),
+            ('workspace', _clicks('workspace_2', 'command_window')),
+            ('environment', _clicks('module', 'environment') + _IDLE),
+            ('cil', _clicks('cil', 'command_window')),
+            ('use', _clicks('module', 'use') + _IDLE),
+            ('use_a', _clicks('use_test') + _IDLE + _clicks('use_a')),
+            ('goal', _clicks('use_do') + _IDLE + _clicks('command_window') + command('a(X).')),
+            ('hcall', _clicks('tracer_edge')),
+            ('steps', ['type c', 'quiet'] * (TRACE_STEPS - 1)),
+            ('answer', ['type c', 'quiet'] + _clicks('workspace_edge'))])
+ROUTES['trace'] = MENU + INSTALL + AFTER + TRACE
+
 
 def script(upto=None, route='start'):
     out = list(ROUTES[route])
@@ -1792,7 +1995,8 @@ def pmacs_text(m, w):
 # end of the run whether it is active or killed, and an edit window's text
 TOOL_WINDOWS = ('spec_es##tracer_window', 'spec_ds##editor_frame_window',
                 'spec_ds##editor_edit_window', 'spec_es##inspector_frame_window',
-                'spec_es##inspector_message_window')
+                'spec_es##inspector_message_window', 'spec_es##tracer_goal_window',
+                'spec_es##tracer_gate_menu')
 
 
 def tool_windows(sess):
@@ -1809,7 +2013,7 @@ def tool_windows(sess):
                     e[k] = v if isinstance(v, int) else str(v)
                 except Exception:
                     e[k] = None
-            if cid.endswith('edit_window'):
+            if cid.endswith(('edit_window', 'goal_window')):
                 e['text'] = pmacs_text(m, w)
             out.setdefault(cid.split('##')[1], []).append(e)
     return out

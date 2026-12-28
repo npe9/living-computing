@@ -81,7 +81,7 @@ import re
 import esp_reader
 
 
-def write(K, t, ops=None):
+def write(K, t, ops=None, quote=True):
     """putt/2's text: simpos_files.unparse, standard_output_file's writer
     (MENDELS's next gaps, owner decision 2026-11-30, "Go": one writer for
     both classes).  Its layout is KNOWN-PLAINTEXT (the held
@@ -92,11 +92,53 @@ def write(K, t, ops=None):
     comma term written as ','(A,B))."""
     import simpos_files
     if ops is not None:
-        return simpos_files.unparse(K, t, who='standard_io_buffer', ops=ops)
-    return simpos_files.unparse(K, t, who='standard_io_buffer')
+        return simpos_files.unparse(K, t, who='standard_io_buffer', ops=ops, quote=quote)
+    return simpos_files.unparse(K, t, who='standard_io_buffer', quote=quote)
+
+
+def read_default(K, text, pool):
+    """read_one, and for a buffer whose pool was never asked for (POOL
+    None), text that does not read so is read with the pool's default, the
+    system operators (esp_reader SYSTEM_OPS).  HELD-SOURCE: MENDELS's run
+    (test_mendels_drive CONSTRAIN, 2026-12-27) reads
+    `[ormethod(or1/or,['$t2_1','$t2_2'],t2)]`, its own names (expand_mdl
+    .esp:80 `(Name/or)), with a buffer it gave no operator; before,
+    gett/2 failed there and the or-method never lit.  INFERENCE that a
+    new buffer's pool is not empty, as esp_reader's module doc says of a
+    file's.  Only text that failed before reads otherwise."""
+    try:
+        return read_one(K, text, pool)
+    except ValueError as e:
+        if pool is not None:
+            raise
+        try:
+            return read_one(K, text, [])
+        except ValueError:
+            raise e from None
 
 
 def read_one(K, text, pool=None, names=None):
+    """read_term, and once more with the system operators for a text that the
+    plain read refuses (celplace, IFS No.57, 2026-12-27: vpnr_parser.esp
+    get_positions/3 reads a pin's place, `(10-40,570)`, with gett/2 and takes
+    it as `(`(X1-X2),Y)`; so a buffer given no operator pool has SIMPOS's own
+    operators.  INFERENCE; what read before reads as before)"""
+    if pool is not None:
+        return read_term(K, text, pool, names)
+    seen = None if names is None else dict(names)
+    try:
+        return read_term(K, text, None, names)
+    except ValueError as plain:
+        if names is not None:
+            names.clear()
+            names.update(seen)
+        try:
+            return read_term(K, text, [], names)
+        except ValueError:
+            raise plain
+
+
+def read_term(K, text, pool=None, names=None):
     """(term, rest) of TEXT: the first term, ended by `.` or by the
     text's end (module doc).  None when TEXT holds no term.  POOL: None,
     or the buffer's operator pool [(Op, Type, Priority), ...] newest
@@ -115,7 +157,7 @@ def read_one(K, text, pool=None, names=None):
         return esp_reader.class_term(K, mt.group(1), text[lead:end]), text[end:]
     ops = None if pool is None else esp_reader.op_table(pool)
     ends = []
-    toks = esp_reader.tokens(text) if ops is None else esp_reader.tokens_ops(text, ends)
+    toks = esp_reader.tokens(text) if ops is None else esp_reader.tokens_ops(text, ends, ops)
     if not toks:
         return None
     if toks[0][0] == 'end':
@@ -193,13 +235,57 @@ LABELS = {
 }
 
 
+def unparsing_ops(K, m, b):
+    """PAPYRUS (IFS No.23, 2026-12-10): the operators of the unparsing
+    pool the buffer was given (standin/standard_io_buffer.esp
+    set_unparsing_operator/2, slot `unparsing_operators`) over the
+    writer's own, or None when none was given (every caller before
+    PAPYRUS: their text is unchanged).  INFERENCE: a buffer writes with
+    the pool it is given to write with; the held papyrus##
+    temporary_buffer (a standard_io_buffer) sizes a term with putt/2
+    after the pretty printer gives it the window's unparsing pool
+    (demo/EDITOR/temporary.esp.1:12-15, pmacs_pretty.esp.1:20-23).
+    OURS: the newest entry of a name and kind wins, as
+    apps_simpos.window_written overlays a window's pool.
+    The MENDELS formula step (2026-12-27): with no unparsing pool given,
+    the parsing pool, if one was asked for, as get_unparsing_operator/2
+    already answers.  SCREENSHOT, FGCS'92 demo 18 (92jDEMO18.pdf p4): the
+    TSL pane shows its formulas with the operators, and its text is this
+    buffer's putt/2 (HELD-SOURCE tsl_input.esp:672-684 ck_syntax/4), whose
+    only pool work is get_parsing_operator/2 and add_operator/4 (:62-104).
+    Before, quoted functors, `'::'(a,b)`."""
+    import esp_reader
+    import simpos_files
+    try:
+        u = K.deref(m.get_slot(b, 'unparsing_operators'))
+        if not isinstance(u, K.Instance):       # (a file has no such pool: None)
+            u = K.deref(m.get_slot(b, 'operators'))
+    except Exception:
+        return None
+    if not isinstance(u, K.Instance):
+        return None
+    ops = {k: dict(v) for k, v in simpos_files.write_ops().items()}
+    t = K.deref(m.get_slot(u, 'operators'))
+    entries = []
+    while isinstance(t, K.Cons):
+        e = K.deref(t.args[0])
+        t = K.deref(t.args[1])
+        entries.append([K.deref(x) for x in (e.args[0], K.deref(e.args[1]).args[0],
+                                             K.deref(K.deref(e.args[1]).args[1]).args[0])])
+    for op, typ, pr in reversed(entries):
+        if op.name in (',', '|'):
+            continue
+        ops.setdefault(op.name, {})[esp_reader.kind_of(typ.name)] = (pr, typ.name)
+    return ops
+
+
 def install(models, K):
     """Add the buffer's text methods to kl0's SIMPOS_MODELS."""
     C = 'simpos##standard_io_buffer'
 
     def text(m, b):
         t = K.deref(m.get_slot(b, 'text'))
-        return t.text if isinstance(t, K.Str) else ''
+        return t.text.replace('<000a>', '\n') if isinstance(t, K.Str) else ''   # a file's line end (celplace)
 
     def set_text(m, b, s, pos=None):
         v = K.Str('')
@@ -246,42 +332,20 @@ def install(models, K):
 
     def putt(m):
         b = recv(m, 1)
-        set_text(m, b, text(m, b) + write(K, m.x[0], unparsing_ops(m, b)))
+        set_text(m, b, text(m, b) + write(K, m.x[0], unparsing_ops(m, b), quoting(m, b)))
         m.proceed()
 
-    def unparsing_ops(m, b):
-        """PAPYRUS (IFS No.23, 2026-12-10): the operators of the unparsing
-        pool the buffer was given (standin/standard_io_buffer.esp
-        set_unparsing_operator/2, slot `unparsing_operators`) over the
-        writer's own, or None when none was given (every caller before
-        PAPYRUS: their text is unchanged).  INFERENCE: a buffer writes with
-        the pool it is given to write with; the held papyrus##
-        temporary_buffer (a standard_io_buffer) sizes a term with putt/2
-        after the pretty printer gives it the window's unparsing pool
-        (demo/EDITOR/temporary.esp.1:12-15, pmacs_pretty.esp.1:20-23).
-        OURS: the newest entry of a name and kind wins, as
-        apps_simpos.window_written overlays a window's pool."""
-        import esp_reader
-        import simpos_files
+    def quoting(m, b):
+        """False after :unquote_atom(Buf) (standin/standard_io_buffer.esp,
+        cbcdss 2026-12-27), as standard_output_file's (DISC)"""
         try:
-            u = K.deref(m.get_slot(b, 'unparsing_operators'))
+            q = K.deref(m.get_slot(b, 'quote_atom'))
         except Exception:
-            return None
-        if not isinstance(u, K.Instance):
-            return None
-        ops = {k: dict(v) for k, v in simpos_files.write_ops().items()}
-        t = K.deref(m.get_slot(u, 'operators'))
-        entries = []
-        while isinstance(t, K.Cons):
-            e = K.deref(t.args[0])
-            t = K.deref(t.args[1])
-            entries.append([K.deref(x) for x in (e.args[0], K.deref(e.args[1]).args[0],
-                                                 K.deref(K.deref(e.args[1]).args[1]).args[0])])
-        for op, typ, pr in reversed(entries):
-            if op.name in (',', '|'):
-                continue
-            ops.setdefault(op.name, {})[esp_reader.kind_of(typ.name)] = (pr, typ.name)
-        return ops
+            return True
+        return not (isinstance(q, K.Atom) and q.name == 'off')
+
+    def unparsing_ops(m, b):
+        return globals()['unparsing_ops'](K, m, b)
 
     def putt3(m):
         """:putt(Buf, Term, Table).  HELD-SOURCE caller: MENDELS
@@ -387,7 +451,7 @@ def install(models, K):
         try:
             # the buffer's operator pool, when one was asked for (owner
             # decision 2026-12-01, "Yes to both"; module doc)
-            got = read_one(sys_K(), rest, m.input_pool(b))
+            got = read_default(sys_K(), rest, m.input_pool(b))
         except ValueError as e:
             # text the reader cannot read: gett/2 fails (the owner's
             # decision, 2026-11-30; INFERENCE from the held callers, module
@@ -464,6 +528,11 @@ def install(models, K):
     def getl(m):
         b = recv(m, 1)
         rest = unread(m, b)
+        if not rest:
+            # nothing unread: it fails.  HELD-SOURCE papyrus prover_menu.esp
+            # and manipulator.esp getl_all/2, which read a standard_io_buffer
+            # line by line until getl/2 fails (2026-12-27; before, "" for ever)
+            return m.fail()
         line, _nl, after = rest.partition('\n')
         m.set_slot(b, 'position', len(text(m, b)) - len(after))
         v = K.Str('')

@@ -1,0 +1,63 @@
+% ASTRON (TM-587) §8.1 ATMS file (4), RECONSTRUCTED-FROM-MANUAL (bodies OURS).
+% x1, x2, ... xn -> n (p6 (2)): antecedents and a consequent.
+
+class justification has
+
+attribute justifications := [], counter := 0;
+
+:clear(C) :- C!justifications := [], C!counter := 0;
+
+% :create(C, Informant, Antecedents, Consequent, ^J).  The same
+% antecedents for the same consequent are not justified twice (OURS; "無駄な
+% justification", p23, is the reason).
+:create(C, _, As, N, J) :- melt(N!justifications, Js), again(Js, As, J), !;
+:create(C, Informant, As, N, J) :-
+        :new(C, J),
+        C!counter := C!counter + 1,
+        J!index := C!counter,
+        :new_name(#basic, "just", C!counter, Name), J!name := Name,
+        J!informant := Informant,
+        :kept(#basic, As, AF), J!antecedents := AF,
+        J!consequent := N,
+        melt(C!justifications, Js0), :append(#basic, Js0, [J], Js1), freeze(Js1, JF),
+        C!justifications := JF,
+        :add_justification(N, J),
+        hung(As, J),
+        :of(#environment, [], E), :propagate(J, 0, [E]);
+
+% p36
+:check_justification(C, Name) :-
+        melt(C!justifications, Js), :named(#basic, Name, Js, J), :justification(#print, J);
+
+instance
+attribute name := 0, index := 0, informant := 0, antecedents := [], consequent := 0;
+
+% the environments of the consequent that follow from Es at antecedent N:
+% their unions with one environment of each other antecedent
+:propagate(_, _, []) :- !;
+:propagate(J, N, Es) :-
+        melt(J!antecedents, As), woven(As, N, Es, L), passed(L, J);
+
+local
+again([J | _], As, J) :- melt(J!antecedents, Bs), all_in(As, Bs), all_in(Bs, As), !;
+again([_ | Js], As, J) :- again(Js, As, J);
+all_in([], _) :- !;
+all_in([A | As], Bs) :- :member(#basic, A, Bs), all_in(As, Bs);
+hung([], _) :- !;
+hung([A | As], J) :- :add_consequent(A, J), hung(As, J);
+passed([], _) :- !;
+passed(L, J) :- :update(J!consequent, L);
+
+woven([], _, L, L) :- !;
+woven([A | As], N, L0, L) :- A == N, !, woven(As, N, L0, L);
+woven([A | As], N, L0, L) :-
+        melt(A!label, Es), crossed(L0, Es, [], L1), woven(As, N, L1, L);
+crossed([], _, L, L) :- !;
+crossed([E | Es], Fs, L0, L) :- each(Fs, E, L0, L1), crossed(Es, Fs, L1, L);
+each([], _, L, L) :- !;
+each([F | Fs], E, L0, L) :-
+        :union(#environment, E, F, U), entered(U, L0, L1), each(Fs, E, L1, L);
+entered(U, L, L) :- U!contradictory == yes, !;
+entered(U, L, L) :- :member(#basic, U, L), !;
+entered(U, L, [U | L]);
+end.

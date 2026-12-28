@@ -16,6 +16,15 @@ Labels as in `tools/agent_rules.md`.
 
 ## Verdict
 
+**2026-12-27: PAPYRUS runs with its execution system, to the manual's
+end.** Manual 3.9 whole, 3(b)'s execute on P_TERM on PIMOS, and 3.7's C-x
+C-z; and ICOT's own saved proofs `imp_test` and `primes` loaded, extracted
+and executed. RUNS-MATCHES for imp_test's program against the one ICOT
+saved (HELD) and for 3.9's against the printed extraction rules (p28);
+RUNS-NO-ORACLE for the rest: the manual prints no program and no execution
+window. See "The execution system (P_TERM on PIMOS)" below. Save, press
+and Delete match the proof ICOT saved ("Save, press and Delete"). What follows is the state before it.
+
 **RUNS-NO-ORACLE from manual 3.1 ("PAPYRUS" in the system menu) through
 manual 3.9 step 1 (the definition window, seT up) and step 2(a)-(b) (Load,
 structure mode, the Prover call), DO IT, "Proving success !!", the types
@@ -137,7 +146,7 @@ Two routes are scripted (`psi/papyrus.py --route`):
     current_filter/2).
   - **Since the filter-class milestone (2026-12-14):** Extract (3(a))
     writes "Extracting start ..." and "end."; the held cc_trans realize/4
-    turns the proof term into lambda(X,lambda(Y,app(Y,X))) with
+    turns the proof term into lambda(X,lambda(Y,app(X,Y))) (app(Y,X) here until 2026-12-27) with
     cap_ext##implication (which inherits system_ext##implication_logic),
     the reconstructed filter keeps it (already normal), and the buffer's
     set_program/2 stores it (OBSERVED with a send trace). execute (3(b))
@@ -160,6 +169,119 @@ Two routes are scripted (`psi/papyrus.py --route`):
 The macro class stays `system(nj)` on the manual route, as the manual's
 1(c) sets only the logic. Setting it to `implication_logic` too (tried)
 changes nothing up to the stop.
+
+## The execution system (P_TERM on PIMOS), 2026-12-27
+
+`psi/papyrus_link.py` (harness `psi/app_link.py`), test
+`psi/test_papyrus_link.py`, tapes `psi/app_tapes/papyrus_manual.json`,
+`papyrus_imp_test.json`, `papyrus_primes.json`.
+
+    python3 psi/papyrus_link.py primes live SNAP --record TAPE --shots OUT
+    python3 psi/papyrus_link.py primes replay psi/app_tapes/papyrus_primes.json
+
+SNAP is `ref/native/export_image.py`'s of PROMPT.pkl (50 s once). A live
+run takes 20 s (manual), 8 s (imp_test), about 110 s (primes: Load draws
+the proof's 19,000 characters).
+
+**The route (HELD, INSTALL's last part).** At PIMOS's shell `cd`,
+`load("plib")`, `load("papyrus")` (both `Load Succeeded`, 14 modules),
+`listener &`; in the Listener `program_executor.`, which opens the string
+I/O device `papyrus##p_term_execute` (601) and asks it for a program (620).
+Execute puts the extracted program there. P_TERM opens its EXECUTION
+WINDOW, prints `Program term = ...`, opens a window for each port of the
+program, runs it, prints `*** end of execution ***`, and on RETURN closes
+them and asks for the next program. OURS: `setenv task:package=work`
+typed first (the package `pimos` refuses the modules, as for every IFS
+row), and the directory `P_TERM>KL1_SAV`, where INSTALL's step 2 puts the
+files; its `cd "demo>KL1_SAV"` names no directory of that tree. The
+Listener, the EXECUTION WINDOW and the ports are windows of the PSI (104),
+swept with the mouse where the program asks (the places OURS).
+
+| session | program | result |
+|---|---|---|
+| manual (3.9) | `lambda(X,lambda(Y,app(X,Y)))` | the printed rules' (p28: imp_intro `lambda(C,E)`, imp_elim^C^D `app(D,C)`) |
+| imp_test | `lambda($$atom$B249,lambda($$atom$B24C,app($$atom$B249,$$atom$B24C)))` | RUNS-MATCHES: equal to the program saved in cap_proof##imp_test, atom for atom |
+| primes | `[in(win),app(mu(lambda(..` | 2 3 4 5 9 7 0 typed in `win` (OURS): `2357` in `win2`, `OK` in `win3` |
+
+`primes` is a proof in the logic mu, the one INSTALL means ("If you use
+the logic mu, and want to execute a program which is extracted from the
+proof of logic mu"). Its program keeps the primes so far in a list, writes
+a number no member divides, and ends at 0. The 2026-12-14 text of this page
+gives 3.9's program as app(Y,X); that was read when every new_atom/1 had
+one name, and is wrong (the logic system(nj), route `start`, has the other
+rule, `imp_elim^A^B <- app(A,B)`, EXT/nj.ext).
+
+**What stopped it, and the fixes** (all in shared files unless named):
+
+1. *new_atom/1's name.* Every new atom was `$new_atom`, so a program sent
+   as text lost which variable was which. HELD: cap_proof.pak holds 29
+   names `$$atom$B2C4` (`$$atom$`, four hexadecimal capitals, runs of
+   consecutive numbers), and s_evaluate.kl1 tests for `'$$atom$B995'`.
+   Now so (kl0.py op_new_atom); the count from C000 OURS.
+2. *A fact's answer is of stack vectors* (kl0.py dynclause,
+   load_held_clauses; apps_simpos.py assert/retract). They were heap
+   vectors, and the held system_filter##mu's replace/4 substitutes through
+   stack_vector/2 only: primes' program kept the proof's variable `v_1`
+   and PIMOS stopped with `illegal_input_at_arg2` at the second number.
+3. *getl/2 of a standard_io_buffer fails with nothing unread*
+   (mendels_simpos.py). It gave "" for ever; HELD: prover_menu.esp and
+   manipulator.esp getl_all/2 read until it fails (Load of a proof with
+   lemmas did not end). Not told apart: an empty line written last.
+4. *Sweeps queue* (standin/coordinator.esp sweep_window/2). P_TERM asks
+   for all its port windows at once; the last one took the dialogue and the
+   others waited for ever. First asked, first swept (OURS).
+5. *The installed classes are saved* (librarian_simpos.py check/3,
+   Machine.saved_classes). HELD: INSTALL 6. So Load finds a held proof.
+6. *get_class_object/3 fails on a class that is not there* (kl0.py).
+   HELD evidence, open decision 5.
+7. *return_to_original_buffer/1* for 3.7's C-x C-z (papyrus_link.py,
+   RECONSTRUCTED-FROM-MANUAL 3.7: "the buffer created at activation of
+   PAPYRUS").
+
+**OBSERVED, not changed.** The EXECUTION WINDOW stays on the PSI after
+PIMOS closes its device (60): the held front end answers 1 and keeps the
+window, as MENDELS's closed PIMOS windows stay.
+
+**The manual's other menu items**, tried once each on the loaded imp_test
+(2026-12-27, not pinned): Utility, lemmA, Mode and tRee open their menus
+without a stop (what follows inside them was not tried); Help shows the
+held help.txt and refresh runs (papyrus.STANDIN_ADDS). Save, press and
+Delete: below.
+
+Injections: `tools/injections/papyrus_link.json`, the observed sets in it.
+
+## Save, press and Delete, 2026-12-27
+
+Test `psi/test_papyrus_edit.py` (about 20 s); routes `save`, `press`,
+`press_open`, `press_all`, `delete` of `papyrus.py run --route`. The oracle
+is HELD: cap_proof##imp_test, the 25 fields ICOT's Save wrote, with the
+proof's text and the place of every goal and reason in it.
+
+| done to the loaded proof | saved |
+|---|---|
+| Save (3.3.5) | RUNS-MATCHES: ICOT's 25 fields |
+| goal 1;1;1's reason pressed, opened, Save | the same text and places; the program given up (the held reset_down_data/1) |
+| goal 1;1;1's reason pressed, Save | its text gone, `*1;1;1.`, every other place moved with its text |
+| Delete, yes, Save | the reason gone |
+
+The goal tree is compared after moving each reason's place from beside the
+goal's to the reason's end: ICOT saved this proof with an older PAPYRUS, whose
+form the held stack_goal.esp reads as "%%%%old format".
+
+Fixed: library_utility catalogue/3 puts a class in the package set_package/2
+gave (Save's class went to `user`), and assert/3 with a bare name means the
+class just catalogued (INFERENCE); the text buffer's
+regions follow the text put in and cut out, also through a narrowing
+(standin/editor_text_buffer.esp; the rule at a region's start HELD USAGE,
+my_press.esp and my_pdl_print.esp); buffer_region replace/2; delete/3 with
+its third place unbound; size/2.
+
+**FINDING: a blank before a bracket.** ICOT's text has `          (a=>b)=>b.`
+and `a=> (a=>b)=>b.`: SIMPOS's writer puts a blank before the bracket of an
+operand, also where a line begins with one. Ours does not, so the whole
+proof pressed and opened is one character shorter (open decision 8).
+
+Injections: `tools/injections/papyrus_edit.json`, the observed sets in it.
 
 ## The run
 
@@ -224,7 +346,7 @@ routing below).
   known, gaps.md librarian row 1), and the system menu's refused items
   rely on the raise. OBSERVED in a private copy (a scratch hook making
   that one miss fail, nothing committed): Extract writes "end." and
-  stores the same program, lambda(X,lambda(Y,app(Y,X))), and execute
+  stores the same program and execute
   writes "fail!", as with the reconstructed classes. The two readings
   differ only on a program with a redex (not manual 3.9's).
 - **The INPUT pane's line breaks are a stand-in fault, with a PRINTED
@@ -496,11 +618,23 @@ GOG's decisions 8 and 10 are recorded on `psi/readme/gog_esp.md`.
    kl0.py separately (F6's file), as a library question: fail would also
    change the system menu's refused items (spooler, pattern editor) from a
    loud refusal to a silent no-op.
+   **Evidence, 2026-12-27:** it failed. The held proof cap_proof##imp_test
+   names the filter class system(nil), which no package holds, and carries
+   its extracted program, so ICOT's Extract went on past the missing class,
+   which my_extract.esp does only when get_class_object/3 fails. **Done
+   2026-12-27** (owner, "Do recommended"): it fails in every session; a
+   system-menu item whose class is not there starts nothing.
 6. **The P_TERM execution system (execute's "fail!").** The held KL1
    P_TERM (P_TERM/KL1, KL1_SAV/papyrus.sav) runs on PIMOS and opens the
    string-io device p_term_execute reads (pimfep as_pimos_string_io_device).
    Recommendation: bring it up after the window and Pmacs work, through the
    PIMOS bridge, as its own milestone; the manual marks it optional (p30).
+   **Done 2026-12-27** ("The execution system").
+7. **Save and press.** Done 2026-12-27 ("Save, press and Delete").
+8. **The blank before a bracketed operand** (FINDING there).
+   Recommendation: do it in the shared term writer, `(` after an operator or
+   at the start written ` (`, as its own step: it changes what every
+   application's window shows, so their pins move together.
 
 ## Screens
 
@@ -540,6 +674,17 @@ Route `manual` (a selection of its 30 stages):
   at system_filter##implication_logic).
 - `papyrus_19_execute.png`: "Put program to executor ...", "fail!" (3(b),
   3.6; no P_TERM execution system).
+
+With the execution system (psi/papyrus_link.py, 2026-12-27):
+
+- `papyrus_20_execution_window.png`: 3.9 3(b), the program in P_TERM's
+  EXECUTION WINDOW, "end." in the INPUT pane.
+- `papyrus_21_primes_loaded.png`: the held proof primes, its two lemmas.
+- `papyrus_22_primes_run.png`: the ports `win`, `win2` (2357), `win3` (OK).
+- `papyrus_23_ended.png`: after C-x C-z.
+- `papyrus_24_held_proof.png`: the held proof imp_test.
+- `papyrus_25_save.png`: Save. `papyrus_26_pressed.png`: goal 1;1;1's
+  reason pressed. `papyrus_27_deleted.png`: Delete, yes.
 
 `papyrus_5_theorem.png` to `papyrus_7_ext_class.png` were re-rendered at the
 filter-class milestone: Load no longer writes "filter class(system(nj))

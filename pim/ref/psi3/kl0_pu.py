@@ -374,6 +374,49 @@ FORMS0[0x0a2] = ('y_env', None, ())
 # Injections: 'gvct2_form_off', 'gvct2_mdr2_stale' (no heap top in MDR2),
 # 'gvct2_row_entry' (rival: the entry, not entry | 4, for an unbound A).
 FORMS0[0x032] = ('vec_w', None, ())
+# Eighteenth milestone (2026-12-27): the atom cells.  A code cell of tag 60
+# holds its operation in the low byte (get A[n] 00-1f, unify 4c, put A[n]
+# 80-9f) and an atom; the instruction word is {20, operation << 24 | the
+# atom's number} (kl0_count.Lock.word_of's reading, the loader's; the number
+# is the harness's serial, OURS, 24 bits).  The 32 get entries (GATOM, start
+# 0025) are one entry repeated and so are the 32 puts (PATOM, 0805): the same
+# nano-code and start (MEASURED), the register named by the operation's low
+# five bits.  The S stage is kl0_count.sstage's rule carried: the atom as
+# {atom, v & ffffff}, into MDR2 for a get (with MDR1 := A's word
+# dereferenced, MAR1 := its cell, TDAR from its tag: get_integer's ODPF 4
+# rule) and into MDR1 for a put; for unify in write mode MDR1 := the atom,
+# MAR1 := MAR2 := R02, the entry | 4.  INFERENCE: the S-stage loads; the
+# held words decide what is written.  Read mode is read, not run (no
+# sample).  Injections 'gatom_form_off', 'uatom_form_off', 'patom_form_off',
+# 'atom_tag_int', 'atom_reg_x', 'uatom_row_read', 'uatom_mar_stale'.
+for _i in range(0x20):
+    FORMS0[_i], FORMS0[0x80 | _i] = ('op_atom', None, ()), ('atom', None, ())
+FORMS0[0x04c] = ('uatom', None, ())
+# Eighteenth milestone, the rest of draw_box/7's clause, write mode only,
+# each kl0_count.sstage's rule carried in the same way:
+#   pmi 37 GVCT A, n      get_vector_2's rule but MDR2 := {0, n} (16 bits)
+#   pmi 43 / 45 UVALT / ULVALT A   MDR2 := A's word dereferenced, MAR1 := its
+#                         cell, MAR2 := R02, TDAR from its tag; the entry |
+#                         8 (write mode) and | 4 when the word is bound
+#   pmi 47 UINT n         unify atom's rule with {0, n}
+#   pmi 2b GRTRTL A, B, C get_list's bind with MAR2 := R02 (both elements
+#                         new variables, given to A[B] and A[C]); on a list
+#                         (read mode) the entry itself, 0070
+# INFERENCE: the S-stage loads; the held words decide what is written.
+# Injections 'gvct_size_plus1', 'uval_row_unbound', 'uval_mode_read',
+# 'uint_tag_atom', 'grtrtl_mar2_stale', and each kind's form off.
+FORMS0[0x037] = ('vec_n', None, ())
+FORMS0[0x043] = FORMS0[0x045] = ('uval', None, ())
+FORMS0[0x047] = ('uint', None, ())
+FORMS0[0x02b] = ('list_rr', None, ())
+VEC_N_ADD = 0
+UVAL_BOUND_ROW, UVAL_W_ROW = 4, 8
+UINT_TAG = 0
+LIST_RR_HEAP = True
+ATOM_REG = 'op'
+ATOM_IMM_TAG = 1
+UATOM_W_ROW = 4
+UATOM_HEAP = True
 VEC_REF_DEREF = True
 VEC_MDR2_HEAP = True
 VEC_W_ROW = 4
@@ -675,6 +718,14 @@ assert not (UNIFY_WRITE_WORDS & GSC_TDAR_UW)
 UNIFY_WRITE_WORDS |= GSC_TDAR_UW
 
 
+# eighteenth milestone: GRTRTL's bind rows (0062 lundf, 0064 gundf, get_list's
+# 0032 / 0034 again) and UVALT's globalising row (01ba): CCF 1a as the write
+# at the old MAR1, and the carry it forms with the boundary register
+E18_WORDS = {0x0062, 0x0064, 0x01ba}
+UNIFY_WRITE_WORDS |= E18_WORDS
+KL0_WORDS['CND1_WORDS'] |= E18_WORDS
+
+
 class _DbgfClear(object):
     """IMG with bit 63 of one word cleared (DBGF_RUN_WORDS)."""
 
@@ -703,6 +754,7 @@ class KL0PU(PU.PU):
         # tag an unbound cell is given (GUNDF or LUNDF, an arm of the run)
         self.vars = {}
         self.undf_tag = LUNDF
+        self.structs = {}       # eighteenth: an opaque structure's word -> its {tag, address} (kl0_check)
         self.regvar = {}        # x_reg: the register word presented -> the variable's opaque word
         self.dbgf_hits = []     # DBGF words run (DBGF_RUN_WORDS)
         if SEED_STALE:
@@ -778,6 +830,11 @@ class KL0PU(PU.PU):
         if uw and ccf == 0x1a and uw != 'mdr2':
             # the rival readings (injections): the same write, otherwise read
             (a, d), = c['mem_writes']
+            if not isinstance(self.wr.get(mekbn.MDR1), tuple) and uw != 'new_mar1' or \
+                    uw == 'new_mar1' and mekbn.MAR1 not in c['wr']:
+                # (eighteenth: 01ba, whose S stage leaves MDR1 alone and
+                # which loads no MAR1: the rival has no value there)
+                raise PU.Unmodelled(upc, 'the rival unify_write reading %s: no value' % uw)
             if uw == 'mdr1':
                 d = self.wr[mekbn.MDR1]
             elif uw == 'keep_tag':
@@ -804,6 +861,27 @@ class KL0PU(PU.PU):
 def twin(st, name):
     idx, _, imm = st.fw.kl1_entries()[name]
     return S.nano(st.fw, idx), imm
+
+
+def wderef(pu, w):
+    """sderef, after following a {ref, cell} register word (an element made
+    earlier in the lockstep) one step to the cell's word (VEC_REF_DEREF)."""
+    if VEC_REF_DEREF and isinstance(w, tuple) and w[0] == KL0_REF and w[1] in pu.mem:
+        w = pu.mem[w[1]]
+    return known(pu, sderef(pu, w))
+
+
+def known(pu, w):
+    if not isinstance(w, tuple) or PU.is_stale(w):
+        raise S.SStageUnknown('an operand word that is not known: %r' % (w,))
+    return w
+
+
+def heap_top(pu, what):
+    gr = pu.r.get(0x02)
+    if not isinstance(gr, tuple) or PU.is_stale(gr):
+        raise S.SStageUnknown('%s: no heap top (R02)' % what)
+    return (0, gr[1])
 
 
 def setup0(pu, idx):
@@ -907,7 +985,7 @@ def setup0(pu, idx):
         # 5) and case_branches on 0010 | TDAR, get_integer's rows: so nil
         # is atom 0 (INFERENCE; kl0_check.Proj projects kl0.NIL so) and an
         # unbound A binds through 0012 / 0014.
-        d1 = sderef(pu, operand(pu, 'x'))
+        d1 = wderef(pu, operand(pu, 'x'))     # (eighteenth: or an element made earlier in the lockstep)
         pu.wr[mekbn.MDR1] = d1
         if d1[0] == nc['EMO2']:
             return start
@@ -976,6 +1054,66 @@ def setup0(pu, idx):
         pu.wr[mekbn.XR] = PU.STALE
         pu.tdar = ('S', pu.tgt[TGT_COLUMN(nc['TDPF'])][d1[0] & 63])
         return start | (VEC_W_ROW if d1[0] != nc['EMO2'] else 0)
+    if form == 'atom':
+        # put atom (eighteenth milestone, FORMS0[0x080] above)
+        pu.wr[mekbn.MDR1] = (ATOM_IMM_TAG, v & 0xffffff)
+        return start
+    if form == 'op_atom':
+        # get atom: get_integer's rule, the register the operation names
+        d1 = known(pu, sderef(pu, operand(pu, ATOM_REG)))
+        d1 = pu.structs.get(d1, d1)     # a structure's own tag, where the harness gives it
+        if d1[0] in UNDF_TAGS_RUN and S_BIND:
+            pu.wr[mekbn.MAR1] = (0, d1[1])
+        elif d1[0] == OPAQUE:
+            raise S.SStageUnknown('%s on tag %02x: a term whose KL0 tag is not given' % (st.mnemonic(idx), d1[0]))
+        pu.wr[mekbn.MDR1] = d1
+        pu.wr[mekbn.MDR2] = (ATOM_IMM_TAG, v & 0xffffff)
+        pu.tdar = ('S', pu.tgt[TGT_COLUMN(nc['TDPF'])][d1[0] & 63])
+        return start
+    if form in ('uatom', 'uint', 'uval') and not pu.flags.get('WMODE'):
+        raise S.SStageUnknown('%s in read mode: not run (no read-mode sample)' % st.mnemonic(idx))
+    if form == 'uval':
+        # unify_value_t / unify_local_value_t, write mode
+        d1 = wderef(pu, operand(pu, 'x'))
+        unb = d1[0] in UNDF_TAGS_RUN
+        pu.wr[mekbn.MDR2] = d1
+        pu.wr[mekbn.MAR1] = (0, d1[1]) if unb else PU.STALE
+        pu.wr[mekbn.MAR2] = heap_top(pu, st.mnemonic(idx))
+        pu.tdar = None if d1[0] == OPAQUE else ('S', pu.tgt[TGT_COLUMN(nc['TDPF'])][d1[0] & 63])
+        pu.cond, pu.cond_cycle = S_COND, 'S'
+        return start | UVAL_W_ROW | (0 if unb else UVAL_BOUND_ROW)
+    if form in ('vec_n', 'list_rr'):
+        # get_vector n / get_list of two new variables, write mode
+        d1 = wderef(pu, operand(pu, 'x'))
+        if form == 'list_rr':
+            d1 = pu.structs.get(d1, d1)
+        if form == 'list_rr' and d1[0] == nc['EMO2']:
+            # a list already there: its two cells' addresses go to A[B], A[C]
+            pu.wr[mekbn.MDR1], pu.wr[mekbn.MAR1] = d1, (0, d1[1])
+            pu.wr[mekbn.MAR2] = (0, d1[1])
+            pu.wr[mekbn.MDR2] = pu.wr[mekbn.XR] = PU.STALE
+            return start
+        if d1[0] not in UNDF_TAGS_RUN or not S_BIND:
+            raise S.SStageUnknown('%s on tag %02x: only an unbound variable (write mode) is run'
+                                  % (st.mnemonic(idx), d1[0]))
+        gr = heap_top(pu, st.mnemonic(idx))
+        pu.wr[mekbn.MDR1], pu.wr[mekbn.MAR1] = d1, (0, d1[1])
+        pu.wr[mekbn.XR] = PU.STALE
+        if form == 'vec_n':
+            pu.wr[mekbn.MAR2] = (0, d1[1])
+            pu.wr[mekbn.MDR2] = (0, (v & 0xffff) + VEC_N_ADD)
+        else:
+            pu.wr[mekbn.MAR2] = gr if LIST_RR_HEAP else PU.STALE
+            pu.wr[mekbn.MDR2] = PU.STALE
+        pu.tdar = ('S', pu.tgt[TGT_COLUMN(nc['TDPF'])][d1[0] & 63])
+        return start | VEC_W_ROW
+    if form in ('uatom', 'uint'):
+        # unify atom / unify_integer, write mode
+        gr = heap_top(pu, st.mnemonic(idx))
+        pu.wr[mekbn.MDR1] = (ATOM_IMM_TAG, v & 0xffffff) if form == 'uatom' else (UINT_TAG, v & 0xffff)
+        pu.wr[mekbn.MAR1] = pu.wr[mekbn.MAR2] = gr if UATOM_HEAP else PU.STALE
+        pu.cond, pu.cond_cycle = S_COND, 'S'
+        return start | UATOM_W_ROW
     if form == 'y_env':
         # put_value_p A, Y (thirteenth milestone, FORMS0[0x0a2] below):
         # MDR1 := Y's cell word, [R10 + Y_OFFSET + y], no dereference

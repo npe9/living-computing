@@ -45,9 +45,13 @@ catalogued now, so that path runs on no route):
   font_13_clause_off: test_sheet
   set_mode_model_off: test_sheet
   kwic_font_fallback_off: test_sheet
+Since then the sets are in the JSON's `expect` (re-observed 2026-12-27:
+test_editor joins the routes' sets; the last three rows' changes and the
+search route's 13: psi/readme/kwic_esp.md).
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import unittest
@@ -58,7 +62,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
 sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
 sys.path.insert(0, os.path.join(HERE, '..', 'asm'))
 
-LIMIT = 300      # s for a session (sheet_exit about 85 s measured, 2026-12-12)
+LIMIT = 1200     # s for a session (print 336 s, search 240 s, alone, 2026-12-27; dbm is most of it, 280 s beside three other jobs)
 _RUN = {}
 
 
@@ -115,11 +119,22 @@ class Install(unittest.TestCase):
         # does), 107 held classes compiled (+5 OURS), 0 dropped (the
         # inEditor1.esp `<+` rewrite), 0 failed, 151 predicates refused
         # (205 with OURS_BUILTINS off; each listed by `kwic_esp.py compile`)
+        # Kappa-II (2026-12-26, espc's rows for its built-ins,
+        # psi/readme/kappa2.md): 151 -> 148; 160 -> 157 with them off
         ts, rep = compiled()
         self.assertEqual((rep['classes'], rep['dups'], len(ts) - len(rep['ours']),
                           len(rep['dropped']), len(rep['failed']), len(rep['refused']),
                           len(rep['ours'])),
-                         (109, 2, 107, 0, 0, 151, 5))
+                         (109, 2, 107, 0, 0, 5, 5))
+        # examds, 2026-12-27 (espc.py MacroEval carries an argument with
+        # variables through a rule that does not look into it): 151 -> 121 (148 -> 118 beside Kappa-II),
+        # fncExPool's and fncExArray's 30 of v2_macro.mac rsx_pool_macro,
+        # `'CELL_ELEMENT'(Cell, Label, Element) => vector_element(Cell,
+        # Position, Element) :- cell_label_position(Label, Position)`
+        # and add_extended/4 (celplace, 2026-12-27): functions.esp's six, 118 -> 112
+        # the search (2026-12-27): MacroEval's vectors and
+        # or/complement_string_elements: 112 -> 5, all outDev's
+        # is_ControlCode/2 (a control# macro)
 
     def test_inserted_locals(self):
         # the macro banks' `:- inserta(l, (...))` predicates are compiled
@@ -134,7 +149,9 @@ class Install(unittest.TestCase):
         # tenth milestone dbD_Maker's goal/5 called locals refused for the
         # built-ins new_atom/1 and value/2 (205 refused); espc now has both
         # (decision F6-15: blt 18 and blt 12), so dbD_Maker compiles whole
-        # and 160 are refused (OBSERVED 2026-12-12; kl0 refuses value/2's
+        # and 160 are refused (OBSERVED 2026-12-12; 130 since examds,
+        # 2026-12-27, as test_compile's 121; 14 since the printer system's
+        # espc rows, as its 5; kl0 refuses value/2's
         # operand at run time, the meaning not laid).  A child process, so
         # the flag-on compile here is not touched
         code = ('import sys; sys.path[:0] = %r\n'
@@ -150,7 +167,7 @@ class Install(unittest.TestCase):
         p = subprocess.run([sys.executable, '-I', '-c', code], capture_output=True, text=True,
                            timeout=LIMIT)
         lines = p.stdout.splitlines()
-        self.assertEqual(lines[0], '160 4', p.stderr[-500:])
+        self.assertEqual(lines[0], '14 4', p.stderr[-500:])
         self.assertEqual(lines[1:], ['', 'False'])
 
     def test_builtin_sites(self):
@@ -253,6 +270,170 @@ class Session(unittest.TestCase):
                                        'menu2': 131043, 'top': 126561, 'sheet': 136006,
                                        'command': 137580, 'sheet_end': 129071})
 
+    def test_print(self):
+        # kwod.tex's steps (HELD): the output window's middle click, ウイン
+        # ドウ以外へ出力する, プリンタ出力.  The held outPrinter lays the
+        # page (outDev.esp:115-370: 66 lines less the margins, 90 kanji
+        # columns less two); what stands on the paper is checked against
+        # its own numbers.  OBSERVED 2026-12-27: 53 pages (RUNS-NO-ORACLE:
+        # no printed listing is held)
+        stop, rep = session('print')
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+        self.assertEqual([(n, len(p)) for n, p in rep['printed']], [('printer.1', 53)])
+        pages = rep['printed'][0][1]
+        head = re.compile(r'^\s*用例(\d+)\s')
+        nums = [m[1] for p in pages for ln in p for m in [head.match(ln)] if m]
+        # every case once and in order, as the title's count
+        self.assertEqual([int(n) for n in nums], list(range(1, 838)))
+        # the matched words underlined: some in every case
+        text = '\n'.join(ln for p in pages for ln in p)
+        cases = re.split(r'用例\d+\s', text)[1:]
+        self.assertEqual([i for i, c in enumerate(cases) if '[' not in c.split('\n', 1)[1]], [])
+        self.assertLessEqual(max(len(ln.replace('[', '').replace(']', '')) for p in pages for ln in p), 90)
+        self.assertLessEqual(max(len(p) for p in pages), 66)
+
+
+    def test_editor(self):
+        # the keyword editor (kwike.tex 「起動する」, 「終了する」, HELD):
+        # キーワードエディタ, the click that places it, the editor window
+        # (KWIC keyword_editor_11: the input pane titled 英字入力モード, the
+        # コマンド menu, the keyword list, the macro pane with its
+        # definitions in kanji), 編集を終了する: the editor's process ends,
+        # the top menu stays.  OBSERVED 2026-12-26 (docs/simpos/screens/
+        # kwic_esp_14-15); before, the place click was missing (the FINDING)
+        stop, rep = session('editor')
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> has ended')
+        self.assertEqual(rep['stages'][-3:], ['editor', 'editor_place', 'editor_end'])
+        self.assertEqual({k: rep['dots'][k] for k in ('sheet_end', 'editor', 'editor_place',
+                                                      'editor_end')},
+                         # editor_place 150021 before the input pane's label
+                         # took its held label_font (kanji_16, 2026-12-26)
+                         {'sheet_end': 129071, 'editor': 126561, 'editor_place': 150078,
+                          'editor_end': 129071})
+
+
+def held_pairs():
+    """{sentence number: count} of a noun or pronoun with a case particle
+    after it, counted straight from the held db/5G.cil (one word a line)"""
+    import re
+    import kwic_esp
+    import librarian_simpos as LS
+    t = LS.cells_as_chars(kwic_esp.text(kwic_esp.DB_DIR + '5G.cil'))
+    out = {}
+    for n, s in enumerate(re.split(r'\n\s*sentence\(', '\n' + t)[1:], 1):
+        w = [ln for ln in s.split('\n') if '品詞/' in ln]
+        out[n] = sum(1 for a, b in zip(w, w[1:]) if re.search('品詞/(名詞|代名詞)[,}]', a)
+                     and re.search('品詞/助詞.*種類/格助詞', b))
+    return {n: c for n, c in out.items() if c}
+
+
+def held_matches():
+    """[(sentence, [word, particle])] of held_pairs' pairs, in the text's
+    order: the words' 出現形"""
+    import kwic_esp
+    import librarian_simpos as LS
+    t = LS.cells_as_chars(kwic_esp.text(kwic_esp.DB_DIR + '5G.cil'))
+    out = []
+    for n, s in enumerate(re.split(r'\n\s*sentence\(', '\n' + t)[1:], 1):
+        w = [ln for ln in s.split('\n') if '品詞/' in ln]
+        form = [re.search("出現形/'?([^,}']+)", ln)[1] for ln in w]
+        out += [(n, form[i:i + 2]) for i in range(len(w) - 1)
+                if re.search('品詞/(名詞|代名詞)[,}]', w[i]) and re.search('品詞/助詞.*種類/格助詞', w[i + 1])]
+    return out
+
+
+@unittest.skipUnless(have_archive(), 'the KWIC archive is not on disk')
+class Search(unittest.TestCase):
+    """the `search` route (2026-12-27; kwike.tex, HELD): in the keyword
+    editor 体言, `+`, 格助詞, then キーワードを保存する and 検索を行う"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.stop, cls.rep = session('search')
+
+    def test_stages(self):
+        self.assertEqual(self.rep.get('stages', [])[-8:],
+                         ['save', 'named', 'search', 'next_line', 'next_page', 'page_right', 'exit_asked',
+                          'results_end'])
+
+    def test_saved(self):
+        # the window キーワードに名前を付けてください read the name, and the
+        # editor's keyword list has the item
+        self.assertEqual(self.rep['keyword']['saved'], ['standard_scrolling_menu'])
+
+    def test_found(self):
+        # the held search (dbSearch_F) ends and starts one output process,
+        # its title 検索用例数:132/20文.  The oracle: 131 such word pairs in
+        # the 20 sentences counted from the held text (held_pairs), each
+        # sentence's count the same, and one more in sentence 2, where the
+        # idiom dictionary's compound 第5世代コンピュータ (four words) is a
+        # noun too
+        found = self.rep['keyword']['found']
+        self.assertEqual(len(found), 1, found)
+        self.assertRegex(found[0]['title'], r'^KWIC output\(1\).*検索用例数:132/20文\)$')
+        hits = {int(n): h for n, h in found[0]['hits'].items()}
+        self.assertEqual(max((b - a, n) for n, h in hits.items() for a, b in h), (4, 2))
+        want = held_pairs()
+        want[2] += 1
+        self.assertEqual({n: len(h) for n, h in hits.items()}, want)
+
+    def shown(self, stage):
+        """[(example number, sentence, the reversed words)] of the results
+        window's page after STAGE; each example is its heading row and its
+        sentence row"""
+        rows = self.rep['pages'][stage]
+        self.assertEqual(len(rows) % 2, 0, rows)
+        out = []
+        for head, line in zip(rows[::2], rows[1::2]):
+            h = re.match(r'用例(\d+) *出典:5G概要1/第(\d+)文$', head)
+            self.assertTrue(h, head)
+            out.append((int(h[1]), int(h[2]), ' '.join(re.findall(r'\[(.*?)\]', line)).split()))
+        return out
+
+    def test_results_window(self):
+        # the KWIC display (kwod.tex §スクロール操作 ⑦ ⑧): an example's
+        # number, source and sentence, then the sentence, the words that
+        # match reversed.  The oracle: the words counted from the held text
+        # (held_matches), in its order; example 11 is the idiom's
+        want = held_matches()
+        want.insert(10, (2, ['世代コンピュータ', 'を']))
+        page = self.shown('search')
+        self.assertEqual([n for n, _s, _w in page], list(range(1, 14)))
+        self.assertEqual([(s, w) for _n, s, w in page], want[:13])
+
+    def test_scrolled(self):
+        # ctrl-N: one example down; ctrl-V: a page less one
+        # (:next_page, displays.esp:341-344), the words still the text's
+        want = held_matches()
+        want.insert(10, (2, ['世代コンピュータ', 'を']))
+        for stage, first in (('next_line', 2), ('next_page', 14)):
+            page = self.shown(stage)
+            self.assertEqual([n for n, _s, _w in page], list(range(first, first + 13)), stage)
+            self.assertEqual([(s, w) for _n, s, w in page], want[first - 1:first + 12], stage)
+
+    def test_page_right(self):
+        # ctrl-H: the same examples, the sentences moved a page: the centred
+        # words are off the window
+        page = self.shown('page_right')
+        self.assertEqual([n for n, _s, _w in page], list(range(14, 27)))
+        self.assertEqual([w for _n, _s, w in page if w], [])
+
+    def test_results_end(self):
+        # C-x C-z, 「Exit ?」, Yes: the output process ends.  Its window
+        # stays drawn: dspProcess goal/1 ends without killing it, and that
+        # a process's windows go with it is not modelled (as CIL's editor;
+        # docs/integrate_2_2026-12-27.md on cloud/integrate-2 asks)
+        self.assertEqual(self.stop, 'would suspend: no process is ready: <simpos##process> has ended')
+        self.assertEqual(self.rep['dots']['results_end'], self.rep['dots']['page_right'])
+
+    def test_results_drawn(self):
+        # the drawing: the words reversed, the bars and the centring mark.
+        # OBSERVED 2026-12-27 (docs/simpos/screens/kwic_esp_20-24)
+        self.assertEqual({k: self.rep['dots'][k] for k in ('search', 'next_line', 'next_page', 'page_right',
+                                                           'exit_asked')},
+                         {'search': 180465, 'next_line': 180607, 'next_page': 176459, 'page_right': 157829,
+                          'exit_asked': 159210})
+
 
 @unittest.skipUnless(have_archive(), 'the KWIC archive is not on disk')
 class Units(unittest.TestCase):
@@ -316,6 +497,60 @@ class Units(unittest.TestCase):
         self.assertIn('txtstrct.put_file(m, SOURCE, n, text(DB_DIR + n))\n',
                       inspect.getsource(kwic_esp.install))
         self.assertFalse(hasattr(kwic_esp, 'layout_tabs'))
+
+    def lowered(self):
+        import espc
+        import kl0 as K
+        ts, failed = espc.compile_text("""class t has
+:u(C, D, S) :- or_string_elements(D, 1, 2, S, 0);
+:n(C, A, B, R) :- complement_string_elements(A, 0, 3), and(1, 1, R);
+end.""", 'user')
+        self.assertFalse(failed or any(t.refusals for t in ts), (failed, [t.refusals for t in ts]))
+        return K, K.Machine(espc.library(ts))
+
+    def test_or_string_elements(self):
+        # or_string_elements/5 (search_F.esp:763), 2 elements of S from 0
+        # or-ed into D from 1; the others stay
+        K, m = self.lowered()
+        d, x = K.Str(''), K.Str('')
+        d.set_codes([1, 2, 4, 8])
+        x.set_codes([1, 3, 5])
+        K.call_class_method(m, 'user##t', 'u', [d, x])
+        self.assertEqual(d.codes(), [1, 3, 7, 8])
+
+    def test_macro_bank_vectors(self):
+        # espc MacroEval: an element's place found by its name in the
+        # bank's own vector at compile time (v2_macro.mac:235-350's form,
+        # a bank of our own); a name not there refuses the predicate
+        import espc
+        src = """macro_bank b has
+'EL'(V, T, E) => vector_element(V, P, E) :-
+    names(F), stack_vector(F, N), loop(0, N, F, T, P);
+'NEW' => V :- names(F), stack_vector(F, N), new_stack_vector(V, N);
+local
+names({one, two, three});
+loop(N, N, _, _, _) :- !, fail;
+loop(P, _, F, T, P) :- vector_element(F, P, T), !;
+loop(P, N, F, T, R) :- loop(P + 1, N, F, T, R);
+end.
+class t with_macro b has
+:e(C, V, X) :- 'EL'(V, three, X);
+:w(C, X) :- X = 'NEW';
+%s
+end."""
+        import kl0 as K
+        ts, failed = espc.compile_text(src % '', 'user')
+        ts = [t for t in ts if t.id == 'user##t']
+        self.assertFalse(failed or ts[0].refusals, (failed, ts and ts[0].refusals))
+        m = K.Machine(espc.library(ts))
+        v = K.Vec([10, 11, 12])
+        self.assertEqual(repr(K.call_class_method(m, 'user##t', 'e', [v, K.Var()])), '[[{10,11,12}, 12]]')
+        got = K.call_class_method(m, 'user##t', 'w', [K.Var()])
+        self.assertEqual(len(K.deref(got[0][0]).args), 3)
+        ts, failed = espc.compile_text(src % ":z(C, V, X) :- 'EL'(V, four, X);", 'user')
+        # the loop ends at the vector's size (`P + 1` in a call is its value,
+        # so it meets N): the rule fails, not the evaluator's step limit
+        self.assertEqual([r[1] for r in [t for t in ts if t.id == 'user##t'][0].refusals], ['built-in EL/3'])
 
     def test_cells_as_chars(self):
         import librarian_simpos as LS

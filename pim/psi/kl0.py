@@ -155,6 +155,8 @@ class Atom:
 
 
 NIL = Atom('[]')
+# the number in the name of a machine's first new_atom/1 (op_new_atom; OURS)
+NEW_ATOM_FIRST = 0xC000
 # Write mode (MENDELS's register-yes drive, 2026-12-01): a structure a
 # put_vector/put_list (or a get_ or unify_list on an unbound variable)
 # makes is filled by the unify instructions that follow by writing its
@@ -215,6 +217,18 @@ CLASS_TERM_NAME = True
 # class_name/2 answers the bare name for a class of every package (KWIC's
 # question 3; before, simpos## classes only)
 CLASS_NAME_ANY_PACKAGE = True
+# blt 3e freeze of an unbound variable gives a frozen one (FrozenVar).
+# False: gives the variable back, as before 2026-12-20
+FREEZE_VARIABLE = True
+# blt 3f melt refuses a list or a stack vector that is not frozen (decision
+# F6-45; op_melt).  False: a copy, as before
+MELT_REFUSES = True
+# a list pattern, unify or `==` that would read a frozen list is refused
+# (decision F6-46; frozen_list).  False: read as a list, as before
+FROZEN_LIST_REFUSED = True
+# an unbound variable stored in a slot or a heap vector is refused (decision
+# F6-47; heap_value).  False: stored, as before
+UNBOUND_STORE_REFUSED = True
 # step 3j: the dispatcher's names
 PROCESS = 'simpos##process'
 ATOM_READY = Atom('ready')
@@ -270,6 +284,41 @@ class Vec:
 
     def __repr__(self):
         return '{%s}' % ','.join(repr(deref(a)) for a in self.args)
+
+
+class HeapPart:
+    """The elements of a subvector of a HEAP vector: the vector's own cells
+    from POS, so an element set through either is seen in both (Kappa-II,
+    2026-12-26).  KNOWN-PLAINTEXT that they are shared: kappa2 kernel/flm/
+    KPEXTENT.ESP set_info/4, set_extents/5 fill a new heap vector only
+    through `subvector(Heap, 1, 2*L+1, Subvector)` and set_vector_element/3
+    on it, and get_size/2, get_address/3 read the heap vector.  As SubStr
+    for strings.  (A stack vector's subvector keeps its own list: its
+    elements are terms, shared as before)"""
+    __slots__ = ('root', 'pos', 'n')
+
+    def __init__(self, args, pos, n):
+        if isinstance(args, HeapPart):
+            args, pos = args.root, args.pos + pos
+        self.root, self.pos, self.n = args, pos, n
+
+    def __len__(self):
+        return self.n
+
+    def __getitem__(self, i):
+        if isinstance(i, slice):
+            return self.root[self.pos:self.pos + self.n][i]
+        if not -self.n <= i < self.n:
+            raise IndexError(i)
+        return self.root[self.pos + (i if i >= 0 else self.n + i)]
+
+    def __setitem__(self, i, v):
+        if not 0 <= i < self.n:
+            raise IndexError(i)
+        self.root[self.pos + i] = v
+
+    def __iter__(self):
+        return iter(self.root[self.pos:self.pos + self.n])
 
 
 class Flt:
@@ -409,6 +458,46 @@ class SubStr(Str):
         self._text = self._codes = None
         self.type = parent.type
 
+    # Kappa-II (2026-12-26, OURS): a substring whose descriptor set_word/2
+    # changed (KP_BFMOM.ESP string_type_16_to_32, on a part of a page) reads
+    # the root's bits as elements of its own size, the high part first;
+    # `pos` is in its own elements
+    def _bits(self):
+        r, t = self.root.type, self.type
+        if t > r:
+            k = t // r
+            return k, self.root.code_list()[self.pos * k:(self.pos + self.n) * k]
+        k = r // t
+        a, z = self.pos // k, (self.pos + self.n + k - 1) // k
+        out = [y >> t * j & ((1 << t) - 1) for y in self.root.code_list()[a:z] for j in range(k - 1, -1, -1)]
+        return k, out[self.pos - a * k:self.pos - a * k + self.n]
+
+    def _other_size(self):
+        k, raw = self._bits()
+        if self.type < self.root.type:
+            return raw
+        out, r = [], self.root.type
+        for i in range(0, len(raw), k):
+            e = 0
+            for y in raw[i:i + k]:
+                e = e << r | y & ((1 << r) - 1)
+            out.append(e)
+        return out
+
+    def _put_other_size(self, p, codes):
+        r, t = self.root.type, self.type
+        if t > r:
+            k = t // r
+            self.root.set_slice((self.pos + p) * k,
+                                [e >> r * j & ((1 << r) - 1) for e in codes for j in range(k - 1, -1, -1)])
+            return
+        k = r // t
+        for i, e in enumerate(codes):
+            at, j = divmod(self.pos + p + i, k)
+            sh = t * (k - 1 - j)
+            y = self.root.code_list()[at]
+            self.root.set_code(at, y & ~(((1 << t) - 1) << sh) | (e & ((1 << t) - 1)) << sh)
+
     @property
     def text(self):
         return _encode(self.code_list())
@@ -418,19 +507,25 @@ class SubStr(Str):
         self.set_codes(_decode(v))
 
     def code_list(self):
+        if self.type != self.root.type:
+            return self._other_size()
         return self.root.code_list()[self.pos:self.pos + self.n]
 
     def set_code(self, i, e):
         if not 0 <= i < self.n:
             raise IndexError(i)
+        if self.type != self.root.type:
+            return self._put_other_size(i, [e])
         self.root.set_code(self.pos + i, e)
 
     def set_codes(self, codes):
         if len(codes) != self.n:
             raise Refusal('built-in', 'a shared substring of %d elements given %d' % (self.n, len(codes)))
-        self.root.set_slice(self.pos, list(codes))
+        self.set_slice(0, list(codes))
 
     def set_slice(self, p, codes):
+        if self.type != self.root.type:
+            return self._put_other_size(p, codes)
         self.root.set_slice(self.pos + p, codes)
 
 
@@ -482,6 +577,10 @@ def _decode(t):
             out.append(0x2100 | _PUNCT_CODE[c])
         elif '!' <= c <= '~':
             out.append(0x2300 | ord(c))
+        elif c < ' ':
+            # a held 8-bit constant's control character (2026-12-27: 8"\r" of
+            # pimfep##remote_pimfep_executor crlf/1 @313), its own code
+            out.append(ord(c))
         else:
             raise Refusal('built-in', 'string element %r has no code here' % c)
         i += 1
@@ -556,6 +655,28 @@ class Template:
         return '<template %s>' % self.cid
 
 
+class StrAddr:
+    """The address of a string's descriptor word, value/2's answer for a
+    string (Kappa-II, 2026-12-26).  Its one held use reads the word with
+    word/3 and writes it back with set_word/3 with another element type
+    (TERMCODE.ESP:181-193, KP_BFMOM.ESP:202-237), so only those two take
+    it.  OURS form: the string itself"""
+    __slots__ = ('s',)
+
+    def __init__(self, s):
+        self.s = s
+
+    def __repr__(self):
+        return '<address of %r>' % (self.s,)
+
+
+# a string's descriptor word: the element type in bits 24-26, the length
+# below (KNOWN-PLAINTEXT, TERMCODE.ESP:189 16#"04000000" + Len for 16-bit,
+# KP_BFMOM.ESP:210 16#"05000000" for 32-bit; 03 for 8-bit INFERENCE, the
+# step below)
+STR_WORD = {8: 3, 16: 4, 32: 5}
+
+
 class Loc:
     """A location: one element cell of a vector (F6 eighth milestone,
     2026-12-11; utter's repair route).  PRINTED that the term exists: the
@@ -611,6 +732,47 @@ class Instance:
 
     def __repr__(self):
         return '<%s>' % self.cid
+
+
+# The parts of a combined method (TM-388 §3.4) whose cut drops the
+# alternatives of the whole method (owner decision 2026-12-26).  PRINTED for
+# an after-demon: TM-388 p.43 (2), PDF p.55, "If a principal predicate has
+# alternatives (i.e., multiple solutions), they may be limited to one of them
+# by an after-demon predicate"; ESPtex program-e.tex:6317-6339, Example 4,
+# `after :q(_,_) :- !;` leaves :q(#ex4,X) no alternative.  Until then such a
+# cut was the demon's own.
+# 'primary' since 2026-12-27 (gap G1; INFERENCE from the evidence below, an
+# owner question in psi/readme/gog_esp.md "The cut of a primary"): a cut in a
+# primary goes back to the send, so it drops the other classes' primaries
+# too.  HELD: over the eleven packages every cut in a primary (kinds 25, 35)
+# is pmi dc / dd / de, to the barrier passed in register A_arity, and every
+# cut in a demon or a local is d0-d6, to its own
+# (psi/method_cuts.py); and pseudo_csp_csbreak_address_table csp_mm_reg/3's
+# `avoid_reg(N), !, fail` avoids only what an inherited primary answers
+# (test_held_avoid_reg).  PRINTED: ESPtex program-e.tex 6186-6227 ("Same
+# meaning" as one class with both clauses) and the thesis p.244 (method_cut;
+# docs/simpos/layers/ESP.md "Cut").  TM-388 p.43's `(p1;p2;p3;fail)` does not
+# say what a cut in p1 does.  The CSP's `start(0)`, the reason it was left
+# out on 2026-12-26, was a fault of the narrow reading: the clause for
+# {start,N} had cut and succeeded, and the `fail` of system_start/1's loop
+# (pseudo_csp_pes_control @c2) went back into the default writer.
+METHOD_CUT = ('after', 'primary')
+
+
+class FrozenVar:
+    """An unbound variable as blt 3e freeze leaves it (F6 thirteenth
+    milestone, 2026-12-20).  PRINTED, program-e.tex:1913: "If the data is a
+    undefined variable, stack vector, or list, it is converted to a special
+    format on the heap"; HELD: the syspsi words give {1d, A} for it as for
+    a list (ref/psi3/kl0_count.py's freeze cases 27 to 29).  A slot or a heap
+    vector takes it: ICOT's pimscsi##scsi_communicator @242-243 freezes
+    each argument, a result variable too, and stores it.  Before, kl0.py
+    gave the variable back itself.  OURS form: a term of its own."""
+    __slots__ = ()
+    frozen = True
+
+    def __repr__(self):
+        return 'frozen(_)'
 
 
 class Barrier:
@@ -836,7 +998,20 @@ def build(code, x):
     if k == 'atom':
         return Atom(x[1])
     if k == 'str':
+        if len(x) == 3 and code.lib.str8:
+            # a held package's 8-bit constant, its type kept (2026-12-27: 8"900:
+            # Welcome to PIMFEP" of pimfep##remote_pimfep_executor goes out on
+            # a line).  A switch, on with TCP/IP (psi/tcpip.py): the pinned
+            # runs were made with every constant a 16-bit string
+            t = Str('', 8)
+            t.set_codes(x[1].encode('latin-1'))
+            return t
         return Str(x[1])
+    if k == 'str8':
+        # an 8-bit string constant (espc's ascii#"..", bytes#{..}; Kappa-II)
+        t = Str('', 8)
+        t.set_codes(x[1])
+        return t
     if k == 'classref':
         return ClassRef(code.lib.resolve(x[1], code.t.package)[1])
     if k == 'flt':
@@ -892,6 +1067,57 @@ class HookUndo:
             self.m.hooked[self.var] = self.prev
 
 
+class OnBacktrack:
+    """The trail entry of on_backtrack(Goal, ID) (blt 89): when the machine
+    backtracks past it, still armed, the goal is put on the machine's list
+    of goals to run (Machine.fail), its variables' values taken now, since
+    the older bindings are undone next"""
+    __slots__ = ('m', 'goal', 'args', 'armed', 'id')
+
+    def __init__(self, m, goal, args):
+        self.m, self.goal, self.args, self.armed = m, goal, args, True
+        m.back_count += 1
+        self.id = m.back_count
+
+    @property
+    def ref(self):
+        return None
+
+    @ref.setter
+    def ref(self, _none):
+        if self.armed:
+            self.armed = False
+            self.m.back_goals = (self.m.back_goals or []) + [(self.goal, held_now(self.args))]
+
+
+def held_now(t):
+    """T with the values its variables have now (OnBacktrack)"""
+    t = deref(t)
+    if isinstance(t, Cons):
+        return Cons(held_now(t.args[0]), held_now(t.args[1]))
+    if type(t) is Vec and not t.heap:
+        return Vec([held_now(a) for a in t.args])
+    return t
+
+
+def is_list(t):
+    """A list cell as list/1, jmpULST and the switches see one: a frozen
+    list is none (F6-46; HELD, run: LIST? fails on {1d, A})."""
+    return isinstance(t, Cons) and not (FROZEN_LIST_REFUSED and getattr(t, 'frozen', False))
+
+
+def frozen_list(t, what):
+    """Decision F6-46 (owner, 2026-12-20, "Do recommended"): T, a frozen
+    list, read as a list without melt/2 is refused, loudly.  HELD (run by
+    ref/psi3/kl0_count.py): the word {1d, A} is no list: GLIST, the general
+    unify and EQ fail on it and JNLST does not take its list target, so the
+    program silently takes another clause there; a stop is OURS, so that a
+    new case is seen.  A frozen VECTOR is the same word, but the decision
+    names lists: unchanged, ref/psi3/README.md (open)."""
+    if FROZEN_LIST_REFUSED and isinstance(t, Cons) and getattr(t, 'frozen', False):
+        raise Refusal('frozen list', '%s on a frozen list, not melted: %.80r' % (what, t))
+
+
 def same_term(x, y):
     """`X == Y` (blt 62, and 65 its negation).  Strings: the same storage
     only (TM-388 PDF p79, p119 Table 4-3), so `is`, but two empty strings
@@ -932,6 +1158,8 @@ def same_term(x, y):
             # its \== holds) whatever was typed
             continue
         elif isinstance(x, (Cons, Vec)) and type(x) is type(y) and len(x.args) == len(y.args):
+            frozen_list(x, '==')
+            frozen_list(y, '==')
             todo.extend(zip(x.args, y.args))
         else:
             return False
@@ -975,6 +1203,7 @@ class Syn:
 
 class Machine:
     def __init__(self, lib, table=None, max_steps=200000):
+        self.new_atoms = 0      # new_atom/1's so far (op_new_atom)
         self.lib = lib
         self.rows = table if table is not None else load_table()
         self.codes = {}
@@ -989,6 +1218,8 @@ class Machine:
                 raise ValueError('table row without an implementation: %r' % r['mnemonic'])
             self.handlers[(r['class'], r['opcode'])] = fn
         self.trace = None
+        self.back_goals = None  # on_backtrack/2's goals backtracked past (OnBacktrack)
+        self.back_count = 0     # its IDs given
         self.dec = {}           # exec1: decoded cells by pc (OURS, speed)
         # census recipes (step 3f, OURS): a send whose (name, arity) is in
         # this set raises CreatorStopped instead of being dispatched
@@ -1089,6 +1320,8 @@ class Machine:
             # the same (INFERENCE, as two integers do)
             return a.bits == b.bits
         if isinstance(a, (Cons, Vec)) and type(a) is type(b):
+            frozen_list(a, 'unify')
+            frozen_list(b, 'unify')
             if len(a.args) != len(b.args):
                 return False
             return all(self.unify(x, y) for x, y in zip(a.args, b.args))
@@ -1139,6 +1372,8 @@ class Machine:
         self.x = collections.defaultdict(Var, ch.x)
         self.env, self.cont, self.b0 = ch.env, ch.cont, ch.b0
         self.pc = ch.alt
+        if self.back_goals:             # on_backtrack/2: run before the alternative
+            self.wake, self.back_goals = self.back_goals, None
 
     def cut_to(self, b):
         del self.stack[b:]
@@ -1319,7 +1554,9 @@ class Machine:
             # named class's combined class method runs with the receiver
             # as given.  A receiver that is not a class object, or whose
             # class does not have the named class in its order, refuses
-            if not isinstance(recv, ClassRef):
+            # An instance (`:Class:m(Obj, ...)`, HELIC-II, 2026-12-27): the
+            # named class's combined instance method, the same way
+            if not isinstance(recv, (ClassRef, Instance)):
                 raise Refusal('receiver not an object' if not isinstance(recv, Var) else 'unbound receiver',
                               'send %s:%s/%d to %r' % (named, name, arity, recv))
             if named not in self.lib.templates or recv.cid not in self.lib.templates:
@@ -1327,9 +1564,12 @@ class Machine:
             if named not in self.lib.build(recv.cid).order:
                 raise Refusal('built-in', 'send %s:%s/%d: %s is not in the order of %s'
                               % (named, name, arity, named, recv.cid))
-            recv = ClassRef(named)
+            if isinstance(recv, ClassRef):
+                recv = ClassRef(named)
         if isinstance(recv, ClassRef):
             cid, section = recv.cid, 'class'
+        elif named is not None:
+            cid, section = named, 'instance'
         elif isinstance(recv, Instance):
             cid, section = recv.cid, 'instance'
         elif isinstance(recv, Var):
@@ -1348,6 +1588,10 @@ class Machine:
             # F6 sixteenth (decision F6-28): the printed suspend/2 runs as
             # sent; the stand-in's after demon dispatches (OURS)
             self.suspend_guard()
+        elif ESP_ROUTE[0] and (cid, section, name, arity) in ESP_ROUTED and cid in self.lib.templates:
+            # F6 eighteenth: the stand-in's own method runs (OURS ESP)
+            model = ESP_ROUTED[cid, section, name, arity](self)
+            routed = model is None
         else:
             model = self.models.get((cid, section, name, arity))
         if model is None and cid in self.lib.templates and not routed:
@@ -1410,6 +1654,17 @@ class Machine:
                 has = (mm is not None and bool(mm.primaries)) or any(
                     (c, section, n.name, a) in self.models for c in co.order)
                 return self.proceed() if has else self.fail()
+            if (name, arity) == ('slot', 2) and m is None:
+                # cbcdss (IFS No.69, 2026-12-27): :slot(Object, Name), has
+                # the object that slot (b_tree.esp:1704-1711 before
+                # get_slot/3; :2802-2806 on a font object or the class
+                # #font_13, which has not).  INFERENCE from those uses; a
+                # method of every object, as get_slot/3 below; body OURS
+                slot, obj = deref(self.x[0]), deref(self.x[1])
+                if not isinstance(slot, Atom):
+                    raise Refusal('unbound argument' if isinstance(slot, Var) else 'built-in',
+                                  'slot/2 slot name %r' % (slot,))
+                return self.proceed() if self.lib.slot_number(co, section, slot.name) is not None                     else self.fail()
             if (name, arity) in (('get_slot', 3), ('set_slot', 3)):
                 # kl1graph (2026-12-02): class `class`'s get_slot/3 and
                 # set_slot/3, `Obj!slot` and `Obj!slot := V` as sends
@@ -1424,13 +1679,38 @@ class Machine:
                 if not isinstance(slot, Atom):
                     raise Refusal('unbound argument' if isinstance(slot, Var) else 'built-in',
                                   '%s/3 slot name %r' % (name, slot))
+                # The slot's own word, as blt 27 / 2f give and take it: a
+                # frozen list stays frozen, a list is refused (F6-45,
+                # 2026-12-20; GRAPE ctl.grape:73-74 `:get_slot(Obj,party,
+                # FMembers), melt(FMembers,Members)`, HELD SOURCE).  Before,
+                # the Python models' get_slot / set_slot below were used
+                # here, which melt and freeze, and hid both
                 try:
+                    sco, ssec, k = self.slot_index(obj, slot.name)
+                    store = self.slot_store(obj, sco, ssec)
                     if name == 'get_slot':
-                        return self.proceed() if self.unify(self.x[1], self.get_slot(obj, slot.name)) \
-                            else self.fail()
-                    self.set_slot(obj, slot.name, deref(self.x[1]))
+                        return self.proceed() if self.unify(self.x[1], store[k]) else self.fail()
+                    store[k] = heap_value(self.x[1], 'slot', slot.name)
                 except (KeyError, LookupError) as e:
                     raise Refusal('no method', '%s/3: %r has no slot %s (%s)' % (name, obj, slot.name, e))
+                return self.proceed()
+            if (name, arity) == ('slot', 2):
+                # :slot(Obj, Name), with get_slot/3 (2026-12-27): succeeds
+                # when the object has a slot of that name.  HELD USAGE: sme
+                # b_tree.esp:1711-1712 (`:slot(World, Slot), !, :get_slot(
+                # World, Slot, Val)`), :2813; celplace init_para.esp
+                # check_slot/2 (a file's parameter names filtered by it).
+                # The name and the test INFERENCE from those
+                slot, obj = deref(self.x[0]), deref(self.x[1])
+                if not isinstance(slot, Atom):
+                    raise Refusal('unbound argument' if isinstance(slot, Var) else 'built-in',
+                                  'slot/2 slot name %r' % (slot,))
+                try:
+                    self.get_slot(obj, slot.name)
+                except Refusal as e:        # a class of the stand-ins counts as whole (OURS)
+                    if ' of ' not in str(e):
+                        raise
+                    return self.fail()
                 return self.proceed()
             if section == 'class' and (name, arity) == ('class_name', 2) and \
                     (CLASS_NAME_ANY_PACKAGE or cid.startswith('simpos##')):
@@ -1447,6 +1727,15 @@ class Machine:
                 # file's entries, dbFile.esp:158-161 with `table_file`;
                 # INFERENCE), CLASS_NAME_ANY_PACKAGE
                 return self.proceed() if self.unify(self.x[0], Atom(cid.split('##', 1)[1])) else self.fail()
+            if section == 'class' and (name, arity) == ('class_id', 2):
+                # examds (IFS No.67, 2026-12-27): :class_id(Class, ^Id), sent
+                # to its own classes (wb_lib/astret.esp:10, load_data.esp:443,
+                # the .func files), the Id then given to library_utility
+                # assert/4 and library get_predicates_with_information/4,
+                # which name a class by its id atom `pkg##class` (as get_class_
+                # object/3's).  INFERENCE: beside class_name/2 (above), the
+                # name with its package
+                return self.proceed() if self.unify(self.x[0], Atom(cid)) else self.fail()
             if not co.complete:
                 raise Refusal('simpos', 'send %s:%s/%d (not in the held classes; ancestors %s)' % (
                     cid, name, arity, ' '.join(r for r, _s in co.opaque)))
@@ -1534,7 +1823,7 @@ class Machine:
         n = m.selector[1] if m else 2
         ops = [('save', n)]
         for cid, p in before:
-            ops += [('restore', n), ('refuse', p) if cid == 'refused' else ('call', cid, p.offset)]
+            ops += [('restore', n), ('refuse', p) if cid == 'refused' else ('call', cid, p.offset, 'before')]
         if not primaries:
             ops.append(('fail',))
         heads, jumps = [], []
@@ -1544,26 +1833,15 @@ class Machine:
                 ops.append(('try', None) if k == 0 else (('retry', None) if k + 1 < len(primaries) else ('trust',)))
             ops.append(('restore', n))
             ops.append(('new', co.id) if cid == 'class' else ('refuse', p) if cid == 'refused'
-                       else ('call', cid, p.offset))
-            if COMMIT_PRIMARIES[0] and len(primaries) > 1:
-                ops.append(('commit', None))
+                       else ('call', cid, p.offset, 'primary'))
             jumps.append(len(ops))
             ops.append(('jump', None))
         for k in range(len(primaries) - 1):
             ops[heads[k]] = (ops[heads[k]][0], heads[k + 1])
-        if COMMIT_PRIMARIES[0] and len(primaries) > 1:
-            # the committed choice point's alternative: drop it and fail on
-            ops.append(('jump', None))
-            skip = len(ops) - 1
-            ops += [('trust',), ('fail',)]
-            ops[skip] = ('jump', len(ops))
-            for i, o in enumerate(ops):
-                if o == ('commit', None):
-                    ops[i] = ('commit', skip + 1)
         for j in jumps:
             ops[j] = ('jump', len(ops))
         for cid, p in after:
-            ops += [('restore', n), ('refuse', p) if cid == 'refused' else ('call', cid, p.offset)]
+            ops += [('restore', n), ('refuse', p) if cid == 'refused' else ('call', cid, p.offset, 'after')]
         ops.append(('return',))
         self.pc = (Syn('%s:%s/%d' % (co.id, m.selector[0] if m else 'new', n), ops), 0)
 
@@ -1641,6 +1919,10 @@ class Machine:
             self.cont = (code, off + 1, self.env, self.b0)
             c = self.code(op[1])
             self.enter_pred(c.preds[op[2]])
+            if len(op) > 3 and op[3] in METHOD_CUT:
+                # the cut of this part goes back to the send (METHOD_CUT)
+                b = Level(self.env.b0, self.b0.up)
+                self.b0, self.x[c.preds[op[2]].arity] = b, Barrier(b)
             self.pc = (c, op[2])
             return
         if k == 'new':
@@ -1658,15 +1940,6 @@ class Machine:
             return self.nxt(code, off)
         if k == 'trust':
             self.stack.pop()
-            return self.nxt(code, off)
-        if k == 'commit':
-            # COMMIT_PRIMARIES: the primaries' choice point of this
-            # combined method (the newest whose alternative is in CODE),
-            # if still there, now leads to trust+fail
-            for ch in reversed(self.stack[self.env.b0:]):
-                if ch.alt[0] is code:
-                    ch.alt = (code, op[1])
-                    break
             return self.nxt(code, off)
         if k == 'jump':
             self.pc = (code, op[1])
@@ -1802,7 +2075,11 @@ class Machine:
         """:get_class_object(#library, Name, Class).  INTERPOLATED from the
         same call sites and fep_services.md §6.4 (601: "the class object of
         that name is taken from simpos##library").  A class not loaded here
-        is refused (fail or raise is not known, gaps.md librarian row 1)."""
+        fails (owner 2026-12-27, "Do recommended"; refused before).  HELD
+        evidence: PAPYRUS's saved proof cap_proof##imp_test names the filter
+        class system(nil), which no package holds, and has its extracted
+        program, so Extract went on through my_extract.esp's
+        `filter(_,Program,Program)`, reached only when this fails."""
         name = deref(self.x[0])
         cname = class_atom_name(name)   # an atom or a '##' term (F6 tenth)
         if cname is None:
@@ -1810,7 +2087,7 @@ class Machine:
                           'library get_class_object/3 on %r' % (name,))
         cid = self.lib_class_named(cname)
         if cid is None:
-            raise Refusal('simpos', 'library get_class_object/3: %s is not loaded' % cname)
+            return self.fail()
         return self.proceed() if self.unify(self.x[1], ClassRef(cid)) else self.fail()
 
     def symbolizer_enter_atom(self):
@@ -2009,6 +2286,9 @@ class Machine:
         self.pc = (Syn('%s:suspend/2 + dispatcher' % PROCESS,
                        [('save', 2), ('restore', 2), ('call', cid, p.offset), ('yield',), ('return',)]), 0)
 
+    poll_once = 0               # looks in a row with nothing pending that pass
+    fruitless = 0
+
     def process_exterminate(self, sel='exterminate'):
         """:exterminate(Process) (step 3n): the stand-in's body
         (standin/process.esp: the status becomes nil, dead), then, OURS,
@@ -2077,7 +2357,8 @@ class Machine:
         # a list from a Python model is frozen, as a class would have to
         # freeze it (F6-22; OURS)
         value = deref(value)
-        self.slot_store(obj, co, sec)[k] = frozen_copy(value) if isinstance(value, Cons) else value
+        self.slot_store(obj, co, sec)[k] = heap_value(frozen_copy(value) if isinstance(value, Cons) else value,
+                                                      'slot', name)
 
     def running_process(self):
         return self.get_slot(ClassRef(PROCESS), 'current')
@@ -2149,8 +2430,15 @@ class Machine:
             return self.switch_to(nxt[0])
         puts = self.idle_hook(self) if getattr(self, 'idle_hook', None) else None
         if puts:
+            self.fruitless = 0
             self.saved[id(run)] = (run, self.registers())
             return self.interrupt(puts)
+        # celplace (IFS No.57, 2026-12-27): a program that looks once and goes
+        # on (main.esp:196 `:read_sense(Base,_)`, a key typed ahead dropped)
+        # is not a loop; a drive may let POLL_ONCE such looks in a row pass
+        self.fruitless += 1
+        if self.fruitless <= self.poll_once:
+            return
         raise Refusal('would suspend', 'polls: %r gives way with nothing pending, and no input comes'
                       % (run,))
 
@@ -2267,6 +2555,32 @@ class Machine:
             return self.fail()
         return self.proceed()
 
+    def retrieve_guard(self, n):
+        """retrieve/3 and /4 under ESP_ROUTE (F6 eighteenth): a guard that
+        computes nothing, as suspend_guard.  It refuses what directory_retrieve
+        refuses (an unbound pathname, one that is no string, no file system
+        mounted), where the stand-in's body (standin/directory.esp) would
+        fail.  -> None, or directory_retrieve where a harness has changed the
+        Python walk of the tree (psi/euod.py's names ending in `..'), or the
+        installed model where TCP/IP is on and the pathname names a node
+        (`NODE::>sys>..', psi/tcpip.py on_paths)."""
+        path = deref(self.x[1])
+        if getattr(self, 'tcpnet', None) and isinstance(path, Str) and '::' in path.text:
+            return self.models['simpos##directory', 'class', 'retrieve', n]
+        if isinstance(path, Str) and isinstance(self.get_slot(ClassRef('simpos##directory'), 'root'), Instance) \
+                and not getattr(self, 'euod_dotted', False):
+            return None
+        return lambda m: m.directory_retrieve(n)
+
+    def end_guard(self):
+        """end_of_input/1 under ESP_ROUTE, a guard as retrieve_guard: a
+        stream whose file holds no text is refused by the Python models."""
+        s = deref(self.x[0])
+        f = self.get_slot(s, 'file') if isinstance(s, Instance) else None
+        if isinstance(f, Instance) and isinstance(self.get_slot(f, 'contents'), Str):
+            return None
+        return self.models['simpos##standard_input_file', 'instance', 'end_of_input', 1]
+
     def input_terms(self, inp, var_names=None):
         """The terms of a standard_input_file's file (psi/esp_reader.py,
         OURS), its position, and the reader's error after the last term
@@ -2353,6 +2667,7 @@ class Machine:
                 self.unread.append(('standard_input_file', err))
             return self.fail()
         self.set_slot(inp, 'position', pos + 1)
+        self.set_slot(inp, 'unread', len(terms) - pos - 1 + (err is not None))
         return self.proceed() if self.unify(self.x[0], terms[pos]) else self.fail()
 
     def input_gett4(self):
@@ -2390,6 +2705,7 @@ class Machine:
         if isinstance(t, Var):
             vin = NIL
         self.set_slot(inp, 'position', pos + 1)
+        self.set_slot(inp, 'unread', len(terms) - pos - 1 + (err is not None))
         out = vin
         for n, v in reversed(list(names[pos].items())):
             if n not in known:
@@ -2749,6 +3065,7 @@ class Machine:
         """`slot is Q` (TM-388 p.49): :new(#Q, Obj) on its own (OURS: a
         sub-machine, first solution, as init_value); InitFailed if new fails."""
         sub = Machine(self.lib, self.rows, max_steps=self.max_steps)
+        sub.models = self.models        # a run's own table (app_link.py), else the shared one
         depth = getattr(self, 'init_depth', 0)
         if depth > 50:
             raise Refusal('slot init', 'slot %s of %s: initialisation nested over 50 deep' % (e.name, e.owner))
@@ -2787,6 +3104,7 @@ class Machine:
         if depth > 50:
             raise Refusal('slot init', 'slot %s of %s: initialisation nested over 50 deep' % (e.name, e.owner))
         sub = Machine(self.lib, self.rows, max_steps=self.max_steps)
+        sub.models = self.models        # a run's own table (app_link.py), else the shared one
         sub.codes, sub.class_slots, sub.init_depth = self.codes, self.class_slots, depth + 1
         self.share_device(sub)
         v = Var()
@@ -2872,6 +3190,7 @@ class Machine:
             self.S = [new.args, 0, WRITE]
             return True
         if kind == 'list' and isinstance(t, Cons):
+            frozen_list(t, 'a list pattern')
             self.S = [t.args, 0]
             return True
         if kind == 'vec' and isinstance(t, Vec) and len(t.args) == n:
@@ -3018,6 +3337,36 @@ class Machine:
             # woken at once: run before the next instruction, the registers
             # kept (wake_hooks), as after a binding
             self.wake = (self.wake or []) + [(ref, args)]
+        self.nxt(code, off)
+
+    def op_on_backtrack(self, code, off, a, b, c, v):
+        # blt 89 ON_BACK (kl0_opcodes.tsv, KNOWN-PLAINTEXT kappaLUU_as_
+        # kappa_interface @2a5 `89 00 01 00'): on_backtrack(Goal, ^ID),
+        # the goal a code reference and the vector of its variables, as
+        # bind_hook's.  The goal runs when this point is backtracked past,
+        # before the alternative, unless blt 8e took it back (OnBacktrack)
+        ref = deref(self.x[a])
+        if not isinstance(ref, CodeRef):
+            raise Refusal('built-in', 'on_backtrack: the goal %r is not a code reference' % (ref,))
+        e = OnBacktrack(self, ref, self.x[b])
+        self.trail.append(e)
+        # OURS: the ID a number, counted (not the entry's place in the trail,
+        # which a garbage collection moves: psi/psigc.py squeeze)
+        self.x[c] = e.id
+        self.nxt(code, off)
+
+    def op_reset_on_backtrack(self, code, off, a, b, c, v):
+        # blt 8e rstONBK: reset_on_backtrack(ID): that goal does not run
+        i = deref(self.x[a])
+        if not isinstance(i, int) or not 0 < i <= self.back_count:
+            raise Refusal('built-in', 'reset_on_backtrack of %r' % (i,))
+        for k in range(len(self.trail) - 1, -1, -1):
+            e = self.trail[k]
+            if isinstance(e, OnBacktrack) and e.id == i:
+                e.armed = False
+                break
+        # none: backtracked past, or no choice point can undo it any more and
+        # a collection took it out
         self.nxt(code, off)
 
     def op_code(self, code, off, a, b, c, v):
@@ -3237,6 +3586,7 @@ class Machine:
         if isinstance(t, Var):
             self.pc = (code, off + 2 + s16(w))
         elif isinstance(t, Cons):
+            frozen_list(t, 'switch_on_list')
             self.pc = (code, off + 2)
         elif t is NIL:
             self.pc = (code, off + 2 + s16(v))
@@ -3337,6 +3687,7 @@ class Machine:
         elif isinstance(t, Atom) or SWT_INT_AS_ATOM and isinstance(t, int) and not isinstance(t, bool):
             self.pc = (code, base)
         elif isinstance(t, Cons):
+            frozen_list(t, 'switch_on_term')
             self.pc = (code, base + (w2 & 0xffff))
         elif isinstance(t, Vec):
             self.pc = (code, base + w1)
@@ -3443,7 +3794,7 @@ class Machine:
         each entry is tried in order, a fact unified with the arguments, a
         ('code', offset) entry (the source clauses espc compiled for a
         catalogued class, espc `$source`) jumped to; a rule asserted at
-        run time refuses."""
+        run time has its body interpreted (S6)."""
         p = code.preds.get(off - 1)
         if p is None:
             raise Refusal('code', '%s @%x: pmi fd not the second cell of a predicate' % (code.id, off))
@@ -3467,14 +3818,29 @@ class Machine:
             self.enter_pred(c.preds[e[1]])
             self.pc = (c, e[1])
             return
-        t = copy_fresh(e[1], {}, True)
-        if arity == 0:
+        # stack vectors, as a clause's code builds them (every held asserted
+        # clause is compiled code: load_held_clauses).  HELD use, 2026-12-27:
+        # papyrus system_filter##mu replace/4 substitutes in the structures
+        # of the extraction rules' facts through stack_vector/2 (mu_filter
+        # .esp); as heap vectors (before) the program extracted from ICOT's
+        # proof cap_proof##primes kept a variable of the proof, unbound
+        t, body = copy_fresh(e[1], {}, False), None
+        if e[0] == 'rule':
+            # S6 (2026-12-27): an asserted rule; its head here, its body by
+            # the interpreter (standin/interpreter.esp interpret_clause/4),
+            # whose cut cuts this predicate's call
+            t, body, level = deref(t.args[1]), t.args[2], self.b0
+        if arity == 0 and body is None:
             return self.proceed()
-        if not isinstance(t, Vec) or len(t.args) != arity + 1:
+        if arity and (not isinstance(t, Vec) or len(t.args) != arity + 1):
             raise Refusal('built-in', 'dynamic clause %r for arity %d' % (t, arity))
         for i in range(arity):
             if not self.unify(self.x[i], t.args[i + 1]):
                 return self.fail()
+        if body is not None:
+            self.x = collections.defaultdict(Var, enumerate(
+                [Atom(cid), body, level.depth, ClassRef('simpos##interpreter')]))
+            return self.dispatch(self.x[3], 'interpret_clause', 4)
         return self.proceed()
 
     def op_class_object(self, code, off, a, b, c, v):
@@ -3535,7 +3901,7 @@ class Machine:
         if b:
             raise Refusal('operand', '%s @%x: blt e5 %02x %02x %02x: only a zero second byte is witnessed'
                           % (code.id, off, a, b, c))
-        if isinstance(deref(self.x[a]), Cons):
+        if is_list(deref(self.x[a])):
             self.nxt(code, off)
         else:
             self.pc = (code, off + 2 + c)
@@ -3916,6 +4282,7 @@ class Machine:
             return self.nxt(code, off)
         if not isinstance(t, Cons):
             return self.fail()
+        frozen_list(t, 'a list pattern')
         self.S = [t.args, 0]
         self.nxt(code, off)
 
@@ -4215,6 +4582,29 @@ class Machine:
         self.x[ext[3] >> 24] = x - q * y
         self.nxt(code, off, 2)
 
+    def _extended(self, code, off, a, b, c, name, f):
+        # blt 4c / 4e (celplace, IFS No.57, 2026-12-27; kl0_opcodes.tsv,
+        # INFERENCE): the operands taken as unsigned 32-bit words, the
+        # 64-bit result's high word to the third byte's register, its low
+        # word to the next cell's high byte's, each an integer (so a low
+        # word with bit 31 set is negative, as celplace init_place.esp:344
+        # tests, `multiply_extended(Bl100,Total_width,0,LW),LW>=0`); the
+        # KL1 sibling's (ref/pimm/pimm.py i_add_extended, after VPIM)
+        x, y = self._num(self.x[a], name), self._num(self.x[b], name)
+        ext = self.operand(code, off)
+        if ext[1] != 0x00 or ext[3] & 0xffffff:
+            raise Refusal('code', '%s @%x: %s extension cell %r unwitnessed' % (code.id, off, name, ext))
+        r = f(x & 0xffffffff, y & 0xffffffff)
+        for reg, w in ((c, r >> 32), (ext[3] >> 24, r & 0xffffffff)):
+            self.x[reg] = w - (1 << 32) if w >> 31 else w
+        self.nxt(code, off, 2)
+
+    def op_add_extended(self, code, off, a, b, c, v):
+        self._extended(code, off, a, b, c, 'add_extended', lambda x, y: x + y)
+
+    def op_multiply_extended(self, code, off, a, b, c, v):
+        self._extended(code, off, a, b, c, 'multiply_extended', lambda x, y: x * y)
+
     def op_minus(self, code, off, a, b, c, v):
         # MENDELS's next gaps (owner decision 2026-11-30, "Do recommended"):
         # blt 47 X ^R (kl0_opcodes.tsv; KNOWN-PLAINTEXT, kappa2 ROEDIT.ESP
@@ -4272,11 +4662,20 @@ class Machine:
         # witnessed); the one-register shape from pimmcsp##csp_parameters
         # flatten1/9 @68b `18 0a 00 00`, whose result is unified with the
         # flattened PE map's element for a `@` of PIMM.CONFIG (@687-68c).
-        # Its name is not modelled (OURS: printed as $new_atom)
+        # Its name (2026-12-27; before, every one was named $new_atom, so a
+        # term written as text lost which of its atoms were the same): HELD,
+        # `$$atom$` and a number in hexadecimal capitals.  PAPYRUS's saved
+        # package cap_proof.pak (ICOT 1992) holds 29 such names, among them
+        # runs of consecutive numbers ($$atom$B3CA to $$atom$B3D2), and its
+        # P_TERM/KL1/s_evaluate.kl1 debug2/3 tests for '$$atom$B995'.  The
+        # number INFERENCE the atom's own; OURS: counted per machine from
+        # NEW_ATOM_FIRST, above the held ones, so a run's text does not
+        # depend on what the process did before; the name interned, so the
+        # text read back is the same atom.
         if b or c:
             raise Refusal('operand', 'new_atom with operand bytes %02x %02x: unwitnessed' % (b, c))
-        x = object.__new__(Atom)
-        x.name = '$new_atom'
+        x = Atom('$$atom$%X' % (NEW_ATOM_FIRST + self.new_atoms))
+        self.new_atoms += 1
         self.x[a] = x
         self.nxt(code, off)
 
@@ -4311,6 +4710,9 @@ class Machine:
         t = deref(self.x[a])
         if not VALUE_REFUSES and not isinstance(t, bool) and isinstance(t, (int, Atom)):
             self.x[b] = t if isinstance(t, int) else Atom.numbers[t.name]
+            return self.nxt(code, off)
+        if not VALUE_REFUSES and isinstance(t, Str):
+            self.x[b] = StrAddr(t)      # Kappa-II: for word/3, set_word/3
             return self.nxt(code, off)
         raise Refusal('built-in', 'value/2 of %r: the word\'s value part (an address) '
                       'is not modelled' % (t,))
@@ -4478,6 +4880,15 @@ class Machine:
         if c:
             raise Refusal('operand', 'floating_point_to_integer third byte %02x: unwitnessed' % c)
         f = deref(self.x[a])
+        if type(f) is int:
+            # an integer is itself.  INFERENCE: the held microcode names blt 6d
+            # NtoINT (a number, not a float), and examds (IFS No.67, 2026-12-27)
+            # diag2/know_win.esp draw_bar/5 sends the integer failure counts of
+            # its experience file through it (exp_data/packet.exp); seqanal (IFS No.68) dlgraph.esp:310
+            # `floating_point_to_integer(H, Int)` of dl_main.esp divide_cl_value/2's
+            # `CL10 is CL / 10`, integers, at every result (HELD-SOURCE)
+            self.x[b] = f
+            return self.nxt(code, off)
         if not isinstance(f, Flt):
             raise Refusal('unbound argument' if isinstance(f, Var) else 'built-in',
                           'floating_point_to_integer on %r' % (f,))
@@ -4514,7 +4925,7 @@ class Machine:
         if b or c:
             raise Refusal('operand', '%s @%x: blt 0c %02x %02x %02x: only zero second and third bytes '
                           'are witnessed' % (code.id, off, a, b, c))
-        if isinstance(deref(self.x[a]), Cons):
+        if is_list(deref(self.x[a])):
             self.nxt(code, off)
         else:
             self.fail()
@@ -4661,6 +5072,8 @@ class Machine:
         self.x[r] = SubStr(s, p, n)
         self.nxt(code, off, 2)
 
+    short_source = False                # copy_string_elements/5, below
+
     def op_copy_string_elements(self, code, off, a, b, c, v):
         # step 3m: blt 35 (kappa2 TERMCODE.ESP:174, :176; kl0_opcodes.tsv)
         src, q, low = self.ext_cell(code, off, 'copy_string_elements')
@@ -4673,6 +5086,15 @@ class Machine:
         if d.type != s.type:
             raise Refusal('built-in', 'copy_string_elements from a %d-bit into a %d-bit string: unwitnessed'
                           % (s.type, d.type))
+        if self.short_source and p >= 0 and n >= 0 and 0 <= i <= len(sc) < i + n and p + n <= len(dc):
+            # a source with fewer elements left: those are copied, the rest
+            # of the range left as it is (Kappa-II, 2026-12-26).  INFERENCE
+            # from held use: kappa2 DBDDEF.ESP:269 `set_substring(Buffer,
+            # @dbd_database_name,16,Obj!database_name)` with a name of any
+            # length typed, read back to its first 0 element (length/3);
+            # refused elsewhere, a loud sign of a wrong source (test_csp_
+            # after_start's log/1): short_source is Kappa-II's machine's
+            n = len(sc) - i
         if min(p, n, i) < 0 or p + n > len(dc) or i + n > len(sc):
             raise Refusal('built-in', 'copy_string_elements %d+%d of %d into %d of %d' % (i, n, len(sc), p, len(dc)))
         d.set_slice(p, sc[i:i + n])
@@ -4779,10 +5201,12 @@ class Machine:
             # unwitnessed, anything else is not a vector
             raise Refusal('built-in', 'vector_to_list on %r' % t)
         tail = deref(self.x[b])
-        if tail is not NIL:
-            # only `[]` is settled by plaintext (vrm.esp:595 passes `_`)
+        if tail is not NIL and not isinstance(tail, Var):
             raise Refusal('operand', 'vector_to_list with tail %r: unwitnessed' % tail)
-        out = NIL
+        # `_' (vrm.esp:595, pcn.esp:2152): the list ends in that variable.
+        # INFERENCE; both go on to list_to_vector(..,..,_), for which it
+        # makes no difference (Kappa-II, 2026-12-27)
+        out = tail
         for e in reversed(t.args):
             out = Cons(e, out)
         self.x[c] = out
@@ -4889,8 +5313,158 @@ class Machine:
                           self._int(self.x[c], 'write_pe_word'), self._int(self.x[r3], 'write_pe_word'))
         self.nxt(code, off, 2)
 
+    # Kappa-II (IFS No.12, 2026-12-26): built-ins its kernel runs, each
+    # row KNOWN-PLAINTEXT from kappa2's source against kappa.ptf
+    # (kl0_opcodes.tsv); what is INFERENCE or OURS is said there.
+    def retype_string(self, s, w):
+        """The string S re-read by a new descriptor word W: its storage
+        is the same bits (high half first, as substring/7)"""
+        size = {n: k for k, n in STR_WORD.items()}.get(w >> 24)
+        n = w & 0xffffff
+        if size is None:
+            raise Refusal('built-in', 'set_word(%x) on the descriptor of %r' % (w, s))
+        if isinstance(s, SubStr):
+            if s.pos * s.type % size or n * size > s.n * s.type:
+                raise Refusal('built-in', 'set_word: %d elements of %d bits from %d of %d at %d' % (
+                    n, size, s.n, s.type, s.pos))
+            s.pos, s.n, s.type = s.pos * s.type // size, n, size
+            return
+        old, out = s.code_list(), []
+        if size == s.type:
+            out = old[:n]
+        elif size > s.type:
+            k = size // s.type
+            for i in range(0, len(old) - k + 1, k):
+                e = 0
+                for y in old[i:i + k]:
+                    e = e << s.type | y & ((1 << s.type) - 1)
+                out.append(e)
+        else:
+            k = s.type // size
+            for y in old:
+                out += [y >> size * j & ((1 << size) - 1) for j in range(k - 1, -1, -1)]
+        if len(out) != n:
+            raise Refusal('built-in', 'set_word: %d elements of %d bits from %d of %d' % (n, size, len(old), s.type))
+        s.type = size
+        s.set_codes(out)
+
+    def op_system_clock(self, code, off, a, b, c, v):
+        # blt 92 ^H, ^L.  OURS: a count that steps by 16 at each reading,
+        # so a run repeats (KP_TIMER.ESP:49 takes the count >> 4)
+        self.clock = getattr(self, 'clock', 0) + 16
+        self.x[a], self.x[b] = self.clock >> 32, self.clock & 0x7fffffff
+        self.nxt(code, off)
+
+    def op_subtract_extended(self, code, off, a, b, c, v):
+        # blt 4d A, B, ^H; next cell ^L << 24: A - B on unsigned words, H 1
+        # on a borrow else 0 (KP_TIMER.ESP:59-66: H == 0 takes L as it is)
+        lo, z, low = self.ext_cell(code, off, 'subtract_extended')
+        if z or low:
+            raise Refusal('operand', 'subtract_extended operand cell with low bytes set: unwitnessed')
+        d = self._word32(self.x[a], 'subtract_extended') - self._word32(self.x[b], 'subtract_extended')
+        h, d = int(d < 0), d & 0xffffffff
+        self.x[c], self.x[lo] = h, d - (1 << 32) if d >> 31 else d
+        self.nxt(code, off, 2)
+
+    def op_hash(self, code, off, a, b, c, v):
+        # blt 6b K, ^H: a value fixed by K's contents, not negative (the
+        # callers mask it, KP_MDMTBL.ESP:18).  OURS: not the PSI's function
+        if c:
+            raise Refusal('operand', 'hash third byte %02x: unwitnessed' % c)
+        t = deref(self.x[a])
+        if isinstance(t, bool) or not isinstance(t, (int, Atom, Str)):
+            raise Refusal('built-in', 'hash of %r: not modelled' % (t,))
+        if isinstance(t, int):
+            h = t & 0x7fffffff
+        else:
+            h = 0
+            for x in (_decode(t.name) if isinstance(t, Atom) else t.code_list()):
+                h = (h * 31 + x) & 0x7fffffff
+        self.x[b] = h
+        self.nxt(code, off)
+
+    def op_type(self, code, off, a, b, c, v):
+        # blt 11 X, ^T: the tag; the integer's 00 and the float's 0a are
+        # witnessed (CONVERTER.ESP:53, :64), the others refused
+        t = deref(self.x[a])
+        if isinstance(t, Flt):
+            self.x[b] = 0x0a
+        elif isinstance(t, int) and not isinstance(t, bool):
+            self.x[b] = 0
+        else:
+            raise Refusal('built-in', 'type of %r: its tag is not witnessed' % (t,))
+        self.nxt(code, off)
+
+    def op_move_string_elements(self, code, off, a, b, c, v):
+        # blt 57 S, P, N; next cell D << 24: S's N elements from P moved to
+        # P + D of the same string, as if through a copy
+        r, z, low = self.ext_cell(code, off, 'move_string_elements')
+        if z or low:
+            raise Refusal('operand', 'move_string_elements operand cell with low bytes set: unwitnessed')
+        s = self._str(self.x[a], 'move_string_elements')
+        p, n, d = (self._int(self.x[k], 'move_string_elements') for k in (b, c, r))
+        cl = s.code_list()
+        if min(p, n, p + d) < 0 or max(p, p + d) + n > len(cl):
+            raise Refusal('built-in', 'move_string_elements %d+%d by %d in %d' % (p, n, d, len(cl)))
+        s.set_slice(p + d, list(cl[p:p + n]))
+        self.nxt(code, off, 2)
+
+    def op_and_string_elements(self, code, off, a, b, c, v):
+        # blt 58 S, P, N; next cell T << 24 | Q << 16: elements P.. of S
+        # and-ed with T's from Q; past T's end 0 (every held use has T "",
+        # to clear)
+        t, q, low = self.ext_cell(code, off, 'and_string_elements')
+        if low:
+            raise Refusal('operand', 'and_string_elements operand cell with low bytes set: unwitnessed')
+        s, u = self._str(self.x[a], 'and_string_elements'), self._str(self.x[t], 'and_string_elements')
+        p, n, i = (self._int(self.x[k], 'and_string_elements') for k in (b, c, q))
+        cl, ul = s.code_list(), u.code_list()
+        if min(p, n, i) < 0 or p + n > len(cl):
+            raise Refusal('built-in', 'and_string_elements %d+%d of %d' % (p, n, len(cl)))
+        s.set_slice(p, [cl[p + k] & (ul[i + k] if i + k < len(ul) else 0) for k in range(n)])
+        self.nxt(code, off, 2)
+
+    def op_exclusive_or_string_elements(self, code, off, a, b, c, v):
+        # blt 5a S, P, N; next cell T << 24 | Q << 16 (INFERENCE, 2026-12-27:
+        # kl0_opcodes.tsv): every held use has T the same string as S, to clear
+        t, q, low = self.ext_cell(code, off, 'exclusive_or_string_elements')
+        if low:
+            raise Refusal('operand', 'exclusive_or_string_elements operand cell with low bytes set: unwitnessed')
+        s, u = (self._str(self.x[k], 'exclusive_or_string_elements') for k in (a, t))
+        p, n, i = (self._int(self.x[k], 'exclusive_or_string_elements') for k in (b, c, q))
+        cl, ul = s.code_list(), u.code_list()
+        if min(p, n, i) < 0 or p + n > len(cl) or i + n > len(ul):
+            raise Refusal('built-in', 'exclusive_or_string_elements %d+%d of %d' % (p, n, len(cl)))
+        s.set_slice(p, [cl[p + k] ^ ul[i + k] for k in range(n)])
+        self.nxt(code, off, 2)
+
+    def op_complement_string(self, code, off, a, b, c, v):
+        # blt 5b S, P, N: elements P..P+N-1 of S complemented in its type
+        s = self._str(self.x[a], 'complement_string')
+        p, n = self._int(self.x[b], 'complement_string'), self._int(self.x[c], 'complement_string')
+        cl, mask = s.code_list(), (1 << s.type) - 1
+        if min(p, n) < 0 or p + n > len(cl):
+            raise Refusal('built-in', 'complement_string %d+%d of %d' % (p, n, len(cl)))
+        s.set_slice(p, [~x & mask for x in cl[p:p + n]])
+        self.nxt(code, off)
+
+    def op_put_console(self, code, off, a, b, c, v):
+        # blt 7d C, blt 7f S: the CSP's console (OURS: kept in console_out)
+        if not hasattr(self, 'console_out'):
+            self.console_out = []
+        t = deref(self.x[a])
+        self.console_out += t.codes() if isinstance(t, Str) else [self._int(t, 'put_console')]
+        self.nxt(code, off)
+
+    op_display_console = op_put_console
+
     def op_physical_word(self, code, off, a, b, c, v):
         # blt 72 A, ^T, ^V: physical word A, tag to A_T, value to A_V
+        # (Kappa-II: word/3 on a string's descriptor, StrAddr)
+        t = deref(self.x[a])
+        if isinstance(t, StrAddr):
+            self.x[b], self.x[c] = 0x03, STR_WORD[t.s.type] << 24 | len(t.s.code_list())
+            return self.nxt(code, off)
         csp = self._csp(code, off, '72')
         t, val = csp.read_physical(self._int(self.x[a], 'physical_word'))
         self.x[b], self.x[c] = t, val
@@ -4898,6 +5472,18 @@ class Machine:
 
     def op_set_physical_word(self, code, off, a, b, c, v):
         # blt 73 A, T, V: physical word A := (T, V)
+        # (Kappa-II: set_word/3 on a string's descriptor or a location)
+        t = deref(self.x[a])
+        if isinstance(t, StrAddr):
+            self.retype_string(t.s, self._int(self.x[c], 'set_word'))
+            return self.nxt(code, off)
+        if isinstance(t, Loc):
+            tag, x = self._int(self.x[b], 'set_word'), deref(self.x[c])
+            bits = x.bits if isinstance(x, Flt) else self._word32(x, 'set_word')
+            if tag not in (0x00, 0x0a):
+                raise Refusal('built-in', 'set_word with tag %x: only integer and float are witnessed' % tag)
+            t.vec.args[t.index] = Flt(bits) if tag else bits - (1 << 32) if bits >> 31 else bits
+            return self.nxt(code, off)
         csp = self._csp(code, off, '73')
         csp.write_physical(self._int(self.x[a], 'set_physical_word'), self._int(self.x[b], 'set_physical_word'),
                            self._int(self.x[c], 'set_physical_word'))
@@ -4952,8 +5538,16 @@ class Machine:
         vec = whole.args
         p, n = self._int(self.x[b], 'set_subvector'), self._int(self.x[c], 'set_subvector')
         sub = self._vec(self.x[s], 'set_subvector').args
-        if p < 0 or n < 0 or p + n > len(vec) or len(sub) != n:
+        # a longer source gives its first N elements (Kappa-II, 2026-12-26,
+        # HELD use: kappa2 SVUSLOG.ESP:446-458 moves Move_length elements
+        # through a 1,024-element work table); a shorter one refused
+        # a longer Subvector gives its first L elements: argus_v (IFS No.31,
+        # 2026-12-26) if_manipu.esp:1495 insert_display_subtree/4 copies the
+        # head of a tree with `set_subvector(New,0,Position+1,Tree)`
+        # (HELD-SOURCE); a shorter one refuses still
+        if p < 0 or n < 0 or p + n > len(vec) or len(sub) < n:
             raise Refusal('built-in', 'set_subvector %d+%d of %d from %d' % (p, n, len(vec), len(sub)))
+        sub = list(sub)          # the two may be one vector's parts
         for i in range(n):
             vec[p + i] = heap_value(sub[i], 'set_subvector') if whole.heap else deref(sub[i])
         self.nxt(code, off, 2)
@@ -4989,8 +5583,18 @@ class Machine:
         p, n = self._int(self.x[b], 'subvector'), self._int(self.x[c], 'subvector')
         if p < 0 or n < 0 or p + n > len(vec):
             raise Refusal('built-in', 'subvector %d+%d of %d' % (p, n, len(vec)))
-        self.x[r] = Vec(vec[p:p + n])
+        self.x[r] = self.vector_part(self.x[a], p, n)
         self.nxt(code, off, 2)
+
+    def vector_part(self, t, p, n):
+        """Elements P..P+N-1 of the vector T: a heap vector's own cells
+        (HeapPart), a stack vector's terms"""
+        t = deref(t)
+        if not t.heap or getattr(t, 'frozen', False):
+            return Vec(t.args[p:p + n])
+        v = Vec((), heap=True)
+        v.args = HeapPart(t.args, p, n)
+        return v
 
     def op_vector_tail(self, code, off, a, b, c, v):
         # blt 31 (KNOV, 2026-12-09; kl0_opcodes.tsv): vector_tail(V, P,
@@ -4999,7 +5603,7 @@ class Machine:
         p = self._int(self.x[b], 'vector_tail')
         if not 0 <= p <= len(vec):
             raise Refusal('built-in', 'vector_tail at %d of %d' % (p, len(vec)))
-        self.x[c] = Vec(vec[p:])
+        self.x[c] = self.vector_part(self.x[a], p, len(vec) - p)
         self.nxt(code, off)
 
     def op_put_vector_0(self, code, off, a, b, c, v):
@@ -5055,12 +5659,6 @@ class Machine:
                           % (a, b, c))
         self._put_vector(code, off, a, c)
 
-    def _bits(self, t, what):
-        x = self._int(t, what)
-        if x < 0:
-            raise Refusal('built-in', '%s on %d: sign and width of the word unwitnessed' % (what, x))
-        return x
-
     def _word32(self, t, what):
         """P5b step 3 (2026-12-02): an operand of `and`/`or` as a 32-bit
         two's-complement word.  The integer is 32 bits with bit 31 its sign:
@@ -5099,11 +5697,8 @@ class Machine:
         return n
 
     def op_shift_left(self, code, off, a, b, c, v):
-        x, n = self._bits(self.x[a], 'shift_left'), self._shift_count(self.x[b], 'shift_left')
-        r = x << n
-        if r >= 1 << 32:
-            raise Refusal('built-in', 'shift_left %d by %d overflows: the 32-bit word on overflow is unwitnessed'
-                          % (x, n))
+        x, n = self._word32(self.x[a], 'shift_left'), self._shift_count(self.x[b], 'shift_left')
+        r = (x << n) & 0xffffffff
         # P5b step 3 (2026-12-02): a result reaching bit 31 is the 32-bit
         # word with its sign bit set, a negative integer (_word32).
         # INFERENCE from held use: pimmcsp builds such words this way,
@@ -5111,7 +5706,10 @@ class Machine:
         # pimm.MEkbn's 100,864 words have bit 31 set) and area_address/3
         # @5c-5d `Area << 28` (area 10, the code area's); the loaded
         # words are checked against the file (psi/test_csp_impl.py).
-        # Bits shifted past bit 31 still refuse (unwitnessed).
+        # Bits shifted past bit 31 are lost, and a negative word is its 32
+        # bits (2026-12-27).  INFERENCE from held use: KWIC searchMan.esp:
+        # 226-239 counts a word's bits, `and(E,16#"80000000",0)` then
+        # shift_left(E,1,E2), until E is 0.
         self.x[c] = r - (1 << 32) if r >= 1 << 31 else r
         self.nxt(code, off)
 
@@ -5159,7 +5757,8 @@ class Machine:
         ref/psi3/kl0_count.py, 2026-12-20): the word {1d, A}, A the number
         of variables, A + 1 the term, its variables numbered.  Here the
         copy frozen_copy makes, marked `frozen' (OURS), which blt 04
-        tests.  Anything else is given back as it is"""
+        tests; an unbound variable is frozen too (FrozenVar).  Anything
+        else is given back as it is"""
         self.x[b] = frozen_copy(self.x[a])
         self.nxt(code, off)
 
@@ -5175,8 +5774,8 @@ class Machine:
         items_to_slots/2 tells a frozen (SlotName, SlotDt) from the empty
         item's id `empty`).  What Y receives is NOT settled (both held
         source calls pass `_`): it is left a fresh unbound variable.  A
-        frozen variable is not marked (OURS: copy_fresh gives a plain new
-        variable), so frozen/2 fails on it"""
+        frozen variable is the same held word, so it succeeds on it too
+        (FrozenVar, 2026-12-20)"""
         t = deref(self.x[a])
         if getattr(t, 'frozen', False):
             self.x[b] = Var()
@@ -5185,8 +5784,18 @@ class Machine:
             self.fail()
 
     def op_melt(self, code, off, a, b, c, v):
-        """blt 3f (kl0_opcodes.tsv), melt/2: melted_copy"""
-        self.x[b] = melted_copy(self.x[a], {})
+        """blt 3f (kl0_opcodes.tsv), melt/2: melted_copy.  Decision F6-45
+        (owner, 2026-12-20, "Do recommended"): a list or a stack vector
+        that is not frozen is refused, as the held words refuse it (21ea-
+        21ee to 682c, code 2, run by ref/psi3/kl0_count.py).  They refuse
+        an unbound variable too; kl0.py gives back a new one, as before
+        (the decision does not name it: ref/psi3/README.md, open)"""
+        t = deref(self.x[a])
+        if MELT_REFUSES and not getattr(t, 'frozen', False) and (
+                isinstance(t, Cons) or isinstance(t, Vec) and not t.heap):
+            raise Trapped('illegal_input', 'melt of a %s that is not frozen: %.80r' % (
+                'list' if isinstance(t, Cons) else 'stack vector', t))
+        self.x[b] = melted_copy(t, {})
         self.nxt(code, off)
 
     def op_first(self, code, off, a, b, c, v):
@@ -5470,7 +6079,7 @@ def load_held_clauses(m, rec):
             # from the cell after `pmi c2` (the chain's try_me_else)
             if next(mm.solve((code, off + 1), args), None) is None:
                 raise Refusal('built-in', '%s: held clause %d did not run' % (rec['id'], mid))
-            fact = copy_fresh(Vec([Atom(name)] + args), {}, True)     # one copy: the sharing kept
+            fact = copy_fresh(Vec([Atom(name)] + args), {}, False)    # one copy: the sharing kept
             if _shape(fact, None) != _shape(head, None):
                 raise Refusal('built-in', '%s: held clause %d ran to %r, its term is %r' % (rec['id'], mid, fact, head))
             how.append((name, arity, 'code'))
@@ -5502,10 +6111,22 @@ def heap_value(t, what, name=''):
     p138): a slot holds an atom, a number, a string, a heap vector or an
     object; "Use freeze/melt to store terms".  HELD: stSLOT, stVelm,
     stFRST and stSCND go to 682c with code 2 on it (137f, 138f; W16 2 is
-    `illegal_input', Trapped).  The held words refuse an unbound variable
-    and a stack vector there too; those are still let through here (the
-    decision names lists), ref/psi3/README.md FINDING 1."""
+    `illegal_input', Trapped).
+    F6-47 (owner, 2026-12-20, "Do recommended"): an unbound variable is
+    refused as well, as the held words refuse it.  A STACK VECTOR they
+    refuse too (run), but kl0.py still stores it: CAL's held source does
+    that here (astrnd.esp:70 `Node!name := Name`, gritem.esp:31), but only
+    because a cut in a primary is local to it (the owner's decision 8 of
+    psi/readme/gog_esp.md): failing back into as_tree_node's name_and_id/4
+    gives the vector {"root"} for the name.  With a cut that prunes the
+    other primaries (TH p.244) CAL stores none.  Open
+    (ref/psi3/README.md "The stricter held words", FINDING 2).  set_location_element (blt 2d) has no run on the
+    held words (FRSTloc's S stage is not decided): an unbound variable is
+    still stored there."""
     t = deref(t)
+    if UNBOUND_STORE_REFUSED and isinstance(t, Var) and what != 'set_location_element':
+        raise Trapped('illegal_input', 'an unbound variable stored in a %s%s' % (
+            'slot ' if what == 'slot' else 'heap vector by ', name if what == 'slot' else what))
     if isinstance(t, Cons) and not getattr(t, 'frozen', False):
         raise Trapped('illegal_input', 'a list stored in a %s%s: %.80r' % (
             'slot ' if what == 'slot' else 'heap vector by ', name if what == 'slot' else what, t))
@@ -5556,6 +6177,8 @@ def frozen_copy(t):
     t = deref(t)
     if getattr(t, 'frozen', False):
         return t
+    if isinstance(t, Var) and FREEZE_VARIABLE:
+        return FrozenVar()
     if isinstance(t, Cons):
         c = _struct_copy(t, {})
         f = Cons(c.args[0], c.args[1])      # c may be shared: the mark is on this cell only
@@ -5581,9 +6204,11 @@ def melted_copy(t, seen):
     which tests stack_vector/2 (control.esp:699-703).  HELD (2026-12-20, as
     frozen_copy): a heap vector that is not frozen is given back itself, at
     the top and inside (before, kl0.py made a stack copy of it); an atom,
-    number, string or object too.  The held words stop (682c, code 2) on a
-    list or stack vector that is not frozen; kl0.py copies it (OURS)."""
+    number, string or object too.  A list or stack vector that is not
+    frozen is refused before this (op_melt, F6-45)."""
     t = deref(t)
+    if isinstance(t, FrozenVar):
+        return Var()
     if isinstance(t, Cons) and getattr(t, 'frozen', False):
         u = Cons(t.args[0], t.args[1])
         return _struct_copy(u, seen)
@@ -5915,14 +6540,6 @@ KERNEL_CHG = [False]
 # off, the fifteenth milestone's model routes the send (kl0_count injection
 # 'kernel_route_off').
 KERNEL_ROUTE = [True]
-# A combined method whose primary succeeds commits to it (OURS, an opt-in
-# reading for psi/gog_esp.py's routes operation_commit / setup_commit,
-# 2026-12-26; NOT TM-388 p.43's printed OR, which stays the default): the
-# later primaries are not tried on backtracking (the primary's own
-# alternatives are kept).  run_combined adds a ('commit',) after each
-# primary's call; syn() turns the primaries' choice point into trust+fail.
-# Off everywhere else (owner decision 8, gog_esp readme).
-COMMIT_PRIMARIES = [False]
 KERNEL_CHG_CID = 'simpos##kernel_dispatch'
 KERNEL_CHG_ESP = """class kernel_dispatch has
 local
@@ -5975,6 +6592,22 @@ SIMPOS_MODELS = {
     # (standin/as_input.esp read_sense/2)
     ('simpos##process', 'class', 'give_way', 1): Machine.process_give_way,
 }
+# F6 eighteenth (2026-12-27; owner 2026-12-26: a stand-in is fine where the
+# original is not held): the SIMPOS methods whose OURS stand-in ESP runs in place
+# of the Python model above, each with its guard (-> None: the ESP runs; else
+# the model that answers).  ESP_ROUTE False: the Python models again.
+ESP_ROUTE = [True]
+ESP_ROUTED = {
+    ('simpos##directory', 'class', 'retrieve', 3): lambda m: m.retrieve_guard(3),
+    ('simpos##directory', 'class', 'retrieve', 4): lambda m: m.retrieve_guard(4),
+    ('simpos##standard_input_file', 'instance', 'end_of_input', 1): lambda m: m.end_guard(),
+}
+# ref/psinative (OURS, 2026-12-27): with PSI_ENGINE=native the instructions
+# are run by the native engine; everything above is unchanged by default
+if os.environ.get('PSI_ENGINE') == 'native':
+    sys.path.insert(1, os.path.join(HERE, '..', 'ref', 'psinative'))
+    import psinative
+    psinative.install(sys.modules[__name__])
 # window M0/M3/M5 (OURS): the display device's simpos##bitmap_display
 # selectors (psi/windev.py; the window stand-ins draw through them)
 import windev  # noqa: E402
@@ -5987,6 +6620,16 @@ mendels_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 # needs (psi/kl1graph_simpos.py)
 import kl1graph_simpos  # noqa: E402
 kl1graph_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
+# cbcdss (psi/cbcdss.py, 2026-12-27): the SIMPOS methods its ESP half needs
+# (psi/cbcdss_simpos.py)
+import cbcdss_simpos  # noqa: E402
+cbcdss_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
+# the PSI's speaker (2026-12-27): sound_generator play/2 (psi/sound.py)
+import sound  # noqa: E402
+sound.install(SIMPOS_MODELS, sys.modules[__name__])
+# the PSI's serial line (2026-12-27): rs232c's host line (psi/serial_line.py)
+import serial_line  # noqa: E402
+serial_line.install(SIMPOS_MODELS, sys.modules[__name__])
 # the FEP store step (2026-11-28): the file-system methods the held
 # pimfep##pimos_directory and pimos_file send (psi/simpos_files.py)
 import simpos_files  # noqa: E402
@@ -5999,6 +6642,14 @@ librarian_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 # the methods their ESP needs (psi/apps_simpos.py)
 import apps_simpos  # noqa: E402
 apps_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
+# the PIMOS applications with an ESP front end (apps_plan.md §3 item 3,
+# psi/app_link.py): the methods their ESP needs (psi/linked_simpos.py)
+import linked_simpos  # noqa: E402
+linked_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
+# the heap model and its garbage collector (S13, 2026-12-27): psi/psigc.py,
+# which wraps this module's constructors and heap-writing built-ins
+import psigc  # noqa: E402
+psigc.install(sys.modules[__name__])
 
 
 # -- census recipes (step 3f) ----------------------------------------------
@@ -6061,11 +6712,15 @@ apps_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 #     A3 (@1b) to set_device_id (@41-43).
 #   - create_with_buffer/10: Y0 = A0 (@57) to set_output_stream
 #     (@73-76); Y3 = A3 (@5a) to set_device_id (@80-82).
+# A fixed argument in double quotes is a string: the pathname (pimos_file
+# A7, directory A8) and the buffer name (create_with_buffer A8) go to a
+# slot, which takes no unbound variable (F6-47, 2026-12-20; MEASURED, only
+# that argument bound lets the creator reach activate/2).  Values OURS.
 DEVICE_CREATORS = {
     'pimfep##pimos_timer': ('create_timer', 9, '@19-48', 0, 3, {}),
-    'pimfep##pimos_file': ('create', 9, '@19-52', 1, 4, {0: 'read'}),
-    'pimfep##pimos_directory': ('directory', 10, '@17-4e', 0, 3, {}),
-    'pimfep##pimos_window_process': ('create_with_buffer', 10, '@56-86', 0, 3, {}),
+    'pimfep##pimos_file': ('create', 9, '@19-52', 1, 4, {0: 'read', 7: '"file"'}),
+    'pimfep##pimos_directory': ('directory', 10, '@17-4e', 0, 3, {8: '"directory"'}),
+    'pimfep##pimos_window_process': ('create_with_buffer', 10, '@56-86', 0, 3, {8: '"buffer"'}),
 }
 
 
@@ -6143,7 +6798,7 @@ def _creator_device(m, cid):
     args[outarg] = st[0]
     args[idarg] = REQUEST_ID
     for i, a in fixed.items():
-        args[i] = Atom(a)
+        args[i] = Str(a[1:-1]) if a.startswith('"') else Atom(a)
     m.stop_before = {('activate', 2)}
     try:
         for _ in m.solve_send(ClassRef(cid), sel, args + [ClassRef(cid)]):
@@ -6383,8 +7038,9 @@ def census_row(m, cid, section, name, n, recipes=None):
 FEP_PACKAGES = ('pimfep', 'pimscsi')
 
 
-def fep_machine(max_steps=20000):
-    """The six packages plus the stand-ins of psi/standin/ (espc.py)."""
+def fep_machine(max_steps=40000):
+    """The six packages plus the stand-ins of psi/standin/ (espc.py).  The step
+    budget was 20,000 until the kernel's new took more steps (decision F6-40)."""
     import espc
     lib = load_six()
     for t in espc.standins():

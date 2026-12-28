@@ -1,0 +1,32 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `tcpip_driver`: OURS, the way to the host's sockets (psi/tcpnet.py).
+
+class tcpip_driver has
+
+% INTERPOLATED (selector and body OURS): modelled by psi/tcpip.py; run by
+% itself it fails
+% LABEL: OURS
+:do(_, _, _) :- fail;
+
+% INTERPOLATED (selector and body OURS): the operation, waiting while it
+% would block; Seconds 0 for no limit.  The process sleeps on a stream that
+% the idle interrupt puts `ready` or `time_out` in, so the others run
+% LABEL: OURS
+:do(Class, Request, Id, Way, Seconds, Status, Value) :- :do(Class, Request, R),
+        answered(R, Class, Request, Id, Way, Seconds, Status, Value);
+
+local
+
+answered({would_block, _}, Class, Request, Id, Way, Seconds, Status, Value) :- !, :create(#stream, S),
+        :do(Class, {wait, Id, Way, Seconds, S}, _), :get(S, E),
+        waited(E, Class, Request, Id, Way, Seconds, Status, Value);
+answered({St, V}, _, _, _, _, _, St, V);
+
+waited(ready, Class, Request, Id, Way, Seconds, Status, Value) :- !,
+        :do(Class, Request, Id, Way, Seconds, Status, Value);
+waited(_, _, _, _, _, _, etimedout, nil);
+
+end.

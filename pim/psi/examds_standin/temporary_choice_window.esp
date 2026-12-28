@@ -1,0 +1,11 @@
+% SCAFFOLDING stand-in for SIMPOS's class `temporary_choice_window`, NOT
+% SIMPOS (census row: kappa2, the compiled packages, tier A).  examds
+% (2026-12-27): diag/diag_mode.esp, the execution-mode sheets.
+% THE NATURE IS INFERENCE: as standard_temporary_choice_window.esp's and
+% temporary_choice_window_with_no_execute.esp's (a temporary window shown at
+% the mouse and taken off once read, TM-125 p6-7), with its do_it and abort.
+% LABEL: INFERENCE
+
+class temporary_choice_window has
+nature popup_choice_window;
+end.

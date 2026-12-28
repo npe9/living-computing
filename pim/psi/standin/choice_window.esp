@@ -24,11 +24,14 @@ nature standard_choice_window;
 % :create(#choice_window, Options, W) -- as choice_window_with_no_
 % execute.esp's: standard_choice_window's, and position(X, Y) where the
 % sheet is put.
+% The cut (2026-12-27, the parallel GOG): this create/3 replaces the
+% inherited one, which a later `fail` ran as a second window (kl0.py
+% METHOD_CUT).
 % INTERPOLATED (option USAGE window_test.esp:109; body OURS)
 % LABEL: INFERENCE
 :create(Class, Options, W) :-
         :create(Class, Options, 0, W),
-        positioned(Options, W);
+        positioned(Options, W), !;
 
 local
 

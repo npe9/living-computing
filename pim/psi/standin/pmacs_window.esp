@@ -69,6 +69,8 @@
 
 class pmacs_window has
 
+attribute font_refit := off;    % OURS (fitted_again/1)
+
 % INTERPOLATED from: the pimfep `:create(#pmacs_window, Opts, W)` sends;
 % the editor option from pimos_window create_pimos_window/3 (step 3e).
 % Window M4: the window's text buffer and command interpreter are made
@@ -110,6 +112,9 @@ class pmacs_window has
         :create(Class, Options, Window);
 
 instance
+
+% sme (2026-12-27): as basic_window.esp's (coordinator.esp hide_window/2)
+attribute at_mouse := no;
 
 % INTERPOLATED: the representation (OURS).  Window M4: the interpreter,
 % the pane (0: not drawn), the window's number in the status box (OURS).
@@ -209,6 +214,10 @@ attribute background := white;
 % INTERPOLATED (selector USAGE MENDELS med_pmacs.esp:167; body OURS)
 % LABEL: INFERENCE (the converse of assign_window/1; no-op OURS)
 :resign_window(Window, _);
+% INTERPOLATED (selector USAGE GRAPE input.talk goal/1, 2026-12-27, after its
+% `:assign_window(WINDOW)`; body OURS)
+% LABEL: INFERENCE (as resign_window/2; no-op OURS)
+:resign_window(Window);
 
 % :show_buffer(Window) -- MENDELS's method editor (2026-11-27),
 % INTERPOLATED (selector USAGE MENDELS med_pmacs.esp:266, 277; kappa2
@@ -260,11 +269,21 @@ attribute background := white;
 % form, as the window's first buffer is (editor_text_buffer.esp
 % set_pane/2); no Pmacs screen (mode line, echo line) in the form (OURS).
 % LABEL: INFERENCE (the visit, as the top form's; the drawing OURS)
+% cbcdss (IFS No.69, 2026-12-27): the interpreter's original_buffer becomes
+% B too.  HELD: PIMOS's pimos_window_editor select_buffer/4 (140) sends
+% set_input_buffer/2, and its putb/4 (111), clear and buffer_name/2 (146)
+% use `Interp!original_buffer`; the PIMOS manual (e-ioctrl.tex, docs/
+% fep_services.md's rows 140 and 146) has the text and the name be the
+% selected buffer's, so the visit must set it (INFERENCE).  Before, the text
+% retriever.kl1:11 and :60 write after select_buffer went to a buffer not
+% shown.
 :set_input_buffer(Window, B) :- inner(Window, I), !,
         :set_buffer(Window!interpreter, B),
-        :set_pane(B, I);
+        :set_original_buffer(Window!interpreter, B),
+        :set_form(B, I);
 :set_input_buffer(Window, B) :-
         :set_buffer(Window!interpreter, B),
+        :set_original_buffer(Window!interpreter, B),
         Window!visiting := 1,
         drawn_again(Window);
 % INTERPOLATED (selector HELD: cal_pmacs run/4 sends it to its
@@ -351,9 +370,11 @@ attribute background := white;
 % that sends it (OURS: Pmacs's minibuffer is lost; INFERENCE, Emacs
 % analogy, pmacs.md §4.5).
 % INTERPOLATED (selector HELD, body INFERENCE/OURS): see the note above.
-% the inferior form (OURS, see "THE INFERIOR FORM"): refused loudly
-:read_with_prompt(Window, _, _) :- inner(Window, _), !,
-        :not_stood_in(Window, read_with_prompt_of_an_inferior_pmacs_window);
+% the inferior form (OURS, see "THE INFERIOR FORM"): the same, its keys as
+% getl/2's (next_key/2), CIL's editor asking the file of a buffer that has
+% none (2026-12-27; refused before).  The form draws no echo area (OURS
+% gap; the manual's screen man/edtcmp.ps has one under the mode line), so
+% the prompt and the answer are kept, not seen.
 :read_with_prompt(Window, Parts, Answer) :-
         :append(#string, Parts, Prompt),
         prompted(Window, Prompt, [], Codes),
@@ -518,10 +539,27 @@ attribute x := 0, y := 0, width := 0, height := 0,
 
 % INTERPOLATED from: window.md §2.1 set_position/3 (TM-125 p15).
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
+:set_position(_, X, Y) :-         % cbcdss: `manipulator`, as basic_window.esp's
+        ( unbound(X) ; unbound(Y) ; X == manipulator ; Y == manipulator ), !;
 :set_position(Window, X, Y) :- inner(Window, I), !,
         Window!x := X, Window!y := Y, :set_position(I, X, Y);
 :set_position(Window, X, Y) :-
         Window!x := X, Window!y := Y;
+% :set_superior(W, S) -- cbcdss (IFS No.69, 2026-12-27): cir_bac.esp:54-73
+% takes the analyzer's I/O window (a pmacs_window made with a superior) out
+% of the analyzer's zone to the screen, `:set_superior(IOW,screen)`, and puts
+% it back; adviser.esp:131-174 moves it into its own frame.  INTERPOLATED
+% (selector and arguments PRINTED-INTERFACE TM-125 p15; body OURS): the
+% inferior form is moved, and stands on the screen itself as basic_window.esp
+% has a window with no superior do; a window never drawn gets one.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15; the body OURS)
+:set_superior(Window, screen) :- !, :set_superior(Window, 0);
+:set_superior(Window, S) :- inner(Window, I), !, Window!superior := S, :set_superior(I, S);
+:set_superior(Window, 0) :- !, Window!superior := 0;
+:set_superior(Window, S) :- Window!pane == 0, !, Window!superior := S,
+        inferior_made(Window, [{superior, S}, {size, Window!width, Window!height},
+                               {position, Window!x, Window!y}]);
+:set_superior(Window, _) :- :not_stood_in(Window, set_superior_of_a_drawn_window);
 % INTERPOLATED from: window.md §2.1 get_position/3 (TM-115 PDF p64,
 % folio 59; cited as p63 before step 3g's re-check).
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
@@ -613,6 +651,7 @@ attribute x := 0, y := 0, width := 0, height := 0,
 :set_font(Window, F) :- inner(Window, I), !, Window!font := F, :set_font(I, F);
 :set_font(Window, F) :-
         Window!font := F,
+        fitted_again(Window),
         drawn_again(Window);
 % INTERPOLATED from: window.md §2.2 get_font/2 (USAGE).
 :get_font(Window, F) :-
@@ -689,10 +728,21 @@ attribute label_font := 0;
 % :putl(W, Line) -- Window M4, INTERPOLATED (body OURS) from window.md
 % §2.4 putl/2 ("write the line, then a newline"; PRINTED Giho 8609 p20)
 % and the census's pimfep_message_log dump_log/1 stop: the line and a
-% key#lf go in at the end of the buffer, which is redisplayed.
+% key#lf go in at the point of the buffer, which is redisplayed.
+%
+% WHERE OUTPUT GOES (TXTSTRCT, 2026-12-27): AT THE POINT, which moves past
+% it: putl/1,2, putf/2,3, putb/3, putt/2,4 and putc/2 alike.  OURS: no
+% manual held says where a Pmacs window writes; the choice is from held
+% USAGE: txtstrct's str_dsp.esp moves the editor before each write
+% (:991-994 move_posi/3 goto_beginning, next_line, end_of_line, then
+% :908-1015 putf/2; :1332-1334 backward_character,
+% delete_character_forward, putf) and draws its lines so, one text in two
+% dimensions.  A program that only writes never moves the point from the
+% end, so its text is the one it was (until then every write went to the
+% end of the buffer).  After a user moved the cursor, output goes in where
+% the cursor is (OURS).
 :putl(Window, Line) :-
         buffer(Window, B),
-        :end_of_buffer(B, E), :move_to(B, E),
         :insert_string(B, Line), :insert_code(B, 10),
         :redisplay(B);
 
@@ -838,8 +888,8 @@ attribute label_font := 0;
 :set_unparsing_operator(Window, P) :- Window!unparsing_operators := P;
 
 % :putb(W, String, Len) -- the first Len characters, no newline (USAGE
-% window.md §2.4 putb/3, cal-esp deb2.12/pmod.esp:68).  At the end of the
-% buffer, as putl/2 above.
+% window.md §2.4 putb/3, cal-esp deb2.12/pmod.esp:68).  At the point, as
+% putl/2 above.
 % LABEL: INTERPOLATED (selector and meaning USAGE; body OURS)
 :putb(Window, S, N) :- substring(S, 0, N, T), written(Window, T);
 
@@ -847,7 +897,7 @@ attribute label_font := 0;
 % writes it (psi/simpos_files.py unparse; window.md §2.4 putt/2 "write a
 % term in ESP syntax"), with the operators of the window's pool too
 % (KNOWN-PLAINTEXT, CHAL's README: `1++p(tue)++p(wed)`, `++` an operator
-% CHAL adds only to its window's pool), at the end of the buffer
+% CHAL adds only to its window's pool), at the point
 % (term_text/4, psi/apps_simpos.py).
 % LABEL: INTERPOLATED (selector and meaning USAGE window.md; the writer
 % the buffer model's; body OURS)
@@ -858,7 +908,7 @@ attribute label_font := 0;
 % term with its variables named by the table (window.md §2.4 putt/4;
 % KNOV inf.esp shows a generated hypothesis rule, manual.j Fig. 4-13
 % `rule1(1,105,[A],[A,B,C]):-`), as standard_output_file putt/4 writes it
-% (term_text/6, psi/apps_simpos.py), at the end of the buffer.
+% (term_text/6, psi/apps_simpos.py), at the point.
 % LABEL: INTERPOLATED (selector USAGE window.md, knov; the writer the
 % file's; body OURS)
 :putt(Window, T, VIn, VOut) :-
@@ -886,12 +936,13 @@ attribute label_font := 0;
 :expose(Window) :- :show(Window);
 
 % :putf(W, Format, Args) -- the formatted text (standard_io_buffer
-% putf/3, psi/apps_simpos.py, which labels the directives) at the end of
-% the buffer.
+% putf/3, psi/apps_simpos.py, which labels the directives) at the point of
+% the buffer; a term (`\q`) with the window's own operators, as putt/2
+% writes it (CIL's tracer, 2026-12-27: `integer(X?)`, tracer.tex PRINTED).
 % LABEL: INTERPOLATED (selector and the argument list USAGE window.md
 % §2.4; body OURS)
 :putf(Window, F, A) :-
-        :create(#standard_io_buffer, B), :putf(B, F, A),
+        :create(#standard_io_buffer, B), pool_given(Window, B), :putf(B, F, A),
         :text_string(B, S), written(Window, S);
 
 % :putf(W, Format) -- putf/3 with no arguments (txtstrct, 2026-12-08:
@@ -901,7 +952,7 @@ attribute label_font := 0;
 % LABEL: INTERPOLATED (selector USAGE; that it is putf/3 with [] OURS)
 :putf(Window, F) :- :putf(Window, F, []);
 
-% :putc(W, Code) -- one character at the end of the buffer; :putl(W) --
+% :putc(W, Code) -- one character at the point; :putl(W) --
 % a newline (key#lf, 10, as putl/2 above ends its line).  GRAPE
 % (fuzclust, 2026-12-10): the end of the output is kept, as written/2
 % keeps it, so the line getl/2 reads after a prompt put with putc/2 is the
@@ -911,9 +962,8 @@ attribute label_font := 0;
 % window.md for putl/1; bodies OURS)
 :putc(Window, C) :-
         buffer(Window, B),
-        :end_of_buffer(B, E), :move_to(B, E),
         :insert_code(B, C), :redisplay(B),
-        :end_of_buffer(B, E1), Window!output_end := E1;
+        :current_position(B, P), Window!output_end := P;
 :putl(Window) :- :putc(Window, 10);
 
 % :clear_buffer(W) -- "discard pending input" (window.md §2.4, USAGE
@@ -933,6 +983,14 @@ attribute label_font := 0;
 % INTERPOLATED (selector and body OURS): typed; basis above and in
 % the head comment.
 :typed(Window, Code) :- :input(Window!interpreter, Code);
+% :editor_waits(W) -- OURS (selector and body; MENDELS's method editor,
+% 2026-12-27): a process waits in this window's command loop for its next
+% input (stream.esp get/2 hooks the reader in the waiting_queue);
+% basic_window.esp editor_reads/1 asks it.
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:editor_waits(Window) :- I = Window!interpreter, I \== 0,
+        In = I!input, In \== 0, not(:empty(In!waiting_queue));
 % INTERPOLATED (selector and body OURS): contains; basis above and in
 % the head comment.
 :contains(Window, X, Y) :- Window!pane \== 0, :contains(Window!pane, X, Y);
@@ -1037,7 +1095,7 @@ inferior_made(W, Os) :-
         I!outer := W,
         routed(W, I),
         W!inner := I,
-        buffer(W, B), :set_pane(B, I);
+        buffer(W, B), :set_form(B, I);
 
 routed(W, I) :- W!input_to == superior, !, I!input_to := superior;
 routed(_, _);
@@ -1056,6 +1114,7 @@ kept_key(border_flag);
 kept_key(margin_flag);
 kept_key(permission);
 kept_key(title);
+kept_key(label_font);
 kept_key(nature);
 
 % The editor's class: the first `{editor, Class}` option (OURS: the
@@ -1141,13 +1200,12 @@ input_start(W, L, P, F) :- F0 = W!input_from, W!input_from := -1,
 input_start(W, L, P, F) :- F0 = W!output_end, F0 >= L, F0 =< P, !, F = F0;
 input_start(_, L, _, L);
 
-% the string S at the end of the window's buffer, redisplayed (putl/2's
+% the string S at the point of the window's buffer, redisplayed (putl/2's
 % way, above; OURS)
 written(Window, S) :-
         buffer(Window, B),
-        :end_of_buffer(B, E), :move_to(B, E),
         :insert_string(B, S), :redisplay(B),
-        :end_of_buffer(B, E1), Window!output_end := E1;
+        :current_position(B, P), Window!output_end := P;
 
 % window M10: the held create options a window keeps (OURS bodies):
 % title(T) (exshow :24), position(X, Y) and size(W, H) in dots (exshow's
@@ -1169,6 +1227,11 @@ option(Window, {size, W, H}) :- integer(W), integer(H), !,
         Window!width := W, Window!height := H, text_fits(Window, W, H);
 option(Window, {status_window, S}) :- !, Window!status := S;
 option(Window, {superior, S}) :- !, Window!superior := S;
+% label_font(F) (2026-12-26, KWIC inEditor1.esp:151 `label_font( Font )`,
+% Font the winEssence kanji_16 object, windows.esp:83-87): kept, and
+% passed to the inferior form (kept_key below), so the label 英字入力モード
+% is drawn in the font the held code names (INFERENCE, as set_label_font/2)
+option(Window, {label_font, F}) :- !, Window!label_font := F;
 option(Window, {under, hidden_part}) :- !, Window!hidden_part := yes;
 option(_, _);
 
@@ -1179,7 +1242,15 @@ taken_off(Window) :- Window!pane == 0, !;
 taken_off(Window) :-
         :take_off(#coordinator, Window),
         :remove_window(#coordinator, Window),
+        P = Window!pane, buffer_let_go(Window, P),
         Window!pane := 0, Window!display := 0;
+
+% GRAPE (IFS No.29, 2026-12-26): the text buffer draws in the pane it was
+% given (editor_text_buffer set_pane/2), so it lets go of the pane of a
+% window taken off: tool.graph:421-431 deactivates its attribute window and
+% then resets the buffer, which was drawn over the tree under it.  OURS.
+buffer_let_go(Window, P) :- buffer(Window, B), B!pane == P, !, :set_pane(B, 0);
+buffer_let_go(_, _);
 
 swept_to(Window, {X, Y, W, H}) :- !,
         Window!x := X, Window!y := Y,
@@ -1193,6 +1264,18 @@ text_fits(Window, W, H) :- integer(W), integer(H), !,
         cells(W - 6, Cw, C), cells(H - Ch - 9, Ch, R),
         Window!columns := C, Window!rows := R;
 text_fits(_, _, _);
+
+% GRAPE (2026-12-26): a window made with size(W, H) in dots keeps that size
+% when set_font/2 gives it another font (window.net:42, 130: 700 x 349 at
+% y 595, which ends at the status band; tool.graph:153-161): the characters
+% that fit are worked out again.  INFERENCE (TM-125 p14: size in dots),
+% under the class slot font_refit that fuzclust.install sets (OURS): off,
+% the characters are kept and the window grows, as the other
+% applications' screens have it.
+fitted_again(Window) :- #pmacs_window!font_refit == on,
+        W = Window!width, integer(W), W > 0, !,
+        text_fits(Window, W, Window!height);
+fitted_again(_);
 
 metrics(0, Cw, Ch) :- !, :default_font(#bitmap_display, _, Cw, Ch);
 metrics(Font, Cw, Ch) :- Cw = Font!width, Ch = Font!height;
@@ -1273,6 +1356,11 @@ back_page(Top, H, T) :- value(Top - H, T);
 quotient(N, D, 0) :- N < D, !;
 quotient(N, D, Q) :- quotient(N - D, D, Q0), value(Q0 + 1, Q);
 
+% putf/3's buffer writes terms with the window's pool (OURS)
+pool_given(W, B) :- P = W!unparsing_operators, P \== 0, !, :set_unparsing_operator(B, P);
+pool_given(W, B) :- P = W!operators, P \== 0, !, :set_unparsing_operator(B, P);
+pool_given(_, _);
+
 % the prompted line (read_with_prompt/3): Typed the codes so far, newest
 % first
 prompted(Window, Prompt, Typed, Codes) :-
@@ -1281,7 +1369,7 @@ prompted(Window, Prompt, Typed, Codes) :-
         :append(#string, [Prompt, S], Line),
         :echo(Window, Line),
         :refresh(Window),
-        :next_input(Window!interpreter, X),
+        next_key(Window, X),
         answered(Window, Prompt, Typed, X, Codes);
 
 answered(_, _, Typed, 13, Codes) :- !, reversed(Typed, [], Codes);

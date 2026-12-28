@@ -323,12 +323,16 @@ class Table(unittest.TestCase):
                          # table's 107 CODE?, 10a LOC?; blt 1e new_object (F6
                          # fourteenth, 2026-12-22: the held nwOBJ words); blt
                          # 99 change_process (F6 fifteenth, 2026-12-24: chgPROC)
-                         [('pmi', '31'), ('blt', '1e'), ('blt', '0d'), ('blt', '6a'), ('blt', '53'), ('blt', '07'), ('blt', '0a'),
+                         # blt 4c, 4e add_extended, multiply_extended (celplace,
+                         # 2026-12-27: the mnemonic table's 14c, 14e)
+                         [('pmi', '31'), ('blt', '1e'), ('blt', '4c'), ('blt', '4e'), ('blt', '0d'), ('blt', '6a'), ('blt', '53'), ('blt', '07'), ('blt', '0a'),
                           ('blt', '99'), ('blt', '94'), ('blt', 'e9'),
                           ('blt', '72'), ('blt', '73'), ('blt', '82'),
                           ('blt', '83'), ('blt', 'c1'), ('blt', 'c3'), ('blt', 'c4'), ('blt', '91'),
                           ('blt', '18'), ('blt', '12'), ('table', 'cd02'), ('blt', 'e7'),
-                          ('blt', '81'), ('pmi', 'd9'), ('pmi', 'da'), ('pmi', 'd8'), ('pmi', 'fd')])
+                          ('blt', '81'), ('pmi', 'd9'), ('pmi', 'da'), ('pmi', 'd8'), ('pmi', 'fd'),
+                          # exclusive_or_string_elements (TCP/IP, 2026-12-27)
+                          ('blt', '5a')])
         # blt 6a search_string_difference: its shape KNOWN-PLAINTEXT, its
         # sign INFERENCE (decision F6-11, F6 tenth milestone), so the row is.
         # pmi fd jump_external: Utter (IFS No.48, 2026-12-09), a dynamic
@@ -408,7 +412,13 @@ class Table(unittest.TestCase):
         # 2026-12-22, ref/psi3/README.md: the kernel's new); 211 with blt
         # 99 change_process (INFERENCE, the F6 fifteenth milestone,
         # 2026-12-24, ref/psi3/README.md: the kernel's dispatcher)
-        self.assertEqual(len(rows), 211)
+        # 220 with Kappa-II's nine (2026-12-26, psi/readme/kappa2.md): blt 92
+        # system_clock, 4d subtract_extended, 6b hash, 11 type, 57 58 5b 7d
+        # 7f, KNOWN-PLAINTEXT on kappa2 against kappa.ptf
+        # 222: blt 4c, 4e (INFERENCE, celplace, 2026-12-27)
+        # 224: blt 89 on_backtrack, 8e reset_on_backtrack (Kappa-II, 2026-12-27)
+        # 225: blt 5a (TCP/IP, 2026-12-27)
+        self.assertEqual(len(rows), 225)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run
@@ -575,8 +585,14 @@ class Table(unittest.TestCase):
         m.x[0], m.x[3] = K.Vec([]), K.NIL
         m.op_vector_to_list(None, 0, 0, 3, 0, None)
         self.assertIs(m.x[0], K.NIL)
-        # unwitnessed: a tail other than [] (vrm.esp:595's `_`), a heap vector
-        for v, t in ((K.Vec([1]), K.Var()), (K.Vec([1], heap=True), K.NIL)):
+        # a tail `_' (vrm.esp:595): the list ends in it (INFERENCE)
+        m.reset()
+        m.x[0], m.x[3] = K.Vec([1]), K.Var()
+        tail = m.x[3]
+        m.op_vector_to_list(None, 0, 0, 3, 0, None)
+        self.assertEqual((m.x[0].args[0], m.x[0].args[1]), (1, tail))
+        # unwitnessed: any other tail, a heap vector
+        for v, t in ((K.Vec([1]), A('a')), (K.Vec([1], heap=True), K.NIL)):
             m.reset()
             m.x[0], m.x[3] = v, t
             with self.assertRaises(K.Refusal):
@@ -810,7 +826,9 @@ class Paragraph(unittest.TestCase):
         # TM-388 §3.4: the primaries are alternatives.  scroll_bottom_icon's
         # own :code(_,_,_,scroll_bottom):-! and, from its nature
         # predicate_bottom_icon, :code(Icon,X,Y,Code):- Code=bottom_predicate
-        # (p_icon2.esp).  The cut is local to the first primary.
+        # (p_icon2.esp).  The cut drops the nature's (METHOD_CUT), so the
+        # icon has one code; a code that is not its own fails in the head,
+        # before the cut, and the nature's clause answers.
         m = machine()
         m.reset()
         icon = K.new_instance(m.lib, 'paragraph##scroll_bottom_icon')
@@ -818,7 +836,7 @@ class Paragraph(unittest.TestCase):
         for code in (K.Var(), A('bottom_predicate'), A('scroll_bottom'), A('other')):
             got[repr(code) if not isinstance(code, K.Var) else '_'] = [
                 repr(s[2]) for s in send(m, icon, 'code', 0, 0, code)]
-        self.assertEqual(got, {'_': ['scroll_bottom', 'bottom_predicate'],
+        self.assertEqual(got, {'_': ['scroll_bottom'],
                                'bottom_predicate': ['bottom_predicate'],
                                'scroll_bottom': ['scroll_bottom'], 'other': []})
 
@@ -946,7 +964,7 @@ class Step3eRows(unittest.TestCase):
             op(code, 7, 0, 0, 0, 0)
             self.assertEqual(m.pc[1], 8)
         m.reset()
-        self.assertEqual(len(K.call_class_method(m, 'pimfep##pimfep_message_log', 'log', [K.Var()])), 1)
+        self.assertEqual(len(K.call_class_method(m, 'pimfep##pimfep_message_log', 'log', [3])), 1)     # (bound since F6-47: it is stored)
 
     def test_vector_puts(self):
         # pmi b1 on held code: HLCAPRSUB.ESP:425-427 make_nest_vector(2, a, F)
@@ -1014,9 +1032,12 @@ class Step3eRows(unittest.TestCase):
         m.op_or(code, 0, 0, 1, 3, 0)
         self.assertEqual((m.x[2], m.x[3]), (0b1000, 0b1110))
         # P5b step 3: negatives are 32-bit words (and, or); shift_right is
-        # logical; a result past 32 bits still refuses
+        # logical; a count of 32 still refuses
         for op, x, y, want in ((m.op_shift_right, -8, 1, 0x7ffffffc), (m.op_and, -1, 1, 1),
-                               (m.op_or, 1, -1, -1), (m.op_shift_left, 0x40000000, 1, -(1 << 31))):
+                               (m.op_or, 1, -1, -1), (m.op_shift_left, 0x40000000, 1, -(1 << 31)),
+                               # KWIC (2026-12-27): bits past 31 lost, bit 31 no bar
+                               (m.op_shift_left, -(1 << 31), 1, 0), (m.op_shift_left, -65536, 1, -131072),
+                               (m.op_shift_left, 0x40000001, 2, 4)):
             m.x[0], m.x[1] = x, y
             op(code, 0, 0, 1, 2, 0)
             self.assertEqual(m.x[2], want, (op, x, y))
@@ -1612,6 +1633,38 @@ class Step3iRows(unittest.TestCase):
         with self.assertRaises(K.Refusal):
             m.op_list_to_vector(fake, 0, 0, 0, 1, 0)
 
+    def test_on_backtrack(self):
+        # blt 89, 8e (Kappa-II, 2026-12-27), on the witness operands of
+        # kappaLUU_as_kappa_interface @2a5 `89 00 01 00' and @2ac `8e 00
+        # 00 00' (KNOWN-PLAINTEXT LUUKPIF.ESP:95-97): the goal of a point
+        # backtracked past is woken with the values its variables had
+        # there, before the alternative; one reset is not (INFERENCE).
+        # Injection, observed (2026-12-27): held_now not used, the
+        # vector kept as it is: this test FAIL, nothing else in test_kl0
+        m = machine()
+        # (a real code object: the native engine takes no other alternative)
+        fake = K.Syn('test', [('fail',)] * 10)
+        ref = K.CodeRef(fake, 0x74)
+        for reset in (False, True):
+            m.reset()
+            kp = K.Var()                # older than the choice point
+            m.trail, m.stack = [], []
+            m.stack.append(K.Choice((fake, 9), m))
+            m.bind(kp, A('kappa'))
+            m.x[0], m.x[1] = ref, K.Vec([kp, K.Cons(A('gene'), K.NIL)])
+            m.op_on_backtrack(fake, 0, 0, 1, 0, 0)
+            if reset:
+                m.op_reset_on_backtrack(fake, 0, 0, 0, 0, 0)
+            m.fail()
+            self.assertEqual(m.pc, (fake, 9))
+            self.assertIsInstance(K.deref(kp), K.Var)       # the binding is undone
+            self.assertEqual([(g, repr(a)) for g, a in m.wake or []],
+                             [] if reset else [(ref, repr(K.Vec([A('kappa'), K.Cons(A('gene'), K.NIL)])))])
+        m.reset()
+        m.x[0] = 5
+        with self.assertRaises(K.Refusal):
+            m.op_reset_on_backtrack(fake, 0, 0, 0, 0, 0)
+
     def test_pcb(self):
         # blt 90 pcb(N, I, ^V) (step 3k): operands KNOWN-PLAINTEXT from
         # kappa2 LUUTIME.ESP:107 (kappaLUU_timer start_timer/2 @59-5d);
@@ -1903,8 +1956,14 @@ class Census(unittest.TestCase):
         # not_less_than row paragraph##scroll_bar_icon code/4 (f5 on an
         # integer and an unbound variable, the less) succeeds: refused 165
         # -> 164, success 332 -> 333
-        self.assertEqual(out, {'refused': 164, 'success': 333, 'failure': 14, 'step limit': 1,
-                               'exception': 18})
+        # gap G1 (2026-12-27, METHOD_CUT; row by row): pseudo_csp_address_table
+        # csp_mm_reg/3 success -> failure (avoid_reg/1's cut and fail met by
+        # the census's unbound name, test_held_avoid_reg)
+        # F6-47 (2026-12-20; every changed row listed): 89 rows now stop on
+        # the store of an unbound variable, each the census's own argument:
+        # success -82, refused -2, and 5 that were exceptions before
+        self.assertEqual(out, {'refused': 162, 'success': 250, 'failure': 15, 'step limit': 1,
+                               'exception': 102})
         # the one method the register cut (pmi dd/de) decides here: it fails
         # cleanly with unbound arguments (no source held)
         (r,) = [r for r in rows if r[:3] == ('pimmcsp##pseudo_csp_csbreak_address_table',
@@ -1943,7 +2002,7 @@ class Census(unittest.TestCase):
             # ('unbound receiver' 24 -> 26)
             # Utter (2026-12-09): state_pe run/3 goes past blt 63 to a send
             # to an unbound receiver (26 -> 27)
-            'no method': 56, 'no slot': 40, 'built-in': 24, 'unbound receiver': 27,
+            'no method': 56, 'no slot': 40, 'built-in': 24, 'unbound receiver': 26,
             # step 3d: subtract_immediate with R != A is witnessed, so six
             # methods go further; five stopped at divide_immediate (R != A)
             # and up_down_icon code/4 at an unbound argument.  Step 3e:
@@ -1987,7 +2046,7 @@ class Census(unittest.TestCase):
             # exception: 27 -> 9
             # F6 seventh milestone: scroll_bar_icon code/4 (f5 as blt 67)
             # succeeds: 9 -> 8
-            'receiver a slot constant': 9, 'unbound argument': 8})
+            'receiver a slot constant': 8, 'unbound argument': 8})
             # step 3n: pmi 36 rowed: its 3 rows succeed (the count above)
             # step 3g: pmi c3 (retry) witnessed: pe_registers
             # register_type/3 succeeds (its unbound first argument takes
@@ -2064,8 +2123,12 @@ class SlotListSharing(unittest.TestCase):
         m, v, o = K.fep_machine(), K.Var(), K.Var()
         seen = []
         for _ in m.solve_send(K.ClassRef('simpos##list'), 'create', [o, K.ClassRef('simpos##list')]):
-            for _ in m.solve_send(K.deref(o), 'put_contents', [v, K.deref(o)]):
-                seen.append(type(K.deref(v)))
+            # (since F6-47, 2026-12-20, the store itself is refused; a head
+            # [X|L] would bind V to a list and store that)
+            with self.assertRaises(K.Trapped):
+                for _ in m.solve_send(K.deref(o), 'put_contents', [v, K.deref(o)]):
+                    pass
+            seen.append(type(K.deref(v)))
         self.assertEqual(seen, [K.Var])
 
     def test_trace_sees_every_cell(self):
@@ -2085,6 +2148,137 @@ class SlotListSharing(unittest.TestCase):
         self.assertGreater(len(warm.dec), 0)
         self.assertGreaterEqual(len(cold), 4)
         self.assertEqual(traced(warm), cold)
+
+
+class HeldStricter(unittest.TestCase):
+    """The four cases of 2026-12-20 where the held KL0 words are stricter than
+    kl0.py (docs/pu_fast_plan.md F6-45 to F6-48; ref/psi3/kl0_count.py runs
+    the same cases on the held words).  Injections:
+    tools/injections/kl0_held_stricter.json, OBSERVED there."""
+    PROG = """class zh has
+:new_one(C,O) :- :new(C,O);
+:make_queue(C,Q) :- :create(#post_queue,Q);
+instance
+attribute s := nil;
+:melt(O,X,R) :- melt(X,R);
+:pattern(O,[A|_],A);
+:is_list(O,X) :- list(X);
+:same(O,X,X);
+:equal(O,X,Y) :- X == Y;
+:store(O,X) :- O!s := X;
+:first(O,X) :- new_heap_vector(V,2), set_first(V,X);
+:pair(O,{A,_},A);
+:heap(O,V) :- new_heap_vector(V,2), set_first(V,5), set_second(V,6);
+:frz(O,X,R) :- freeze(X,F), O!s := F, melt(O!s,R);
+:isf(O,X) :- freeze(X,F), frozen(F,_);
+end.
+"""
+    _m = None
+
+    @classmethod
+    def setUpClass(cls):
+        import espc
+        ts, failed = espc.compile_text(cls.PROG, 'simpos')
+        assert not failed, failed
+        cls.m = K.fep_machine()
+        for t in ts:
+            cls.m.lib.add(t)
+        cls.o = K.make_instance(cls.m, 'simpos##zh')
+
+    def go(self, sel, *args):
+        self.m.reset()
+        return sum(1 for _ in self.m.solve_send(self.o, sel, list(args) + [self.o]))
+
+    def trap(self, sel, *args):
+        with self.assertRaises(K.Trapped) as e:
+            self.go(sel, *args)
+        self.assertEqual(e.exception.kind, 'illegal_input')
+
+    def test_melt_not_frozen(self):
+        # F6-45
+        self.trap('melt', K.Cons(1, K.NIL), K.Var())
+        self.trap('melt', K.Vec([1]), K.Var())
+        for t in (K.frozen_copy(K.Cons(1, K.NIL)), K.NIL, 3, K.Vec([1], heap=True)):
+            self.assertEqual(self.go('melt', t, K.Var()), 1)
+
+    def test_frozen_list_read(self):
+        # F6-46: a pattern, unify and == stop loud; list/1 fails
+        f, l = K.frozen_copy(K.Cons(1, K.NIL)), K.Cons(1, K.NIL)
+        for sel, args in (('pattern', (f, K.Var())), ('same', (f, l)), ('equal', (f, l))):
+            with self.assertRaises(K.Refusal) as e:
+                self.go(sel, *args)
+            self.assertEqual(e.exception.cause, 'frozen list', sel)
+        self.assertEqual((self.go('is_list', f), self.go('is_list', l)), (0, 1))
+        self.assertEqual((self.go('same', f, f), self.go('equal', f, f)), (1, 1))     # the same word
+
+    def test_unbound_stored(self):
+        # F6-47
+        self.trap('store', K.Var())
+        self.trap('first', K.Var())
+        for t in (K.NIL, 3, K.Vec([1], heap=True)):
+            self.assertEqual(self.go('store', t), 1)
+
+    def test_unbound_frozen_is_stored(self):
+        # freeze/2 of an unbound variable gives a frozen term (PRINTED,
+        # program-e.tex:1913; held words alike, kl0_count cases 27 to 29),
+        # which a slot takes and melt/2 gives back as a new variable
+        v, r = K.Var(), K.Var()
+        self.assertEqual((self.go('frz', v, r), self.go('isf', K.Var())), (1, 1))
+        self.m.reset()
+        next(self.m.solve_send(self.o, 'frz', [v, r, self.o]))
+        self.assertIsInstance(K.deref(r), K.Var)
+        self.assertIsNot(K.deref(r), K.deref(v))
+        # ICOT's own use: scsi_low_if reset/2 makes the result variable,
+        # scsi_communicator @242-243 freezes it and stores it.  The run
+        # goes on to the unset channel, its stop before F6-47
+        row = K.census_row(K.fep_machine(), 'pimscsi##scsi', 'class', 'reset', 1)
+        self.assertEqual(row[3:5], ('refused', 'receiver a slot constant'))
+
+    def test_stack_vector_still_stored(self):
+        # F6-47, stopped: CAL's held text stores {"root"} (cal-esp
+        # astrnd.esp:70), though the held words refuse it
+        self.assertEqual(self.go('store', K.Vec([1])), 1)
+
+    def test_heap_vector_matches(self):
+        # F6-48, open: kl0.py still takes a heap vector apart by a pattern,
+        # which the held GVCT2 does not
+        v = K.Var()
+        self.assertEqual(self.go('heap', v), 1)
+        self.m.reset()
+        self.assertEqual(self.go('pair', K.Vec([5, 6], heap=True), K.Var()), 1)
+
+    def test_queue_keeps_the_callers_freezing(self):
+        # post_queue gives a list back melted, and what the caller froze
+        # itself frozen (GRAPE msgport.grape:30-36)
+        m, q = self.m, K.Var()
+        m.reset()
+        next(m.solve_send(K.ClassRef('simpos##post_queue'), 'create', [q, K.ClassRef('simpos##post_queue')]))
+        q = K.deref(q)
+        for t in (K.Cons(1, K.NIL), K.frozen_copy(K.Cons(2, K.NIL))):
+            m.reset()
+            next(m.solve_send(q, 'add_object', [t, q]))
+        got = []
+        for _ in range(2):
+            m.reset()
+            r = K.Var()
+            next(m.solve_send(q, 'remove_object', [r, q]))
+            got.append((repr(K.deref(r)), getattr(K.deref(r), 'frozen', False)))
+        self.assertEqual(got, [('[1]', False), ('[2]', True)])
+
+    def test_slot_sends_are_the_slot(self):
+        # get_slot/3 and set_slot/3: the slot's own word (GRAPE
+        # ctl.grape:73-74 melts after get_slot/3)
+        m, o = self.m, self.o
+        f = K.frozen_copy(K.Cons(1, K.NIL))
+        m.reset()
+        self.assertTrue(any(True for _ in m.solve_send(o, 'set_slot', [K.Atom('s'), f, o])))
+        r = K.Var()
+        m.reset()
+        next(m.solve_send(o, 'get_slot', [K.Atom('s'), r, o]))
+        self.assertIs(K.deref(r), f)
+        m.reset()
+        with self.assertRaises(K.Trapped):
+            any(True for _ in m.solve_send(o, 'set_slot', [K.Atom('s'), K.Cons(1, K.NIL), o]))
 
 
 class F6NinthMilestone(unittest.TestCase):
@@ -2355,13 +2549,31 @@ class F6TenthMilestone(unittest.TestCase):
         # blt 12 value/2 (KWIC question 4): an address (a string, an
         # unbound variable) is refused; since F6-21 (F6 eleventh
         # milestone) an integer gives itself and an atom its number
-        # (F6EleventhMilestone.test_value_word)
         m = self._m()
         code = self.Stub({})
-        for t in (K.Str('s'), K.Var()):
-            m.x[1] = t
-            with self.assertRaises(K.Refusal):
-                m.op_value(code, 10, 1, 2, 0, 0x12010200)
+        # (F6EleventhMilestone.test_value_word).  Kappa-II (2026-12-26): a
+        # string gives the address of its descriptor (kappa##term_code
+        # str8_to_str16/1, the cells of test_value_held_cells), which
+        # word/3 and set_word/3 then read and change
+        m.x[1] = K.Var()
+        with self.assertRaises(K.Refusal):
+            m.op_value(code, 10, 1, 2, 0, 0x12010200)
+        s = m.x[1] = K.Str('s')
+        m.op_value(code, 10, 1, 2, 0, 0x12010200)
+        self.assertIsInstance(m.x[2], K.StrAddr)
+        # and a substring's descriptor rewritten reads the same storage by
+        # the new size (KP_BFMOM.ESP string_type_16_to_32)
+        r = K.Str('')
+        r.set_codes([9, 0, 1, 0, 3, 9])
+        sub = K.SubStr(r, 2, 4)
+        with self.assertRaises(K.Refusal):          # not on a 32-bit place
+            m.retype_string(K.SubStr(r, 1, 4), 0x05000002)
+        m.retype_string(sub, 0x05000002)
+        self.assertEqual(sub.code_list(), [0x10000, 0x30009])
+        sub.set_code(0, 0x20005)
+        self.assertEqual(r.code_list(), [9, 0, 2, 5, 3, 9])
+        m.retype_string(sub, 0x04000004)
+        self.assertEqual(sub.code_list(), [2, 5, 3, 9])
 
     def test_value_held_cells(self):
         # KNOWN-PLAINTEXT: kappa##term_code str8_to_str16/1 @108 `12 01 01
@@ -2493,6 +2705,101 @@ class F6EleventhMilestone(unittest.TestCase):
         terms, _pos, err = mm.input_terms(object())
         self.assertIsNone(err)
         self.assertEqual(len(terms), 1)
+
+
+class MethodCut(unittest.TestCase):
+    """The cut in a part of a combined method (kl0 METHOD_CUT: after, owner
+    decision 2026-12-26; primary, gap G1, 2026-12-27)."""
+    SRC = """class ex3 has
+:q(_,1);
+:q(_,2);
+:q(_,3);
+end.
+class ex4 has
+nature ex3;
+after:q(_,_) :- !;
+end.
+class ex5 has
+nature ex3;
+:q(_,0) :- !;
+end.
+class ex6 has
+nature ex3;
+:q(_,0);
+end.
+class ex7 has
+nature ex3;
+:q(_,0) :- one(_), !;
+:q(_,9);
+local
+one(1);
+one(2);
+end.
+class ex8 has
+nature ex3;
+:q(_,X) :- own(X);
+local
+own(0) :- !;
+own(9);
+end.
+class ex9 has
+nature ex3;
+:q(_,_) :- !, fail;
+end.
+"""
+
+    def solutions(self, cls):
+        import espc
+        m = K.fep_machine()
+        ts, failed = espc.compile_text(self.SRC, 'user')
+        self.assertEqual(failed, {})
+        for t in ts:
+            m.lib.add(t)
+        return [r[0] for r in K.call_class_method(m, 'user##' + cls, 'q', [K.Var()])]
+
+    def test_after_demon(self):
+        # ESPtex program-e.tex:6324-6339, Example 4 (PRINTED): ex3 leaves
+        # alternatives, ex4 none, "cut by the rear daemon method"
+        self.assertEqual(len(self.solutions('ex3')), 3)
+        self.assertEqual(len(self.solutions('ex4')), 1)
+
+    def test_primary(self):
+        # TM-388 p.43 (p1;p2;p3;fail): with no cut the inherited one is an
+        # alternative
+        self.assertEqual(self.solutions('ex6'), [0, 1, 2, 3])
+        # a primary's cut drops it: ESPtex program-e.tex 6186-6227, "Same
+        # meaning" as one class with both clauses (dc, the neck; dd / de
+        # after a call), whether the clause then succeeds or fails
+        self.assertEqual(self.solutions('ex5'), [0])
+        self.assertEqual(self.solutions('ex7'), [0])
+        self.assertEqual(self.solutions('ex9'), [])
+        # a local's cut is its own
+        self.assertEqual(self.solutions('ex8'), [0, 1, 2, 3])
+
+    def test_held_avoid_reg(self):
+        # HELD, pseudo_csp_csbreak_address_table (pimmcsp) csp_mm_reg/3 @55:
+        # `avoid_reg(Name), !, fail` before its own table, and avoid_reg/1
+        # @1ae has one fact, float_mask, which its own table (mreg/2 @68)
+        # does not hold and the inherited csp_system_address_table does.  So
+        # the clause does something only if its cut drops the inherited
+        # primary
+        m = machine()
+
+        def reg(cls, name):
+            m.reset()
+            o = K.new_instance(m.lib, 'pimmcsp##' + cls)
+            return len(send(m, o, 'csp_mm_reg', A(name), K.Var()))
+        self.assertEqual([reg('pseudo_csp_address_table', n) for n in ('float_mask', 'wr0b')], [0, 1])
+        self.assertEqual(reg('csp_system_address_table', 'float_mask'), 1)
+
+    def test_held_cuts(self):
+        # MEASURED over the eleven held packages (psi/method_cuts.py): the
+        # compiler gives a primary only the cuts to the barrier it was
+        # passed in A_arity, a demon or a local only those to its own
+        import method_cuts
+        got = {k: sum(v.values()) for k, v in method_cuts.counts()[0].items()}
+        self.assertEqual(got, {('primary', 'given'): 8005, ('local', 'own'): 21323, ('or', 'own'): 7034,
+                               ('before', 'own'): 20, ('after', 'own'): 36})
 
 
 if __name__ == '__main__':

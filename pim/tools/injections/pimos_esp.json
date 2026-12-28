@@ -1,0 +1,471 @@
+{
+ "about": "psi/pimos_esp.py's applications (IFS kind (a), 2026-12-26) and the pieces of ref/pimm/pimm.py they met; tools/inject_run.py",
+ "tests": [
+  "psi/test_lsirout.py"
+ ],
+ "injections": [
+  {
+   "name": "middle_code",
+   "file": "psi/pimos_esp.py",
+   "old": "        :delivered(W, 'mouse#mm', 'mouse#mm', X - AX, Y - AY);",
+   "new": "        :delivered(W, 'mouse#ll', 'mouse#ll', X - AX, Y - AY);",
+   "tests": [
+    "psi/test_lsirout.py"
+   ],
+   "expect": [
+    "test_replay",
+    "test_screens"
+   ]
+  },
+  {
+   "name": "one_plane",
+   "file": "psi/pimos_esp_simpos.py",
+   "old": "m.unify(m.x[2], 4)",
+   "new": "m.unify(m.x[2], 1)",
+   "tests": [
+    "psi/test_lsirout.py"
+   ],
+   "expect": [
+    "test_screens"
+   ]
+  },
+  {
+   "name": "pair_second",
+   "file": "psi/pimos_esp_simpos.py",
+   "old": "            return got[n & 1]",
+   "new": "            return got[0]",
+   "tests": [
+    "psi/test_lsirout.py"
+   ],
+   "expect": [
+    "test_screens"
+   ]
+  },
+  {
+   "name": "no_wipe",
+   "file": "psi/pimos_esp_simpos.py",
+   "old": "            self.wipe(*a[:4])",
+   "new": "            pass",
+   "tests": [
+    "psi/test_lsirout.py"
+   ],
+   "expect": [
+    "test_screens"
+   ]
+  },
+  {
+   "name": "no_saved_ink",
+   "file": "psi/pimos_esp_simpos.py",
+   "old": "            got = self.saved.get(a[0])",
+   "new": "            got = None",
+   "tests": [
+    "psi/test_lsirout.py"
+   ],
+   "expect": [
+    "test_screens"
+   ]
+  },
+  {
+   "name": "no_background",
+   "file": "psi/pimos_esp_standin/colour_canvas.esp",
+   "old": "freeze([canvas], F), W!drawings := F, pairs_given",
+   "new": "freeze([canvas], F), pairs_given",
+   "tests": [
+    "psi/test_lsirout.py"
+   ],
+   "expect": [
+    "test_screens"
+   ]
+  },
+  {
+   "name": "buffer_taken",
+   "file": "psi/pimos_esp.py",
+   "old": "copy_string_elements(S, 0, N, T, 0), substring",
+   "new": "substring",
+   "tests": [
+    "psi/test_lsirout.py"
+   ],
+   "expect": [
+    "test_screens"
+   ]
+  },
+  {
+   "name": "choice_title",
+   "file": "psi/standin/standard_choice_window.esp",
+   "old": "title_option([{title, T} | _], W) :- !, W!title := T;",
+   "new": "title_option([{title, _} | _], _) :- !;",
+   "tests": [
+    "psi/test_lsirout.py"
+   ],
+   "expect": [
+    "test_screens"
+   ]
+  },
+  {
+   "name": "file_words",
+   "file": "psi/pimos_esp.py",
+   "old": ":new_buffer(File, N, 16) :- File!read_words := N;",
+   "new": ":new_buffer(File, N, 16) :- File!read_words := N - 5;",
+   "tests": [
+    "psi/test_lsirout.py"
+   ],
+   "expect": [
+    "test_replay",
+    "test_screens"
+   ]
+  },
+  {
+   "name": "bag_order",
+   "file": "psi/pimos_esp_standin/bag.esp",
+   "old": "joined(L, [X], M)",
+   "new": "joined([], [X], M)",
+   "tests": [
+    "psi/test_lsirout.py"
+   ],
+   "expect": [
+    "test_bag"
+   ]
+  },
+  {
+   "name": "move_overlap",
+   "file": "ref/pimm/pimm.py",
+   "old": "            new[p + d:p + d + n] = elems[p:p + n]\n",
+   "new": "            for k in range(n):\n                new[p + d + k] = new[p + k]\n",
+   "tests": [
+    "ref/pimm/ref_string_move.py"
+   ],
+   "expect": [
+    "CRASH ref_string_move.py rc=1"
+   ]
+  },
+  {
+   "name": "move_sign",
+   "file": "ref/pimm/pimm.py",
+   "old": "            new[p + d:p + d + n] = elems[p:p + n]\n",
+   "new": "            new[p + abs(d):p + abs(d) + n] = elems[p:p + n]\n",
+   "tests": [
+    "ref/pimm/ref_string_move.py"
+   ],
+   "expect": [
+    "CRASH ref_string_move.py rc=1"
+   ]
+  },
+  {
+   "name": "move_bound",
+   "file": "ref/pimm/pimm.py",
+   "old": "max(p, p + d) + n > len(elems)",
+   "new": "p + n > len(elems)",
+   "tests": [
+    "ref/pimm/ref_string_move.py"
+   ],
+   "expect": [
+    "CRASH ref_string_move.py rc=1"
+   ]
+  },
+  {
+   "name": "copy_swapped",
+   "file": "ref/pimm/pimm.py",
+   "old": "            return [self.make_string(size, e1), s2]",
+   "new": "            return [s2, self.make_string(size, e1)]",
+   "tests": [
+    "ref/pimm/ref_string_move.py"
+   ],
+   "expect": [
+    "CRASH ref_string_move.py rc=1"
+   ]
+  },
+  {
+   "name": "copy_size",
+   "file": "ref/pimm/pimm.py",
+   "old": "            if size != size2:\n                raise Unimplemented('built-in exception: copy_string_elements widths')",
+   "new": "            if False:\n                raise Unimplemented('built-in exception: copy_string_elements widths')",
+   "tests": [
+    "ref/pimm/ref_string_move.py"
+   ],
+   "expect": [
+    "CRASH ref_string_move.py rc=1"
+   ]
+  },
+  {
+   "name": "prio_not_waited",
+   "file": "ref/pimm/pimm.py",
+   "old": "if self.unbound(w) and self.prio is None and n <= pimm_stubs.TO_PROCESSOR_MAX:",
+   "new": "if False:",
+   "tests": [
+    "ref/pimm/ref_string_move.py"
+   ],
+   "expect": [
+    "CRASH ref_string_move.py rc=1"
+   ]
+  },
+  {
+   "name": "prio_not_dereferenced",
+   "file": "ref/pimm/pimm.py",
+   "old": "w = self.reg[x] if self.reg[x][0] & ~1 == INT else self.deref(self.reg[x])\n        if self.unbound(w) and self.prio",
+   "new": "w = self.reg[x]\n        if self.unbound(w) and self.prio",
+   "tests": [
+    "ref/pimm/ref_string_move.py"
+   ],
+   "expect": [
+    "CRASH ref_string_move.py rc=1"
+   ]
+  },
+  {
+   "name": "font_cell",
+   "file": "psi/pimos_esp_standin/font_13.esp",
+   "old": ":get_max_size(_, 13, 19);",
+   "new": ":get_max_size(_, 11, 17);",
+   "tests": [
+    "psi/test_aligndp.py"
+   ],
+   "expect": [
+    "test_screens"
+   ]
+  },
+  {
+   "name": "window_place",
+   "file": "psi/pimos_esp.py",
+   "old": "placed(Os, [{position, 0, 0} | Os]) :- dots_size(Os), !;",
+   "new": "",
+   "tests": [
+    "psi/test_aligndp.py"
+   ],
+   "expect": [
+    "test_screens"
+   ]
+  },
+  {
+   "name": "windows_kept",
+   "file": "psi/pimos_esp.py",
+   "old": "                inner.user = [K.Atom('process_ended')]",
+   "new": "                pass",
+   "tests": [
+    "psi/test_aligndp.py",
+    "psi/test_lsirout.py"
+   ],
+   "expect": [
+    "test_replay",
+    "test_screens"
+   ]
+  },
+  {
+   "name": "copy_source",
+   "file": "psi/pimos_esp_simpos.py",
+   "old": "            sx, sy, dx, dy, w, h = ints(a[1:7])",
+   "new": "            dx, dy, sx, sy, w, h = ints(a[1:7])",
+   "tests": [
+    "psi/test_aligndp.py"
+   ],
+   "expect": [
+    "test_screens"
+   ]
+  },
+  {
+   "name": "superior_pairs",
+   "file": "psi/pimos_esp_standin/colour_canvas.esp",
+   "old": "!, W!pairs_of := superior;",
+   "new": "!;",
+   "tests": [
+    "psi/test_alignsa.py"
+   ],
+   "expect": [
+    "test_screens"
+   ]
+  },
+  {
+   "name": "held_dropped",
+   "file": "psi/pimos_esp.py",
+   "old": "                out, self.held = self.held, []\n",
+   "new": "                out, self.held = [], []\n",
+   "tests": [
+    "psi/test_alignsa.py"
+   ],
+   "expect": [
+    "test_replay",
+    "test_screens"
+   ]
+  },
+  {
+   "name": "ctrl_c_first",
+   "file": "psi/pimos_esp.py",
+   "old": "            return self.pim.sent.get(g[1], 0) >= g[2]",
+   "new": "            return self.pim.sent.get(g[1], 0) >= 1",
+   "tests": [
+    "psi/test_alignsa.py"
+   ],
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "getc_return",
+   "file": "psi/pimos_esp.py",
+   "old": "key_code(Window, X), line_end(X, C);",
+   "new": "key_code(Window, C);",
+   "tests": [
+    "psi/test_colodex.py"
+   ],
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "macro_left",
+   "file": "psi/colodex.py",
+   "old": "        out += [body[i:k], 'true']",
+   "new": "        out += [body[i:k], 'true' if n != 9 else body[k:j]]",
+   "tests": [
+    "psi/test_colodex.py"
+   ],
+   "expect": [
+    "test_compiled",
+    "test_macro"
+   ]
+  },
+  {
+   "name": "last_letter",
+   "file": "psi/colodex.py",
+   "old": "['keys', 'q']]",
+   "new": "['keys', 'c']]",
+   "tests": [
+    "psi/test_colodex.py"
+   ],
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "max_depth_gone",
+   "file": "psi/pimos_esp.py",
+   "old": "% for each; no limit is applied when a term is written here, OURS)\n:set_max_depth(_, _);\n:set_max_length(_, _);\n'''",
+   "new": "% for each; no limit is applied when a term is written here, OURS)\n:set_max_length(_, _);\n'''",
+   "tests": [
+    "psi/test_dulcinea.py"
+   ],
+   "expect": [
+    "test_replay",
+    "test_screens"
+   ]
+  },
+  {
+   "name": "para1_not_taken",
+   "file": "psi/dulcinea.py",
+   "old": "command('take(\"para1\").', 'para1')",
+   "new": "command('take(\"para0\").', 'para1')",
+   "tests": [
+    "psi/test_dulcinea.py"
+   ],
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "sentences_swapped",
+   "file": "psi/test_dulcinea.py",
+   "old": "         ('This forced a change in the routes of bus services',\n          'だから,バスのルートが変わった'),\n         ('resulting in a decrease in passengers of 40\\\\%', 'その結果,乗客が40%減った'),\n",
+   "new": "         ('resulting in a decrease in passengers of 40\\\\%', 'その結果,乗客が40%減った'),\n         ('This forced a change in the routes of bus services',\n          'だから,バスのルートが変わった'),\n",
+   "tests": [
+    "psi/test_dulcinea.py"
+   ],
+   "expect": [
+    "test_good"
+   ]
+  },
+  {
+   "name": "merger_bound_dropped",
+   "file": "ref/pimm/pimm.py",
+   "old": "            self.merger_goal(self.shoen, o, w)\n",
+   "new": "            pass\n",
+   "tests": [
+    "ref/pimm/ref_merger_wait.py"
+   ],
+   "expect": [
+    "CRASH ref_merger_wait.py rc=1"
+   ]
+  },
+  {
+   "name": "merger_tail",
+   "file": "ref/pimm/pimm.py",
+   "old": "            self.merger_wait(tref, (REF, c))\n            return None",
+   "new": "            return None",
+   "tests": [
+    "ref/pimm/ref_merger_wait.py"
+   ],
+   "expect": [
+    "CRASH ref_merger_wait.py rc=1"
+   ]
+  },
+  {
+   "name": "merger_conses_taken",
+   "file": "ref/pimm/pimm.py",
+   "old": "self.argv[1], self.argv[2] = marked(var), (REF, c)",
+   "new": "self.argv[1], self.argv[2] = (REF, var[1]), (REF, c)",
+   "tests": [
+    "ref/pimm/ref_merger_wait.py"
+   ],
+   "expect": [
+    "CRASH ref_merger_wait.py rc=1"
+   ]
+  },
+  {
+   "name": "merger_path_not_written",
+   "file": "ref/pimm/pimm.py",
+   "old": "        self.mem[c] = (REF | 1, var[1])\n        c = self.alloc(1)\n        self.mem[c] = (MGHOK, rec)\n",
+   "new": "        c = self.alloc(1)\n        self.mem[c] = (MGHOK, rec)\n",
+   "tests": [
+    "ref/pimm/ref_merger_wait.py"
+   ],
+   "expect": [
+    "CRASH ref_merger_wait.py rc=1"
+   ]
+  },
+  {
+   "name": "merger_one_unifier",
+   "file": "ref/pimm/pimm.py",
+   "old": "        self.merger_wait(low, keep)\n",
+   "new": "",
+   "tests": [
+    "ref/pimm/ref_merger_wait.py"
+   ],
+   "expect": [
+    "CRASH ref_merger_wait.py rc=1"
+   ]
+  },
+  {
+   "name": "merger_same_cell",
+   "file": "ref/pimm/pimm.py",
+   "old": "            keep = (REF, c)\n",
+   "new": "            keep = high\n",
+   "tests": [
+    "ref/pimm/ref_merger_wait.py"
+   ],
+   "expect": [
+    "CRASH ref_merger_wait.py rc=1"
+   ]
+  },
+  {
+   "name": "merger_deadlock_passed",
+   "file": "ref/pimm/pimm.py",
+   "old": "        if not (a[0] | b[0]) & 1:\n",
+   "new": "        if False:\n",
+   "tests": [
+    "ref/pimm/ref_merger_wait.py"
+   ],
+   "expect": [
+    "CRASH ref_merger_wait.py rc=1"
+   ]
+  },
+  {
+   "name": "merger_high_not_referred",
+   "file": "ref/pimm/pimm.py",
+   "old": "            self.mem[high[1]] = (REF | 1, low[1])\n",
+   "new": "            pass\n",
+   "tests": [
+    "ref/pimm/ref_merger_wait.py"
+   ],
+   "expect": [
+    "CRASH ref_merger_wait.py rc=1"
+   ]
+  }
+ ]
+}

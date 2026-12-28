@@ -8,7 +8,8 @@ answers printed; one command, the System kept in the server.
           [--det] [--quota Q] [--heap CELLS] [--json OUT] [--window OUT]
           [--inject answer]
     pypy3 ref/native/demo.py LINK.pkl --shell [--n N] [--file my.kl1 ...] [--home DIR]
-          [--sim-clock] [--user NAME [--password P]]
+          [--sim-clock] [--user NAME] [--password P]
+          [--disk IMG[,unit=U][,blocks=N][,ro]] [--tape IMG[,unit=U][,block=N][,ro]]
         boot PIMOS on N PE threads and hand its shell to you: each line
         you type goes to PIMOS, its reply is printed; nothing is typed
         for you and nothing is judged (--file: served as HOME>my.kl1;
@@ -17,6 +18,14 @@ answers printed; one command, the System kept in the server.
         if nothing was written; ref/pimm/fep_fs.py);
         PIMOS's system console shows as `PEnn console>` lines, and
         `shutdown`, `yes` ends the session with status 0;
+        [--fep NAME[,unit=U][,home=DIR]] [--node NAME[,home=DIR]]
+        --fep: another front-end processor on the SCSI (units 5, 4, 3),
+        PIMOS's FEP number 1 and up; --node: one reached over the network
+        through FEP 0 (ref/pimm/fep_multi.py).  `%fep NAME TEXT` types TEXT
+        at its window;
+        --disk, --tape: a SCSI disk (unit 2) and a tape (unit 4) over
+        image files on the host, made if absent, for PIMOS's scsi_request
+        (ref/pimm/scsi_targets.py; each may be given more than once);
         --user logs in as another user of pimos.logins (default pimos)
         (the machine's clock is the wall clock, so PIMOS shows today's
         date and time: src/clock.rs; --sim-clock keeps the
@@ -165,6 +174,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, PIMM)
 
 T0 = time.time()
+HEAP_INSURANCE = 65536  # cells (Demo.__init__)
 MGTP_PES = 6            # INSTALL.j's run: the master on PE 0, workers 1..5
 
 
@@ -177,8 +187,49 @@ def opt(argv, flag, default, conv=str):
     return conv(v[-1]) if v else default
 
 
+def fep_specs(argv):
+    """--fep NAME[,unit=U][,home=DIR] and --node NAME[,home=DIR]
+    (ref/pimm/fep_multi.py): [(name, unit)], [name], {name: home}"""
+    import fep_multi as fm
+    slaves, nodes, homes = [], [], {}
+    for flag in ('--fep', '--node'):
+        for spec in [argv[i + 1] for i, a in enumerate(argv[:-1]) if a == flag]:
+            name, *rest = spec.split(',')
+            kw = dict(x.partition('=')[::2] for x in rest)
+            free = [u for u in fm.SLAVE_UNITS if u not in [u for _n, u in slaves]]
+            if not name.isalnum() or name in homes or name == 'PSI':
+                raise SystemExit('%s: %r is no new node name (letters and digits)' % (flag, name))
+            if set(kw) - ({'home', 'unit'} if flag == '--fep' else {'home'}):
+                raise SystemExit('%s: %r' % (flag, spec))
+            if flag == '--fep':
+                unit = int(kw['unit']) if 'unit' in kw else free[0] if free else None
+                if unit not in free:
+                    raise SystemExit('--fep: units %s, one FEP each' % (fm.SLAVE_UNITS,))
+                slaves.append((name, unit))
+            else:
+                nodes.append(name)
+            homes[name] = kw.get('home')
+    return slaves, nodes, homes
+
+
+def scsi_units(argv):
+    """the disks and tapes of --disk and --tape, by unit"""
+    import scsi_targets as st
+    units = {}
+    for flag, kind in (('--disk', st.Disk), ('--tape', st.Tape)):
+        for spec in [argv[i + 1] for i, a in enumerate(argv[:-1]) if a == flag]:
+            try:
+                got = st.parse(kind, spec)
+            except (OSError, ValueError) as e:
+                raise SystemExit('%s: %s' % (flag, e))
+            if set(got) & set(units):
+                raise SystemExit('%s: unit %d is given twice' % (flag, *got))
+            units.update(got)
+    return units
+
+
 class Demo:
-    def __init__(self, blob, loaded, n, quota, heap, home=None):
+    def __init__(self, blob, loaded, n, quota, heap, home=None, heap_insurance=None, targets=None, feps=None):
         import longrun_ipl as lr
         import fep_fs
         import pe_native
@@ -188,6 +239,13 @@ class Demo:
         import m5_boot as m5
         self.pe_native, self.n, self.quota = pe_native, n, quota
         pimm.Machine.heap_limit = heap
+        # how far before the limit a collection is asked for (OURS; VPIM's
+        # is 4,096 cells): it is made at a goal switch, and one goal can
+        # take more than that, a marked vector copied (shell_check's prof
+        # at a 4M limit: `past the heap limit`, OBSERVED 2026-12-27).  Not
+        # more here: PIMOS's tracer names variables otherwise after a
+        # collection (shell_check's sf at a quarter of the limit, OBSERVED)
+        pimm.Machine.heap_insurance = heap_insurance or HEAP_INSURANCE
         s = pimm_pe.System(blob, n)                 # m6_mgtpn.start's System
         for pe in s.pes:
             pe.ahead = True
@@ -201,8 +259,32 @@ class Demo:
         # the user's files (OURS, ref/pimm/fep_fs.py): under `home` on the
         # host, the served home files read-only beside them
         self.fs = home and fep_fs.FepFs(home, lr.HOME, lr.home_file, lambda: sorted(lr.HOME_FILES))
-        self.dev = b.fep = fepm.Fep(lr.kernel_file, getb_unit=2, lines=[], list_dir=lr.home_listing,
-                                    fs=self.fs)
+        # other FEPs (--fep, --node; ref/pimm/fep_multi.py), {name: Node}:
+        # without them the FEP is as before, alone and without a name
+        self.feps = {}
+        kind, kw = fepm.Fep, {}
+        slaves, nodes, homes = feps or ((), (), {})
+        if slaves or nodes:
+            import fep_multi as fm
+
+            def other(cls, name):
+                fs = fep_fs.FepFs(homes[name] or os.path.join(home + '-fep', name), lr.HOME, node=name)
+                k = cls(lambda path: None, getb_unit=2, fs=fs, name=name, nodes=reach, script_login=False)
+                self.feps[name] = k
+                return k
+            reach = {x: (lambda x=x: other(fm.RemoteFep, x)) for x in nodes}
+            targets = dict(targets or {})
+            for name, unit in slaves:
+                if unit in targets:
+                    raise SystemExit('--fep: unit %d is taken' % unit)
+                targets[unit] = fm.Unit(other(fm.Node, name), unit)
+            kind, kw = fm.Node, dict(name='PSI', nodes=reach)
+        self.dev = b.fep = kind(lr.kernel_file, getb_unit=2, lines=[], list_dir=lr.home_listing,
+                                fs=self.fs, targets=targets, **kw)
+        if slaves:
+            # the FEPs of one bus: any of them may have an answer ready
+            idle0, units = self.dev.idle, [self.feps[n] for n, _u in slaves]
+            self.dev.idle = lambda: idle0() or any(k.idle() for k in units)
         self.s = s
         t = time.time()
         self.srv, self.sid = pe_native.put(s)       # the one put
@@ -405,7 +487,8 @@ def run(argv):
         say('home file %s (%d bytes) from %s' % (os.path.basename(path), len(raw), path))
     if '--shell' in argv:
         return shell(blob, loaded, n, quota, heap, det, opt(argv, '--home', None),
-                     opt(argv, '--user', None), opt(argv, '--password', ''))
+                     opt(argv, '--user', None), opt(argv, '--password', ''), scsi_units(argv),
+                     fep_specs(argv))
     if 'far' in goals:
         # the far goals' module, served only when they run (so --shell's
         # home directory and `ls` are unchanged)
@@ -660,7 +743,8 @@ def run(argv):
 HOMES = os.path.join(os.path.expanduser('~'), 'pim-checkpoints', 'home')
 
 
-def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password=''):
+def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password='', targets=None,
+          feps=None):
     """--shell: boot PIMOS on n PE threads, then type each line read from
     the terminal at it and print what PIMOS writes, until end of input
     (Ctrl-D) or `quit` typed on a line of its own (never passed to PIMOS).
@@ -675,7 +759,8 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password=''):
     in place of fep.LOGIN's "pimos" and "" (2026-12-24,
     native_full_support row 49, OURS: the held pimos.logins has
     super_pimos, shutdown, pimos, pmpsi, me and kiyo, each with an empty
-    password; PIMOS's own login server checks the name and password,
+    password, until change_password writes a copy under `home`, row 50;
+    PIMOS's own login server checks the name and password,
     login.kl1)."""
     import fep as fepm
     say('PIM/m on multi-core: N = %d PE %s, heap_limit %d cells a PE; booting PIMOS 3.6' % (
@@ -683,8 +768,17 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password=''):
     fresh = home is None
     if fresh:
         home = os.path.join(HOMES, 'session-%s-%d' % (time.strftime('%Y%m%d-%H%M%S'), os.getpid()))
-    d = Demo(blob, loaded, n, quota, heap, home=home)
-    if user is not None:
+    d = Demo(blob, loaded, n, quota, heap, home=home, targets=targets, feps=feps)
+    for unit, t in sorted((targets or {}).items()):
+        say('SCSI unit %d: %s %s' % (unit, type(t).__name__.lower(), t.path))
+    for name, unit in feps[0] if feps else ():
+        say('SCSI unit %d: FEP %s' % (unit, name))
+    for name in feps[1] if feps else ():
+        say('node %s: a FEP on the network of PSI' % name)
+    seen = {}
+    shown = {}          # another FEP -> (how much of its log, its unfinished line)
+    if user is not None or password:    # --password alone: pimos's
+        user = fepm.LOGIN['un'] if user is None else user
         assert d.dev.script[0][0] == 'login', d.dev.script[:1]
         d.dev.script[0] = ('login', dict(fepm.LOGIN, un=user, up=password))
         say('login as %r' % user)
@@ -709,6 +803,8 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password=''):
     d.dev.typed_into = lambda: wins.cur if getattr(d.dev, 'focus', None) is None else d.dev.focus
     nmsg = [len(d.dev.messages)]
     feplog = bool(os.environ.get('PIMNATIVE_FEPLOG'))
+    # the bytes of each packet logged: 40, or the number PIMNATIVE_FEPLOG gives (above 1)
+    logged = max(40, int(os.environ.get('PIMNATIVE_FEPLOG') or 0))
     command0 = d.dev.command
 
     # held: the window's last unfinished line, kept back while a GO
@@ -741,11 +837,28 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password=''):
         held[0] = held[0][k:]
         if feplog and len(d.dev.messages) > nmsg[0]:
             for m in d.dev.messages[nmsg[0]:]:
-                sys.stderr.write('    [fep %s %s %r]\n' % (m[0], m[1], [x if isinstance(x, int) else x[:40] for x in m[2]]))
+                sys.stderr.write('    [fep %s %s %r]\n' % (m[0], m[1], [x if isinstance(x, int) else x[:logged] for x in m[2]]))
             nmsg[0] = len(d.dev.messages)
+
+    def others(final=False):
+        """the texts of the other FEPs' screens, a line at a time"""
+        for name, k in d.feps.items():
+            if feplog:
+                for m in k.messages[seen.get(k, 0):]:
+                    sys.stderr.write('    [fep %s %s %s %r]\n' % (name, m[0], m[1], m[2]))
+                seen[k] = len(k.messages)
+            at, rest = shown.get(k, (0, ''))
+            whole, nl, rest = (rest + ''.join(x for _d, x in k.log[at:])).rpartition('\n')
+            if final and rest:
+                whole, nl, rest = whole + nl + rest, '\n', ''
+            shown[k] = len(k.log), rest
+            if nl:
+                put(('' if last[0] == '\n' else '\n') + ''.join('[FEP %s] %s\n' % (name, x)
+                                                                for x in whole.split('\n')))
 
     def command(*a):
         r = command0(*a)
+        others()
         flush_out()
         return r
     d.dev.command = command
@@ -772,6 +885,7 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password=''):
             ended[0] = True
         if cl:
             put(('' if last[0] == '\n' else '\n') + '\n'.join(cl) + '\n')
+        others(final=True)
         flush_out(final=True)
         red = sum(r['d_reductions'])
         sys.stderr.write('\n    [%.3f s on %d PE threads, %d reductions%s]\n' % (
@@ -819,7 +933,7 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password=''):
     # incorrect` through the replier (HELD, server/login/login/login.kl1 1088)
     # and waits for the next login, which this stand-in never makes
     # (OURS): the session ends, exit status 2
-    if user is not None and 'Login incorrect' in ''.join(x for _d, x in d.dev.log):
+    if 'Login incorrect' in ''.join(x for _d, x in d.dev.log):
         sys.stderr.write('    [the login as %r was refused; the session ends]\n' % user)
         return 2
     while True:
@@ -831,7 +945,11 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password=''):
                 at_prompt[0] = False
         except AttentionKey:
             sys.stderr.write('\n    [Control-C: the attention key sent to PIMOS]\n')
-            if not show([]):
+            try:
+                shown = show([])
+            except KeyboardInterrupt:       # the second Control-C while PIMOS answers the first
+                return 130
+            if not shown:
                 sys.stderr.write('    [the run stopped; quitting]\n')
                 return 1
             if ended[0]:
@@ -847,6 +965,16 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password=''):
             break
         if line.split()[:1] == ['%window']:
             put(wins.command(line))
+            continue
+        if line.split()[:1] == ['%fep']:
+            # %fep NAME TEXT: TEXT typed at another FEP's window
+            _p, name, text = (line.split(None, 2) + ['', ''])[:3]
+            if name not in d.feps:
+                put('no FEP %r (%s)\n' % (name, ' '.join(d.feps) or 'only the one'))
+                continue
+            d.feps[name].script.append(('getl', text))
+            if not show([]):
+                return 1
             continue
         why = wins.refuses()
         if why:

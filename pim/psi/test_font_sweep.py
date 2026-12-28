@@ -13,6 +13,9 @@ greatest fidelity, no boxes"; tools/font_sweep.py).
     the box, and counted.  Each partner draw is logged with its drawing
     class (WINFB_PARTNER_LOG); run_tests.sh fails on a site
     tools/font_sweep.py ALLOW_PARTNER does not name.
+  * Tiny partner (2026-12-27): a kana or kanji held tiny_7.font lacks is
+    drawn from kanji_7.font (psi/kanji7_font.py, Misaki Gothic at tiny_7's
+    height, id 252): HELIC-II's English output window.
   * Host fonts: a host font's code outside the JIS chart is drawn (euod's
     held icons).
   * Band: the status band draws a code its font lacks from kanji_16.font
@@ -23,7 +26,9 @@ greatest fidelity, no boxes"; tools/font_sweep.py).
 Injections, OBSERVED 2026-12-12 (tools/injections/font_sweep.json, run
 by tools/inject_run.py, each restored by its exact patch):
   P1 windev Device.partner returns the font id unchanged (no partner):
-     test_held_partner_first, test_partner_draws_kana FAIL, nothing else.
+     test_held_partner_first, test_partner_draws_kana FAIL, nothing else
+     (since 2026-12-27 also test_partner_draws_kanji, which checks the
+     default font's ladder beside tiny_7's).
   P2 status_band font_of/5 keeps the band's font for every code:
      test_band_kanji FAILS, nothing else.
   P3 winfb Frame.glyph does not call missing_glyph (the counter off):
@@ -39,6 +44,8 @@ by tools/inject_run.py, each restored by its exact patch):
      246 x 84 again), nothing else in Menus.
   P8 the scaled kanji_16 rung off (PSI rows 0x2b-0x2e boxed):
      test_kanji_font test_default_font_fallback FAILS, nothing else.
+  T1 (2026-12-27) tiny_7's partner off (Device.tiny_partner finds no font):
+     test_partner_draws_kanji FAILS, nothing else.
 """
 import hashlib
 import os
@@ -54,9 +61,11 @@ import winfb  # noqa: E402
 import windev  # noqa: E402
 import kanji_font  # noqa: E402
 import kanji11_font  # noqa: E402
+import kanji7_font  # noqa: E402
 import font_sweep  # noqa: E402
 
 KANJI11_SHA = '7f328216072df836ba055b13b9cadfcc58b442785cd3de6eee2ee0cd14ab73e4'
+KANJI7_SHA = '3bd60e5dc024bb2bec434dd0805c8c11d3665ae83a92fe8297e9993c422ba28a'
 
 
 class PartnerFont(unittest.TestCase):
@@ -168,6 +177,43 @@ class PartnerFont(unittest.TestCase):
                 f.write('knov.py kanji_11.font 3442 - - - simpos##as_output<-user##new\n')
             self.assertEqual(font_sweep.partner_bad(log),
                              [('knov.py', 'simpos##as_output<-user##new', 2)])
+
+
+class TinyPartner(unittest.TestCase):
+    """tiny_7.font's kana/kanji partner, kanji_7.font (psi/kanji7_font.py,
+    Misaki Gothic at tiny_7's height; 2026-12-27): HELIC-II's English
+    output window (held LWindows.esp:61-66) writes Japanese in tiny_7"""
+
+    def test_font(self):
+        with open(kanji7_font.FONT_FILE, 'rb') as fh:
+            self.assertEqual(hashlib.sha256(fh.read()).hexdigest(), KANJI7_SHA)
+        f, t = kanji7_font.font(), kanji7_font.tiny_7()
+        self.assertEqual({r[2:] for r in f.records.values()}, {(8, 9, 2)})
+        self.assertEqual({r[3:] for r in t.records.values()}, {(9, 2)})
+        self.assertFalse(set(f.records) & set(t.records))     # tiny_7's own stay
+        for code in (0x2422, 0x2522, 0x3078, 0x324c, 0x4062, 0x7426):
+            self.assertIn(code, f.records, hex(code))
+
+    def test_partner_draws_kanji(self):
+        d = windev.Device()
+        fid = d.font_id(kanji7_font.tiny_7())
+        self.assertNotEqual(fid, 0)
+        self.assertEqual(d.partner(fid, 0x2341), fid)       # A: tiny_7's own
+        self.assertEqual(d.partner(0, 0x3078), windev.PARTNER_ID)   # the default font's own ladder
+        other = d.font_id(winfb.Font(kanji11_font.font_bytes()))
+        self.assertEqual(d.partner(other, 0x2422), other)   # only tiny_7
+        pid = d.partner(fid, 0x3078)                        # 因
+        self.assertEqual(pid, windev.TINY_PARTNER_ID)
+        before = dict(winfb.MISSING_DRAWS)
+        self.assertEqual(d.run(winfb.GLYPH, 0, [pid, 0x3078, 40, 50]), winfb.OK)
+        self.assertEqual(winfb.MISSING_DRAWS, before)
+        f = kanji7_font.font()
+        gx, gy, gw, gh, _ = f.records[0x3078]
+        for j in range(gh):
+            self.assertEqual((d.frame.rows[50 + j] >> (winfb.W - 40 - gw)) & ((1 << gw) - 1),
+                             f.bits(gx, gy, gw, j))
+        self.assertEqual(winfb.run_stream(d.stream_text(), fonts=d.font_table()).pbm(),
+                         d.frame.pbm())
 
 
 class Band(unittest.TestCase):

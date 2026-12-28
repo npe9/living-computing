@@ -1,0 +1,22 @@
+% ASTRON (TM-587) §8.1 ATMS file (1), RECONSTRUCTED-FROM-MANUAL.  The report
+% names the file only.  INFERENCE: the user's entry, here what runs the
+% example files test1-3 and atre_test1-5 of §8.1 (3), whose contents and
+% format are not held.  Selector, file format and body OURS: a text file
+% of terms, each a rule `name: if [...] then ...` or an action, ended by
+% `.`; `run` runs the rules.
+
+class user has
+
+:consult(_, File) :-
+        :retrieve(#directory, F, File, _), :open(F),
+        :create(#standard_input_file, In, F),
+        :get_parsing_operator(In, P), :operators(#util, P),
+        terms(In), :close_input(In);
+
+local
+terms(In) :- :gett(In, T), !, done(T), terms(In);
+terms(_);
+done(T) :- :do(#interface_atre, T), !;
+done(T) :- :term_text(#pmacs_window, 0, T, S), :append(#string, ["not done: ", S], L),
+        :line(#print, L);
+end.

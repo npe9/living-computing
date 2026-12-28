@@ -1,8 +1,3 @@
-          # Homebrew gcc on macOS: its fixed headers need the SDK it was built
-          # against or newer; point it at the current one (environment only).
-          if [ "$(uname -s)" = Darwin ] && [ -z "${SDKROOT:-}" ] && command -v xcrun >/dev/null 2>&1; then
-            SDKROOT=$(xcrun --show-sdk-path); export SDKROOT
-          fi
 #!/bin/sh
 # Build the modernised PDSS (src/emulator/) for one target into its own tree,
 # build-<target>/, and reassemble the KL1 libraries with it.
@@ -18,6 +13,11 @@
 # binaries (set by this script for x86_64; read it back from
 # build-<target>/RUN).
 set -e
+# Homebrew gcc on macOS: its fixed headers need the SDK it was built
+# against or newer; point it at the current one (environment only).
+if [ "$(uname -s)" = Darwin ] && [ -z "${SDKROOT:-}" ] && command -v xcrun >/dev/null 2>&1; then
+  SDKROOT=$(xcrun --show-sdk-path); export SDKROOT
+fi
 HERE=$(cd "$(dirname "$0")" && pwd)
 T=${1:-native}
 B="$HERE/build-$T"

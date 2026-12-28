@@ -206,10 +206,13 @@ is the additional length. It checks the device type only, not a vendor
 or product string. `bios/boot/scsi_man.kl1` maps
 `scsi#direct_access` to `direct_access`, so the expected device is a
 **direct-access (DASD) block device, device code 0**. `bios/scsi/DAM.kl1`
-is the direct-access method: INQUIRY, TEST UNIT READY, READ(6) (21-bit
-block address), WRITE(6), MODE SENSE/SELECT, READ CAPACITY (0x25), and
+is the direct-access method: INQUIRY, TEST UNIT READY, READ (28h) and
+WRITE (2Ah) with a 32-bit block address (corrected 2026-12-27: not
+READ(6) and WRITE(6)), MODE SENSE/SELECT, READ CAPACITY (0x25), and
 the rest of the SCSI-1 command set. `SAM.kl1` is the sequential (tape)
-path and is not used for boot.
+path and is not used for boot. Both run since 2026-12-27, over image
+files, for a program that asks for `scsi_request`
+(`shell_probe_2026-12-27_storage/README.md`).
 
 The block size is not hardcoded: `read_capacity` (0x25) is the command
 that reports it, so the shim chooses it (512 or 1024) and reports it
@@ -229,7 +232,7 @@ implements the simulator's command interface, not a physical SCSI bus.
   `.sav` modules.
 - INQUIRY returning device code 0 (direct access), and READ CAPACITY
   returning the chosen block size and block count.
-- READ(6)/WRITE(6) block transfers.
+- READ (28h) and WRITE (2Ah) block transfers.
 
 A full SCSI bus (arbitration, phases, bus-free) is not needed: the PE's
 driver issues CDBs to a unit and waits for the response.

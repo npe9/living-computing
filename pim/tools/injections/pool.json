@@ -1,0 +1,166 @@
+{
+ "about": "ref/rcn/readme/pool.md (RCN-pool, TM-803's POOL system and ESCOPS): the translator, the run-time system, the plans, on PDSS; re-run by tools/inject_run.py",
+ "tests": [
+  "ref/rcn/test_pool.py::OnPdss"
+ ],
+ "injections": [
+  {
+   "name": "slots_breadth_first",
+   "file": "ref/rcn/pool/odl_runtime.kl1",
+   "old": "pool_util:append(SP,Cs,Cs1), collect(Cs1",
+   "new": "pool_util:append(Cs,SP,Cs1), collect(Cs1",
+   "expect": [
+    "test_inheritance"
+   ]
+  },
+  {
+   "name": "last_slot_value_stands",
+   "file": "ref/rcn/pool/odl_runtime.kl1",
+   "old": "clean1(no,N,V,Ss0,Seen,Ss) :- true | Ss=[N-V|Ss1], clean(Ss0,[N|Seen],Ss1).",
+   "new": "clean1(no,N,V,Ss0,Seen,Ss) :- true | pool_util:append(Ss1,[N-V],Ss), clean(Ss0,Seen,Ss1).",
+   "expect": [
+    "test_inheritance"
+   ]
+  },
+  {
+   "name": "no_super_class_methods",
+   "file": "ref/rcn/pool/odl_runtime.kl1",
+   "old": "method1(ok,nomethod,C,M,I,_,Sys,F,Low) :- true |\n    pool_host:apply(C,super,{SP}),",
+   "new": "method1(ok,nomethod,C,M,I,_,Sys,F,Low) :- true | SP=[],",
+   "expect": [
+    "test_escops_session",
+    "test_esp_link",
+    "test_figure_21",
+    "test_inheritance",
+    "test_run_time_errors",
+    "test_slots"
+   ]
+  },
+  {
+   "name": "failed_guard_ends_the_search",
+   "file": "ref/rcn/pool/odl_translator_top.kl1",
+   "old": "last([_|_],C,Cs,Cs1) :- true | Cs=[otherwise,C|Cs1].",
+   "new": "last([_|_],C,Cs,Cs1) :- wait(C) | Cs=Cs1.",
+   "expect": [
+    "test_escops_session",
+    "test_esp_link",
+    "test_figure_21",
+    "test_inheritance",
+    "test_run_time_errors",
+    "test_slots"
+   ]
+  },
+  {
+   "name": "getandset_gives_the_new_value",
+   "file": "ref/rcn/pool/odl_runtime.kl1",
+   "old": "    unify(X,V0,R), swapped1",
+   "new": "    unify(X,V,R), swapped1",
+   "expect": [
+    "test_escops_session",
+    "test_esp_link",
+    "test_figure_21",
+    "test_run_time_errors",
+    "test_slots"
+   ]
+  },
+  {
+   "name": "slot_default_not_0",
+   "file": "ref/rcn/pool/odl_translator_top.kl1",
+   "old": "SL1=[S-0|SL2]",
+   "new": "SL1=[S-[]|SL2]",
+   "expect": [
+    "test_slots"
+   ]
+  },
+  {
+   "name": "unification_failure_not_told",
+   "file": "ref/rcn/pool/odl_runtime.kl1",
+   "old": "unify1(_,_,R) :- true | R=fail.",
+   "new": "unify1(_,_,R) :- true | R=ok.",
+   "expect": [
+    "test_run_time_errors"
+   ]
+  },
+  {
+   "name": "body_failure_not_told",
+   "file": "ref/rcn/pool/odl_runtime.kl1",
+   "old": "late(failed,C,M,I,Es) :- true |",
+   "new": "late(failed,C,M,I,Es) :- true | Es=[].\nlate(failed2,C,M,I,Es) :- true |",
+   "expect": [
+    "test_run_time_errors"
+   ]
+  },
+  {
+   "name": "kill_all_kills_nothing",
+   "file": "ref/rcn/pool/odl_runtime.kl1",
+   "old": "    close(Objs), system(In,killed,W,Esp).",
+   "new": "    system(In,Objs,W,Esp).",
+   "expect": [
+    "test_inheritance",
+    "test_run_time_errors",
+    "test_slots"
+   ]
+  },
+  {
+   "name": "kill_leaves_the_name",
+   "file": "ref/rcn/pool/odl_runtime.kl1",
+   "old": "    remove(O,Objs,Objs1), system(In,Objs1,W,Esp).\notherwise.",
+   "new": "    system(In,Objs,W,Esp).\notherwise.",
+   "expect": [
+    "test_run_time_errors"
+   ]
+  },
+  {
+   "name": "self_is_an_object_named_self",
+   "file": "ref/rcn/pool/odl_translator_top.kl1",
+   "old": "self(self,I,O) :- true | O=I.\notherwise.\n",
+   "new": "",
+   "expect": [
+    "test_escops_session",
+    "test_esp_link",
+    "test_figure_21",
+    "test_inheritance",
+    "test_run_time_errors",
+    "test_sample_class",
+    "test_slots"
+   ]
+  },
+  {
+   "name": "error_in_the_name_stops_it",
+   "file": "ref/rcn/pool/odl_translator_top.kl1",
+   "old": "N1=zzzz, error(name(N,zzzz),W,W1)",
+   "new": "N1=N, error(name(N,zzzz),W,W1)",
+   "expect": [
+    "test_translator_errors"
+   ]
+  },
+  {
+   "name": "split_the_wrong_way",
+   "file": "ref/rcn/pool/escops_calc.kl1",
+   "old": "X$:=((E1-E2)*K/2.0+V2-C)/D",
+   "new": "X$:=((E1-E2)*K/2.0+V1-C)/D",
+   "expect": [
+    "test_escops_session",
+    "test_figure_21"
+   ]
+  },
+  {
+   "name": "agreed_when_a_goal_is_lost",
+   "file": "ref/rcn/pool/escops.odl",
+   "old": "(add_worse(R0,minimum,W0,W):-R0\\=minimum|W:=W0+1)",
+   "new": "(add_worse(R0,minimum,W0,W):-R0\\=minimum|W=W0)",
+   "expect": [
+    "test_escops_session"
+   ]
+  },
+  {
+   "name": "vote_reversed",
+   "file": "ref/rcn/pool/escops.odl",
+   "old": "Estimate1>Estimate2|Approval=approve",
+   "new": "Estimate1>Estimate2|Approval=reject",
+   "expect": [
+    "test_escops_session"
+   ]
+  }
+ ]
+}

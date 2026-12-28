@@ -1,0 +1,78 @@
+% SAM (IFS No.27), RECONSTRUCTED: class sam_table, the variables of one
+% session: names, algebraic numbers, exp and log.
+%
+% DOCUMENTED: IFS 27 abstract, "Algebraic extension fields of the rational
+% number field", "Mathematical expressions with exp, log".  TM-698 Fig. 4
+% (p. 8) prints polynomials with x before y before z before u.
+% OURS: every variable is a number, the smaller the more main:
+%   1 .. 99      exp(U), log(U) and sums over roots, the later the smaller;
+%   100, 101, 102  x, y, z;
+%   103 ..       other names in the order they are first used (INFERENCE from
+%                Fig. 4, where u, used after x, y and z, comes last);
+%   .. 9999      algebraic numbers, from 9999 down, the later the smaller.
+% A list goes into a slot frozen and comes out melted (TM-388: "use
+% freeze/melt to store terms").
+% LABEL: OURS (the data documented, the table not)
+
+class sam_table has
+
+:create(Class, T) :- !, :new(Class, T), freeze([{x, 100}, {y, 101}, {z, 102}], F), T!names := F;
+
+instance
+
+attribute names := [],
+        next_name := 103,
+        next_kernel := 99,
+        next_number := 9999,
+% {V, Kind, Arg}: Kind exp, log or roots
+        kernels := [],
+% {V, M}: the minimal polynomials, the latest first
+        rules := [],
+% {V, Shown}: Shown a name or {sqrt, N}
+        numbers := [];
+
+:get_rules(T, Rs) :- !, melt(T!rules, Rs);
+:get_kernels(T, Ks) :- !, melt(T!kernels, Ks);
+:get_numbers(T, Ns) :- !, melt(T!numbers, Ns);
+
+% the variable of a name
+:name(T, A, V) :- melt(T!numbers, L), numbered(L, A, V1), !, V = V1;
+:name(T, A, V) :- melt(T!names, L), found(L, A, V1), !, V = V1;
+:name(T, A, V) :- !, V1 = T!next_name, N = V1 + 1, T!next_name := N, melt(T!names, Ns), freeze([{A, V1} | Ns], F), T!names := F, V = V1;
+
+% what a variable stands for: {name, A}, {number, Shown} or {Kind, Arg}
+:shown(T, V, S) :- V < 100, !, melt(T!kernels, L), kernel(L, V, S1), S = S1;
+:shown(T, V, S) :- V > 5000, !, melt(T!numbers, L), number_shown(L, V, A), S = {number, A};
+:shown(T, V, S) :- !, melt(T!names, L), name_of(L, V, A), S = {name, A};
+
+:kernel(T, Kind, Arg, V) :- melt(T!kernels, L), same_kernel(L, Kind, Arg, V1), !, V = V1;
+:kernel(T, Kind, Arg, V) :- !, V1 = T!next_kernel, V1 > 0, N = V1 - 1, T!next_kernel := N, melt(T!kernels, Ks),
+        freeze([{V1, Kind, Arg} | Ks], F), T!kernels := F, V = V1;
+
+:number(T, Shown, V) :- !, melt(T!numbers, L), numbered(L, Shown, V1), V = V1;
+% a number still to be made: the variable its polynomial is to be in
+:next_number(T, V) :- !, V = T!next_number;
+:add_number(T, Shown, M) :- !, V = T!next_number, N = V - 1, T!next_number := N, melt(T!numbers, Ns), freeze([{V, Shown} | Ns], F), T!numbers := F,
+        melt(T!rules, Rs), freeze([{V, M} | Rs], G), T!rules := G;
+
+local
+
+found([{A, V} | _], A, V1) :- !, V1 = V;
+found([_ | T], A, V) :- found(T, A, V);
+
+numbered([{V, A} | _], A, V1) :- !, V1 = V;
+numbered([_ | T], A, V) :- numbered(T, A, V);
+
+name_of([{A, V} | _], V, A1) :- !, A1 = A;
+name_of([_ | T], V, A) :- name_of(T, V, A);
+
+number_shown([{V, A} | _], V, A1) :- !, A1 = A;
+number_shown([_ | T], V, A) :- number_shown(T, V, A);
+
+kernel([{V, Kind, Arg} | _], V, S) :- !, S = {Kind, Arg};
+kernel([_ | T], V, S) :- kernel(T, V, S);
+
+same_kernel([{V, Kind, Arg} | _], Kind, Arg, V1) :- !, V1 = V;
+same_kernel([_ | T], Kind, Arg, V) :- same_kernel(T, Kind, Arg, V);
+
+end.

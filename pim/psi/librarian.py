@@ -225,7 +225,11 @@ def _term(rec, b, i):
         n = b[i + 1]
         nw = (n + 1) // 2
         raw = b''.join(bytes((x >> 8, x & 255)) for x in b[i + 2:i + 2 + nw])[:n]
-        return ('str', raw.decode('latin-1')), i + 2 + nw
+        if any(x < 0x20 or x > 0x7e for x in raw):
+            # not text (2026-12-27): sound data, pimmcsp##as_music's
+            # register / value bytes; kl0 build keeps the elements
+            return ('str8', list(raw)), i + 2 + nw
+        return ('str', raw.decode('latin-1'), 8), i + 2 + nw       # the 8: kl0 build, STR8
     if t == 0x03:
         n = b[i + 1]
         return ('str', ''.join(P.ch(x) for x in b[i + 2:i + 2 + n])), i + 2 + n
@@ -528,6 +532,7 @@ class Librarian:
         self.packages = collections.OrderedDict()   # declared name -> info
         self.atoms = {}
         self._built = {}
+        self.str8 = False       # kl0 build: a held 8-bit constant keeps its type
 
     # loading ---------------------------------------------------------------
     def atom(self, name):
@@ -668,6 +673,16 @@ class Librarian:
             # says how SIMPOS's get_slot/3 finds a component).  Only a
             # lookup that missed before is changed.
             k = table.lookup(self.atoms['%s$%s' % (co.id, name)])
+        if k is None and '$' not in name:
+            # cbcdss (IFS No.69, 2026-12-27): draw_tree.esp:46 `:set_slot(
+            # Obj, x_, ..)` on its own component, the object of a class that
+            # inherits draw_tree (function.esp): the component of the one
+            # inherited class that has it (INFERENCE, as above; of two, the
+            # name still misses and the send refuses)
+            own = [n for c in co.order for n in ['%s$%s' % (c, name)] if n in self.atoms]
+            hits = {table.lookup(self.atoms[n]) for n in own} - {None}
+            if len(hits) == 1:
+                k = hits.pop()
         return k
 
     def build_all(self):

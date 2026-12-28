@@ -1,0 +1,182 @@
+{
+ "about": "psi/readme/spooler.md: the queue, its process and the manipulator; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_spooler.py"
+ ],
+ "injections": [
+  {
+   "name": "direct_drops_queue",
+   "file": "psi/spooler.py",
+   "old": "        save(m, K.deref(m.x[0]).name, state(m)[1])",
+   "new": "        save(m, K.deref(m.x[0]).name, [])",
+   "expect": [
+    "test_direct"
+   ]
+  },
+  {
+   "name": "direct_still_spools",
+   "file": "psi/spooler.py",
+   "old": "        if mode == 'direct':",
+   "new": "        if mode == 'none':",
+   "expect": [
+    "test_direct"
+   ]
+  },
+  {
+   "name": "cancel_the_last",
+   "file": "psi/standin/spooler_manipulator.esp",
+   "old": "command(cancel) :- :cancel(#printer_spooler, 0), !;",
+   "new": "command(cancel) :- :cancel(#printer_spooler, 2), !;",
+   "expect": [
+    "test_cancel",
+    "test_cancelled_after_a_page"
+   ]
+  },
+  {
+   "name": "later_is_earlier",
+   "file": "psi/standin/spooler_manipulator.esp",
+   "old": ":move_job(#printer_spooler, K, K + 1);",
+   "new": ":move_job(#printer_spooler, K, K);",
+   "expect": [
+    "test_order"
+   ]
+  },
+  {
+   "name": "copies_ignored",
+   "file": "psi/spooler.py",
+   "old": "            if copies > 1:",
+   "new": "            if copies > 9:",
+   "expect": [
+    "test_printed_with_parameters"
+   ]
+  },
+  {
+   "name": "margin_ignored",
+   "file": "psi/spooler.py",
+   "old": "                out += [0x2121] * margin",
+   "new": "                pass",
+   "expect": [
+    "test_printed_with_parameters"
+   ]
+  },
+  {
+   "name": "spool_file_kept",
+   "file": "psi/spooler.py",
+   "old": "        F.drop(m, SPOOL, jobs[k][0])\n",
+   "new": "",
+   "expect": [
+    "test_cancel"
+   ]
+  },
+  {
+   "name": "test_page_spooled",
+   "file": "psi/spooler.py",
+   "old": "        came_out(m, 'test_print', tutorial.file_codes('\\n'.join(TEST_PAGE)))\n",
+   "new": "        save(m, 'spool', state(m)[1])\n",
+   "expect": [
+    "test_test_print"
+   ]
+  },
+  {
+   "name": "mode_not_marked",
+   "file": "psi/standin/spooler_manipulator.esp",
+   "old": "marked(spool, spool, \"* Spool\") :- !;\n",
+   "new": "",
+   "expect": [
+    "test_panes"
+   ]
+  },
+  {
+   "name": "closed_still_written",
+   "file": "psi/standin/virtual_printer.esp",
+   "old": ":putl(P, S) :- P!closed == no, ",
+   "new": ":putl(P, S) :- ",
+   "expect": [
+    "test_closed_takes_no_more"
+   ]
+  },
+  {
+   "name": "pattern_dots_any",
+   "file": "psi/tools_simpos.py",
+   "old": "re.escape(p) for p in pat.split('*')",
+   "new": "p for p in pat.split('*')",
+   "expect": [
+    "test_none"
+   ]
+  },
+  {
+   "name": "pattern_star_literal",
+   "file": "psi/tools_simpos.py",
+   "old": "'.*?'.join(re.escape(p) for p in pat.split('*'))",
+   "new": "re.escape(pat)",
+   "expect": [
+    "test_wildcard"
+   ]
+  },
+  {
+   "name": "printed_at_once",
+   "file": "psi/spooler.py",
+   "old": "online and self.since is not None and clock > self.since",
+   "new": "online and self.since is not None",
+   "expect": [
+    "test_cancelled_after_a_page",
+    "test_direct",
+    "test_page_a_moment"
+   ]
+  },
+  {
+   "name": "never_woken",
+   "file": "psi/standin/as_spooler.esp",
+   "old": ":spooled(Class, Name, S) :- :job_kept(Class, Name, S), :wake(Class);",
+   "new": ":spooled(Class, Name, S) :- :job_kept(Class, Name, S);",
+   "expect": [
+    "test_printed_after_it"
+   ]
+  },
+  {
+   "name": "not_begun_at_start",
+   "file": "psi/standin/coordinator.esp",
+   "old": ":wake(#printer_spooler), ",
+   "new": "",
+   "expect": [
+    "test_cancelled_after_a_page",
+    "test_order",
+    "test_outlives_shut_down",
+    "test_page_a_moment",
+    "test_printed_with_parameters",
+    "test_prints_in_the_background"
+   ]
+  },
+  {
+   "name": "cancel_loses_the_pages_out",
+   "file": "psi/spooler.py",
+   "old": "            if pr.out:                          # the pages out are out",
+   "new": "            if False:",
+   "expect": [
+    "test_cancelled_after_a_page"
+   ]
+  },
+  {
+   "name": "moved_before_the_printing_one",
+   "file": "psi/spooler.py",
+   "old": "        first = 1 if printing_first(m, jobs) else 0",
+   "new": "        first = 0",
+   "expect": [
+    "test_order"
+   ]
+  },
+  {
+   "name": "queue_not_saved_when_done",
+   "file": "psi/spooler.py",
+   "old": "                F.drop(m, SPOOL, f)\n            save(m, mode, jobs)",
+   "new": "                F.drop(m, SPOOL, f)",
+   "expect": [
+    "test_outlives_shut_down",
+    "test_page_a_moment",
+    "test_printed_after_it",
+    "test_printed_with_parameters",
+    "test_prints_in_the_background"
+   ]
+  }
+ ]
+}

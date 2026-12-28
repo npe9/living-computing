@@ -1,0 +1,193 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% Sun RPC (RFC 1057) for Kappa-II's server of the protein tool kvif (kappa2
+% kvif/esp/kap_serv.esp and kap_servP.esp, HELD SOURCE; its client, a UNIX X11
+% program, kvif/c/kap_clt03.c, HELD too).  Every selector but those marked
+% OURS is kap_serv.esp's; the bodies are OURS, from RFC 1057 and RFC 1014.
+% The names are SunOS's (svctcp_create, svc_register, svc_getargs,
+% svc_sendreply, svcerr_noproc, xdr_int, pmap_unset, svc_run).
+
+class as_rpc_server_tcp has
+
+% INTERPOLATED from: `:create(Class,2048,51200,Xprt)`: the sizes of the send
+% and receive buffers (INFERENCE from svctcp_create's), of no use here
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE; body OURS)
+:create(Class, _, _, X) :- :new(Class, X), :get_my_node(#network_node_name, Me),
+        :get_address(#tcpip_host_table, Me, _, A), :create(#tcpip_socket, S, normal, _),
+        :do(#tcpip_driver, {bind, S!id, A}, {normal, Bound}), :listen(S, 5, normal, _), X!listener := S,
+        string_element(Bound, 2, L), string_element(Bound, 3, H), X!port := H * 256 + L;
+
+instance
+
+attribute listener := 0, port := 0, program := 0, version := 0, method := 0, caller := 0, xid := 0,
+          way := none, given := 0, place := 0, longest := 51200, answered := no;
+attribute ( result := L :- :create(#list, L) );
+
+% INTERPOLATED from: `:register(Xprt,16#"30000010",1,dispatch,tcp)`: the
+% program's number and version, the method a call's procedure number is given
+% to, the protocol; the port mapper is told (as svc_register)
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE; body OURS)
+:register(X, Program, Version, Method, tcp) :- X!program := Program, X!version := Version, X!method := Method,
+        :set(#pmap_client, Program, Version, 6, X!port);
+
+% INTERPOLATED from: `:getargs(Xprt,xdr_jis_string,DB_name_tmp)`: the call's
+% arguments, read by the method named
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE; body OURS)
+:getargs(X, Method, Args) :- X!way := in, :refute(X, Method, {Args}), !;
+
+% INTERPOLATED from: `:sendreply(Xprt,xdr_int,Ret)`, `(Xprt,xdr_void,0)`
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE; body OURS)
+:sendreply(X, Method, Result) :- X!way := out, :clear(X!result), :refute(X, Method, {Result}), !, reply(X, 0);
+
+% INTERPOLATED from: `:err_noproc(Xprt)`: PROC_UNAVAIL (RFC 1057 8)
+% LABEL: INFERENCE (selector HELD-SOURCE; body OURS)
+:err_noproc(X) :- :clear(X!result), reply(X, 3);
+
+% INTERPOLATED from: xdr_kap_rpcs/2, xdr_kap_rpcr/2, which send these for each
+% part, a call's or a result's: a 32-bit integer; a string of the net's
+% bytes (the client's are xdr_wrapstring's), JIS text on the PSI (its name)
+% LABEL: INFERENCE (selectors and arguments HELD-SOURCE; body OURS)
+:xdr_void(_, _);
+% LABEL: INFERENCE (as xdr_void/2)
+:xdr_int(X, N) :- X!way == in, !, :do(#tcpip_driver, {xdr_int, X!given, X!place}, {normal, {N, P}}), X!place := P;
+:xdr_int(X, N) :- :do(#tcpip_driver, {to_xdr_int, N}, {normal, B}), :add_last(X!result, B);
+% LABEL: INFERENCE (as xdr_void/2)
+:xdr_jis_string(X, S) :- X!way == in, !, :do(#tcpip_driver, {xdr_string, X!given, X!place}, {normal, {S, P}}),
+        fits(X, S), X!place := P;
+:xdr_jis_string(X, S) :- fits(X, S), :do(#tcpip_driver, {to_xdr_string, S}, {normal, B}), :add_last(X!result, B);
+% LABEL: INFERENCE (as xdr_void/2)
+:set_jis_string_max_length(X, N) :- X!longest := N;
+
+% INTERPOLATED (selector and body OURS): one call, a record of the caller's;
+% fails when it is none
+% LABEL: OURS
+:serve(X, Caller, Record) :- :do(#tcpip_driver, {rpc_call, Record}, {normal, {Xid, Rpc, Program, Version, Proc, P}}),
+        X!caller := Caller, X!xid := Xid, X!given := Record, X!place := P, X!answered := no,
+        :clear(X!result), called(X, Rpc, Program, Version, Proc);
+
+local
+
+fits(X, S) :- string(S, N, _), N =< X!longest;
+
+called(X, 2, Program, Version, Proc) :- Program == X!program, Version == X!version, !, done(X, Proc);
+called(X, 2, Program, _, _) :- Program == X!program, !, V = X!version,
+        :do(#tcpip_driver, {to_xdr_int, V}, {normal, B}), :add_last(X!result, B), :add_last(X!result, B), reply(X, 2);
+called(X, 2, _, _, _) :- !, reply(X, 1);
+called(X, _, _, _, _) :- :do(#tcpip_driver, {rpc_denied, X!xid}, {normal, B}), send(X, B);
+
+% a method that failed before it answered: SYSTEM_ERR
+done(X, Proc) :- :refute(X, X!method, {Proc}), !;
+done(X, _) :- X!answered == yes, !;
+done(X, _) :- :clear(X!result), reply(X, 5);
+
+reply(X, Status) :- :get_contents(X!result, L), joined(L, Body),
+        :do(#tcpip_driver, {rpc_reply, X!xid, Status, Body}, {normal, B}), send(X, B);
+joined([], B) :- !, new_string(B, 0, 8);
+joined(L, B) :- :append(#string, L, B);
+send(X, B) :- X!answered := yes, :send(X!caller, B, _, _);
+
+end.
+
+% svc_run: `:create(#get_request,Gtrqst), :set(Gtrqst,[Xprt]), :run(Gtrqst)`
+class get_request has
+
+% INTERPOLATED from: kap_serv.esp kap_rpc_server_deamon goal/1
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE; body OURS)
+:create(Class, G) :- :new(Class, G);
+
+instance
+
+attribute servers := [];
+
+% LABEL: INFERENCE (as create/2)
+:set(G, Xs) :- freeze(Xs, F), G!servers := F;
+
+% INTERPOLATED (as create/2): serves for ever; each caller's calls in turn
+% LABEL: INFERENCE (as create/2)
+:run(G) :- melt(G!servers, Xs), :create(#stream, S), listened(Xs, S), loop(S);
+
+local
+
+listened([], _) :- !;
+listened([X | Xs], S) :- await(X!listener, {call, X}, S), listened(Xs, S);
+
+await(K, Event, S) :- :do(#tcpip_driver, {wait, K!id, read, 0, S, Event}, _);
+
+loop(S) :- :get(S, E), event(E, S), !, loop(S);
+
+event({call, X}, S) :- !, :accept(X!listener, K, _, normal, _), await(X!listener, {call, X}, S), await(K, {record, X, K}, S);
+event({record, X, K}, S) :- :do(#tcpip_driver, {receive_record, K!id}, {St, R}), record(St, R, X, K, S);
+
+record(normal, R, X, K, S) :- :serve(X, K, R), !, event({record, X, K}, S);
+record(would_block, _, X, K, S) :- !, await(K, {record, X, K}, S);
+record(_, _, _, K, _) :- :close_socket(K, _, _);
+
+end.
+
+% the port mapper's client (RFC 1057 A): here the PSI's own port mapper, which
+% it starts at the first set (OURS: no held source names a server of it)
+class pmap_client has
+
+attribute mapped := [], server := 0;
+
+% INTERPOLATED from: `:unset(#pmap_client,16#"30000010",1)`
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE; body OURS)
+:unset(Class, Program, Version) :- melt(Class!mapped, L), without(L, Program, Version, M), kept(M, F), Class!mapped := F;
+
+% INTERPOLATED (selector OURS, pmap_set's; body OURS)
+% LABEL: OURS
+:set(Class, Program, Version, Protocol, Port) :- :unset(Class, Program, Version), melt(Class!mapped, L),
+        freeze([{Program, Version, Protocol, Port} | L], F), Class!mapped := F, started(Class);
+
+% INTERPOLATED (selector and body OURS): 0 for none
+% LABEL: OURS
+:port(Class, Program, Version, Protocol, Port) :- melt(Class!mapped, L), found(L, Program, Version, Protocol, Port), !;
+:port(_, _, _, _, 0);
+
+local
+
+without([], _, _, []) :- !;
+without([{P, V, _, _} | L], P, V, M) :- !, without(L, P, V, M);
+without([X | L], P, V, [X | M]) :- without(L, P, V, M);
+kept([], []) :- !;
+kept(L, F) :- freeze(L, F);
+found([{P, V, R, N} | _], P, V, R, N) :- !;
+found([_ | L], P, V, R, N) :- found(L, P, V, R, N);
+
+started(Class) :- Class!server \== 0, !;
+started(Class) :- :new(#pmap_server, S), Class!server := S, :create(#process, P), :activate(P, S);
+
+end.
+
+% the port mapper, port 111 of UDP (OURS class): the calls NULL and GETPORT
+class pmap_server has
+
+nature as_program;
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(_) :- :get_my_node(#network_node_name, Me), :get_address(#tcpip_host_table, Me, _, A),
+        :set_port(#network_node_name, A, 111), :do(#tcpip_driver, {socket, udp}, {normal, Id}),
+        :do(#tcpip_driver, {bind, Id, A}, {normal, _}), loop(Id);
+
+local
+
+loop(Id) :- :do(#tcpip_driver, {receive_datagram, Id}, Id, read, 0, normal, {From, Data}), answered(Id, From, Data), !, loop(Id);
+
+answered(Id, From, Data) :- :do(#tcpip_driver, {rpc_call, Data}, {normal, {Xid, 2, 100000, 2, Proc, P}}), !,
+        result(Proc, Data, P, Status, Body), :do(#tcpip_driver, {rpc_datagram, Xid, Status, Body}, {normal, B}),
+        :do(#tcpip_driver, {send_datagram, Id, From, B}, _);
+answered(_, _, _);
+
+result(0, _, _, 0, B) :- !, new_string(B, 0, 8);
+result(3, D, P0, 0, B) :- !, int(D, P0, Program, P1), int(D, P1, Version, P2), int(D, P2, Protocol, _),
+        :port(#pmap_client, Program, Version, Protocol, N), :do(#tcpip_driver, {to_xdr_int, N}, {normal, B});
+result(_, _, _, 3, B) :- new_string(B, 0, 8);
+
+int(D, P, N, Q) :- :do(#tcpip_driver, {xdr_int, D, P}, {normal, {N, Q}});
+
+end.

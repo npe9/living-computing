@@ -262,7 +262,11 @@ kanji_28 options: no held 28-dot kanji font is known. Candidates are:
 Until one is built, the runs that open font:kanji_28.font enter the name
 for kanji_16.font's file (`mendels.substitute_font`, OURS-SUBSTITUTE, the
 owner's 2026-12-03 substitute rule): psi/gog_esp.py, psi/icotext.py,
-psi/sum.py, and psi/utter.py since 2026-12-11 (owner, "do recommended").
+psi/sum.py, and psi/utter.py since 2026-12-11 (owner, "do recommended"). And
+psi/cbcdss.py since 2026-12-27 (its label fonts). The four arrows of
+cbcdss's scroll commands, codes 0x2b21-0x2b24, are HELD: kanji_16.font has
+them in its row 0x2b (the archive's Shift-JIS writes them 0x8640-0x8643,
+`asm/simpos_census/esplex.py` sjis_decode).
 
 ## GRAPE's boxes removed (2026-12-12, owner rule "Fonts")
 
@@ -374,6 +378,7 @@ so a new one fails the suite:
 |---|---|---|---|
 | ICOTEXT | the window titles | kanji_16, set_label_font/2 (ki_window.esp:194-205) | pmacs_window.esp set_label_font/2 (kept, not passed to its pane) |
 | Utter | the Tour windows' labels | kanji_16 (WIN.esp:91-92, set_font and set_label_font on a pmacs_window) | pmacs_window.esp (as ICOTEXT) |
+| GOG | the sound editor's title (効果音編集) | kanji_28, as kanji_16 (KE_WINDOW.ESP:163-168, label_font(K28) on a standard_io_window) | the standard_io_window stand-in (label_font not passed to its pane; integrate-2, 2026-12-27) |
 
 Fixed in the window clean-up milestone (2026-12-13): KNOV's choice sheets
 (kvs_menu.esp:32-125, set_font/2 after create), TXTSTRCT's file and rule
@@ -439,3 +444,44 @@ THESE FONTS ARE PROVIDED "AS IS" WITHOUT WARRANTY.
 b_8_14.font is not copied into git: psi/kanji11_font.py held_partner reads
 it from the tracked examds archive in memory, as kanji_font.py reads
 grape_16 (the ICOT Free Software terms and NO WARRANTY text above apply).
+
+## kanji_7.font: tiny_7's kana and kanji (2026-12-27, the cloud/integrate-1 merge)
+
+HELIC-II (IFS No.54) gives its output window tiny_7.font when the demo is
+not Japanese (held `LEGAL/ESP/LWindows.esp:61-66`, `LOutputWin.esp:15-16`),
+and its English system writes Japanese there: the causation sentence of
+the held `EXPLAIN/cbrtrans.esp` and the held English case base's
+`theory= 因果関係条件説` (`LEGAL/CBR/KS/ENGLISH/case.kl1`). tiny_7 (HELD,
+psdpim FONT.DIR, 7 or 8 x 9, bias 2) has no kana or kanji, so the suite's
+sweep found 36 codes drawn as boxes in test_helic2.py once the merged tree
+ran it. The rule's order: (1) tiny_7 lacks them; (2) the held 16-dot kana
+and kanji (grape_16, kanji_16) cut to 8 lose more than the 16 -> 11 cut
+already did (kanji_11.font above), and no held font of 7-10 dots has
+kana or kanji; (3) Misaki Gothic, a free JIS X 0208 bitmap font drawn at
+8 x 8 (its full-width glyphs 7 x 7, 6 dots above the baseline, 1 below),
+taken as drawn and set on tiny_7's baseline. psi/windev.py
+`Device.tiny_partner` draws a code tiny_7 lacks from it under id 252.
+Label: OURS-SUBSTITUTE (glyphs), OURS (the file's layout).
+
+| | |
+|---|---|
+| file | `kanji_7.font`, 179,650 bytes, sha256 `3bd60e5dc024bb2bec434dd0805c8c11d3665ae83a92fe8297e9993c422ba28a` |
+| built by | `python3 -I psi/kanji7_font.py build misaki_gothic.bdf psi/fonts/kanji_7.font` |
+| records | 6,784 at 8 x 9, bias 2: every JIS X 0208 code of the BDF that tiny_7 lacks; no 0xffff record |
+| source | `misaki_gothic.bdf` (sha256 `28a8745552c844f7c73f11bdf4470225f5e08645a98c5404b2e25bb326a5cabd`) of 美咲フォント BDF 版 2021-05-05 (Num Kadoma), fetched 2026-12-27 from https://littlelimit.net/arc/misaki/misaki_bdf_2021-05-05.zip, sha256 `a275f173cf5935890f84d3e65d05b1bf73028e4d4bf41cb3de0ef3b5ebe8e217` (XLFD `-Kadoma-MisakiGothic-Regular-R-Normal--8-80-75-75-C-79-ISO10646-1`; codes mapped to JIS by EUC-JP) |
+| terms | the archive's `misaki.txt` "ライセンス", below: use, copy and distribute, modified or not, commercially or not, no warranty |
+
+Misaki terms, `misaki.txt` (verbatim):
+
+```
+　These fonts are free softwares.
+　Unlimited permission is granted to use, copy, and distribute it, with or without modification, either commercially and noncommercially.
+　THESE FONTS ARE PROVIDED "AS IS" WITHOUT WARRANTY.
+
+　これらのフォントはフリー（自由な）ソフトウエアです。
+　あらゆる改変の有無に関わらず、また商業的な利用であっても、自由にご利用、複製、再配布することができますが、全て無保証とさせていただきます。
+```
+
+Screens re-rendered: `docs/simpos/screens/helic2_5_case.png` (the output
+window's RuleInfo line: janeがkenを海岸に放置しなければ ..., theory=
+因果関係条件説, no boxes). The tests: psi/test_font_sweep.py TinyPartner.

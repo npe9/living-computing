@@ -1,0 +1,10 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_multi_select_menu`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the
+% class is lost (2026-12-27).  The name is in SIMPOS's family of standard
+% menus (window.md §2); USAGE kwic-esp src/displays.esp dspIn_TrashMenu.
+% INFERENCE: standard_multi_select_scrolling_menu.esp without the
+% scrolling, which that stand-in does not draw unless the items need it.
+class standard_multi_select_menu has
+nature
+        standard_multi_select_scrolling_menu;
+end.

@@ -1,0 +1,92 @@
+% The FGHC system (TM-177), RECONSTRUCTED-FROM-MANUAL.  TRANS.ESP and
+% MACRO.ESP: a clause as read made into interpretive code (the code OURS).
+% A pattern is {v,X} a variable where it first occurs, {t,X} where it
+% occurs again, {c,A} an atomic term, {l,P,Q} a list, {s,[P...]} a structure.
+
+class fghc_translator has
+
+:clause(_, M, C0, C) :-
+        expanded(C0, M, C1), parts(C1, Head, Guard, Body),
+        :functor(#fghc_util, Head, F, N),
+        arguments(Head, N, As), patterns(As, [], Vs1, Ps),
+        conjunction(Guard, Gs0, []), guards(Gs0, Vs1, _, Gs),
+        conjunction(Body, Bs, []), unifications(Bs, Us, Goals),
+        C = {F, N, {Ps, Gs, Us, Goals}};
+
+% a goal typed or read: the same expansion
+:goal(_, M, G0, G) :- expanded(G0, M, G);
+:conjunction(_, G, L) :- conjunction(G, L, []);
+
+local
+parts({(:-), H, {('|'), G, B}}, H, G, B) :- !;
+% no bar: read as `true |` (INFERENCE; every clause of the guide has one)
+parts({(:-), H, B}, H, true, B) :- !;
+parts(H, H, true, true);
+
+arguments(_, 0, []) :- !;
+arguments(H, N, As) :- K = N + 1, rest(1, K, H, As);
+rest(K, K, _, []) :- !;
+rest(I, K, H, [A | As]) :- vector_element(H, I, A), J = I + 1, rest(J, K, H, As);
+
+conjunction(G, [G | T], T) :- unbound(G), !;
+conjunction({(,), A, B}, L, T) :- !, conjunction(A, L, L1), conjunction(B, L1, T);
+conjunction(true, T, T) :- !;
+conjunction(G, [G | T], T);
+
+% unifications run right after commitment (p2 (10))
+unifications([], [], []) :- !;
+unifications([G | Gs], Us, Bs) :- unbound(G), !, Bs = [G | Bs1], unifications(Gs, Us, Bs1);
+unifications([{(=), A, B} | Gs], [{A, B} | Us], Bs) :- !, unifications(Gs, Us, Bs);
+unifications([G | Gs], Us, [G | Bs]) :- unifications(Gs, Us, Bs);
+
+patterns([], Vs, Vs, []) :- !;
+patterns([A | As], V0, V, [P | Ps]) :- pattern(A, V0, V1, P), patterns(As, V1, V, Ps);
+
+pattern(X, Vs, Vs, {t, X}) :- unbound(X), seen(Vs, X), !;
+pattern(X, Vs, [X | Vs], {v, X}) :- unbound(X), !;
+pattern([X | Y], V0, V, {l, P, Q}) :- !, pattern(X, V0, V1, P), pattern(Y, V1, V, Q);
+pattern(X, V0, V, {s, N, Ps}) :- stack_vector(X, N), !, rest(0, N, X, Es), patterns(Es, V0, V, Ps);
+pattern(X, Vs, Vs, {c, X});
+seen([Y | _], X) :- X == Y, !;
+seen([_ | Vs], X) :- seen(Vs, X);
+
+% the output argument of a guard built-in is a pattern too
+guards([], Vs, Vs, []) :- !;
+guards([G0 | Gs0], V0, V, [G | Gs]) :- guard(G0, V0, V1, G), guards(Gs0, V1, V, Gs);
+guard({structure, X, L}, V0, V, {structure, X, P}) :- !, pattern(L, V0, V, P);
+guard({element, S, I, E}, V0, V, {element, S, I, P}) :- !, pattern(E, V0, V, P);
+guard({(:=), X, E}, V0, V, {(:=), P, E}) :- !, pattern(X, V0, V, P);
+guard({minus, X, Y}, V0, V, {minus, X, P}) :- !, pattern(Y, V0, V, P);
+guard({make_symbol, X, Y}, V0, V, {make_symbol, X, P}) :- !, pattern(Y, V0, V, P);
+guard({symbol_name, X, Y}, V0, V, {symbol_name, X, P}) :- !, pattern(Y, V0, V, P);
+guard(G, V, V, G);
+
+% MACRO (p6 (4)): `#Pattern` by the module's `:- macro` definitions;
+% #"c" a character's code; string#"..." and "..." the list of codes; and
+% merge(M,X,Y,Z).  [a|b], a source list whose tail is an atom other than
+% [], is the structure b(a) (p3, note)
+expanded(X, _, X) :- unbound(X), !;
+expanded(X, _, Y) :- string(X, _, _), !, :codes(#fghc_util, X, Y);
+expanded([X | T], M, Y) :- atom(T), T \== [], !, expanded(X, M, X1), Y = {T, X1};
+expanded([X | T], M, [Y | U]) :- !, expanded(X, M, Y), expanded(T, M, U);
+expanded({(#), P}, M, Y) :- !, macro(P, M, Y);
+expanded({(#), string, S}, _, Y) :- string(S, _, _), !, :codes(#fghc_util, S, Y);
+expanded(X, M, Y) :- stack_vector(X, N), !, new_stack_vector(V, N), each(0, N, X, M, V),
+        merged(V, N, Y);
+expanded(X, _, X);
+each(N, N, _, _, _) :- !;
+each(I, N, X, M, V) :- vector_element(X, I, E), expanded(E, M, F), vector_element(V, I, G), G = F,
+        J = I + 1, each(J, N, X, M, V);
+
+macro(S, _, C) :- bound(S), string(S, 1, _), !, string_element(S, 0, C);
+macro(P, M, Y) :- M \== 0, melt(M!macros, Ms), defined(Ms, P, Y0), !, expanded(Y0, M, Y);
+macro(P, _, {(#), P});
+defined([{P, Y} | _], P, Y) :- !;
+defined([_ | Ms], P, Y) :- defined(Ms, P, Y);
+
+merged(V, N, Y) :- N > 3, first(V, merge), !, second(V, Out), rest(2, N, V, Ss), requests(Ss, R),
+        Y = merge(Out, R);
+merged(V, _, V);
+requests([], []) :- !;
+requests([S | Ss], [merge(S) | R]) :- requests(Ss, R);
+end.

@@ -65,6 +65,16 @@ class context has
     attribute   next_number := 0,
                 released := [] ;
 
+    % cbcdss (IFS No.69, 2026-12-27), OURS scope switch: how many contexts
+    % at the same time.  63 is PRINTED for the 1985 PSI (TR-055 p5, TR-056
+    % p19).  cbcdss names a PSI-II with SIMPOS 7.1 (INSTALL "1 Machine
+    % Environment"), and its translation of a rule file opens one output
+    % file a rule at once, each a process of the PSI (166 in the held
+    % failN.exeF): so that machine had more (INFERENCE; the number is not
+    % printed).  psi/cbcdss.py sets it to 255 (OURS); every other run keeps
+    % the printed 63.
+    attribute   limit := 63 ;
+
     % :create(#context, Context_number, Stack_number, Context)
     % INTERPOLATED from TM-100 Fig. 3.1 create/2 (the call and its
     % comment) and TR-055 p5 (63 contexts at the same time).  A fresh
@@ -72,7 +82,7 @@ class context has
     % the head); neither: fail.
     :create(Class, Number, Stack, Context) :-
         Number = Class!next_number,
-        Number < 63, !,
+        Number < Class!limit, !,
         :new(Class, Context),
         Context!number := Number,
         Class!next_number := Number + 1,

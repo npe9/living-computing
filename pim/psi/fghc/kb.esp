@@ -1,0 +1,57 @@
+% The FGHC system (TM-177), RECONSTRUCTED-FROM-MANUAL.  KB.ESP: the modules
+% loaded.  A module is interpretive (Consult) or compiled (Compile), p7
+% §5-2.
+
+class fghc_kb has
+
+attribute modules := [];
+
+% a module loaded again replaces the one before (INFERENCE)
+:add(C, M) :-
+        melt(C!modules, Ms0), without(Ms0, M!name, Ms1),
+        :append(#fghc_util, Ms1, [M], Ms), freeze(Ms, F), C!modules := F;
+:module(C, Name, M) :- melt(C!modules, Ms), named(Ms, Name, M);
+:names(C, Ns) :- melt(C!modules, Ms), names(Ms, Ns);
+
+local
+without([], _, []) :- !;
+without([M | Ms], N, L) :- M!name == N, !, without(Ms, N, L);
+without([M | Ms], N, [M | L]) :- without(Ms, N, L);
+named([M | _], N, M) :- M!name == N, !;
+named([_ | Ms], N, M) :- named(Ms, N, M);
+names([], []) :- !;
+names([M | Ms], [N | Ns]) :- N = M!name, names(Ms, Ns);
+end.
+
+class fghc_module has
+instance
+attribute name := 0, kind := interpretive, publics := [], macros := [], procedures := [];
+
+:public(M, F, A) :- melt(M!publics, Ps), listed(Ps, F, A), !;
+
+:procedure(M, F, A, P) :- melt(M!procedures, Ps), found(Ps, F, A, P);
+:add_procedure(M, P) :-
+        melt(M!procedures, Ps0), :append(#fghc_util, Ps0, [P], Ps), freeze(Ps, L),
+        M!procedures := L;
+
+local
+listed([{(/), F, A} | _], G, B) :- F == G, A == B, !;
+listed([_ | Ps], F, A) :- listed(Ps, F, A);
+found([P | _], F, A, P) :- P!name == F, P!arity == A, !;
+found([_ | Ps], F, A, P) :- found(Ps, F, A, P);
+end.
+
+class fghc_procedure has
+instance
+attribute name := 0, arity := 0, clauses := [], spied := no;
+
+:add_clause(P, C) :-
+        melt(P!clauses, Cs0), :append(#fghc_util, Cs0, [C], Cs), freeze(Cs, L), P!clauses := L;
+end.
+
+class fghc_clause has
+instance
+% code: {Patterns, Guards, Unifications, Goals} (trans.esp); source: the
+% clause as read, its variables' names beside it, for listing
+attribute code := 0, source := 0;
+end.

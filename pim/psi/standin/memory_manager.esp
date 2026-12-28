@@ -1,0 +1,26 @@
+% SCAFFOLDING stand-in for SIMPOS's class `memory_manager`, compiled by
+% psi/espc.py into the package `simpos` (S13, 2026-12-27).  It is NOT
+% SIMPOS: no part of `memory_manager` is printed or held (its name HELD:
+% pimmcsp sends it submit/3, psi/csp_machine.py).
+% PRINTED (TM-1021 p35, 2.1): the PSI-III has three built-ins for garbage
+% collection, collect_stack_garbage, collect_garbage and
+% collect_free_pages, and "the OS's memory management routine starts them
+% when needed"; collect_garbage's argument is the mode of Table 3 (1 the
+% whole heap; 2, 3 the new area).  HELD: their arities, cil src/cil_kl0.esp
+% :106-108 (1, 2 and 1).
+% OURS: that they are this class's methods; the bodies are kl0 models
+% (psi/psigc.py), as the built-ins' opcodes (377 COLGBG, 31e COLLIST) are
+% not witnessed.
+
+class memory_manager has
+
+% :start_gc(Class): a collection now: the system menu's `garbage
+% collection` (TM-181 p3), and what a program asks for when memory is short.
+% HELD: the selector, IFS No.67 examds editor2/gc_checker.esp:21-31, sent
+% when system register 5 (the free pages) is under a tenth of register 4.
+% INTERPOLATED from: that send; body OURS.
+% LABEL: INFERENCE (selector HELD; mode 1, the whole heap, then the pages:
+% TM-1021 names no mode for a request)
+:start_gc(Class) :- :collect_garbage(Class, 1), :collect_free_pages(Class, _), !;
+
+end.

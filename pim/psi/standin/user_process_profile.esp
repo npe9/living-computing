@@ -1,0 +1,32 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% `user_process_profile`: a communicating process's address and name (HELD
+% name; pimfep##network_process_name sends get_address/2 to one).
+
+class user_process_profile has
+
+% INTERPOLATED from server @481 (a process symbolic name of this node),
+% requester @5f3 and replier @2f6 (the atom `new`: an address not yet used,
+% INFERENCE); the third argument is always 1, UNKNOWN
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:get_user_profile(Class, new, _, P, St) :- !, N = #network_subsystem!node, :new_process(N, K),
+        :new(Class, P), P!address := N!machine \/ K, St = 0;
+:get_user_profile(Class, Name, _, P, St) :- :addresses(#network_address_table, Name, As), mine(As, A), !,
+        :new(Class, P), P!address := A, St = 0;
+:get_user_profile(_, _, _, 0, 901);
+
+instance
+
+attribute address := 0;
+
+% INTERPOLATED from pimfep##network_process_name get_process_name/3 @64
+% LABEL: INFERENCE (selector HELD-CALLER; body OURS)
+:get_address(P, A) :- A = P!address;
+
+local
+
+mine([A | _], A) :- N = #network_subsystem!node, N!machine == (A - (A /\ 255)), !;
+mine([_ | L], A) :- mine(L, A);
+
+end.

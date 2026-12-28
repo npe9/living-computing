@@ -7,6 +7,7 @@ pub mod float;
 pub mod gc;
 pub mod instr;
 pub mod json;
+pub mod load;
 pub mod machine;
 pub mod pe;
 pub mod pyd;

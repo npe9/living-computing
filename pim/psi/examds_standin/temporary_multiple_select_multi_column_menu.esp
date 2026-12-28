@@ -1,0 +1,17 @@
+% SCAFFOLDING stand-in for SIMPOS's class
+% `temporary_multiple_select_multi_column_menu`, NOT SIMPOS (census row:
+% gog-esp).  examds (2026-12-27): editor/sel_func.esp, the function menu
+% (three columns, `common` items: one item_id is read).
+% THE NATURE LIST IS INFERENCE: temporary_multi_column_menu.esp's with
+% as_multiple_select.
+% LABEL: INFERENCE
+
+class temporary_multiple_select_multi_column_menu has
+nature
+        labeled_sash,
+        as_menu,
+        as_multiple_column,
+        as_multiple_select,
+        as_mouse_input,
+        temporary_window;
+end.

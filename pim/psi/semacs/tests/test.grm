@@ -1,0 +1,6 @@
+% TM-784 p45 Fig. 5-8 (p15 Fig. 3-4), PRINTED; the '(' its copy lacks from
+% Fig. 3-4
+top_category::=function.
+function::=functor,['(',argument,')'].
+functor::=t(name).
+argument::=list(function,',').

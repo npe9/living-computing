@@ -1,0 +1,13 @@
+% SCAFFOLDING stand-in for SIMPOS's class `font_13`, NOT SIMPOS.  A class
+% object used as a font (`font(#font_13)`, USAGE window.md §2 "font_13" row;
+% examds main/font_def.espX:29 `normal_font := #font_13`).  The font itself
+% is not held: the device's default font 0, test_11 (OURS-SUBSTITUTE,
+% psi/fonts/README.md), as as_menu.esp's and as_graphics.esp's `#font_13`
+% clauses take it; so its id and cell are that font's, 11 x 14.
+% LABEL: OURS
+
+class font_13 has
+
+attribute name := "font_13", id := 0, width := 11, height := 14;
+
+end.

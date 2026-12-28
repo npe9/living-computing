@@ -88,8 +88,8 @@
   {
    "name": "buffer_ignores_unparsing_pool",
    "file": "psi/mendels_simpos.py",
-   "old": "        set_text(m, b, text(m, b) + write(K, m.x[0], unparsing_ops(m, b)))",
-   "new": "        set_text(m, b, text(m, b) + write(K, m.x[0], None))",
+   "old": "write(K, m.x[0], unparsing_ops(m, b), quoting(m, b)))",
+   "new": "write(K, m.x[0], None, quoting(m, b)))",
    "expect": [
     "test_buffer_unparsing_pool",
     "test_manual_route",
@@ -161,8 +161,8 @@
   {
    "name": "catalogue_current_ignored",
    "file": "psi/librarian_simpos.py",
-   "old": "            if cur in hits:\n                return cur",
-   "new": "            if cur in hits and False:\n                return cur",
+   "old": "            cur = getattr(m, 'catalogue_current', None)\n            if cur in hits:\n                return cur",
+   "new": "            cur = getattr(m, 'catalogue_current', None)\n            if cur in hits and False:\n                return cur",
    "expect": [
     "test_manual_route",
     "test_route"
@@ -362,8 +362,8 @@
   {
    "name": "inferior_show_redrawn",
    "file": "psi/standin/basic_window.esp",
-   "old": "        :inferior_on_top(S, W), !, raised(W);",
-   "new": "        :inferior_on_top(S, W), fail, !, raised(W);",
+   "old": "        :inferior_on_top(S, W), !, superior_up(W), raised(W);",
+   "new": "        :inferior_on_top(S, W), fail, !, superior_up(W), raised(W);",
    "expect": [
     "test_manual_route",
     "test_route"

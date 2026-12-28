@@ -46,6 +46,12 @@ class mathematical_functions has
 % LABEL: INFERENCE (the meaning from the names and the call sites; the
 % numerics OURS)
 :sqrt(_Class, X, R) :- float(X, F), F >= 0.0, sqrt_of(F, R);
+% celplace (IFS No.57, 2026-12-27): exp/3, `:exp(#mathematical_functions,
+% Ch_div_Hn,P12_f)` (annealing.esp get_p12_param/2), e to the X.
+% INTERPOLATED (selector USAGE; body OURS: halved to at most 0.5, the series,
+% squared again)
+% LABEL: INFERENCE (as sqrt/3 above)
+:exp(_Class, X, R) :- float(X, F), exp_of(F, R);
 % INTERPOLATED (as sqrt/3 above: USAGE imi_draw_win.esp; numerics OURS)
 % LABEL: INFERENCE
 :sin(_Class, X, R) :- float(X, F), reduced(F, G), sin_of(G, R);
@@ -55,8 +61,35 @@ class mathematical_functions has
 % INTERPOLATED (as sqrt/3 above: USAGE imi_draw_win.esp; numerics OURS)
 % LABEL: INFERENCE
 :atan(_Class, Y, X, R) :- float(Y, FY), float(X, FX), atan2(FY, FX, R);
+% cbcdss (IFS No.69, 2026-12-27): flow_win.esp:496-499 `:atan(#..., FY/FX,
+% Ra), Th0 is 180.0 * Ra / pi`: the arctangent of one number, in radians
+% (numerics OURS, atan/4's).
+% LABEL: INFERENCE (USAGE cbcdss)
+:atan(_Class, X, R) :- float(X, F), atan_of(F, R);
+% GRAPE (IFS No.29, 2026-12-26): the geometric mean of the participants'
+% comparison matrices, mat_ave.tree:54-59 and ave_mat.comp n_juokon/3:
+% `:ln(#mathematical_functions,Number,Ans)`, Ans / N, `:exp(..,Ave1,Ave)`
+% (exp/3 above).
+% INTERPOLATED (selector and arguments USAGE, above; body OURS: the
+% argument brought near 1, then the series): the natural logarithm of a
+% positive number (another fails).
+% LABEL: INFERENCE (the name and the call sites; the numerics OURS)
+:ln(_Class, X, R) :- float(X, F), F > 0.0, ln_of(F, 0.0, R);
 
 local
+ln_of(F, S, R) :- F > 1.5, !, F1 = F / 2.0, S1 = S + 0.6931471805599453, ln_of(F1, S1, R);
+ln_of(F, S, R) :- F < 0.75, !, F1 = F * 2.0, S1 = S - 0.6931471805599453, ln_of(F1, S1, R);
+ln_of(F, S, R) :- Y = (F - 1.0) / (F + 1.0), Y2 = Y * Y, ln_terms(Y, Y2, 0.0, 1, 12, T),
+        R = S + 2.0 * T;
+ln_terms(_, _, S, _, 0, S) :- !;
+ln_terms(P, Y2, S, K, N, R) :- integer_to_floating_point(K, D), S1 = S + P / D,
+        P1 = P * Y2, K1 = K + 2, N1 = N - 1, ln_terms(P1, Y2, S1, K1, N1, R);
+exp_of(F, R) :- F > 0.5, !, G = F / 2.0, exp_of(G, S), R = S * S;
+exp_of(F, R) :- F < -0.5, !, G = F / 2.0, exp_of(G, S), R = S * S;
+exp_of(F, R) :- exp_terms(1.0, F, 1.0, 1, 12, R);
+exp_terms(_, _, S, _, 0, S) :- !;
+exp_terms(T, X, S, K, N, R) :- integer_to_floating_point(K, D), T1 = T * X / D,
+        S1 = S + T1, K1 = K + 1, N1 = N - 1, exp_terms(T1, X, S1, K1, N1, R);
 float(X, X) :- floating_point(X), !;
 float(X, F) :- integer_to_floating_point(X, F);
 sqrt_of(F, 0.0) :- F =< 0.0, !;

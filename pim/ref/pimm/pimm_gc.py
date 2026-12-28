@@ -78,12 +78,13 @@ Ours, each for want of PIM/m's:
   - A record's link to the next goal (G_LINK) is kept if that goal
     is copied, else it is 0 (a goal on no list has a stale link that
     is never read); a shoen's list of parked goals is copied with it,
-    in order.  A goal only a dead variable could wake is not copied
-    (as VPIM's collector would find it; VPIM then reports it, PIMOS's
-    "deadlock", which is NOT done here): the shoen's count and the
-    machine's count of suspended goals keep it, so that what the
-    machine does next is what it would have done without the
-    collection.
+    in order.  A goal only a dead variable could wake is not
+    reached; since 2026-12-27 it is found and reported as a deadlock, as
+    VPIM's collector does and as ref/native's gc.rs does (lost_goals,
+    row 15 of docs/native_full_support.md), when its shoen takes the
+    exception; else the shoen's count and the machine's count of
+    suspended goals keep it, so that what the machine does next is what
+    it would have done without the collection.
   - The collection writes are not traced (the M lines would be as
     many as the cells copied); one line is: `K gc LO HP TO TOP SUM`,
     the old heap's bounds, the new heap's, from the load address, and
@@ -136,13 +137,14 @@ Refused (pimm.Unimplemented): a pointer into the dead part of memory
 below lo or at or above hp, a tag the collector does not know, the
 to-space not fitting.
 """
+import array
 import collections
 import itertools
 
 import pimm
 from pimm_layout import (G_LINK, G_STATUS, G_CODE, G_ARGN, G_ARGS, S_NEXT, S_GOAL,
-                         SH_PARENT, SH_REPORT, SH_GOAL, SH_SIZE, HEAP,
-                         HEAP_INSURANCE)
+                         SH_PARENT, SH_REPORT, SH_GOAL, SH_SIZE, SH_STATUS, HEAP,
+                         HEAP_INSURANCE, SUSPENDED, TAKEN, TERMINATED, REMOVED)
 
 GCHDR, GCFWD = 0x3c, 0x3d           # OURS: not in tagtbl.kl1
 K_GOAL, K_SUSP, K_SHOEN, K_MERGER = 1, 2, 3, 4
@@ -187,7 +189,8 @@ class Collector:
                                      'long_vector', 'mixed', 'merger', 'to_processor',
                                      'to_processor_packed',
                                      'mq', 'mwh', 'alarm', 'heap_alert', 'scsi',
-                                     'cur_shoen'), 0)
+                                     'cur_shoen',
+                                     'taken', 'lost', 'lost_merger'), 0)
         stubs = m.stubs
         self.to_processor = {m.load + s['addr']: int(n[len('$to_processor'):])
                              for n, s in stubs.items() if n.startswith('$to_processor')}
@@ -319,8 +322,23 @@ class Collector:
     def goal(self, g):
         if self.where(g) != 'from':
             return g
+        if self.m.deadlocks and self.now(g + G_STATUS)[1] & 3 == TAKEN and self.fwd(g) is None:
+            # a record already taken to run (or a reported deadlocked goal)
+            # that a hook left from a suspension on two or more variables
+            # still names: only its status is read again, so its arguments
+            # are not kept (gc.rs goal, row 15)
+            self.counts['taken'] += 1
+            new = self.block(g, G_ARGS, 'a goal record', 'goal', (GCHDR, K_GOAL << 24 | G_ARGS))
+            self.put(new + G_ARGN, (pimm.INT, 0))
+            return new
         n = G_ARGS + self.now(g + G_ARGN)[1]
+        n += self.record_tail(g, n)
         return self.block(g, n, 'a goal record', 'goal', (GCHDR, K_GOAL << 24 | n))
+
+    def record_tail(self, g, n):
+        """The cells a subclass keeps after a goal record's arguments (a
+        PE's priority, pimm_pe.py)"""
+        return 0
 
     def goals(self, g):
         """A list of goal records linked through G_LINK, each copied, in
@@ -392,7 +410,9 @@ class Collector:
             put(r + G_CODE, (pimm.INT, self.code(code)))
             for i in range(G_ARGS, n):
                 put(r + i, self.word(get(r + i)))
-            if code in self.to_processor:             # arg N + 1: {INT, the code}
+            # (a TAKEN record copied short has no arguments: nothing to move)
+            if code in self.to_processor and G_ARGS + self.to_processor[code] + 1 < n:
+                # arg N + 1: {INT, the code}
                 self.counts['to_processor'] += 1
                 i = r + G_ARGS + self.to_processor[code] + 1
                 w = get(i)
@@ -432,8 +452,8 @@ class Collector:
         else:
             raise pimm.Unimplemented('gc: header kind %d' % kind)
 
-    def scan(self):
-        p = self.to
+    def scan(self, p=None):
+        p = self.to if p is None else p
         while p < self.top:
             t, v = self.get(p)
             if t == GCHDR:
@@ -449,6 +469,150 @@ class Collector:
             else:
                 self.put(p, self.word((t, v)))
                 p += 1
+
+    # ---- the goals nobody can wake (row 15) -------------------------
+    # OURS after HELD-SOURCE VPIM, functions/f_gc_in_cluster.psl.c
+    # 600-816 (f_SweepOldAreaAndCopyPerpetualSuspendGoalToNewArea,
+    # f_SiftToFindMaximalGoals_Sub, f_ReportMaximalGoals_Sub), the same
+    # rules and order as ref/native's gc.rs lost_goals: a goal still
+    # suspended in the old area, not copied, whose shoen was kept and has
+    # not ended, could be woken by nobody; so is a merger with inputs left
+    # and its output open that was not copied.  VPIM finds them by a sweep
+    # of the old area; here the candidates are Machine.susp_known and
+    # merger_known.  Each is copied, then the maximal ones sifted, from
+    # the last down: a goal reachable through the hooks of a candidate's
+    # arguments (a merger's output) waits on that one and is not reported.
+    def lost_goals(self):
+        m = self.m
+        known, m.susp_known = m.susp_known, array.array('I')
+        mknown, m.merger_known = m.merger_known, array.array('I')
+        m.gc_lost, m.gc_lost_mergers = [], []
+        if not m.deadlocks:
+            return
+        get, fwd = self.get, self.fwd
+        lost, mlost = set(), set()
+        for g in known:
+            if not self.lo <= g < self.hp or fwd(g) is not None:
+                continue
+            t, st = get(g + G_STATUS)
+            if t != GCFWD and st & 3 == SUSPENDED and st >> 2 and self.shoen_alive(m.load + (st >> 2)):
+                lost.add(g)
+        for r in mknown:
+            if not self.lo <= r < self.hp or fwd(r) is not None:
+                continue
+            n, fp = get(r + 1), get(r + 2)
+            if n[0] != GCFWD and n[1] and fp[1] and self.open_output(get(r)) and self.shoen_alive(fp[1]):
+                mlost.add(r)
+        if not lost and not mlost:
+            return
+        start = self.top
+        new = [self.goal(g) for g in sorted(lost)]
+        mnew = [self.merger(r) for r in sorted(mlost)]
+        self.scan(start)
+        cands, gone = set(new), set()
+        for r in mnew:
+            gone.update(self.reached([get(r)], cands))
+        for g in reversed(new):
+            if g not in gone:
+                args = [get(g + G_ARGS + i) for i in range(min(get(g + G_ARGN)[1], 256))]
+                gone.update(x for x in self.reached(args, cands) if x != g)
+        m.gc_lost, m.gc_lost_mergers = [g for g in new if g not in gone], mnew
+        self.counts['lost'], self.counts['lost_merger'] = len(m.gc_lost), len(mnew)
+
+    @staticmethod
+    def kind(t):
+        return t & ~1 if t < 0x20 else t
+
+    def open_output(self, o):
+        """a merger's output still an unbound variable (one whose last
+        input closed keeps its count at 1, and its output is [])"""
+        for _ in range(1000):
+            if self.kind(o[0]) != pimm.REF:
+                break
+            o = self.now(o[1])
+        return self.kind(o[0]) in self.OPEN_TAGS
+
+    OPEN_TAGS = (pimm.UNDF, pimm.HOOK)          # (a PE adds its external ones)
+
+    def shoen_alive(self, sh):
+        if self.where(sh) == 'from':
+            sh = self.fwd(sh)
+            if sh is None:
+                return False
+        return self.get(sh + SH_STATUS)[1] not in (TERMINATED, REMOVED)
+
+    def reached(self, stack, cands):
+        """the candidate goals reachable from the words through hooks"""
+        out, seen_goal, seen, get = [], set(), set(), self.get
+        while stack:
+            t, v = stack.pop()
+            k = self.kind(t)
+            cells = 0
+            if k == pimm.REF:
+                cells = 1
+            elif k == pimm.LIST:
+                cells = 2
+            elif pimm.VECT0 + 2 <= k <= pimm.VECT0 + 12:
+                cells = (k - pimm.VECT0) // 2
+            elif k == pimm.HOOK:
+                while v and v not in seen:
+                    seen.add(v)
+                    h = get(v + S_GOAL)[1]
+                    if h not in seen_goal:
+                        seen_goal.add(h)
+                        if h in cands:
+                            out.append(h)
+                        stack += [get(h + G_ARGS + i) for i in range(min(get(h + G_ARGN)[1], 256))]
+                    v = get(v + S_NEXT)[1]
+            if cells and self.to <= v < self.top:
+                for i in range(cells):
+                    if v + i not in seen:
+                        seen.add(v + i)
+                        stack.append(get(v + i))
+        return out
+
+    def keep_known(self):
+        """the suspended goals and the mergers with inputs the collection
+        kept: the next collection's candidates"""
+        m = self.m
+        sites, m.blt_sites = dict(m.blt_sites), {}
+        raw, m.blt_known = m.blt_known, array.array('I')
+        if not m.deadlocks:
+            return
+        for i in range(0, len(raw), 2):
+            site = self.site(raw[i + 1])
+            if site is not None:
+                sites[raw[i]] = site
+        get, p = self.get, self.to
+        while p < self.top:
+            t, v = get(p)
+            if t == GCHDR:
+                if v >> 24 == K_GOAL and get(p + 1 + G_STATUS)[1] & 3 == SUSPENDED:
+                    m.susp_known.append(p + 1)
+                elif v >> 24 == K_MERGER and get(p + 2)[1]:
+                    m.merger_known.append(p + 1)
+                p += 1 + (v & 0xffffff)
+            elif t == pimm.CDESC and (v >> 24) & 7 != 6:
+                p += 1 + (v & 0xffffff)
+            else:
+                p += 1
+        for g, (md, off) in sites.items():
+            g, md = (self.fwd(a) if self.lo <= a < self.hp else a for a in (g, md))
+            if g is not None and md is not None and get(g + G_STATUS)[1] & 3 == SUSPENDED:
+                m.blt_sites[g] = md, off
+
+    def site(self, a):
+        """{module, offset} of the built-in at a (from-space addresses), as
+        pimm.py builtin_site finds them, or None"""
+        h = a
+        while self.mem.get(h, (0, 0))[0] not in (pimm.PREDH, GCFWD) or self.now(h)[0] != pimm.PREDH:
+            h -= 1
+            if h <= a - 0x100000:
+                return None
+        m = h - (self.now(h)[1] & 0xffffff)
+        if m not in self.mem or self.now(m)[0] != pimm.CDESC:
+            return None
+        return m, a - m
 
     def links(self):
         """Each copied goal's G_LINK: its target's new address if it was
@@ -514,8 +678,10 @@ class Collector:
         self.counts['cur_shoen'] = int(cur != 0)
         self.more_roots()
         self.scan()
+        self.lost_goals()
         self.links()
         self.after_scan()
+        self.keep_known()
         new_cells = [self.get(a) for a in range(self.to, self.top)]
         total = checksum(new_cells)
         # the from-space is dead: removed, so that a pointer into it
@@ -559,8 +725,13 @@ def collect(m):
     (a PE, pimm_pe.py), else this one.  Deadlock detection's tables
     (pimm.py Machine.dl_tables: cell and record addresses, which the
     collection moves) are dropped after it: a deadlock that depends on
-    what they held is then missed, never invented (OURS)."""
+    what they held is then missed, never invented (OURS).  Then the goals
+    and mergers the collection found nobody can wake are reported."""
+    for k in ('susp_known', 'merger_known', 'blt_known'):       # (none in an older pickle)
+        m.__dict__.setdefault(k, array.array('I'))
+    m.__dict__.setdefault('blt_sites', {})
     r = getattr(m, 'Collector', Collector)(m).run()
     m.__dict__.pop('_dl_void', None)
     m.__dict__.pop('_dl_alone', None)
+    m.report_lost()
     return r

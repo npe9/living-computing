@@ -1,0 +1,74 @@
+%  TR-226 PDF p20, Fig. 6 (printed folio 19), PRINTED: "an example of the KS
+%  description format", transcribed from the page image as printed, its
+%  slips kept: the commas left out after `self`, `number^_` and
+%  `Opposide-bank`, the spelling `Opposide-bank`, and in the last rule
+%  Opposite-bank, which no condition binds.  The templates are not printed
+%  (farmer.kb has them).  It is a fragment: farmer.kb is the program that runs.
+*---------------------------------------------------------------
+*          PROTON-PROGRAM OF Dilemma of Farmer
+*---------------------------------------------------------------
+
+*** KNOWLEDGE SOURCE ***
+
+ks:dilemma_of_farmer,
+        strategy:crs,
+        type    :fc.
+
+preparation::
+        hit:single,
+        te:start:Start#(flg^on)
+==>
+        remove(te:start:Start),
+        make(te:opposite-side:OS1#(this-bank^bank-1, another-bank^bank-2)),
+        make(te:opposite-side:OS2#(this-bank^bank-2, another-bank^bank-1)),
+        make(te:safe-check:Safe-check#(flg^ok)),
+        make(te:repeat-check:Repeat-check#(flg^ok)),
+        make(te:hypo:Hypo#(level^0,
+                           parent^self
+                           number^_
+                           farmer^bank-1
+                           fox^bank-1
+                           goat^bank-1
+                           cabbage^bank-1)).
+
+farmer-to-another-bank::
+        hit:multiple,
+        te:opposite-side:OS#(this-bank^bank-2, another-bank^bank-1),
+        te:hypo:Hypo#(level^No,
+                      number^Number,
+                      farmer^bank-2,
+                      fox^Bank1,
+                      goat^Bank2,
+                      cabbage^Bank3)
+==>
+        {N is No + 1},
+        make(te:hypo:NewHypo#(level^N,
+                              parent^Number,
+                              number^_
+                              farmer^bank-1,
+                              fox^Bank1,
+                              goat^Bank2,
+                              cabbage^Bank3)),
+        {nl, write("Farmer only crosses to another bank")}.
+
+farmer-and-fox-to-another-bank::
+        hit:multiple,
+        te:hypo:Hypo#(level^No,
+                      number^Number,
+                      farmer^Bank,
+                      fox^Bank,
+                      goat^Bank1,
+                      cabbage^Bank2)
+==>
+        {N is No + 1},
+        make(te:hypo:NewHypo#(level^N,
+                              parent^Number,
+                              number^_,
+                              farmer^Opposide-bank
+                              fox^Opposite-bank,
+                              goat^Bank1,
+                              cabbage^Bank2)),
+        {nl, write("Farmer crosses to "), atom_to_string(Opposite-bank, OB),
+         write(OB), write("with Fox")}.
+
+end.

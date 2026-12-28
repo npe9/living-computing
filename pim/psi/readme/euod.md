@@ -19,9 +19,21 @@ Labels as in `tools/agent_rules.md`.
 
 ## Verdict
 
-**RUNS-NO-ORACLE. The run goes from the system menu through defining
-a logic's syntax, generating its parser and testing it, to the empty
-INFERENCE_RULE window.**
+**RUNS-MATCHES on p107's operations on a sheet of thought (2026-12-27):
+the forward, backward and interpolated derivations and the joining and
+separating of proof fragments, each ending in the tree p107 prints.** The
+run goes from the system menu through defining a logic's syntax,
+generating its parser and testing it, and defining the inference rules.
+Two routes (`psi/euod.py run --route`):
+- `start` (2026-12-26): p105's syntax and ⊃E, and p107's forward
+  derivation, `A  A⊃B → 規則を指定 (⊃E) → A A⊃B / B`.
+- `p107` (2026-12-27): the rest of p107, below. The proofs are read from
+  the program's own objects (`euod.sheet_trees`), not off the screen.
+Not driven: p107's 仮定入力/定理入力 with quantifiers (the slides print no
+syntax for ∀), and its その他の支援ツール (the calculator, the wff editor,
+the soft keyboard). The
+screens' layout has no oracle (no 1989 screen of these windows is
+legible enough to compare dot for dot).
 
 - Compiled from the held source by espc. The archive holds no compiled
   code: 162 classes, 0 failed, 42 refused predicates (36 since 2026-12-15: espc's set_slot/3 row, added for CIL, compiles kk_delete). The repairs are
@@ -43,7 +55,8 @@ INFERENCE_RULE window.**
 
 ## The run
 
-`python3 -I psi/euod.py run [--png DIR] [--report]`, about 2.5 s.
+`python3 -I psi/euod.py run [--png DIR] [--report]`, about 10 s.
+`--report` writes no PNGs; run it again with `--png` for the screens.
 
 | # | stage | what happens (screens checked by eye) |
 |---|---|---|
@@ -60,11 +73,41 @@ INFERENCE_RULE window.**
 | 11 | all_syntax | an empty line: **`formula, formula1, formula2 ... success.`** |
 | 12 | test_exit | `exit` ends the test loop |
 | 13 | inference_rule | INFERENCE_RULE (two clicks, see below): the rule name menu, `** new **`, `** exit **` |
-| 14 | rule_new | `** new **`: "INFERENCE_RULE:pred", with the held ifr_icon.font icons (arrows, pencil) |
+| 14 | rule_new | `** new **`: "INFERENCE_RULE:pred", with the held ifr_icon.font icons (arrows, pencil), its name, rule and condition panes a font cell high |
+| 15 | rule_name | the name pane clicked, `>E` typed in the INPUT window: `name:>E` |
+| 16 | premise1 | the rule pane clicked at the premise place, RETURN, `A` typed |
+| 17 | premise2 | beside it, `A>B` |
+| 18 | conclusion | below the bar, `B`: `A A>B` over `B` (p105's ⊃E) |
+| 19 | rule_save | the save icon (the cylinder): `" saved "`; ras:THEORY>pred>inference_rule holds `>E` |
+| 20 | sheet | SHEET_OF_THOUGHT: the proof name menu "PROOF:pred" (`** new **`, `** exit **`, `** work **`) |
+| 21 | sheet_new | `** new **`: "SHEET_OF_THOUGHT:pred" with its icons and `sheet_1` |
+| 22 | assume_a | a click in the sheet (the to-click), RETURN: the COMMAND menu; `assumption`, `A` typed: `[A]` numbered 1 |
+| 23 | assume_ab | the same to the right: `[A>B]` numbered 2 |
+| 24 | forward | the right button on `[A]` and on `[A>B]` (the from-clicks), RETURN: deduce_forward's rule menu: INFERENCE_RULE (`>E`), REWRITING_RULE, DERIVED_RULE, COMMAND (cancel, discharge, search_rule(input), search_rule, --call_prover--) |
+| 25 | apply_rule | `>E` chosen: **`B` under the premises, with `(>E{1,2})`** (p107) |
 
-**The stop.** The rule window's read loop sends
-`labeled_superior_window:read_with_code/4`, which is not stood in
-(euodhilos##ras_as_rule_editor_window @66).
+**The end.** Every process waits for input
+(`would suspend: no process is ready`) after the forward derivation.
+The bar under the premises is short and the rule's name is drawn over
+its right part; that is the held layout (PROOF/proof1.esp:498-521
+calculate_line: the name starts at the node's width less its own), not
+a stand-in's.
+
+The route's input is OURS where nothing prints it: the click places
+(read off the screens), the INPUT window clicked before typing (the
+held editors read it with getl, ras_with_input_window), and a click that
+selects the sheet again after the INPUT window (the first click on
+another window only selects it, as observed for the function menu).
+
+**Printing** (`--route print`, 2026-12-27). `print` in SYNTAX's menu runs
+the held `hardcopy_use` (`DEF/def.esp:899-916`): current_buffer, then
+saved_syntax, each a page with the text drawn twice as large. The held
+file listing (`WFFED/wffed2.esp:1046-1125` kk_print, sent from the debugger,
+OURS) prints the saved file with the
+date, time, name and page number. Both go through the spooler
+([`spooler.md`](spooler.md)). `hardcopy_use` counts its window in characters
+and takes write_line/2 to end the line; both are models of `euod.py` for that
+class alone (INFERENCE from its own arithmetic).
 
 The syntax typed is the p105 example with these changes (each OURS or
 INFERENCE):
@@ -73,6 +116,34 @@ INFERENCE):
 - the last rule and the `operator` line end in `.`, not `;`. The
   generator reads the file as two terms with gett/2: the rules, then
   the operator declaration (BUP/bup.esp:332-353, 529-541, 899).
+
+### The route p107 (2026-12-27)
+
+The syntax gets p107's letters C, D and E too (OURS: rows of
+`basic_formula`), so that the last figure is run letter for letter. The
+rules written are >E, &I (`A B / A&B`), and for the fragments, whose rules
+p107 does not name, r1 (`B / C`) and r2 (`C D / E`) (names OURS). In the
+rules the letters are constants: a metasymbol is a nonterminal named
+`meta_*` (DB/db1.esp:816-818), which the slides' syntax does not show.
+
+| p107 | what is done | the proof after it |
+|---|---|---|
+| 後ろ向き(上への)導出 | sheet_1: [A&B]; the arrow icon turned up; the from-click; RETURN; `&I` in the rule menu | `([A] [B]) /&I/ A&B` |
+| 補間導出, from the conclusion | sheet_2: [A&B] from-clicked; RETURN; `search_rule(input)`; "Input expressions to be deduced>" A, B | the same: the held search finds `&I` |
+| 補間導出, from the premises | sheet_3: the arrow down; [A] and [B] from-clicked; `search_rule(input)`; "conclusion expression>" A&B | the same |
+| 証明断片, before | sheet_4: the two fragments derived | `([A] [A>B]) /r/ B` and `(([B]) /r1/ C [D]) /r2/ E` |
+| Bで結合 | the to-click on [B], the from-click on B, the copy icon turned to move, RETURN | `((([A] [A>B]) /r/ B) /r1/ C [D]) /r2/ E`, one tree |
+| Bで分離 | the from-click on B, the to-click left of the tree, RETURN | the two fragments again, [B] an assumption with a new number |
+
+- p107's figure for 補間導出 has A, B and A&B on the sheet and
+  規則を探索. The held program has that as `search_rule(input)`, in either
+  direction (PROOF/proof2.esp:1049-1081, :1149-1167); both are run.
+- 結合 and 分離 are the held execute_move/1 (proof2.esp:3200-3216):
+  connect/4 unifies the root with the leaf, and delete_tree/4 leaves the
+  leaf as an assumption. The archive also holds a class with
+  connect_same_wff/2 and separate_proof/2 (prf_with_proof_manipulator),
+  but the held prf_editor has it commented out (proof1.esp:1160), so it
+  is not what the 1992 program ran.
 
 ## FINDINGS
 
@@ -143,7 +214,71 @@ INFERENCE):
   - class `rename/5` (INFERENCE; the last two arguments are left
     unbound, OURS).
 
+### 2026-12-27 (the route p107)
+
+- `euod_esp/ras_with_input_window.esp`: ask_what_multi/3 (INFERENCE from
+  its one held caller, proof2.esp:1151: a list of lines under one prompt;
+  an empty line ends it, OURS). It was a missing method of the lost class.
+- `standin/as_markers.esp`: reshape_marker/7 takes its place and size in
+  the window's inside units, as both held callers give them. Before, the
+  sheet's click markers were a few dots at its top left; now they lie on
+  the formulas (euod_24_forward re-rendered).
+
+### New 2026-12-26 (the rule editor and the sheet of thought)
+
+- `standin/standard_popup_superior_window.esp`,
+  `standard_temporary_scrolling_menu.esp`,
+  `standard_popup_scrolling_menu.esp`,
+  `standard_popup_multi_select_scrolling_menu.esp`: nature lists only
+  (INFERENCE; USAGE PROOF/proof2.esp:81, :3332, :2782, :30, :4694;
+  proof1.esp:84). The last three are cbcdss's and sme's since the merge of
+  2026-12-27 (richer: scrolling, several items chosen); the session draws
+  the same dots with them.
+- `euod_esp/euodhilos.esp`: `command(sheet_of_thought, Obj)` creates the
+  prf_editor, sends `activate_proof_name_menu(E, 0)` and starts its
+  process (INFERENCE: the editor's port set is empty, and nothing held
+  sends activate_proof_name_menu/2; proof2.esp:3476, 3558-3576). Without
+  it the editor's receive loop spins on an empty port set.
+- Models in `euod.py`:
+  - `symbolizer get_atom/3` as kl0's enter_atom (PRINTED
+    program-e.tex:6748-6753 get_atom; the failing branch not modelled,
+    INFERENCE);
+  - `process get_package/2` answers login.com's package `euodhilos`
+    (INFERENCE: the stand-in login does not read login.com's
+    `package :-` line; without it the generated unparser, catalogued into
+    `user`, named simpos##unparser_algorithm);
+  - `two_three_tree` (the shared `psi/two_three_tree.py`, as KWIC and
+    CIL install it): the sheet's rule index, proof2.esp:1203-1209.
+- Class switches set by `euod.py` install, off for every other run:
+  - `basic_window font_cell_units`: a `dots` window's inside units are
+    its font's cell (TM-115's font_13 cell unit; window.md's version
+    table), so the rule window's panes are a line high, not 1-2 dots
+    (ruled1.esp:710-716), and the sheet draws its proof rows in cells
+    (proof1.esp:392-394, 536). INFERENCE.
+  - `basic_window right_button`: the right button on a window that binds
+    nothing to it is that window's input `mouse#r` (TM-125 p18 2); the
+    rule editor and the sheet bind it to the from-click (ruled1.esp:987,
+    proof1.esp:1120). INFERENCE.
+
 ### Changed (additive)
+
+- 2026-12-26:
+  - `as_superior`: read_with_code/4 (`{Source, Data, Code, _, _}` from
+    the buffer; INFERENCE, USAGE RULED/ruled1.esp:855, kwic-esp
+    inEditor1.esp:120, kwMan.esp:163).
+  - `list`: add_after/3, add_before/3, remove_at/3 (PRINTED TR-056
+    pp7-8 for selectors and argument order; failing when no element is
+    at N, INFERENCE).
+  - `list_tap`: get_except_void/2 (as get/2; INTERPOLATED, USAGE
+    db1.esp:519-526, db3.esp:66, :253).
+  - `as_menu`: retrieve_all_strings/2 (the items' strings; INFERENCE,
+    USAGE def.esp:2394-2398).
+  - `as_markers`: get_marker_type/3, reshape_marker/7 (INFERENCE, USAGE
+    proof1.esp:395-397, wffed1.esp:2232-2236).
+  - `labeled_sash`: get_title/2, the converse of set_title/2 (INFERENCE,
+    USAGE proof2.esp:146, :3256).
+  - `essential_window`: get_inside_size/3 in cells under
+    font_cell_units (above).
 
 - `set`: put_contents/2, in/2.
 - `monogyny_hash_index`: put_contents_with_key/2.
@@ -168,12 +303,32 @@ INFERENCE):
 2. **`syntax..` in kl0.py fs_walk.** Recommended: move
    `euod.dotted_names` into kl0.py's fs_walk, as TR-524 p9 reads.
    kl0.py was another agent's file, so the wrapper is session-scoped.
-3. **`read_with_code/4`, the stop.** Recommended: stand it in on
-   labeled_superior_window from its held callers (not yet read). After
-   it, the only printed source for a rule's notation is the slides.
+3. **`read_with_code/4`.** Done 2026-12-26 (as_superior.esp, from its
+   three held callers; cbcdss, 2026-12-27, stood it in the same way).
+5. **login.com's package line.** The stand-in login does not read
+   `package :- X .`; EUODHILOS answers it with a session model.
+   Recommended: have the login stand-in set the process's package from
+   login.com for every session (it moves no other run that does not
+   catalogue classes, but it is a shared change). Note: the model sits
+   in kl0's module-wide SIMPOS_MODELS, so it also answers for any machine
+   built later in the same Python process (the tests run euod.py in a
+   child process; nothing else shares one with it today).
+6. **The two class switches.** Owner decision 2026-12-27: they stay
+   per-session as they are. font_cell_units and right_button are
+   per-session because turning them on for every run moves other apps'
+   screens (font_cell_units for every window blanked Pmacs's SYNTAX
+   pane). Recommended: keep them per-session until the window system's
+   unit rule (TM-115 vs TM-125) is settled for every app.
+   Since 2026-12-27 every window that is no menu gets `mouse#r` (cbcdss);
+   right_button now only makes the click take the keys too.
 4. **The keypad#/meta# values.** They are OURS, chosen only to be
    distinct from key codes. Recommended: keep them until a held table
    gives the real values.
+
+**Owner, 2026-12-27 (standing answer, "do recommended"):** the recommended
+option on each. 1, 4 and 6 are how it is now; 2 (`euod.dotted_names` into
+kl0.py's fs_walk) and 5 (the login stand-in reads login.com's `package`
+line for every session) are not made yet.
 
 Also noted, not driven:
 - The typed syntax is saved correctly, but the SYNTAX pane stayed blank
@@ -188,8 +343,12 @@ Also noted, not driven:
 
 ## Screens
 
-`docs/simpos/screens/euod_1_menu.png` … `euod_14_rule_new.png` (the
-table above).
+`docs/simpos/screens/euod_1_menu.png` … `euod_25_apply_rule.png` (the
+table above; euod_14 drawn again 2026-12-26, the panes a cell high;
+euod_24 2026-12-27, the markers on the formulas). The route p107:
+euod_26_back_menu, 27_backward, 28_inter_ask, 29_inter_back,
+30_inter_ask2, 31_interpolated, 32_join_marks, 33_joined,
+34_separate_marks, 35_separated.
 
 ## Pins moved (2026-12-10, on this branch)
 
@@ -250,11 +409,31 @@ table above).
 
 ## Injections
 
-`python3 tools/inject_run.py tools/injections/euod.json`: **23
-injections, all caught as documented** (OBSERVED 2026-12-10). The
-failed set is in the JSON's `expect` for each. In short:
-- the route (`test_route`, and `test_theory_files` where the run stops
-  before make) catches every model and reconstruction;
+`python3 tools/inject_run.py tools/injections/euod.json`: **46
+injections, all caught** (OBSERVED 2026-12-27, the whole table re-run on
+the merged tree; 23 from 2026-12-10, 17 from 2026-12-26, 6 new for p107).
+The failed set is in the JSON's `expect` for each. Whatever stops the route
+before the sheet now fails the four p107 tests as well (test_backward,
+test_interpolation, test_join_and_separate, test_screens). Three injections
+were rewritten because the merge had made them harmless: hash_index has a
+put_contents_with_key/2 of its own now, which a missing one falls back to
+(the injection takes out both), a right click is delivered to every window since cbcdss
+(right_click_not_delivered replaces right_button_off), and the popup
+scrolling menu names its natures itself. In short:
+- the route (`test_route`, `test_sheet_of_thought`, and
+  `test_theory_files` where the run stops before the rule is saved)
+  catches every model, switch, stand-in method and reconstruction; the
+  2026-12-10 ones now also fail `test_sheet_of_thought` (the run stops
+  before the sheet);
+- the ones that act only on the sheet of thought (right_button,
+  default_package, two_three_tree, retrieve_all_strings, the markers,
+  get_title, the sheet's cell size, the popup menu's nature) fail
+  `test_route` and `test_sheet_of_thought` but not `test_theory_files`:
+  the rule is saved before them;
+- two route injections check the result, not a stop: the rule's
+  conclusion typed `A` (route_conclusion_a) and the second from-click
+  dropped (route_second_from_click_dropped) each fail `test_route` and
+  `test_sheet_of_thought`;
 - the units catch set, operator_pool, monogyny_hash_index, messenger,
   the markers, espc, the reader and putt;
 - `standard_window_without_markers` is caught by the unit only. The

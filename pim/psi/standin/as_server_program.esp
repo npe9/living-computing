@@ -1,0 +1,40 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% `as_server_program`: the nature of a program that net_spawn_user starts on
+% this PSI.  Selectors from held source (GRAPE input.talk and output.talk,
+% gog REMOTE_P.ESP, kappa2 REMUSR.ESP).
+
+class as_server_program has
+
+nature as_program;
+
+instance
+
+attribute line := 0, con_node := 0, con_type := 0, con_user := 0, con_message := nil, answer := 0;
+
+% INTERPOLATED: output.talk `:convert_con_req(OBJ,Node,Type,User,_,_)`, its
+% comment: type 1 a PSI, 0 a VAX; REMUSR.ESP names the last two Answer and
+% Message and gives no answer when Answer is 1
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE callers; body OURS)
+:convert_con_req(P, Node, Type, User, Answer, Message) :- Node = P!con_node, Type = P!con_type,
+        User = P!con_user, Answer = P!answer, Message = P!con_message;
+
+% INTERPOLATED: `:give_answer(OBJ, success, nil)`, `invalid_user`; the reply
+% goes to the net_spawn_user that waits (connection_reply_packet_v1)
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE callers; body OURS)
+:give_answer(P, Status, Message) :- P!answer == 0, P!answer := 1,
+        :self(#process, Q), :get_number(#process, Q, N),
+        :take(#connection_reply_packet_v1, R), :set_reply(R, N, Status, Message), sent(P!line, R);
+
+% INTERPOLATED: `:get_line(OBJ,Line)`
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE callers; body OURS)
+:get_line(P, Line) :- Line = P!line;
+
+local
+
+% a caller that has gone is found at the next receive
+sent(L, B) :- :send(L, B), !;
+sent(_, _);
+
+end.

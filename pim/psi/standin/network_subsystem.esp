@@ -1,28 +1,40 @@
 % SCAFFOLDING stand-in for SIMPOS's class `network_subsystem`, compiled by
 % psi/espc.py into the package `simpos`.  It is NOT SIMPOS: no part of
-% `network_subsystem` is printed or held, and NO NETWORK IS MODELLED.
-% Step 3m (docs/simpos/boot_route.md §6).  Its one method is
-% INTERPOLATED (labelled) from:
-%   - pimfep##pimos_remote_login_replier initiate_listener/1 @2d9-316
-%     (held .ptf, cells read 2026-11-25 with psi/fepread/ptfread.py): the
-%     first clause sends `:is_installed(#network_subsystem)` and then
-%     creates a `#network_listener` (notify), a user profile and the
-%     replier's listener; the second clause (@315-316) is `true`, so a PSI
-%     whose network subsystem is not installed initiates the replier with
-%     no listener and goes on;
-%   - pimos_remote_login_server create_socket/2 @464, @4ac: the same test
-%     on the lia and tcpip branches only, never on local_login;
-%   - docs/simpos/required/classes.tsv (row `network_subsystem`):
-%     referenced by pimfep and pimmcsp only.
-% Model (OURS): is_installed/1 FAILS.  This PSI model has no LIA or
-% Ethernet board, so the answer the held code is written to handle (its
-% `true` clause) is the honest one; contrast common_network.esp, whose
-% callers have no clause for "not installed".
+% `network_subsystem` is printed or held.  docs/lia_net.md has the search,
+% the specification and the citations.
+%
+% Step 3m (docs/simpos/boot_route.md §6) stood in is_installed/1 alone, and
+% it failed: a PSI with no LIA.  Since 2026-12-27 (LIA-net) it succeeds once
+% initiate/1 has run, which a boot program of a PSI on a LIA net sends
+% (psi/lianet.py); every other run is as before.  The held senders:
+%   - pimfep##pimos_remote_login_replier initiate_listener/1 @2d9-316: the
+%     first clause goes on with a network_listener, the second (@315-316),
+%     `true`, is for a PSI whose network is not installed;
+%   - pimos_remote_login_server create_socket/2 @464, on the lia branch.
 
 class network_subsystem has
 
-% INTERPOLATED from: the replier's initiate_listener/1 (see above).  OURS:
-% it fails, no network is installed.
-:is_installed(Class) :- fail;
+attribute installed := no, node := 0;
+
+% INTERPOLATED from: the held senders above.  OURS: a flag
+% LABEL: INFERENCE (selector HELD-CALLER; body OURS)
+:is_installed(Class) :- Class!installed == yes;
+
+% INTERPOLATED (selector and body OURS): the NCP started: the address
+% table read, this PSI's node object, and the three processes of IPSJ 33rd
+% 4D-9 Fig. 2 (network manager, LIB handler, network timer).  Fails when
+% the table does not have this PSI's own name.
+% LABEL: OURS
+:initiate(Class) :-
+        :initiate(#network_address_table),
+        :get_my_node(#network_node_name, Name), :machine(#network_address_table, Name, Machine),
+        :create(#network_node, Machine, Node), Class!node := Node,
+        :initiate(#network_manager), :initiate(#lib_handler), :initiate(#network_timer),
+        started(#network_manager), started(#lib_handler), started(#network_timer),
+        Class!installed := yes;
+
+local
+
+started(C) :- :create(C, Program), :create(#process, P), :activate(P, Program);
 
 end.

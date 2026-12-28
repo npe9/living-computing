@@ -637,10 +637,33 @@ fn exclusive_or(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) ->
     }
 }
 
+/// complement(Integer, ^NewInteger), 23:ED r_r (pimm.py i_complement):
+/// the PIMOS manual's e-builtin.tex 405-419; colodex's test_ex:t
+fn complement(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
+    match m.g_int(x) {
+        Some(a) => {
+            m.set_reg(y, w(INT, !a as u32));
+            ok()
+        }
+        _ => m.guard_fail(),
+    }
+}
+
 fn and(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
     match (m.g_int(x), m.g_int(y)) {
         (Some(a), Some(b)) => {
             m.set_reg(z, w(INT, (a & b) as u32));
+            ok()
+        }
+        _ => m.guard_fail(),
+    }
+}
+
+// pimm.py i_or (2026-12-26)
+fn or(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    match (m.g_int(x), m.g_int(y)) {
+        (Some(a), Some(b)) => {
+            m.set_reg(z, w(INT, (a | b) as u32));
             ok()
         }
         _ => m.guard_fail(),
@@ -897,7 +920,7 @@ fn put_list(m: &mut Machine, _pc: u32, x: u32, _y: u32, _z: u32, _c16: u32) -> R
 fn put_vector_n(m: &mut Machine, n: u32, x: u32) -> Res {
     let a = m.alloc(n)?;
     m.set_sp(a);
-    m.set_reg(x, w(VECT0 + 2 * n + 1, a));
+    m.set_reg(x, w(VECT0 + 2 * n + new_vector_mrb(), a));
     ok()
 }
 
@@ -1058,12 +1081,12 @@ fn put_reused_structure(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16:
         }
         let (new, a) = m.vnew(z)?;
         m.set_sp(a);
-        m.set_reg(x, w(v.t, new.v));
+        m.set_reg(x, w(if new_vector_mrb() == 0 { new.t } else { v.t }, new.v));
         return ok();
     }
     let a = m.alloc(z)?;
     m.set_sp(a);
-    m.set_reg(x, w(if v.k() == LIST { LIST } else { v.t }, a));
+    m.set_reg(x, w(if v.k() == LIST || new_vector_mrb() == 0 { v.k() } else { v.t }, a));
     ok()
 }
 
@@ -1579,7 +1602,7 @@ fn string_op(op: u32, a: u32, b: u32) -> u32 {
 fn string_operation(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
     let w4 = m.cell(pc + 1).v >> 24;
     m.builtin("string_operation", &[x, y, z, w4], &[], Some(|m, v| {
-        if matches!(m.vsize(v[1]), Some(3) | Some(5)) {
+        if matches!(m.vsize(v[1]), Some(3..=5)) {
             m.unbound_elements(v[1])
         } else {
             Ok(vec![])
@@ -1588,7 +1611,9 @@ fn string_operation(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32)
         let op = m.need_int(v[0])?;
         let vv = v[1];
         let n = m.vsize(vv);
-        if !matches!(n, Some(3) | Some(5)) || !(0..=15).contains(&op) {
+        // of three: the unary form; of four: the shifting one, Str1 against
+        // itself from Pos2 (pimm.py i_string_operation)
+        if !matches!(n, Some(3..=5)) || !(0..=15).contains(&op) {
             return unimpl(format!("string_operation {} on {}", op, vv.repr()));
         }
         let n = n.unwrap();
@@ -1596,6 +1621,8 @@ fn string_operation(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32)
         let mut e: Vec<W> = (0..n).map(|i| m.deref(m.get(base + i))).collect();
         if e.len() == 3 {
             e.push(e[0]);
+        }
+        if e.len() == 4 {
             e.push(e[1]);
         }
         let p1 = m.need_int(e[0])?;
@@ -2015,11 +2042,71 @@ impl Machine {
         if self.multi {
             return self.pe_merger_tail_other(tref, c, cell);
         }
-        self.merger_tail_other_base(cell)
+        self.merger_tail_other_base(tref, c, cell)
     }
 
-    pub fn merger_tail_other_base(&mut self, cell: W) -> R<Option<W>> {
+    pub fn merger_tail_other_base(&mut self, tref: W, c: u32, cell: W) -> R<Option<W>> {
+        if cell.k() == HOOK {
+            self.merger_wait(tref, w(REF, c))?;
+            return Ok(None);
+        }
+        if cell.t == MGHOK {
+            self.merger_merger(w(REF, c), tref)?;
+            return Ok(None);
+        }
         unimpl(format!("merger: the input's tail {} is not a plain variable: not read on the firmware", cell.repr()))
+    }
+
+    /// pimm.py merger_wait (2026-12-27): the merger input strm unified with
+    /// the variable var goals wait on, a unifier goal hooked on var.
+    /// HELD-SOURCE: VPIM f_Unify_MGHOK_HookGrp_Sub, f_HookUnifier_Sub
+    /// (not on several PEs: refused there)
+    pub fn merger_wait(&mut self, var: W, strm: W) -> R<()> {
+        // the old cell is a path to the variable whichever its MRB (pimm.py)
+        let rec = self.get(strm.v).v;
+        self.put(strm.v, w(REF | 1, var.v))?;
+        let c = self.alloc(1)?;
+        self.put(c, w(MGHOK, rec))?;
+        // the variable's path MRB on: the merger copies (pimm.py)
+        let a = [marked(var), w(REF, c)];
+        self.set_argv(1, a[0]);
+        self.set_argv(2, a[1]);
+        let addr = self.st.stub_merger_unify;
+        let g = self.record(SUSPENDED, addr, &a, None)?;
+        self.nsusp += 1;
+        self.hook(g, var.v)
+    }
+
+    /// pimm.py merger_merger (2026-12-27): two merger inputs unified.
+    /// HELD-SOURCE: VPIM f_Unify_MGHOK_MGHOK_Sub
+    fn merger_merger(&mut self, a: W, b: W) -> R<()> {
+        if self.multi {
+            return unimpl("two merger inputs unified: not on several PEs");
+        }
+        if a.v == b.v {
+            return Ok(());
+        }
+        if (a.t | b.t) & 1 == 0 {
+            return unimpl("two merger inputs unified, both MRB off: a deadlock");
+        }
+        let (low, keep) = if a.t & b.t & 1 != 0 {
+            let (low, high) = if a.v < b.v { (a, b) } else { (b, a) };
+            let other = self.get(high.v);
+            self.put(high.v, w(REF | 1, low.v))?;
+            let c = self.alloc(1)?;
+            self.put(c, other)?;
+            (low, w(REF, c))
+        } else if a.t & 1 != 0 {
+            (a, b)
+        } else {
+            (b, a)
+        };
+        let c = self.alloc(1)?;
+        let cell = self.get(low.v);
+        self.put(c, cell)?;
+        self.put(low.v, w(UNDF, 0))?;
+        self.merger_wait(low, keep)?;
+        self.merger_wait(low, w(REF, c))
     }
 
     pub fn merger_bind_base(&mut self, strm: W, x: W) -> R<()> {
@@ -2035,9 +2122,10 @@ impl Machine {
                 self.put(v.v, w(REF | (v.t | strm.t) & 1, c))?;
                 return Ok(());
             }
-            return unimpl(format!("merger input unified with {} ({}): not read on the firmware",
-                                  if cell.t == MGHOK { "another merger input" } else { "a variable goals wait on" },
-                                  cell.repr()));
+            if cell.k() == HOOK {
+                return self.merger_wait(v, strm);
+            }
+            return self.merger_merger(strm, v);
         }
         self.merger_parent_check(rec)?;
         if strm.t & 1 != 0 {
@@ -2176,10 +2264,24 @@ impl Machine {
     /// cell (`default`) goes to f_UnifyRetryByDcode_Sub, the generic
     /// unifier (native_full_support row 2: before this, the message was
     /// written into the import cell and never reached its reader)
-    fn merger_output(&mut self, out: W, x: W) -> R<()> {
+    pub fn merger_output(&mut self, out: W, x: W) -> R<()> {
         let o = self.deref(out);
         if !Machine::unbound(o) {
-            return unimpl(format!("merger output already bound to {}: not decoded", o.repr()));
+            // [] on an output that is [] (pimm.py merger_output, HELD-SOURCE)
+            if o.k() == ATOM && o.k() == x.k() && o.v == x.v {
+                return Ok(());
+            }
+            if self.multi {
+                // bound by the reader itself (alignga's master ends its
+                // stream with [], IFS 94, 2026-12-27; then the merger
+                // closes it): the same `default` arm, the generic unifier
+                // (also f_Unify_MGHOK_NIL_Sub's)
+                self.ran("merger output already bound");
+                return self.unify(o, x);
+            }
+            // one machine: a goal that unifies the two, in the current shoen
+            let sh = self.shoen;
+            return self.merger_goal(sh, o, x);
         }
         if self.get(o.v).t == MGHOK && x.k() == LIST {
             let r = self.get(o.v).v;
@@ -2330,19 +2432,23 @@ fn predicate_to_code(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32
     Ok(Next::Jump(pc + 2))
 }
 
+/// apply's most arguments (OURS): the argument registers from the second on.
+/// 16 until 2026-12-27; QUIXOTE (IFS No.11) applies a predicate of 20
+const APPLY_MAX: u32 = 31;
+
 fn apply(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
     m.builtin("apply", &[x, y], &[], None, |m, v| {
         let (code, args) = (v[0], v[1]);
         let n = m.vsize(args);
         let head = if code.t == COD { Some(m.get(code.v - 2)) } else { None };
         let ok_ = match (head, n) {
-            (Some(h), Some(n)) => h.t == PREDH && n <= 16 && n == h.v >> 24,
+            (Some(h), Some(n)) => h.t == PREDH && n <= APPLY_MAX && n == h.v >> 24,
             _ => false,
         };
         if !ok_ {
             let text = format!("built-in exception: apply({}, {})", code.repr(), args.repr());
             // VPIM kblt_b_apply: illegal_input (Code not a code, ArgV
-            // not a vector), arity_mismatch; more than 16 arguments is
+            // not a vector), arity_mismatch; more than APPLY_MAX arguments is
             // this model's limit, still refused
             return match (head, n) {
                 (Some(h), _) if h.t != PREDH => unimpl(text),
@@ -2920,6 +3026,31 @@ fn set_string_element(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u3
     Ok(Next::Jump(pc + 2))
 }
 
+// pimm.py i_copy_string_elements (2026-12-26): the manual's exceptions are
+// raised here as the other string built-ins' are
+fn copy_string_elements(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    let wd = m.cell(pc + 1).v;
+    let ops = [x, y, z, wd >> 24, wd >> 16 & 0xff, wd >> 8 & 0xff, wd & 0xff];
+    m.builtin("copy_string_elements", &ops, &[], None, |m, v| {
+        let (size, mut e1) = m.need_string(v[0])?;
+        let (size2, e2) = m.need_string(v[3])?;
+        let p1 = m.need_int(v[1])?;
+        let n = m.need_int(v[2])?;
+        let p2 = m.need_int(v[4])?;
+        if size != size2 {
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(4), "built-in exception: copy_string_elements widths");
+        }
+        let (l1, l2) = (e1.len() as i64, e2.len() as i64);
+        if !(0 <= p1 && 0 <= p2 && 0 <= n && p1 + n <= l1 && p2 + n <= l2) {
+            let at = if !(0 <= p1 && p1 <= l1) { 2 } else if !(0 <= p2 && p2 <= l2) { 5 } else { 3 };
+            return blt_exc(EXC_OUT_OF_BOUNDS, BltPos::At(at), "built-in exception: copy_string_elements range");
+        }
+        e1[p1 as usize..(p1 + n) as usize].copy_from_slice(&e2[p2 as usize..(p2 + n) as usize]);
+        Ok(vec![m.make_string(size, &e1)?, v[3]])
+    })?;
+    Ok(Next::Jump(pc + 2))
+}
+
 fn new_vector(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
     m.builtin("new_vector", &[x, y], &[], None, |m, v| {
         let n = m.need_int(v[0])?;
@@ -3342,7 +3473,11 @@ fn profile_terminate(m: &mut Machine, slot: usize, r: W) -> R<()> {
     Ok(())
 }
 
-fn read_eagerly(_m: &mut Machine, _pc: u32, _x: u32, _y: u32, _z: u32, _c16: u32) -> Res {
+/// `alternatively` (pimm_pe.py i_read_eagerly); nothing on one PE
+fn read_eagerly(m: &mut Machine, _pc: u32, _x: u32, _y: u32, _z: u32, _c16: u32) -> Res {
+    if m.multi {
+        m.pe_read_eagerly()?;
+    }
     ok()
 }
 
@@ -3463,6 +3598,8 @@ pub fn handler_for(name: &str) -> Option<Handler> {
         "b_floating_point_divide" => b_floating_point_arith,
         "exclusive_or" => exclusive_or,
         "and" => and,
+        "or" => or,
+        "complement" => complement,
         "shift_right" => shift_right,
         "shift_left" => shift_left,
         "modulo" => modulo,
@@ -3607,6 +3744,7 @@ pub fn handler_for(name: &str) -> Option<Handler> {
         "b_vector" => b_vector,
         "b_vector_element" => b_vector_element,
         "set_string_element" => set_string_element,
+        "copy_string_elements" => copy_string_elements,
         "new_vector" => new_vector,
         "set_vector_element" => set_vector_element,
         "enqueue_goal_to_processor" => enqueue_goal_to_processor,

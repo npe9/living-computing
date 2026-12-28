@@ -1,0 +1,56 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `ftp`, the FTP of the network menu (net_config.dat `FTP, simpos##ftp;`,
+% HELD).  No source describes it: RECONSTRUCTED from the commands ftp_user has
+% (HELD-SOURCE: gog-esp CGS_INSTALLER.esp's connect_, user_, pass_, dir_, cwd_,
+% lcwd_, type_, get_command, quit), one a line, and IPSJ 114016 p2, whose NETCP
+% has "all operations typed as commands from the keyboard".  Words and window
+% OURS.
+
+class ftp has
+
+nature as_program;
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(_) :- :create(#standard_io_window, [{size, {ch, 80}, {ch, 24}}, {position, 100, 80}, {title, "FTP"}], W),
+        :activate(W), :select_window(#coordinator, W), :create(#ftp_user, F), loop(W, F), :quit(F), :kill(W);
+
+local
+
+loop(W, F) :- :putf(W, "FTP> "), :getl(W, L), :do(#tcpip_driver, {command, L}, {normal, {C, A}}), next(C, A, W, F);
+
+next('QUIT', _, _, _) :- !;
+next('EXIT', _, _, _) :- !;
+next('', _, W, F) :- !, loop(W, F);
+next(C, A, W, F) :- command(C, A, W, F), !, loop(W, F);
+next(_, _, W, F) :- F!reply \== "", !, :putl(W, F!reply), F!reply := "", loop(W, F);
+next(_, _, W, F) :- :putl(W, "Not done."), loop(W, F);
+
+command('HELP', _, W, _) :- !, :putl(W, "connect HOST, user NAME, pass WORD, dir [PATH], cwd PATH, lcwd PATH,"),
+        :putl(W, "type ascii|image, get FAR [NEAR], put NEAR [FAR], delete FAR, quit");
+command('CONNECT', H, W, F) :- !, :connect_command(F, H), said(F, W);
+command('USER', N, W, F) :- !, :user_command(F, N, _), said(F, W);
+command('PASS', N, W, F) :- !, :pass_command(F, N, _), said(F, W);
+command('CWD', N, W, F) :- !, :cwd_command(F, N), said(F, W);
+command('LCWD', N, _, F) :- !, :lcwd_command(F, N);
+command('TYPE', N, W, F) :- !, :enter_atom(#symbolizer, T, N), :type_command(F, T), said(F, W);
+command('DIR', N, W, F) :- !, :dir_command(F, N, L), L = [_ | _], lines(L, W), said(F, W);
+command('GET', N, W, F) :- !, two(N, A, B), :get_command(F, A, B), said(F, W);
+command('PUT', N, W, F) :- !, two(N, A, B), :put_command(F, A, B), said(F, W);
+command('DELETE', N, W, F) :- !, :delete_command(F, N), said(F, W);
+
+said(F, W) :- :putl(W, F!reply), F!reply := "";
+
+two(N, A, B) :- :split(#e_string, N, #" ", L), both(L, A, B);
+both([A], A, A) :- !;
+both([A, B], A, B);
+
+lines([], _) :- !;
+lines([X | L], W) :- :putl(W, X), lines(L, W);
+
+end.

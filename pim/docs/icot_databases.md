@@ -696,6 +696,9 @@ release.
 
 ### 6.4 The PIMOS internal file system -- described in print, not found in the release
 
+*Since 2026-12-27 there is a stand-in, OURS, from this paper and TM-1254:
+`ref/pimosfs/README.md`. Kappa-P's `io_pimos.kl1` runs on it.*
+
 The FGCS'92 paper describes a real on-PIM file system: multiple servers
 ("A processor with disks can run a server, but the processor is not
 dedicated to it"), distributed block caching with Unix semantics, separate

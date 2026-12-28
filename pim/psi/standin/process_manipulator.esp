@@ -1,0 +1,58 @@
+% SCAFFOLDING stand-in for SIMPOS 7's `process manipulator`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the program is
+% lost, and so is its class name (process_manipulator is INFERENCE, as
+% spooler_manipulator, file_manipulator).
+% HELD: fuzclust README section 5 (SIMPOS 7.1): "Start process manipulator";
+% "click 'parent' to show all process"; the process numbers are read off it;
+% a process is shown "just under the spawn process"; processes are
+% terminated from it.
+% INFERENCE: it shows a process and all those under it, first the one the
+% manipulator was started by, and `parent` goes up to that one's parent, at
+% the top at last, which shows every process.  The rest is
+% as_process_manipulator.esp's (its head has the sources).
+
+class process_manipulator has
+
+nature as_process_manipulator;
+
+% OURS: the last one started (the tests')
+attribute last := 0;
+
+instance
+
+% OURS: the process shown at the top
+attribute root := 0;
+
+% The five methods as_process_manipulator.esp asks of a tool:
+
+% INTERPOLATED (selector and body OURS): called once, before the first list.
+% LABEL: INFERENCE (which processes, the head)
+:prepare(M) :- #process_manipulator!last := M, :self(#process, P), M!root := P;
+% INTERPOLATED (selector and body OURS): the window's title.
+% LABEL: OURS
+:title(M, "process manipulator");
+% INTERPOLATED (selector and body OURS): its command column (`parent` HELD: fuzclust README).
+% LABEL: OURS
+:commands(M, [{"  parent", string, parent, ""}, {"  redisplay", string, redisplay, ""},
+              {"  EXIT", string, exit, ""}]);
+% INTERPOLATED (selector and body OURS): a command chosen.
+% LABEL: OURS
+:command(M, redisplay) :- !;
+:command(M, parent) :- parent(M!root, P), !, M!root := P;
+% INTERPOLATED (selector and body OURS): the lines, {Depth, Process}.
+% LABEL: INFERENCE (which processes, the head)
+:processes(M, Ps) :- tree(M!root, 0, [], Ps);
+
+local
+
+parent(Q, P) :- P = Q!parent_process, P \== nil, P \== 0, P \== Q;
+
+% the process, then each child still alive with those under it
+tree(Q, D, Rest, [{D, Q} | Ps]) :-
+        :children(Q, L), :get_contents(L, Cs), under(Cs, D + 1, Rest, Ps);
+
+under([], _, Rest, Rest) :- !;
+under([C | Cs], D, Rest, Ps) :- C!status == nil, !, under(Cs, D, Rest, Ps);
+under([C | Cs], D, Rest, Ps) :- under(Cs, D, Rest, Ps1), tree(C, D, Ps1, Ps);
+
+end.

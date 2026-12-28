@@ -1,0 +1,779 @@
+% pfsv.kl1: the PIMOS file system, OURS (README.md): a logical volume's
+% server: directories, file records, blocks (TM-1254 3.2-4.6).
+%
+% One process does what the documents give to the directory manager, the
+% directory processes, the directory map and the file manager: one
+% request at a time, so that an update is seen whole or not at all.
+%
+% A file record is TM-1254's table 1 (128 bytes): header 0, file number
+% 4, kind and permission 8 (2), links 10 (2), owner 12 (2), group 14 (2),
+% last update 16 (8), length 40 (8), blocks 48, block map 52 (16 x 4),
+% indirect maps 116 (3 x 4).  OURS: the kind in the upper four bits of
+% its two bytes (0 no file, 1 data, 2 directory), rwxrwxrwx below; the
+% update as days since 1901 and milliseconds; the blocks counted in
+% smallest blocks, so 1 says that the file still has a small one.  A
+% directory's data block is table 2, a directory record table 3.
+:- module pfsv.
+:- public serve/8, format/7, super/2, kindof/2.
+:- with_macro pimos.
+
+% ---- the superblock, disk block 0 (OURS)
+super(S, X) :- string(S, _, 8), string_element(S, 0, 80), string_element(S, 1, 70) |
+    pfsd:get4(S, 8, G), pfsd:get4(S, 12, Z), pfsd:get4(S, 16, L), pfsd:get4(S, 20, N),
+    pfsd:get4(S, 24, C), pfsd:get4(S, 28, R), X = {{G, Z, L, N}, C, R}.
+otherwise.
+super(_, X) :- true | X = none.
+mksuper({G, Z, L, N}, C, R, S) :- true |
+    pfsd:zeros(512, S0), set_string_element(S0, 0, 80, S1), set_string_element(S1, 1, 70, S2),
+    pfsd:put4(S2, 8, G, S3), pfsd:put4(S3, 12, Z, S4), pfsd:put4(S4, 16, L, S5), pfsd:put4(S5, 20, N, S6),
+    pfsd:put4(S6, 24, C, S7), pfsd:put4(S7, 28, R, S).
+
+% format(D, Geo, Uid, Gid, Time, D1, St): an empty volume, its root the
+% last file number of the first group
+format(D, Geo, U, Gi, T, D1, St) :- Geo = {G, _, _, N}, R := N - 1 |
+    groups(0, G, Geo, D, D2, normal, S1),
+    pfsd:geo(gstart(0), Geo, B0), pfsd:geo(data, Geo, B1), Q := B0 + B1,
+    pfsd:zeros(128, X0), newrec(X0, R, 2, 493, 2, U, Gi, T, X1), pfsd:put4(X1, 44, 512, X2),
+    pfsd:put4(X2, 48, 1, X3), pfsd:put4(X3, 52, Q, X4),
+    dot(A), dots(B), build(R, 0, [{A, R}, {B, R}], Y),
+    pfsd:geo(rec(R), Geo, {Pb, O}), pfsd:zeros(512, W0), pfsd:paste(W0, O, X4, W),
+    mksuper(Geo, 1, R, S), format1(S1, Pb, W, ~(Q*2), Y, S, D2, D1, St).
+format1(normal, Pb, W, B, Y, S, D, D1, St) :- true |
+    D = [wr(Pb, W, A), wr(B, Y, E), wr(0, S, F)|D1], and3(A, E, F, St).
+otherwise.
+format1(X, _, _, _, _, _, D, D1, St) :- true | D = D1, St = X.
+and3(normal, normal, normal, St) :- true | St = normal.
+otherwise.
+and3(_, _, _, St) :- true | St = abnormal.
+groups(I, G, Geo, D, D1, normal, St) :- I < G, Geo = {_, Z, L, N} |
+    pfsd:geo(log(I), Geo, B), pfsd:geo(data, Geo, Q), clear(0, ~(L+2+N/4), B, D, D2),
+    pfsd:zeros(512, M0), used(I, Q, Q1), free(Q1, Z, M0, M), pfsd:geo(fine(I), Geo, F),
+    D2 = [wr(F, M, S)|D3], I1 := I + 1, groups(I1, G, Geo, D3, D1, S, St).
+otherwise.
+groups(_, _, _, D, D1, S, St) :- true | D = D1, St = S.
+used(0, Q, Q1) :- true | Q1 := Q + 1.
+otherwise.
+used(_, Q, Q1) :- true | Q1 = Q.
+clear(I, N, B, D, D1) :- I < N | pfsd:zeros(512, Z), D = [wr(~(B+I), Z, _)|D2], clear(~(I+1), N, B, D2, D1).
+clear(N, N, _, D, D1) :- true | D = D1.
+free(I, Z, M, M1) :- I < Z, J := I / 8, K := 7 - I mod 8, string_element(M, J, E) |
+    X := E \/ (1 << K), set_string_element(M, J, X, M2), free(~(I+1), Z, M2, M1).
+free(Z, Z, M, M1) :- true | M = M1.
+dot(A) :- true | pfsd:zeros(2, S), pfsd:put2(S, 0, 16#"2125", A).
+dots(B) :- true | pfsd:zeros(4, S), pfsd:put2(S, 0, 16#"2125", S1), pfsd:put2(S1, 2, 16#"2125", B).
+
+% newrec(Old, F, Kind, Perm, Links, Uid, Gid, Time, ^Record): a record
+% made anew in the place of an old one, whose header it keeps
+newrec(X, F, K, Pm, Ln, U, G, {T1, T2}, R) :- W := (K << 12) \/ Pm |
+    pfsd:zeros(128, Z), pfsd:sub(X, 0, 4, H), pfsd:paste(Z, 0, H, R1), pfsd:put4(R1, 4, F, R2),
+    pfsd:put2(R2, 8, W, R3), pfsd:put2(R3, 10, Ln, R4), pfsd:put2(R4, 12, U, R5), pfsd:put2(R5, 14, G, R6),
+    pfsd:put4(R6, 16, T1, R7), pfsd:put4(R7, 20, T2, R).
+touch(R, {T1, T2}, R1) :- true | pfsd:put4(R, 16, T1, R2), pfsd:put4(R2, 20, T2, R1).
+kindof(R, K) :- true | kind(R, K).
+kind(R, K) :- string(R, _, 8) | pfsd:get2(R, 8, W), K := W >> 12.
+otherwise.
+kind(_, K) :- true | K = 0.
+links(R, D, R1, N) :- true | pfsd:get2(R, 10, N0), N := N0 + D, pfsd:put2(R, 10, N, R1).
+attr(R, X) :- true | pfsd:get2(R, 8, W), pfsd:get2(R, 10, L), pfsd:get2(R, 12, U), pfsd:get2(R, 14, G),
+    pfsd:get4(R, 16, T1), pfsd:get4(R, 20, T2), pfsd:get4(R, 44, N), K := W >> 12, P := W /\ 511,
+    X = {K, P, U, G, L, {T1, T2}, N}.
+
+% ---- the server
+% serve(In, D, Geo, Clean, Root, Clock, Data, St): In the requests
+% (merged), Data the stream to the data server (pfsc.kl1)
+serve(In, D, Geo, C, Root, Ck, Ds, St) :- true |
+    merge(D0, D), merge(L, L0), merge(A, A0), D0 = {D1, D2, D3},
+    pfsl:log(L0, D1, Geo, S1), serve1(S1, In, L, A, A0, D2, D3, Geo, C, Root, Ck, Ds, St).
+serve1(normal, In, L, A, A0, D2, D3, Geo, C, Root, Ck, Ds, St) :- true |
+    pfsd:alloc(A0, D2, Geo, C, S2), serve2(S2, In, L, A, D3, Geo, Root, Ck, Ds, St).
+otherwise.
+serve1(X, _, L, _, _, D2, D3, _, _, _, Ck, Ds, St) :- true | L = [], D2 = [], D3 = [], Ck = [], Ds = [], St = X.
+serve2(normal, In, L, A, D, Geo, Root, Ck, Ds, St) :- Geo = {G, _, _, N}, T := G * N |
+    pool:keyed_set(P), mksuper(Geo, 0, Root, S), D = [wr(0, S, S3)|D1], L = {L1, L2},
+    merge({In, Me0}, In1), merge(Me, Me0), Me = {M1, M2},
+    numbers(0, T, L1, M1, P, P1, S4), both(S3, S4, St),
+    srv(In1, {L2, A, D1, Geo, Root, Ck, Ds, M2}, P1, St).
+otherwise.
+serve2(X, _, L, A, D, _, _, Ck, Ds, St) :- true | L = [], A = [], D = [], Ck = [], Ds = [], St = X.
+both(A, B, St) :- wait(B) | St = A.
+
+% numbers: the file numbers in use (pool key {f, F}); a data file that
+% lost its last name before a failure, still open or not yet freed, is
+% freed now (TM-1254 4.6)
+numbers(F, T, L, Me, P, P1, St) :- F < T | L = [rec(F, R)|L1], kind(R, K), num(K, R, F, T, L1, Me, P, P1, St).
+numbers(T, T, L, Me, P, P1, St) :- true | L = [], Me = [], P = P1, St = normal.
+num(0, _, F, T, L, Me, P, P1, St) :- true | numbers(~(F+1), T, L, Me, P, P1, St).
+otherwise.
+num(_, R, F, T, L, Me, P, P1, St) :- true |
+    P = [put({f, F}, 1, _)|P2], pfsd:get2(R, 10, N), num1(N, F, Me, Me1), numbers(~(F+1), T, L, Me1, P2, P1, St).
+num1(0, F, Me, Me1) :- true | Me = [release(F)|Me1].
+otherwise.
+num1(_, _, Me, Me1) :- true | Me = Me1.
+
+% ---- one request at a time: the next when S, the last one's result, is
+% there.  F, N, Dir are file numbers; Cr = {Uid, Gid, Perm}
+srv(In, V, P, S) :- wait(S) | srv1(In, V, P).
+srv1([node(Nd, Str)|In], V, P) :- true | P = [put({nd, Nd}, Str, _)|P1], srv1(In, V, P1).
+srv1([lookup(Nd, Dir, Nm, R)|In], V, P) :- true |
+    getdir(Dir, T, V, V1, P, P1), look(T, Dir, Nm, Nd, R, V1, V2, P1, P2), srv(In, V2, P2, R).
+srv1([info(Nd, F, R)|In], V, P) :- true |
+    P = [get_if_any({mp, F}, M)|P1], info(M, Nd, F, R, V, V1, P1, P2), srv(In, V1, P2, R).
+srv1([origin(O)|In], V, P) :- true | P = [put(org, O, _)|P1], srv1(In, V, P1).
+srv1([link_volume(F, LV, R)|In], V, P) :- true |
+    getdir(F, T, V, V1, P, P1), mount(T, F, LV, R, P1, P2), srv(In, V1, P2, R).
+srv1([unlink_volume(F, LV, R)|In], V, P) :- true |
+    P = [get_if_any({mp, F}, M)|P1], umount(M, F, LV, R, P1, P2), srv(In, V, P2, R).
+srv1([mounts(R)|In], V, P) :- true | P = [get_if_any(mounts, X)|P1], cnt(X, R, P1, P2), srv1(In, V, P2).
+srv1([create(Dir, Nm, Cr, R)|In], V, P) :- true |
+    getdir(Dir, T, V, V1, P, P1), create(T, Dir, Nm, Cr, R, V1, V2, P1, P2, S), srv(In, V2, P2, S).
+srv1([create_number(F, Cr, R)|In], V, P) :- true |
+    P = [get_if_any({f, F}, X)|P1], crnum(X, F, Cr, R, V, V1, P1, P2, S), srv(In, V1, P2, S).
+srv1([mkdir(Dir, Nm, Cr, R)|In], V, P) :- true |
+    getdir(Dir, T, V, V1, P, P1), mkdir(T, Dir, Nm, Cr, R, V1, V2, P1, P2, S), srv(In, V2, P2, S).
+srv1([link(Dir, Nm, F, R)|In], V, P) :- true |
+    getdir(Dir, T, V, V1, P, P1), link(T, Dir, Nm, F, R, V1, V2, P1, P2, S), srv(In, V2, P2, S).
+srv1([unlink(Dir, Nm, K, R)|In], V, P) :- true |
+    getdir(Dir, T, V, V1, P, P1), unlink(T, Dir, Nm, K, R, V1, V2, P1, P2, S), srv(In, V2, P2, S).
+srv1([move(D1, N1, D2, N2, R)|In], V, P) :- true |
+    getdir(D1, T1, V, V1, P, P1), getdir(D2, T2, V1, V2, P1, P2),
+    move(T1, T2, D1, N1, D2, N2, R, V2, V3, P2, P3, S), srv(In, V3, P3, S).
+srv1([list(F, R)|In], V, P) :- true | getdir(F, T, V, V1, P, P1), list(T, R), srv(In, V1, P1, R).
+srv1([change(F, W, X, R)|In], V, P) :- true | change(F, W, X, R, V, V1, P, P1, S), srv(In, V1, P1, S).
+srv1([open(F, R)|In], V, P) :- true |
+    getrec(F, X, V, V1), kind(X, K), P = [get_if_any({o, F}, O)|P1], open(K, O, F, X, R, P1, P2), srv(In, V1, P2, R).
+srv1([close(F)|In], V, P) :- true |
+    getrec(F, X, V, V1), P = [get_if_any({o, F}, O)|P1], close(O, F, X, V1, V2, P1, P2, S), srv(In, V2, P2, S).
+srv1([release(F)|In], V, P) :- true | release(F, V, V1, P, P1, S), srv(In, V1, P1, S).
+srv1([length(F, R)|In], V, P) :- true | getrec(F, X, V, V1), len(X, R), srv(In, V1, P, R).
+srv1([extend(F, N, R)|In], V, P) :- true | getrec(F, X, V, V1), extend(X, F, N, R, V1, V2, P, P1, S), srv(In, V2, P1, S).
+srv1([rdata(F, N, R)|In], V, P) :- true | getrec(F, X, V, V1), rdata(X, N, R, V1, V2), srv(In, V2, P, R).
+srv1([wdata(F, N, Str, R)|In], V, P) :- true | getrec(F, X, V, V1), wdata(X, N, Str, R, V1, V2), srv(In, V2, P, R).
+srv1([left(R)|In], {L, A, D, Geo, Rt, Ck, Ds, Me}, P) :- true |
+    A = [left(R)|A1], srv(In, {L, A1, D, Geo, Rt, Ck, Ds, Me}, P, R).
+srv1([dismount(R)|_], V, P) :- true | dismount(V, R), P = [get_all(L)], closeall(L).
+srv1([], {L, A, D, _, _, Ck, Ds, Me}, P) :- true |
+    L = [], A = [], D = [], Ck = [], Ds = [], Me = [], P = [get_all(X)], closeall(X).
+closeall([{{nd, _}, S}|L]) :- true | S = [], closeall(L).
+otherwise.
+closeall([_|L]) :- true | closeall(L).
+closeall([]) :- true | true.
+
+dismount({L, A, D, Geo, Root, Ck, Ds, Me}, R) :- true |
+    L = [flush(S1)], Me = [], Ck = [], Ds = [], dism1(S1, A, S2), dism2(S2, D, Geo, Root, R).
+dism1(normal, A, S) :- true | A = [save(S)].
+otherwise.
+dism1(X, A, S) :- true | A = [], S = X.
+dism2(normal, D, Geo, Root, R) :- true | mksuper(Geo, 1, Root, S), D = [wr(0, S, R)].
+otherwise.
+dism2(X, D, _, _, R) :- true | D = [], R = X.
+
+getrec(F, R, {L, A, D, Geo, Rt, Ck, Ds, Me}, V) :- Geo = {G, _, _, N}, F >= 0, F < G * N |
+    L = [rec(F, R)|L1], V = {L1, A, D, Geo, Rt, Ck, Ds, Me}.
+otherwise.
+getrec(_, R, V0, V) :- true | R = abnormal, V = V0.
+now(T, {L, A, D, Geo, Rt, Ck, Ds, Me}, V) :- true | Ck = [now(T)|C1], V = {L, A, D, Geo, Rt, C1, Ds, Me}.
+update(Ts, S, {L, A, D, Geo, Rt, Ck, Ds, Me}, V) :- true |
+    L = [update(Ts, S)|L1], V = {L1, A, D, Geo, Rt, Ck, Ds, Me}.
+alloc(Z, G, B, {L, A, D, Geo, Rt, Ck, Ds, Me}, V) :- true |
+    A = [alloc(Z, G, B)|A1], V = {L, A1, D, Geo, Rt, Ck, Ds, Me}.
+frees([{B, Z}|X], {L, A, D, Geo, Rt, Ck, Ds, Me}, V) :- true |
+    A = [free(B, Z)|A1], frees(X, {L, A1, D, Geo, Rt, Ck, Ds, Me}, V).
+frees([], V0, V) :- true | V = V0.
+drops([{F, Q}|X], {L, A, D, Geo, Rt, Ck, Ds, Me}, V) :- true |
+    L = [drop(F, Q)|L1], drops(X, {L1, A, D, Geo, Rt, Ck, Ds, Me}, V).
+drops([], V0, V) :- true | V = V0.
+group(F, {L, A, D, Geo, Rt, Ck, Ds, Me}, V, G) :- Geo = {_, _, _, N} |
+    G := F / N, V = {L, A, D, Geo, Rt, Ck, Ds, Me}.
+
+% ---- a directory in memory: {Record, Blocks, Last}, Blocks = [{Seq,
+% Free, [{Name, File}, ..]}, ..] in order, Last the block a member was
+% last added to; `none` if F is no directory
+getdir(F, T, V, V1, P, P1) :- true | P = [get_if_any({m, F}, X)|P2], getdir1(X, F, T, V, V1, P2, P1).
+getdir1({X}, F, T, V, V1, P, P1) :- true | T = X, P = [put({m, F}, X, _)|P1], V = V1.
+getdir1({}, F, T, V, V1, P, P1) :- true | getrec(F, R, V, V2), kind(R, K), getdir2(K, R, F, T, V2, V1, P, P1).
+getdir2(2, R, F, T, V, V1, P, P1) :- true |
+    pfsd:get4(R, 44, N), blocks(0, ~(N/512), F, R, Bs, V, V1, St), getdir3(St, {R, Bs, 0}, F, T, P, P1).
+otherwise.
+getdir2(_, _, _, T, V, V1, P, P1) :- true | T = none, V = V1, P = P1.
+getdir3(normal, X, F, T, P, P1) :- true | T = X, P = [put({m, F}, X, _)|P1].
+otherwise.
+getdir3(_, _, _, T, P, P1) :- true | T = none, P = P1.
+blocks(Q, N, F, R, Bs, {L, A, D, Geo, Rt, Ck, Ds, Me}, V1, St) :- Q < N |
+    place(R, Q, H), L = [dir(F, Q, H, S)|L1], parse(S, Q, Bs, Bs1, St, St1),
+    blocks(~(Q+1), N, F, R, Bs1, {L1, A, D, Geo, Rt, Ck, Ds, Me}, V1, St1).
+blocks(N, N, _, _, Bs, V, V1, St) :- true | Bs = [], V = V1, St = normal.
+place(R, Q, H) :- I := Q / 8 * 4 + 52 | pfsd:get4(R, I, B), H := B * 2 + Q mod 8.
+parse(S, Q, Bs, Z, St, St1) :- string(S, _, 8) |
+    pfsd:get4(S, 12, Fr), E := 512 - Fr, members(16, E, S, Ms), Bs = [{Q, Fr, Ms}|Z], St = St1.
+otherwise.
+parse(_, _, Bs, Z, St, _) :- true | Bs = Z, St = abnormal.
+members(I, E, S, Ms) :- I < E | pfsd:get4(S, I, N), member(N, I, E, S, Ms).
+otherwise.
+members(_, _, _, Ms) :- true | Ms = [].
+member(N, I, E, S, Ms) :- J := I + 8 + (N + 3) / 4 * 4 |
+    pfsd:get4(S, ~(I+4), F), pfsd:sub(S, ~(I+8), N, Nm), Ms = [{Nm, F}|Ms1], members(J, E, S, Ms1).
+size(Nm, Z) :- string(Nm, N, 8) | Z := 8 + (N + 3) / 4 * 4.
+
+% build(F, Seq, Members, ^String): table 2 and table 3
+build(F, Q, Ms, S) :- true |
+    pfsd:zeros(512, S0), pfsd:put4(S0, 4, F, S1), pfsd:put4(S1, 8, Q, S2), build1(Ms, 16, S2, S).
+build1([{Nm, F}|Ms], I, S, S1) :- string(Nm, N, 8), J := I + 8 + (N + 3) / 4 * 4 |
+    pfsd:put4(S, I, N, S2), pfsd:put4(S2, ~(I+4), F, S3), pfsd:paste(S3, ~(I+8), Nm, S4), build1(Ms, J, S4, S1).
+build1([], I, S, S1) :- true | pfsd:put4(S, 12, ~(512-I), S1).
+
+find([{Q, _, Ms}|Bs], Nm, R) :- true | mem(Ms, Nm, Q, Bs, R).
+find([], _, R) :- true | R = none.
+mem([{Nm, F}|_], Nm, Q, _, R) :- true | R = {F, Q}.
+otherwise.
+mem([_|Ms], Nm, Q, Bs, R) :- true | mem(Ms, Nm, Q, Bs, R).
+mem([], Nm, _, Bs, R) :- true | find(Bs, Nm, R).
+
+% ---- adding a member (TM-1254 3.2).  add(Table, Dir, Name, File, Time,
+% ^Terms, ^NewTable, ^Frees, ^Status): the block last added to if there
+% is room; else, if less than 30% of the directory is free, a new block;
+% else the first with room from that block round to it again; else new
+add({R, Bs, Ls}, F, Nm, X, T, Ts, Tb, Fr, V, V1, St) :- true |
+    size(Nm, Z), pfsd:count(Bs, N), free(Bs, 0, E), room(Bs, Ls, Z, A), add1(A, Bs, Ls, Z, N, E, Q),
+    touch(R, T, R1), add2(Q, N, R1, Bs, F, {Nm, X}, Z, Ts, Tb, Fr, V, V1, St).
+free([{_, E, _}|Bs], K, R) :- K1 := K + E | free(Bs, K1, R).
+free([], K, R) :- true | R = K.
+room([{Q, E, _}|_], Q, Z, A) :- E >= Z | A = yes.
+room([{Q, E, _}|_], Q, Z, A) :- E < Z | A = no.
+otherwise.
+room([_|Bs], Q, Z, A) :- true | room(Bs, Q, Z, A).
+room([], _, _, A) :- true | A = no.
+add1(yes, _, Ls, _, _, _, Q) :- true | Q = Ls.
+add1(no, _, _, _, N, E, Q) :- E * 100 < N * 512 * 30 | Q = N.
+add1(no, Bs, Ls, Z, N, E, Q) :- E * 100 >= N * 512 * 30 | search(Bs, Ls, Z, N, -1, Q).
+search([{Q, E, _}|_], Ls, Z, _, _, A) :- Q > Ls, E >= Z | A = Q.
+search([{Q, E, _}|Bs], Ls, Z, N, -1, A) :- Q < Ls, E >= Z | search(Bs, Ls, Z, N, Q, A).
+otherwise.
+search([_|Bs], Ls, Z, N, C, A) :- true | search(Bs, Ls, Z, N, C, A).
+search([], _, _, N, C, A) :- C < 0 | A = N.
+search([], _, _, _, C, A) :- C >= 0 | A = C.
+add2(Q, N, R, Bs, F, M, Z, Ts, Tb, Fr, V, V1, St) :- Q < N |
+    put(Bs, Q, M, Z, Bs1, Ms), place(R, Q, H), build(F, Q, Ms, S),
+    Ts = [write_manager_file(F, R), write_directory(F, Q, H, S)], Tb = {R, Bs1, Q}, Fr = [], V = V1, St = normal.
+add2(N, N, R, Bs, F, M, Z, Ts, Tb, Fr, V, V1, St) :- true |
+    pfsd:get4(R, 48, K), grow(N, K, R, F, V, V1, R1, Mv, Fr, St), add3(St, Mv, N, R1, Bs, F, M, Z, Ts, Tb).
+add3(normal, Mv, N, R, Bs, F, M, Z, Ts, Tb) :- L := (N + 1) * 512, E := 496 - Z |
+    pfsd:put4(R, 44, L, R1), place(R1, N, H), build(F, N, [M], S), app(Bs, [{N, E, [M]}], Bs1),
+    Ts = [write_manager_file(F, R1), write_directory(F, N, H, S)|Ts1], moved(Mv, Bs, F, R1, Ts1), Tb = {R1, Bs1, N}.
+otherwise.
+add3(_, _, _, _, _, _, _, _, Ts, Tb) :- true | Ts = [], Tb = none.
+put([{Q, E, Ms}|Bs], Q, M, Z, Bs1, Ms1) :- E1 := E - Z | app(Ms, [M], Ms1), Bs1 = [{Q, E1, Ms1}|Bs].
+otherwise.
+put([B|Bs], Q, M, Z, Bs1, Ms) :- true | Bs1 = [B|Bs2], put(Bs, Q, M, Z, Bs2, Ms).
+app([X|A], B, C) :- true | C = [X|C1], app(A, B, C1).
+app([], B, C) :- true | C = B.
+% grow: the directory's block N is new.  A small block holds two; then
+% all go to a large block in the emptiest group (TM-1254 4.3)
+grow(N, 1, R, _, V, V1, R1, Mv, Fr, St) :- N < 2 | R1 = R, Mv = no, Fr = [], St = normal, V = V1.
+grow(2, 1, R, _, V, V1, R1, Mv, Fr, St) :- true |
+    alloc(4, -1, B, V, V1), pfsd:get4(R, 52, B0), grown(B, 0, 4, R, R1, St), Mv = yes, Fr = [{B0, 1}].
+grow(N, K, R, _, V, V1, R1, Mv, Fr, St) :- K > 1, N mod 8 =\= 0 | R1 = R, Mv = no, Fr = [], St = normal, V = V1.
+grow(N, K, R, _, V, V1, R1, Mv, Fr, St) :- K > 1, N mod 8 =:= 0, N < 128, I := N / 8, K1 := K + 4 |
+    alloc(4, -1, B, V, V1), grown(B, I, K1, R, R1, St), Mv = no, Fr = [].
+otherwise.
+grow(_, _, R, _, V, V1, R1, Mv, Fr, St) :- true | R1 = R, Mv = no, Fr = [], St = abnormal(directory_full), V = V1.
+grown(B, I, K, R, R1, St) :- integer(B) | pfsd:put4(R, ~(52+I*4), B, R2), pfsd:put4(R2, 48, K, R1), St = normal.
+otherwise.
+grown(_, _, _, R, R1, St) :- true | R1 = R, St = abnormal(volume_full).
+moved(yes, [{Q, _, Ms}|Bs], F, R, Ts) :- true |
+    place(R, Q, H), build(F, Q, Ms, S), Ts = [write_directory(F, Q, H, S)|Ts1], moved(yes, Bs, F, R, Ts1).
+otherwise.
+moved(_, _, _, _, Ts) :- true | Ts = [].
+
+% ---- removing one (TM-1254 3.2): a block left empty takes the last
+% one's contents, and the last one goes.  ^Frees, ^Drops: what to free
+% and forget once it is logged
+del({R, Bs, Ls}, F, Nm, Q, T, Ts, Tb, Fr, Dr) :- true |
+    touch(R, T, R1), pfsd:count(Bs, N), out(Bs, Q, Nm, Bs1, Ms), del1(Ms, Q, N, R1, Bs1, Ls, F, Ts, Tb, Fr, Dr).
+out([{Q, _, Ms}|Bs], Q, Nm, Bs1, Ms1) :- true |
+    out1(Ms, Nm, Ms1, 496, E), Bs1 = [{Q, E, Ms1}|Bs].
+otherwise.
+out([B|Bs], Q, Nm, Bs1, Ms) :- true | Bs1 = [B|Bs2], out(Bs, Q, Nm, Bs2, Ms).
+out1([{Nm, _}|Ms], Nm, Ms1, E, E1) :- true | out1(Ms, Nm, Ms1, E, E1).
+otherwise.
+out1([{N, F}|Ms], Nm, Ms1, E, E1) :- true | Ms1 = [{N, F}|Ms2], size(N, Z), out1(Ms, Nm, Ms2, ~(E-Z), E1).
+out1([], _, Ms1, E, E1) :- true | Ms1 = [], E1 = E.
+del1([], Q, N, R, Bs, Ls, F, Ts, Tb, Fr, Dr) :- Q > 0, W := N - 1, L := W * 512 |
+    pfsd:put4(R, 44, L, R1), place(R, W, Hw), cut(Bs, W, Bs1, B), del2(Q, W, B, Bs1, Bs2, F, R1, Ts1),
+    shrink(W, R1, R2, Fr), last(Ls, W, Ls1), Tb = {R2, Bs2, Ls1}, Dr = [{F, W}],
+    Ts = [write_manager_file(F, R2), invalidate_directory(F, W, Hw)|Ts1].
+otherwise.
+del1(Ms, Q, _, R, Bs, Ls, F, Ts, Tb, Fr, Dr) :- true |
+    place(R, Q, H), build(F, Q, Ms, S), Ts = [write_manager_file(F, R), write_directory(F, Q, H, S)],
+    Tb = {R, Bs, Ls}, Fr = [], Dr = [].
+del2(W, W, _, Bs, Bs1, _, _, Ts) :- true | Bs1 = Bs, Ts = [].
+otherwise.
+del2(Q, _, {_, E, Ms}, Bs, Bs1, F, R, Ts) :- true |
+    place(R, Q, H), build(F, Q, Ms, S), Ts = [write_directory(F, Q, H, S)], subst(Bs, Q, {Q, E, Ms}, Bs1).
+cut([{W, E, Ms}|_], W, Bs, B) :- true | Bs = [], B = {W, E, Ms}.
+otherwise.
+cut([X|L], W, Bs, B) :- true | Bs = [X|Bs1], cut(L, W, Bs1, B).
+subst([{Q, _, _}|L], Q, B, Bs) :- true | Bs = [B|L].
+otherwise.
+subst([X|L], Q, B, Bs) :- true | Bs = [X|Bs1], subst(L, Q, B, Bs1).
+last(Ls, W, L) :- Ls < W | L = Ls.
+last(Ls, W, L) :- Ls >= W | L = 0.
+shrink(W, R, R1, Fr) :- W mod 8 =:= 0, W > 0, I := 52 + W / 8 * 4 |
+    pfsd:get4(R, I, B), pfsd:put4(R, I, 0, R2), pfsd:get4(R, 48, K), pfsd:put4(R2, 48, ~(K-4), R1), Fr = [{B, 4}].
+otherwise.
+shrink(_, R, R1, Fr) :- true | R1 = R, Fr = [].
+
+% ---- the caches told (TM-1254 3.1 "invalidation"): every node that has
+% a name or a file's information is told to drop it, and all have
+% answered before the update is logged
+inv([K|Ks], P, P1, S, Z) :- true | P = [get_if_any(K, X)|P2], inv1(X, K, P2, P3, S, S1), inv(Ks, P3, P1, S1, Z).
+inv([], P, P1, S, Z) :- true | P = P1, Z = S.
+inv1({Ns}, K, P, P1, S, Z) :- true | inv2(Ns, K, P, P1, S, Z).
+inv1({}, _, P, P1, S, Z) :- true | P = P1, Z = S.
+inv2([N|Ns], K, P, P1, S, Z) :- true |
+    P = [get_and_put({nd, N}, Str, Str1)|P2], Str = [inv(K, A)|Str1], ack(A, S, S1), inv2(Ns, K, P2, P1, S1, Z).
+inv2([], _, P, P1, S, Z) :- true | P = P1, Z = S.
+ack(A, S, Z) :- wait(A) | Z = S.
+caches(K, N, P, P1) :- true | P = [get_if_any(K, X)|P2], cach(X, K, N, P2, P1).
+cach({}, K, N, P, P1) :- true | P = [put(K, [N], _)|P1].
+cach({Ns}, K, N, P, P1) :- true | has(Ns, N, Ns, Ns1), P = [put(K, Ns1, _)|P1].
+has([N|_], N, L, R) :- true | R = L.
+otherwise.
+has([_|Ns], N, L, R) :- true | has(Ns, N, L, R).
+has([], N, L, R) :- true | R = [N|L].
+
+look(none, _, _, _, R, V, V1, P, P1) :- true | R = abnormal(no_directory), V = V1, P = P1.
+otherwise.
+look({_, Bs, _}, F, Nm, Nd, R, V, V1, P, P1) :- V = {_, _, _, _, Root, _, _, _} |
+    dots(Up), up(F, Root, Nm, Up, U), find(Bs, Nm, X), look1(U, X, F, Nm, Nd, R, P, P1), V = V1.
+up(F, F, Nm, Nm, U) :- true | U = yes.
+otherwise.
+up(_, _, _, _, U) :- true | U = no.
+% ".." of a volume's root: the directory the volume is linked to
+look1(yes, _, F, _, _, R, P, P1) :- true | P = [get_if_any(org, O)|P2], org(O, F, R, P2, P1).
+look1(no, {X, _}, F, Nm, Nd, R, P, P1) :- true | caches({cn, F, Nm}, Nd, P, P1), R = normal(X).
+look1(no, none, _, _, _, R, P, P1) :- true | R = abnormal(no_file), P = P1.
+org({O}, _, R, P, P1) :- O = {_, _} | R = origin(O), P = [put(org, O, _)|P1].
+otherwise.
+org(_, F, R, P, P1) :- true | R = normal(F), P = P1.
+info({[LV|X]}, Nd, F, R, V, V1, P, P1) :- true |
+    P = [put({mp, F}, [LV|X], _)|P2], caches({ci, F}, Nd, P2, P1), R = mount(LV), V = V1.
+info({}, Nd, F, R, V, V1, P, P1) :- true |
+    getrec(F, X, V, V1), kind(X, K), info1(K, X, Nd, F, R, P, P1).
+info1(0, _, _, _, R, P, P1) :- true | R = abnormal(no_file), P = P1.
+otherwise.
+info1(_, X, Nd, F, R, P, P1) :- true | attr(X, A), caches({ci, F}, Nd, P, P1), R = normal(A).
+
+% ---- logical volume links (TM-1254 4.1): the last one linked to a
+% directory is the one seen
+mount(none, _, _, R, P, P1) :- true | R = abnormal(no_directory), P = P1.
+otherwise.
+mount(_, F, LV, R, P, P1) :- true |
+    P = [get_if_any({mp, F}, X), get_if_any(mounts, C)|P2], old(X, L), cnt1(C, N), N1 := N + 1,
+    P2 = [put({mp, F}, [LV|L], _), put(mounts, N1, _)|P3], inv([{ci, F}], P3, P1, normal, R).
+old({L}, X) :- true | X = L.
+old({}, X) :- true | X = [].
+cnt1({N}, X) :- true | X = N.
+cnt1({}, X) :- true | X = 0.
+cnt({N}, R, P, P1) :- true | R = N, P = [put(mounts, N, _)|P1].
+cnt({}, R, P, P1) :- true | R = 0, P = P1.
+umount({L}, F, LV, R, P, P1) :- true |
+    less(L, LV, L1), P = [get_if_any(mounts, C)|P2], cnt1(C, N), N1 := N - 1, P2 = [put(mounts, N1, _)|P3],
+    umount1(L1, F, P3, P4), inv([{ci, F}], P4, P1, normal, R).
+umount({}, _, _, R, P, P1) :- true | R = normal, P = P1.
+umount1([], _, P, P1) :- true | P = P1.
+otherwise.
+umount1(L, F, P, P1) :- true | P = [put({mp, F}, L, _)|P1].
+less([X|L], X, R) :- true | R = L.
+otherwise.
+less([Y|L], X, R) :- true | R = [Y|R1], less(L, X, R1).
+less([], _, R) :- true | R = [].
+
+% ---- the updates.  Each: the terms, the caches told, the log, and only
+% then the tables and the answer
+% commit(St, ..): St the log's answer
+fnum({_, _, _, Geo, _, _, _, _}, G, P, P1, F) :- Geo = {Gs, _, _, N}, I := (G + 1) * N - 1, T := Gs * N |
+    fnum1(T, I, N, T, P, P1, F).
+% from the parent's group (TM-1254 4.3), its last number down: the low
+% numbers are left to who names a file by number (OURS)
+fnum1(K, I, N, T, P, P1, F) :- K > 0, I >= 0 |
+    P = [empty({f, I}, E)|P2], fnum2(E, K, I, N, T, P2, P1, F).
+fnum1(K, I, N, T, P, P1, F) :- K > 0, I < 0, J := T - 1 | fnum1(K, J, N, T, P, P1, F).
+fnum1(0, _, _, _, P, P1, F) :- true | F = -1, P = P1.
+fnum2(yes, _, I, _, _, P, P1, F) :- true | F = I, P = P1.
+fnum2(no, K, I, N, T, P, P1, F) :- true | fnum1(~(K-1), ~(I-1), N, T, P, P1, F).
+dgroup(R, Geo, G) :- true | pfsd:get4(R, 52, B), pfsd:geo(group(B), Geo, G).
+
+check(none, _, C) :- true | C = abnormal(no_directory).
+otherwise.
+check({_, Bs, _}, Nm, C) :- string(Nm, N, 8), N > 0, N =< 484 | find(Bs, Nm, X), check1(X, C).
+otherwise.
+check(_, _, C) :- true | C = abnormal(bad_name).
+check1(none, C) :- true | C = normal.
+otherwise.
+check1(_, C) :- true | C = abnormal(exists).
+
+create(T, Dir, Nm, Cr, R, V, V1, P, P1, S) :- true |
+    check(T, Nm, C), create1(C, T, Dir, Nm, Cr, R, V, V1, P, P1, S).
+create1(normal, T, Dir, Nm, Cr, R, V, V1, P, P1, S) :- T = {X, _, _}, V = {_, _, _, Geo, _, _, _, _} |
+    dgroup(X, Geo, G), fnum(V, G, P, P2, F), create2(F, T, Dir, Nm, Cr, R, V, V1, P2, P1, S).
+otherwise.
+create1(C, _, _, _, _, R, V, V1, P, P1, S) :- true | R = C, S = C, V = V1, P = P1.
+create2(F, T, Dir, Nm, {U, G, Pm}, R, V, V1, P, P1, S) :- F >= 0 |
+    getrec(F, X, V, V2), now(Tm, V2, V3), newrec(X, F, 1, Pm, 1, U, G, Tm, X1),
+    add(T, Dir, Nm, F, Tm, Ts, Tb, Fr, V3, V4, C), inv([{ci, Dir}], P, P2, C, C1),
+    log(C1, [write_manager_file(F, X1)|Ts], V4, V5, S),
+    done(S, Dir, Tb, Fr, [], V5, V1, P2, P3), made(S, F, R, P3, P1).
+create2(F, _, _, _, _, R, V, V1, P, P1, S) :- F < 0 | S = abnormal(no_file_number), R = S, V = V1, P = P1.
+log(normal, Ts, V, V1, S) :- true | update(Ts, S, V, V1).
+otherwise.
+log(C, _, V, V1, S) :- true | S = C, V = V1.
+% (the table keeps the record as the log has it now: its block
+% generation one on, pfsl:term; found by pfs_check.py, 2026-12-27)
+bump(R, R1) :- true | pfsd:get4(R, 0, G), pfsd:put4(R, 0, ~((G + 1) /\ 16#"FFFFFF"), R1).
+done(normal, F, {R, Bs, Ls}, Fr, Dr, V, V1, P, P1) :- true |
+    bump(R, R1), P = [put({m, F}, {R1, Bs, Ls}, _)|P1], frees(Fr, V, V2), drops(Dr, V2, V1).
+otherwise.
+done(_, _, _, _, _, V, V1, P, P1) :- true | V = V1, P = P1.
+made(normal, F, R, P, P1) :- true | P = [put({f, F}, 1, _)|P1], R = normal(F).
+otherwise.
+made(S, _, R, P, P1) :- true | R = S, P = P1.
+
+% a file by its number (version 0.5's way: Kappa-P's io_pimos.kl1)
+crnum({}, F, {U, G, Pm}, R, V, V1, P, P1, S) :- V = {_, _, _, {Gs, _, _, N}, _, _, _, _}, F >= 0, F < Gs * N |
+    getrec(F, X, V, V2), now(Tm, V2, V3), newrec(X, F, 1, Pm, 1, U, G, Tm, X1),
+    update([write_manager_file(F, X1)], S, V3, V1), made(S, F, R, P, P1).
+crnum({X}, F, _, R, V, V1, P, P1, S) :- true | P = [put({f, F}, X, _)|P1], S = abnormal(exists), R = S, V = V1.
+otherwise.
+crnum(_, _, _, R, V, V1, P, P1, S) :- true | S = abnormal(no_file_number), R = S, V = V1, P = P1.
+
+mkdir(T, Dir, Nm, Cr, R, V, V1, P, P1, S) :- true | check(T, Nm, C), mkdir1(C, T, Dir, Nm, Cr, R, V, V1, P, P1, S).
+mkdir1(normal, T, Dir, Nm, Cr, R, V, V1, P, P1, S) :- T = {X, _, _}, V = {_, _, _, Geo, _, _, _, _} |
+    dgroup(X, Geo, G), fnum(V, G, P, P2, F), mkdir2(F, T, Dir, Nm, Cr, R, V, V1, P2, P1, S).
+otherwise.
+mkdir1(C, _, _, _, _, R, V, V1, P, P1, S) :- true | R = C, S = C, V = V1, P = P1.
+mkdir2(F, T, Dir, Nm, Cr, R, V, V1, P, P1, S) :- F >= 0 |
+    group(F, V, V2, G), alloc(1, G, B, V2, V3), mkdir3(B, F, T, Dir, Nm, Cr, R, V3, V1, P, P1, S).
+mkdir2(F, _, _, _, _, R, V, V1, P, P1, S) :- F < 0 | S = abnormal(no_file_number), R = S, V = V1, P = P1.
+mkdir3(B, F, {X, Bs, Ls}, Dir, Nm, {U, G, Pm}, R, V, V1, P, P1, S) :- integer(B) |
+    getrec(F, Y, V, V2), now(Tm, V2, V3), newrec(Y, F, 2, Pm, 2, U, G, Tm, Y1),
+    pfsd:put4(Y1, 44, 512, Y2), pfsd:put4(Y2, 48, 1, Y3), pfsd:put4(Y3, 52, B, Y4),
+    dot(D1), dots(D2), Ms = [{D1, F}, {D2, Dir}], build(F, 0, Ms, Str), H := B * 2, links(X, 1, X1, _),
+    add({X1, Bs, Ls}, Dir, Nm, F, Tm, Ts, Tb, Fr, V3, V4, C), inv([{ci, Dir}], P, P2, C, C1),
+    log(C1, [write_manager_file(F, Y4), write_directory(F, 0, H, Str)|Ts], V4, V5, S),
+    done(S, Dir, Tb, Fr, [], V5, V6, P2, P3), unalloc(S, B, V6, V1), made(S, F, R, P3, P1).
+otherwise.
+mkdir3(_, _, _, _, _, _, R, V, V1, P, P1, S) :- true | S = abnormal(volume_full), R = S, V = V1, P = P1.
+unalloc(normal, _, V, V1) :- true | V = V1.
+otherwise.
+unalloc(_, B, V, V1) :- true | frees([{B, 1}], V, V1).
+
+link(T, Dir, Nm, F, R, V, V1, P, P1, S) :- true |
+    check(T, Nm, C), getrec(F, X, V, V2), kind(X, K), link1(C, K, X, T, Dir, Nm, F, R, V2, V1, P, P1, S).
+link1(normal, 1, X, T, Dir, Nm, F, R, V, V1, P, P1, S) :- true |
+    now(Tm, V, V2), links(X, 1, X1, _), add(T, Dir, Nm, F, Tm, Ts, Tb, Fr, V2, V3, C),
+    inv([{ci, Dir}, {ci, F}], P, P2, C, C1), log(C1, [write_manager_file(F, X1)|Ts], V3, V4, S),
+    done(S, Dir, Tb, Fr, [], V4, V1, P2, P1), R = S.
+otherwise.
+link1(normal, _, _, _, _, _, _, R, V, V1, P, P1, S) :- true | S = abnormal(not_a_data_file), R = S, V = V1, P = P1.
+otherwise.
+link1(C, _, _, _, _, _, _, R, V, V1, P, P1, S) :- true | R = C, S = C, V = V1, P = P1.
+
+% unlink(.., Kind, ..): 1 a data file's name, 2 a directory
+unlink(none, _, _, _, R, V, V1, P, P1, S) :- true | S = abnormal(no_directory), R = S, V = V1, P = P1.
+otherwise.
+unlink(T, Dir, Nm, K, R, V, V1, P, P1, S) :- T = {_, Bs, _} |
+    find(Bs, Nm, X), dotty(Nm, Dt), unlink1(X, Dt, T, Dir, Nm, K, R, V, V1, P, P1, S).
+dotty(Nm, D) :- string(Nm, 2, 8), string_element(Nm, 0, 16#"21"), string_element(Nm, 1, 16#"25") | D = yes.
+dotty(Nm, D) :- string(Nm, 4, 8), string_element(Nm, 0, 16#"21"), string_element(Nm, 1, 16#"25"),
+    string_element(Nm, 2, 16#"21"), string_element(Nm, 3, 16#"25") | D = yes.
+otherwise.
+dotty(_, D) :- true | D = no.
+unlink1({F, Q}, no, T, Dir, Nm, K, R, V, V1, P, P1, S) :- true |
+    getrec(F, X, V, V2), kind(X, K1), unlink2(K, K1, X, F, Q, T, Dir, Nm, R, V2, V1, P, P1, S).
+otherwise.
+unlink1(none, _, _, _, _, _, R, V, V1, P, P1, S) :- true | S = abnormal(no_file), R = S, V = V1, P = P1.
+otherwise.
+unlink1(_, _, _, _, _, _, R, V, V1, P, P1, S) :- true | S = abnormal(bad_name), R = S, V = V1, P = P1.
+unlink2(1, 1, X, F, Q, T, Dir, Nm, R, V, V1, P, P1, S) :- true |
+    now(Tm, V, V2), links(X, -1, X1, N), del(T, Dir, Nm, Q, Tm, Ts, Tb, Fr, Dr),
+    inv([{cn, Dir, Nm}, {ci, Dir}, {ci, F}], P, P2, normal, C),
+    log(C, [write_manager_file(F, X1)|Ts], V2, V3, S), done(S, Dir, Tb, Fr, Dr, V3, V4, P2, P3),
+    P3 = [get_if_any({o, F}, O)|P4], gone(S, N, O, F, V4, V1, P4, P1), R = S.
+unlink2(2, 2, X, F, Q, T, Dir, Nm, R, V, V1, P, P1, S) :- true |
+    getdir(F, T1, V, V2, P, P2), P2 = [empty({mp, F}, E)|P3], bare(T1, E, B),
+    unlink3(B, X, F, Q, T, Dir, Nm, R, V2, V1, P3, P1, S).
+otherwise.
+unlink2(1, _, _, _, _, _, _, _, R, V, V1, P, P1, S) :- true | S = abnormal(not_a_data_file), R = S, V = V1, P = P1.
+unlink2(2, _, _, _, _, _, _, _, R, V, V1, P, P1, S) :- true | S = abnormal(no_directory), R = S, V = V1, P = P1.
+bare({_, [{_, _, [_, _]}], _}, yes, B) :- true | B = yes.
+otherwise.
+bare(_, _, B) :- true | B = no.
+unlink3(yes, X, F, Q, {Y, Bs, Ls}, Dir, Nm, R, V, V1, P, P1, S) :- true |
+    now(Tm, V, V2), pfsd:zeros(128, Z), pfsd:sub(X, 0, 4, H), pfsd:paste(Z, 0, H, X1), pfsd:put4(X1, 4, F, X2),
+    pfsd:get4(X, 48, K), pfsd:get4(X, 52, B), z(K, Kz), links(Y, -1, Y1, _),
+    del({Y1, Bs, Ls}, Dir, Nm, Q, Tm, Ts, Tb, Fr, Dr),
+    inv([{cn, Dir, Nm}, {ci, Dir}, {ci, F}], P, P2, normal, C),
+    log(C, [write_manager_file(F, X2)|Ts], V2, V3, S), done(S, Dir, Tb, [{B, Kz}|Fr], [{F, 0}|Dr], V3, V1, P2, P3),
+    ungone(S, F, P3, P1), R = S.
+unlink3(no, _, _, _, _, _, _, R, V, V1, P, P1, S) :- true | S = abnormal(not_empty), R = S, V = V1, P = P1.
+z(1, Z) :- true | Z = 1.
+otherwise.
+z(_, Z) :- true | Z = 4.
+ungone(normal, F, P, P1) :- true | P = [get_if_any({f, F}, _), get_if_any({m, F}, _)|P1].
+otherwise.
+ungone(_, _, P, P1) :- true | P = P1.
+% a data file without a name: freed at once, or when the last open one
+% is closed (TM-1254 4.6); first the caches of its data are dropped
+gone(normal, 0, {}, F, V, V1, P, P1) :- true | purge(F, V, V1), P = P1.
+otherwise.
+gone(_, _, {O}, F, V, V1, P, P1) :- true | P = [put({o, F}, O, _)|P1], V = V1.
+gone(_, _, {}, _, V, V1, P, P1) :- true | P = P1, V = V1.
+purge(F, {L, A, D, Geo, Rt, Ck, Ds, Me}, V) :- true |
+    Ds = [purge(F, X)|Ds1], Me = {M1, M2}, after(X, F, M1), V = {L, A, D, Geo, Rt, Ck, Ds1, M2}.
+after(X, F, M) :- wait(X) | M = [release(F)].
+release(F, V, V1, P, P1, S) :- true | getrec(F, X, V, V2), kind(X, K), rel(K, X, F, V2, V1, P, P1, S).
+rel(1, X, F, V, V1, P, P1, S) :- true |
+    pfsd:zeros(128, Z), pfsd:sub(X, 0, 4, H), pfsd:paste(Z, 0, H, X1), pfsd:put4(X1, 4, F, X2),
+    pfsd:get4(X, 48, K), owned(K, X, Fr, V, V2), update([write_manager_file(F, X2)], S, V2, V3),
+    frees(Fr, V3, V1), P = [get_if_any({f, F}, _)|P1].
+otherwise.
+rel(_, _, _, V, V1, P, P1, S) :- true | S = normal, V = V1, P = P1.
+
+open(1, O, F, X, R, P, P1) :- true | cnt1(O, N), P = [put({o, F}, ~(N+1), _)|P1], attr(X, A), R = normal(A).
+open(2, O, F, _, R, P, P1) :- true | unopen(O, F, P, P1), R = abnormal(is_a_directory).
+open(0, O, F, _, R, P, P1) :- true | unopen(O, F, P, P1), R = abnormal(no_file).
+unopen({N}, F, P, P1) :- true | P = [put({o, F}, N, _)|P1].
+unopen({}, _, P, P1) :- true | P = P1.
+close({N}, F, _, V, V1, P, P1, S) :- N > 1 | P = [put({o, F}, ~(N-1), _)|P1], V = V1, S = normal.
+close({1}, F, X, V, V1, P, P1, S) :- true | pfsd:get2(X, 10, K), close1(K, F, V, V1), P = P1, S = normal.
+close({}, _, _, V, V1, P, P1, S) :- true | V = V1, P = P1, S = normal.
+close1(0, F, V, V1) :- true | purge(F, V, V1).
+otherwise.
+close1(_, _, V, V1) :- true | V = V1.
+
+% ---- moving a member (TM-1254 2.3): one atomic modification
+move({A, B, C}, {A2, B2, C2}, D1, N1, D2, N2, R, V, V1, P, P1, S) :- true |
+    find(B, N1, X), dotty(N1, Dt), check({A2, B2, C2}, N2, Ck),
+    move1(X, Dt, Ck, {A, B, C}, {A2, B2, C2}, D1, N1, D2, N2, R, V, V1, P, P1, S).
+otherwise.
+move(_, _, _, _, _, _, R, V, V1, P, P1, S) :- true | S = abnormal(no_directory), R = S, V = V1, P = P1.
+move1({F, Q}, no, normal, T1, T2, D1, N1, D2, N2, R, V, V1, P, P1, S) :- true |
+    getdir(F, T, V, V2, P, P2), under(T, F, D2, V2, V3, P2, P3, U),
+    move2(U, T, F, Q, T1, T2, D1, N1, D2, N2, R, V3, V1, P3, P1, S).
+otherwise.
+move1(none, _, _, _, _, _, _, _, _, R, V, V1, P, P1, S) :- true | S = abnormal(no_file), R = S, V = V1, P = P1.
+otherwise.
+move1(_, yes, _, _, _, _, _, _, _, R, V, V1, P, P1, S) :- true | S = abnormal(bad_name), R = S, V = V1, P = P1.
+otherwise.
+move1(_, _, C, _, _, _, _, _, _, R, V, V1, P, P1, S) :- true | R = C, S = C, V = V1, P = P1.
+% under: is directory F the target D or one above it?
+under(none, _, _, V, V1, P, P1, U) :- true | U = no, V = V1, P = P1.
+otherwise.
+under(_, F, F, V, V1, P, P1, U) :- true | U = yes, V = V1, P = P1.
+otherwise.
+under(T, F, D, V, V1, P, P1, U) :- V = {_, _, _, _, Root, _, _, _} | under1(D, Root, T, F, V, V1, P, P1, U).
+under1(Root, Root, _, _, V, V1, P, P1, U) :- true | U = no, V = V1, P = P1.
+otherwise.
+under1(D, _, T, F, V, V1, P, P1, U) :- true |
+    getdir(D, {_, Bs, _}, V, V2, P, P2), dots(Dd), find(Bs, Dd, {Up, _}), under(T, F, Up, V2, V1, P2, P1, U).
+% within one directory: the removal's table is what the addition starts
+% from, and of two terms for one block the later is kept
+move2(no, _, F, Q, T1, _, D, N1, D, N2, R, V, V1, P, P1, S) :- true |
+    now(Tm, V, V2), del(T1, D, N1, Q, Tm, Ts1, Tb1, Fr1, Dr), add(Tb1, D, N2, F, Tm, Ts2, Tb2, Fr2, V2, V3, C),
+    olds(Ts1, Ts2, Ts3), app(Ts2, Ts3, Ts), kept(Dr, Ts2, Dr1), inv([{cn, D, N1}, {ci, D}], P, P2, C, C1),
+    log(C1, Ts, V3, V4, S), app(Fr1, Fr2, Fr), done(S, D, Tb2, Fr, Dr1, V4, V1, P2, P1), R = S.
+otherwise.
+move2(no, T, F, Q, T1, T2, D1, N1, D2, N2, R, V, V1, P, P1, S) :- true |
+    now(Tm, V, V2), parent(T, F, D2, T1, T2, T1a, T2a, Ts0, Tf), del(T1a, D1, N1, Q, Tm, Ts1, Tb1, Fr1, Dr),
+    add(T2a, D2, N2, F, Tm, Ts2, Tb2, Fr2, V2, V3, C),
+    app(Ts1, Ts2, Ts3), app(Ts0, Ts3, Ts), inv([{cn, D1, N1}, {ci, D1}, {ci, D2}, {cn, F, Dd}], P, P2, C, C1), dots(Dd),
+    log(C1, Ts, V3, V4, S), done(S, D1, Tb1, Fr1, Dr, V4, V5, P2, P3), done(S, D2, Tb2, Fr2, [], V5, V1, P3, P4),
+    self(S, Tf, F, P4, P1), R = S.
+otherwise.
+move2(yes, _, _, _, _, _, _, _, _, _, R, V, V1, P, P1, S) :- true | S = abnormal(into_itself), R = S, V = V1, P = P1.
+% a directory moved: its "..", and the two parents' links
+parent(none, _, _, T1, T2, A, B, Ts, Tf) :- true | A = T1, B = T2, Ts = [], Tf = none.
+otherwise.
+parent({X, [{0, E, [M, {Dd, _}|Ms]}|Bs], Ls}, F, D, {X1, B1, L1}, {X2, B2, L2}, A, B, Ts, Tf) :- true |
+    Ms1 = [M, {Dd, D}|Ms], place(X, 0, H), build(F, 0, Ms1, S), links(X1, -1, Y1, _), links(X2, 1, Y2, _),
+    A = {Y1, B1, L1}, B = {Y2, B2, L2}, Ts = [write_manager_file(F, X), write_directory(F, 0, H, S)],
+    Tf = {X, [{0, E, Ms1}|Bs], Ls}.
+self(normal, {R, Bs, Ls}, F, P, P1) :- true | bump(R, R1), P = [put({m, F}, {R1, Bs, Ls}, _)|P1].
+otherwise.
+self(_, _, _, P, P1) :- true | P = P1.
+key(write_manager_file(F, _), K) :- true | K = {r, F}.
+key(write_directory(F, Q, _, _), K) :- true | K = {F, Q}.
+key(invalidate_directory(F, Q, _), K) :- true | K = {F, Q}.
+olds([T|Ts], Us, R) :- true | key(T, K), isin(Us, K, B), olds1(B, T, Ts, Us, R).
+olds([], _, R) :- true | R = [].
+olds1(yes, _, Ts, Us, R) :- true | olds(Ts, Us, R).
+olds1(no, T, Ts, Us, R) :- true | R = [T|R1], olds(Ts, Us, R1).
+isin([U|Us], K, B) :- true | key(U, K1), isin1(K1, K, Us, B).
+isin([], _, B) :- true | B = no.
+isin1(K, K, _, B) :- true | B = yes.
+otherwise.
+isin1(_, K, Us, B) :- true | isin(Us, K, B).
+kept([X|Dr], Us, R) :- true | isin(Us, X, B), kept1(B, X, Dr, Us, R).
+kept([], _, R) :- true | R = [].
+kept1(yes, _, Dr, Us, R) :- true | kept(Dr, Us, R).
+kept1(no, X, Dr, Us, R) :- true | R = [X|R1], kept(Dr, Us, R1).
+
+list(none, R) :- true | R = abnormal(no_directory).
+otherwise.
+list({_, Bs, _}, R) :- true | list1(Bs, L), R = normal(L).
+list1([{_, _, Ms}|Bs], L) :- true | app(Ms, L1, L), list1(Bs, L1).
+list1([], L) :- true | L = [].
+
+change(F, W, X, R, V, V1, P, P1, S) :- true |
+    getrec(F, Y, V, V2), kind(Y, K), change1(K, W, X, F, Y, R, V2, V1, P, P1, S).
+change1(0, _, _, _, _, R, V, V1, P, P1, S) :- true | S = abnormal(no_file), R = S, V = V1, P = P1.
+otherwise.
+change1(K, W, X, F, Y, R, V, V1, P, P1, S) :- true |
+    set(W, X, K, Y, Y1), inv([{ci, F}], P, P2, normal, C), log(C, [write_manager_file(F, Y1)], V, V1, S),
+    P2 = [get_if_any({m, F}, M)|P3], reput(M, Y1, F, P3, P1), R = S.
+set(owner, X, _, Y, Y1) :- true | pfsd:put2(Y, 12, X, Y1).
+set(group, X, _, Y, Y1) :- true | pfsd:put2(Y, 14, X, Y1).
+set(permission, X, K, Y, Y1) :- true | pfsd:put2(Y, 8, ~((K << 12) \/ (X /\ 511)), Y1).
+set(time, X, _, Y, Y1) :- true | touch(Y, X, Y1).
+reput({{_, Bs, Ls}}, Y, F, P, P1) :- true | bump(Y, Y1), P = [put({m, F}, {Y1, Bs, Ls}, _)|P1].
+reput({}, _, _, P, P1) :- true | P = P1.
+
+% ---- a data file's blocks (4,096 bytes; the first 1,024 alone while
+% the file fits a small block)
+len(X, R) :- string(X, _, 8) | pfsd:get4(X, 44, N), R = normal(N).
+otherwise.
+len(_, R) :- true | R = abnormal(no_file).
+% where(N, ^Path): in the map, or through one to three indirect maps
+where(N, W) :- N < 16, I := 52 + N * 4 | W = {I, []}.
+where(N, W) :- N >= 16, N < 1040, A := N - 16 | W = {116, [A]}.
+where(N, W) :- N >= 1040, N < 1049616, M := N - 1040, A := M / 1024, B := M mod 1024 | W = {120, [A, B]}.
+otherwise.
+where(N, W) :- M := N - 1049616, A := M / 1048576, B := M / 1024 mod 1024, C := M mod 1024 | W = {124, [A, B, C]}.
+block(X, N, B, V, V1) :- true | where(N, {I, Ps}), pfsd:get4(X, I, B0), walk(Ps, B0, B, V, V1).
+walk([], B0, B, V, V1) :- true | B = B0, V = V1.
+walk([_|_], 0, B, V, V1) :- true | B = 0, V = V1.
+walk([I|Ps], B0, B, {L, A, D, Geo, Rt, Ck, Ds, Me}, V) :- B0 > 0, Pb := B0 * 2 + I / 128, O := I mod 128 * 4 |
+    D = [rd(Pb, 1, S)|D1], pfsd:get4(S, O, B1), walk(Ps, B1, B, {L, A, D1, Geo, Rt, Ck, Ds, Me}, V).
+rdata(X, N, R, V, V1) :- string(X, _, 8) |
+    pfsd:get4(X, 48, K), pfsd:get4(X, 44, Z), rd1(K, Z, X, N, R, V, V1).
+otherwise.
+rdata(_, _, R, V, V1) :- true | pfsd:zeros(4096, R), V = V1.
+rd1(1, _, X, 0, R, {L, A, D, Geo, Rt, Ck, Ds, Me}, V) :- true |
+    pfsd:get4(X, 52, B), D = [rd(~(B*2), 2, S)|D1], full(S, R), V = {L, A, D1, Geo, Rt, Ck, Ds, Me}.
+otherwise.
+rd1(K, Z, X, N, R, V, V1) :- K > 1, N * 4096 < Z | block(X, N, B, V, V2), rd2(B, R, V2, V1).
+otherwise.
+rd1(_, _, _, _, R, V, V1) :- true | pfsd:zeros(4096, R), V = V1.
+rd2(B, R, {L, A, D, Geo, Rt, Ck, Ds, Me}, V) :- B > 0 |
+    D = [rd(~(B*2), 8, S)|D1], full(S, R), pfsd:geo(group(B), Geo, G), L = [head(G)|L1],
+    V = {L1, A, D1, Geo, Rt, Ck, Ds, Me}.
+rd2(0, R, V, V1) :- true | pfsd:zeros(4096, R), V = V1.
+full(S, R) :- string(S, 4096, _) | R = S.
+full(S, R) :- string(S, 1024, _) | pfsd:zeros(4096, Z), pfsd:paste(Z, 0, S, R).
+otherwise.
+full(_, R) :- true | R = abnormal.
+wdata(X, N, S, R, V, V1) :- string(X, _, 8) |
+    kind(X, T), pfsd:get4(X, 48, K), pfsd:get4(X, 44, Z), wd1(T, K, Z, X, N, S, R, V, V1).
+otherwise.
+wdata(_, _, _, R, V, V1) :- true | R = abnormal, V = V1.
+wd1(1, 1, _, X, 0, S, R, {L, A, D, Geo, Rt, Ck, Ds, Me}, V) :- true |
+    pfsd:get4(X, 52, B), pfsd:sub(S, 0, 1024, S1), D = [wr(~(B*2), S1, R)|D1], V = {L, A, D1, Geo, Rt, Ck, Ds, Me}.
+otherwise.
+wd1(1, K, Z, X, N, S, R, V, V1) :- K > 1, N * 4096 < Z | block(X, N, B, V, V2), wd2(B, S, R, V2, V1).
+otherwise.
+wd1(_, _, _, _, _, _, R, V, V1) :- true | R = normal, V = V1.
+wd2(B, S, R, {L, A, D, Geo, Rt, Ck, Ds, Me}, V) :- B > 0 |
+    D = [wr(~(B*2), S, R)|D1], pfsd:geo(group(B), Geo, G), L = [head(G)|L1], V = {L1, A, D1, Geo, Rt, Ck, Ds, Me}.
+wd2(0, _, R, V, V1) :- true | R = normal, V = V1.
+
+% extend(Record, F, NewLength, ^Result): the blocks first, zeros on
+% them, then the record; what a failure leaves half done is only blocks
+% that the disk's map says are used
+extend(X, F, N, R, V, V1, P, P1, S) :- string(X, _, 8) |
+    pfsd:get4(X, 44, Z), pfsd:get4(X, 48, K), kind(X, T), ext1(T, Z, K, X, F, N, R, V, V1, P, P1, S).
+otherwise.
+extend(_, _, _, R, V, V1, P, P1, S) :- true | S = abnormal(no_file), R = S, V = V1, P = P1.
+ext1(1, Z, _, _, _, N, R, V, V1, P, P1, S) :- N =< Z | R = normal(Z), S = normal, V = V1, P = P1.
+ext1(1, Z, 0, X, F, N, R, V, V1, P, P1, S) :- N > Z, N =< 1024 |
+    group(F, V, V2, G), alloc(1, G, B, V2, V3), small(B, X, X1, V3, V4, C), ext2(C, X1, [], F, N, R, V4, V1, P, P1, S).
+ext1(1, Z, 1, X, F, N, R, V, V1, P, P1, S) :- N > Z, N =< 1024 | ext2(normal, X, [], F, N, R, V, V1, P, P1, S).
+ext1(1, Z, 1, X, F, N, R, V, V1, P, P1, S) :- N > 1024, N > Z, H := (N + 4095) / 4096 |
+    pfsd:get4(X, 52, B0), alloc(4, -1, B, V, V2), bigger(B, B0, X, X1, V2, V3, C),
+    large(C, 1, H, F, X1, X2, V3, V4, C1), ext2(C1, X2, [{B0, 1}], F, N, R, V4, V1, P, P1, S).
+otherwise.
+ext1(1, Z, _, X, F, N, R, V, V1, P, P1, S) :- N > Z, I := (Z + 4095) / 4096, H := (N + 4095) / 4096 |
+    large(normal, I, H, F, X, X1, V, V2, C), ext2(C, X1, [], F, N, R, V2, V1, P, P1, S).
+otherwise.
+ext1(_, _, _, _, _, _, R, V, V1, P, P1, S) :- true | S = abnormal(not_a_data_file), R = S, V = V1, P = P1.
+ext2(C, X, Fr, F, N, R, V, V1, P, P1, S) :- true |
+    now(T, V, V2), touch(X, T, X1), pfsd:put4(X1, 44, N, X2), inv([{ci, F}], P, P1, C, C1),
+    log(C1, [write_manager_file(F, X2)], V2, V3, S), ext3(S, Fr, N, R, V3, V1).
+ext3(normal, Fr, N, R, V, V1) :- true | frees(Fr, V, V1), R = normal(N).
+otherwise.
+ext3(S, _, _, R, V, V1) :- true | R = S, V = V1.
+small(B, X, X1, {L, A, D, Geo, Rt, Ck, Ds, Me}, V, C) :- integer(B) |
+    pfsd:zeros(1024, Z), D = [wr(~(B*2), Z, C)|D1], pfsd:put4(X, 52, B, X2), pfsd:put4(X2, 48, 1, X1),
+    V = {L, A, D1, Geo, Rt, Ck, Ds, Me}.
+otherwise.
+small(_, X, X1, V, V1, C) :- true | X1 = X, V = V1, C = abnormal(volume_full).
+bigger(B, B0, X, X1, {L, A, D, Geo, Rt, Ck, Ds, Me}, V, C) :- integer(B) |
+    D = [rd(~(B0*2), 2, S0)|D1], full(S0, S), bigger1(S, B, D1, D2, C),
+    pfsd:put4(X, 52, B, X2), pfsd:put4(X2, 48, 4, X1), V = {L, A, D2, Geo, Rt, Ck, Ds, Me}.
+otherwise.
+bigger(_, _, X, X1, V, V1, C) :- true | X1 = X, V = V1, C = abnormal(volume_full).
+bigger1(S, B, D, D1, C) :- string(S, _, 8) | D = [wr(~(B*2), S, C)|D1].
+otherwise.
+bigger1(_, _, D, D1, C) :- true | D = D1, C = abnormal.
+large(normal, I, H, F, X, X1, V, V1, C) :- I < H |
+    group(F, V, V2, G0), away(I, G0, G), alloc(4, G, B, V2, V3), large1(B, I, H, F, X, X1, V3, V1, C).
+otherwise.
+large(C0, _, _, _, X, X1, V, V1, C) :- true | X1 = X, V = V1, C = C0.
+% one file's blocks in one cylinder group as much as possible (paper 3.4)
+away(_, G0, G) :- true | G = G0.
+large1(B, I, H, F, X, X1, {L, A, D, Geo, Rt, Ck, Ds, Me}, V, C) :- integer(B) |
+    pfsd:zeros(4096, Z), D = [wr(~(B*2), Z, C0)|D1], where(I, W), pfsd:get4(X, 48, K), pfsd:put4(X, 48, ~(K+4), X2),
+    enter(W, B, F, C0, C2, X2, X3, {L, A, D1, Geo, Rt, Ck, Ds, Me}, V2), large(C2, ~(I+1), H, F, X3, X1, V2, V, C).
+otherwise.
+large1(_, _, _, _, X, X1, V, V1, C) :- true | X1 = X, V = V1, C = abnormal(volume_full).
+% enter: block B into the map; the indirect maps on the way are made
+enter({I, []}, B, _, C, C1, X, X1, V, V1) :- true | pfsd:put4(X, I, B, X1), C1 = C, V = V1.
+enter({I, Ps}, B, F, C, C1, X, X1, V, V1) :- Ps = [_|_] |
+    pfsd:get4(X, I, B0), map(B0, F, B2, V, V2, C, C2), pfsd:put4(X, I, B2, X1), down(Ps, B2, B, F, V2, V1, C2, C1).
+map(B0, _, B, V, V1, C, C1) :- B0 > 0 | B = B0, V = V1, C1 = C.
+map(0, F, B, V, V1, C, C1) :- true | group(F, V, V2, G), alloc(4, G, B1, V2, V3), map1(B1, B, V3, V1, C, C1).
+map1(B1, B, {L, A, D, Geo, Rt, Ck, Ds, Me}, V, C, C1) :- integer(B1) |
+    B = B1, pfsd:zeros(4096, Z), D = [wr(~(B1*2), Z, S)|D1], and(C, S, C1), V = {L, A, D1, Geo, Rt, Ck, Ds, Me}.
+otherwise.
+map1(_, B, V, V1, _, C) :- true | B = 0, V = V1, C = abnormal(volume_full).
+and(normal, S, C) :- true | C = S.
+otherwise.
+and(X, _, C) :- true | C = X.
+down([I|Ps], M, B, F, {L, A, D, Geo, Rt, Ck, Ds, Me}, V, normal, C) :- Pb := M * 2 + I / 128, O := I mod 128 * 4 |
+    D = [rd(Pb, 1, S)|D1], down1(Ps, S, O, Pb, B, F, {L, A, D1, Geo, Rt, Ck, Ds, Me}, V, C).
+otherwise.
+down(_, _, _, _, V, V1, C0, C) :- true | V = V1, C = C0.
+down1([], S, O, Pb, B, _, {L, A, D, Geo, Rt, Ck, Ds, Me}, V, C) :- true |
+    pfsd:put4(S, O, B, S1), D = [wr(Pb, S1, C)|D1], V = {L, A, D1, Geo, Rt, Ck, Ds, Me}.
+down1([J|Ps], S, O, Pb, B, F, V, V1, C) :- true |
+    pfsd:get4(S, O, M0), map(M0, F, M, V, V2, normal, C1), down2(C1, M0, M, S, O, Pb, V2, V3, C2),
+    down([J|Ps], M, B, F, V3, V1, C2, C).
+down2(normal, 0, M, S, O, Pb, {L, A, D, Geo, Rt, Ck, Ds, Me}, V, C) :- true |
+    pfsd:put4(S, O, M, S1), D = [wr(Pb, S1, C)|D1], V = {L, A, D1, Geo, Rt, Ck, Ds, Me}.
+otherwise.
+down2(C0, _, _, _, _, _, V, V1, C) :- true | C = C0, V = V1.
+
+% owned(Count, Record, ^Blocks): what a data file has: {Smallest, Size}
+owned(0, _, Fr, V, V1) :- true | Fr = [], V = V1.
+owned(1, X, Fr, V, V1) :- true | pfsd:get4(X, 52, B), Fr = [{B, 1}], V = V1.
+otherwise.
+owned(_, X, Fr, V, V1) :- true |
+    pfsd:sub(X, 52, 64, S), some(0, 16, S, 0, Fr, F1, V, V2), pfsd:get4(X, 116, A), pfsd:get4(X, 120, B),
+    pfsd:get4(X, 124, C), tree(A, 1, F1, F2, V2, V3), tree(B, 2, F2, F3, V3, V4), tree(C, 3, F3, [], V4, V1).
+some(I, N, S, Lv, Fr, Z, V, V1) :- I < N | pfsd:get4(S, ~(I*4), B), tree(B, Lv, Fr, F1, V, V2), some(~(I+1), N, S, Lv, F1, Z, V2, V1).
+some(N, N, _, _, Fr, Z, V, V1) :- true | Fr = Z, V = V1.
+tree(0, _, Fr, Z, V, V1) :- true | Fr = Z, V = V1.
+otherwise.
+tree(B, 0, Fr, Z, V, V1) :- true | Fr = [{B, 4}|Z], V = V1.
+otherwise.
+tree(B, Lv, Fr, Z, {L, A, D, Geo, Rt, Ck, Ds, Me}, V) :- Lv1 := Lv - 1 |
+    D = [rd(~(B*2), 8, S)|D1], Fr = [{B, 4}|F1], some(0, 1024, S, Lv1, F1, Z, {L, A, D1, Geo, Rt, Ck, Ds, Me}, V).

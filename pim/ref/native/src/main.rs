@@ -1,4 +1,4 @@
-//! pimnative run SNAPDIR [--budget N] [--heap-limit N] [--trace FILE] [--pipe]
+//! pimnative run SNAPDIR [--budget N] [--heap-limit N] [--heap-insurance N] [--size N] [--set-in-place] [--mark-bound] [--trace FILE] [--prio] [--poll N] [--alarms N] [--pipe]
 //! pimnative serve   (N PEs: src/serve.rs, ref/native/pe_native.py)
 //!
 //! Runs a snapshot (ref/native/export_image.py) to its stop.  With
@@ -8,7 +8,7 @@
 
 use pimnative::device::{Device, NoDevice, PipeDevice};
 use pimnative::json::quote;
-use pimnative::{play, snapshot};
+use pimnative::{play, sched, snapshot};
 use std::io::{BufReader, BufWriter, Write};
 use std::time::Instant;
 
@@ -44,11 +44,14 @@ fn main() {
         std::process::exit(if bad != 0 { 1 } else { 0 });
     }
     if args.len() < 3 || args[1] != "run" {
-        eprintln!("usage: pimnative run SNAPDIR [--budget N] [--heap-limit N] [--trace FILE] [--pipe]");
+        eprintln!("usage: pimnative run SNAPDIR [--budget N] [--heap-limit N] [--heap-insurance N] [--size N] [--set-in-place] [--mark-bound] [--trace FILE] [--prio] [--poll N] [--alarms N] [--pipe]");
         std::process::exit(2);
     }
     let dir = &args[2];
-    let (mut budget, mut trace, mut pipe, mut heap_limit) = (u64::MAX, None, false, None);
+    let (mut budget, mut trace, mut pipe, mut heap_limit, mut insurance) = (u64::MAX, None, false, None, None);
+    let mut size: Option<u32> = None;
+    let (mut set_in_place, mut mark_bound) = (false, false);
+    let (mut prio, mut poll, mut alarms) = (false, 0u64, 0u64);
     let mut i = 3;
     while i < args.len() {
         match args[i].as_str() {
@@ -62,6 +65,38 @@ fn main() {
             }
             "--heap-limit" => {
                 heap_limit = Some(args[i + 1].parse().unwrap());
+                i += 1;
+            }
+            // the machine's memory, in cells, larger than the snapshot's
+            // (DESQ, IFS No.64, 2026-12-26: its INSTALL asks for 32 M words
+            // on each of 4 PEs; OURS on one PE).  The cells added are empty
+            "--size" => {
+                size = Some(args[i + 1].parse().unwrap());
+                i += 1;
+            }
+            "--set-in-place" => set_in_place = true,
+            "--mark-bound" => mark_bound = true,
+            // PIM/m's ready-queue priorities (src/sched.rs, row 9) on this
+            // one PE too (ExReps, IFS No.6: its PEs poll in a ring under
+            // the priority of its I/O; cbcdss, IFS No.69, `--priorities`; OURS, off without the flag)
+            "--prio" | "--priorities" => prio = true,
+            // how far below the heap limit a collection is asked for, where
+            // HEAP_INSURANCE is less than one allocation: PIMOS's unload
+            // copies its 16,384-word buffer (8,193 cells) at a store
+            // (gpsstap, IFS No.60; OURS, HEAP_INSURANCE without the flag)
+            "--heap-insurance" | "--insurance" => {
+                insurance = Some(args[i + 1].parse().unwrap());
+                i += 1;
+            }
+            // the device polled after every N goal switches of a run that
+            // does not end by itself (src/play.rs; OURS)
+            "--poll" => {
+                poll = args[i + 1].parse().unwrap();
+                i += 1;
+            }
+            // a run that keeps an alarm armed (src/play.rs ALARMS; OURS)
+            "--alarms" => {
+                alarms = args[i + 1].parse().unwrap();
                 i += 1;
             }
             "--pipe" => pipe = true,
@@ -78,15 +113,28 @@ fn main() {
     let mut m = snapshot::load(dir, dev);
     let tload = t0.elapsed().as_secs_f64();
     m.budget = budget;
+    m.set_in_place = set_in_place;
+    m.mark_bound = mark_bound;
+    if let Some(n) = size {
+        assert!(n >= m.size, "pimnative: --size {} is less than the snapshot's {}", n, m.size);
+        m.mem.resize(n as usize, 0);
+        m.size = n;
+    }
     if let Some(h) = heap_limit {
         m.heap_limit = h;
+    }
+    if let Some(h) = insurance {
+        m.heap_insurance = h;
     }
     if let Some(f) = trace {
         m.tr = Some(Box::new(BufWriter::with_capacity(1 << 22, std::fs::File::create(f).unwrap())));
     }
     let (i0, r0, s0) = (m.instructions, m.reductions, m.steps);
     let t1 = Instant::now();
-    let out = play::play(&mut m);
+    if prio {
+        m.prio_setup();
+    }
+    let out = play::play(&mut m, poll, alarms);
     let trun = t1.elapsed().as_secs_f64();
     m.tr = None;
     let csp: Vec<String> = m.csp.iter().map(|(n, l)| format!("[{},{}]", n, quote(l))).collect();

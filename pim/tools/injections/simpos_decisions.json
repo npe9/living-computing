@@ -1,0 +1,69 @@
+{
+ "about": "owner decisions of 2026-12-26 on SIMPOS's programs: an after-demon's cut (kl0 METHOD_CUT), C-x b's prompt, the pattern editor; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_kl0.py"
+ ],
+ "injections": [
+  {
+   "name": "demon_cut_local",
+   "file": "psi/kl0.py",
+   "old": "METHOD_CUT = ('after', 'primary')",
+   "new": "METHOD_CUT = ('primary',)",
+   "tests": [
+    "psi/test_kl0.py::MethodCut"
+   ],
+   "expect": [
+    "test_after_demon"
+   ]
+  },
+  {
+   "name": "primary_cut_local",
+   "file": "psi/kl0.py",
+   "old": "METHOD_CUT = ('after', 'primary')",
+   "new": "METHOD_CUT = ('after',)",
+   "tests": [
+    "psi/test_kl0.py::MethodCut"
+   ],
+   "expect": [
+    "test_held_avoid_reg",
+    "test_primary"
+   ]
+  },
+  {
+   "name": "buffer_default_ignored",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "chosen_buffer(_, A, Next, Next) :- string(A, 0, _), !;\n",
+   "new": "",
+   "tests": [
+    "psi/test_pmacs_commands.py::test_switch_and_kill_buffer"
+   ],
+   "expect": [
+    "test_switch_and_kill_buffer"
+   ]
+  },
+  {
+   "name": "buffer_name_ignored",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "chosen_buffer(_, A, Next, Next) :- string(A, 0, _), !;",
+   "new": "chosen_buffer(_, _, Next, Next) :- !;",
+   "tests": [
+    "psi/test_pmacs_commands.py::test_switch_and_kill_buffer"
+   ],
+   "expect": [
+    "test_switch_and_kill_buffer"
+   ]
+  },
+  {
+   "name": "pattern_editor_not_loaded",
+   "file": "psi/tools_simpos.py",
+   "old": "            font_editor.install_program(m)\n",
+   "new": "            pass\n",
+   "tests": [
+    "psi/test_font_editor.py::PatternEditor"
+   ],
+   "expect": [
+    "test_pattern_editor_item"
+   ]
+  }
+ ]
+}

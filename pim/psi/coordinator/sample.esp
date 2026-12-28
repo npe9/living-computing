@@ -1,0 +1,100 @@
+% Two sample experts for the Coordinator (OURS), to run TR-061 PDF p7's
+% example: "it is possible to route an object from the interpreter to the
+% whiteboard, the user then visits the editor expert to edit the object,
+% then, re-visits the interpreter to execute the edited program".  Compiled
+% into the package `experts` (psi/coordinator.py).  Page:
+% psi/readme/coordinator.md.
+
+% the directory with the two experts (PDF p8 §4.1)
+class standard_directory has
+:fill(_) :- :the_directory(#e_process_pool, D),
+        :add_at(D, #interpreter, "interpreter"), :add_at(D, #editor, "editor"),
+        :the_pool(#e_process_pool, _);
+end.
+
+% a system-menu item: "a typical job is the creation of expert processes"
+% (PDF p8 11))
+class expert_starter has
+nature simpos##as_program;
+instance
+:goal(S) :- filled(#e_process_pool!directory), :expert(S, N),
+        :put(#coordinator!events, {create, none, N, none});
+local
+filled(0) :- !, :fill(#standard_directory);
+filled(_);
+end.
+class start_interpreter has
+nature expert_starter;
+instance
+:expert(_, "interpreter");
+end.
+class start_editor has
+nature expert_starter;
+instance
+:expert(_, "editor");
+end.
+
+% the interpreter: a program is a sum, 12+30-2; what was executed last is
+% its object
+class interpreter has
+nature e_program;
+instance
+:goal(P) :- :add_at(P!help, "end this expert", "exit"),
+        :add_at(P!help, "execute the program again", "run"), prompt(P), loop(P);
+:read_object(P, X) :- P!object := X, :window(P, W), :append(#string, ["program: ", X], S), :putl(W, S);
+local
+prompt(P) :- :window(P, W), :putt(W, "?- ");
+loop(P) :- :next_input(P, X), did(P, X, R), R \== stop, !, prompt(P), loop(P);
+loop(_);
+did(_, X, stop) :- string(X, _, _), equal_string(X, "exit"), !;
+did(P, X, go) :- string(X, _, _), equal_string(X, "run"), !, executed(P, P!object);
+did(P, X, go) :- string(X, N, _), N > 0, !, P!object := X, executed(P, X);
+did(P, {broadcast, C}, go) :- !, :window(P, W), :append(#string, ["message: ", C], S), :putl(W, S);
+did(_, _, go);
+executed(P, X) :- string(X, N, _), sum(X, 0, N, 0, 0, #"+", V), !, :get_number_string(#symbolizer, V, S),
+        :window(P, W), :append(#string, ["= ", S], L), :putl(W, L);
+executed(P, _) :- :window(P, W), :putl(W, "error in the program");
+% digits and signs, from the left: V the value so far, T the term being read
+sum(_, N, N, V, T, O, R) :- !, applied(O, V, T, R);
+sum(X, I, N, V, T, O, R) :- string_element(X, I, C), C >= #"0", C =< #"9", !, value(T * 10 + C - #"0", T1),
+        sum(X, I + 1, N, V, T1, O, R);
+sum(X, I, N, V, T, O, R) :- string_element(X, I, C), sign(C), applied(O, V, T, V1), sum(X, I + 1, N, V1, 0, C, R);
+sign(#"+");
+sign(#"-");
+applied(#"+", V, T, R) :- value(V + T, R);
+applied(#"-", V, T, R) :- value(V - T, R);
+end.
+
+% the editor: one line of text.  OLD/NEW replaces the first OLD; any other
+% line is the new text; a broadcast message is a passage to find (PDF p8 8)
+% "a message to all the text-editors in the system to find a particular
+% passage")
+class editor has
+nature e_program;
+instance
+:goal(P) :- :add_at(P!help, "end this expert", "exit"), :add_at(P!help, "replace OLD by NEW", "OLD/NEW"),
+        prompt(P), loop(P);
+:read_object(P, X) :- P!object := X, show(P);
+local
+prompt(P) :- :window(P, W), :putt(W, "edit> ");
+loop(P) :- :next_input(P, X), did(P, X, R), R \== stop, !, prompt(P), loop(P);
+loop(_);
+did(_, X, stop) :- string(X, _, _), equal_string(X, "exit"), !;
+did(P, X, go) :- string(X, N, _), N > 0, search_character(X, 0, N - 1, #"/", K), !, substring(X, 0, K, O),
+        value(K + 1, K1), value(N - K1, L), tail(X, K1, L, New), replaced(P, O, New);
+did(P, X, go) :- string(X, N, _), N > 0, !, P!object := X, show(P);
+did(P, {broadcast, C}, go) :- !, T = P!object, looked(P, T, C);
+did(_, _, go);
+tail(_, _, 0, "") :- !;
+tail(X, K, L, S) :- substring(X, K, L, S);
+show(P) :- :window(P, W), :append(#string, ["text: ", P!object], S), :putl(W, S);
+replaced(P, O, New) :- T = P!object, string(T, N, _), string(O, M, _), found(T, N, O, M, 0, K), !,
+        tail(T, 0, K, A), value(K + M, B0), value(N - B0, BL), tail(T, B0, BL, B),
+        :append(#string, [A, New, B], S), P!object := S, show(P);
+replaced(P, _, _) :- :window(P, W), :putl(W, "not found");
+looked(P, T, C) :- string(T, N, _), string(C, M, _), found(T, N, C, M, 0, _), !, :window(P, W),
+        :append(#string, ["found: ", C], S), :putl(W, S);
+looked(P, _, C) :- :window(P, W), :append(#string, ["not found: ", C], S), :putl(W, S);
+found(T, N, O, M, I, I) :- I + M =< N, substring(T, I, M, S), equal_string(S, O), !;
+found(T, N, O, M, I, K) :- I + M < N, found(T, N, O, M, I + 1, K);
+end.

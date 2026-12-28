@@ -83,6 +83,38 @@ LABELS = {
         'that it inherit as_macro, debug.tex:244-246, not checked)',
     ('simpos##error_window', 'class', 'closed', 2):
         'OURS (the error hook\'s guard: an error while a process\'s error window is up stops the run)',
+    ('simpos##debugger', 'class', 'tracer', 2):
+        'OURS (the tracer below a typed goal, on for a debugger or off for 0: see TRACER below)',
+    ('simpos##debugger', 'class', 'mark', 2):
+        'OURS (the choice points now, a number, for cut_to/2)',
+    ('simpos##debugger', 'class', 'cut_to', 2):
+        'OURS (the choice points made since mark/2 dropped, so `retry` at the EXIT of a box below the typed goal '
+        'runs the box again and not the send\'s next solution)',
+    ('simpos##debugger', 'class', 'settings', 2):
+        'DERIVED (the settings file, cal-esp deb_jman debug.tex:356-387: one term a line in any order, '
+        'debugger_size(X,Y), cal_sw, display, leash, print_depth, print_length, font, package, macro, '
+        'control_menu, and a leash level defined `full([target(M,L,P[,B]),gate(CALL,EXIT,REDO,FAIL)])`); the '
+        'file `me:debugger.ini` where CAL\'s is me:cal_debugger.ini OURS; a line that is none of these is '
+        'passed over (OURS)',
+    ('simpos##debugger', 'class', 'spy_entry', 3):
+        'DERIVED (the spy window\'s fields, debug.tex:294-339) as one spy point: a selector atom when only '
+        'PREDICATE> is given with both sides `yes`, else a vector; the readings of empty fields INFERENCE '
+        '(standin/debugger.esp); fails when nothing is named or a class is not loaded',
+    ('simpos##debugger', 'class', 'not_spied', 4):
+        'INFERENCE (a send matches a spy point by its selector and its receiver\'s class: the class itself or '
+        'one that inherits it)',
+    ('simpos##debugger', 'class', 'same_spy', 3):
+        'OURS (two spy points alike)',
+    ('simpos##debugger', 'class', 'spy_text', 3):
+        'DERIVED (`predicate(class)`, debug.tex:330; a selector alone is itself)',
+    ('simpos##inspector', 'class', 'slot_items', 5):
+        'as slot_items/3, the values within a print depth and length (0: no limit), the inspector\'s '
+        '`parameters`: INFERENCE',
+    ('simpos##inspector', 'class', 'slot_name', 4):
+        'OURS (the slot\'s name in a slot line `name = value`)',
+    ('simpos##inspector', 'class', 'set_slot', 4):
+        'RECONSTRUCTED-FROM-MANUAL (the inspector changes slot values, IPSJ 36239 p6 and TM-229 p7, PROSE); '
+        'body OURS',
     ('simpos##inspector', 'class', 'slot_items', 3):
         'RECONSTRUCTED-FROM-MANUAL (the inspector\'s slot list, name and value, an object '
         '`$class`: IPSJ 36239 p6 screen, TM-229 p7 "structured data\'s elements are shown as a '
@@ -162,11 +194,15 @@ def super_command(text):
     return None
 
 
+LEVELS = ('full', 'tight', 'half', 'loose', 'no')
+CHOICES = {'cal_sw': ('cal', 'all'), 'display': ('restrict', 'full', 'all'), 'leash': LEVELS,
+           'control_menu': ('on', 'off')}
+
 ANSWERS = {'step': 'step', '': 'step', 'skip_predicate': 'skip', 'skip': 'skip', 'leap': 'leap',
            'no_trace': 'no_trace', 'notrace': 'no_trace', 'fail': 'fail',
            # 2026-12-13: TM-181 p4's command menu `Retry`; CAL's `print`
            # (debug.tex:166-169)
-           'retry': 'retry', 'print': 'print'}
+           'retry': 'retry', 'print': 'print', 'break': 'break'}
 
 
 # ------------------------------------------------------------------ models
@@ -370,7 +406,198 @@ def install(models, K):
         a = ANSWERS.get(text_of(m, 0, 'debugger trace_answer/3').strip().rstrip('.').strip(), 'step')
         return m.proceed() if m.unify(m.x[1], K.Atom(a)) else m.fail()
 
-    def slot_items(m):
+    # -- TRACER (2026-12-26): the sends below a typed goal ------------------
+    #
+    # RECONSTRUCTED-FROM-MANUAL: TM-181 PDF p4 traces the `:putl` inside
+    # my_window's `:test` at depth 2 and says that trace works only in
+    # interpretive code; the Librarian's Check prints which code a class has
+    # (TM-181 p4) and Compile and Uncompile switch it.  So a send is handed
+    # to the debugger when the class whose code makes it is interpretive: a
+    # class catalogued from its source and not Compiled since.  OURS: kl0
+    # runs both alike, and the machine's dispatch is wrapped while a
+    # debugger traces; the debugger's own sends are passed.
+    def interpretive(m, cid):
+        e = getattr(m, 'catalogue', {}).get(cid)
+        return bool(e and e.get('text') is not None and not e.get('compiled'))
+
+    def hooked(m):
+        # ref/psinative looks for a changed dispatch when a run starts; this
+        # one changes within a run
+        getattr(m, 'hooks_changed', lambda: None)()
+
+    def tracer(m):
+        """:tracer(#debugger, D) -- LABELS"""
+        d = K.deref(m.x[0])
+        if not isinstance(d, K.Instance):
+            m.traced_by = None
+            m.__dict__.pop('dispatch', None)
+            hooked(m)
+            return m.proceed()
+        m.traced_by = (d, K.deref(m.running_process()))
+        if 'dispatch' not in m.__dict__:
+            plain = m.dispatch
+
+            def dispatch(recv, name, arity, named=None):
+                by = m.traced_by
+                if by is None or named is not None or not interpretive(m, m.sender) \
+                        or not isinstance(recv, (K.Instance, K.ClassRef)) \
+                        or K.deref(m.running_process()) is not by[1]:
+                    return plain(recv, name, arity, named)
+                goal = K.Vec([K.Atom('send'), K.Atom(name), recv, K.Vec([m.x[i] for i in range(arity - 1)])]
+                             if arity > 1 else [K.Atom('send'), K.Atom(name), recv, K.Vec([])])
+                m.x[0], m.x[1] = goal, by[0]
+                m.sender = by[0].cid
+                return plain(by[0], 'nested', 2)
+            m.dispatch = dispatch
+            hooked(m)
+        return m.proceed()
+
+    def mark(m):
+        """:mark(#debugger, ^M) -- LABELS"""
+        return m.proceed() if m.unify(m.x[0], len(m.stack)) else m.fail()
+
+    def cut_to(m):
+        """:cut_to(#debugger, M) -- LABELS"""
+        del m.stack[K.deref(m.x[0]):]
+        return m.proceed()
+
+    SETTING = re.compile(r'^\s*(\w+)\((.*)\)\s*\.\s*(?:%.*)?$')
+    LEVEL = re.compile(r'^\[\s*target\(([\w,\s]*)\)\s*,\s*gate\(([\w,\s]*)\)\s*\]$')
+
+    def settings(m):
+        """:settings(#debugger, ^Settings) -- LABELS"""
+        import simpos_fs as FS
+        root = m.get_slot(K.ClassRef('simpos##directory'), 'root')
+        d = m.fs_lookup(root, FS.ME, 0) if isinstance(K.deref(root), K.Instance) else None
+        newest, t = None, K.deref(m.get_slot(d, 'entries')) if d is not None else K.NIL
+        while isinstance(t, K.Cons):
+            e = K.deref(t.args[0])
+            f = K.deref(e.args[1])
+            if FS.text_of(K.deref(e.args[0]).codes()) == 'debugger.ini' and f.cid == 'simpos##binary_file' and \
+                    (newest is None or m.get_slot(f, 'version') > m.get_slot(newest, 'version')):
+                newest = f
+            t = K.deref(t.args[1])
+        out = []
+        for line in FS.text_of(K.deref(m.get_slot(newest, 'contents')).codes()).split('\n') if newest else []:
+            mt = SETTING.match(line)
+            if not mt:
+                continue
+            name, arg = mt.group(1), mt.group(2).strip()
+            lv = LEVEL.match(arg)
+            words = [w.strip() for w in arg.split(',')]
+            if name in LEVELS and lv:
+                tg = [w.strip() for w in lv.group(1).split(',')]
+                gt = [w.strip() for w in lv.group(2).split(',')]
+                if len(tg) in (3, 4) and len(gt) == 4 and set(tg) <= {'on', 'off'} and \
+                        set(gt) <= {'leash', 'trace', 'off'}:
+                    # debugger.esp's order {Builtin, Method, Predicate}
+                    # (init.esp:704-708); the manual's three-place targets
+                    # are the code's
+                    tv = tg if len(tg) == 3 else [tg[3], tg[0], tg[2]]
+                    out.append(K.Vec([K.Atom('level'), K.Atom(name), K.Vec([K.Atom(w) for w in tv]),
+                                      K.Vec([K.Atom(w) for w in gt])]))
+            elif name == 'debugger_size' and len(words) == 2 and all(w.isdigit() for w in words):
+                out.append(K.Vec([K.Atom(name)] + [int(w) for w in words]))
+            elif name in ('print_depth', 'print_length') and arg.isdigit():
+                out.append(K.Vec([K.Atom(name), int(arg)]))
+            elif name in ('font', 'macro'):
+                out.append(K.Vec([K.Atom(name), K.Str(arg.strip('"'))]))
+            elif arg in CHOICES.get(name, ()) or name == 'package' and re.match(r'^[a-z]\w*$', arg):
+                out.append(K.Vec([K.Atom(name), K.Atom(arg)]))
+        return m.proceed() if m.unify(m.x[0], plist(out)) else m.fail()
+
+    # a spy point past a bare selector: {spy, Package, Class, Classes,
+    # Predicate, Own, ClassSide, InstanceSide}, atoms, '' for an empty field
+    def spy_entry(m):
+        """:spy_entry(#debugger, {Package, Class, Classes, Predicate, Scope,
+        ClassSide, InstanceSide}, ^Spy) -- LABELS"""
+        f = [K.deref(a) for a in K.deref(m.x[0]).args]
+        w = [FS_text(a) if isinstance(a, K.Str) else a.name for a in f]
+        pkg, cls, classes, pred, scope, cside, iside = w
+        if any(x and not re.match(r'^[a-z]\w*$', x) for x in (pkg, cls, pred)) or not (pkg or cls or pred):
+            return m.fail()
+        if pred and not pkg and not cls and classes == 'all' and cside == iside == 'yes':
+            return m.proceed() if m.unify(m.x[1], K.Atom(pred)) else m.fail()
+        if cls:
+            hits = [c for c in m.lib.templates if c.split('##', 1)[-1] == cls and (not pkg or c.startswith(pkg + '##'))]
+            if len(hits) != 1:
+                hits = [c for c in hits if c.startswith('user##')]
+            if not hits:
+                return m.fail()
+            pkg = hits[0].split('##', 1)[0]
+        v = K.Vec([K.Atom(x) for x in ('spy', pkg, cls, classes, pred, scope, cside, iside)])
+        return m.proceed() if m.unify(m.x[1], v) else m.fail()
+
+    def FS_text(s):
+        import knov
+        return knov.jis_text(s.codes()).strip()
+
+    def spy_words(t):
+        t = K.deref(t)
+        return [K.deref(a).name for a in t.args][1:] if isinstance(t, K.Vec) else [t.name]
+
+    def not_spied(m):
+        """:not_spied(#debugger, Spy, Selector, Receiver) -- LABELS"""
+        pkg, cls, classes, pred, scope, cside, iside = spy_words(m.x[0])
+        sel, recv = K.deref(m.x[1]).name, K.deref(m.x[2])
+        if not isinstance(recv, (K.Instance, K.ClassRef)):
+            return m.proceed()
+        order = m.lib.build(recv.cid).order if recv.cid in m.lib.templates else [recv.cid]
+        side = cside if isinstance(recv, K.ClassRef) else iside
+        hit = side == 'yes' and (not pred or pred == sel)
+        if hit and cls:
+            cid = '%s##%s' % (pkg, cls)
+            hit = cid in order
+            if hit and not pred and scope == 'own':
+                t = m.lib.templates[cid]
+                hit = any(p.name == sel for p in (t.class_preds if isinstance(recv, K.ClassRef) else t.instance_preds))
+        elif hit:
+            public = getattr(m, 'public_classes', ())
+            hit = (not pkg or recv.cid.startswith(pkg + '##')) and \
+                (classes == 'all' or (recv.cid in public) == (classes == 'public'))
+        return m.fail() if hit else m.proceed()
+
+    def same_spy(m):
+        """:same_spy(#debugger, A, B) -- LABELS"""
+        return m.proceed() if spy_words(m.x[0]) == spy_words(m.x[1]) else m.fail()
+
+    def spy_text(m):
+        """:spy_text(#debugger, Spy, ^String) -- LABELS"""
+        w = spy_words(m.x[0])
+        if len(w) > 1:
+            w = ['%s(%s)' % (w[3] or w[4], w[1] and '%s##%s' % (w[0], w[1]) or
+                             ('%s ' % w[0] if w[0] else '') + w[2] + ' classes')]
+        return m.proceed() if m.unify(m.x[1], mkstr(w[0])) else m.fail()
+
+    def slot_name(m):
+        """:slot_name(#inspector, Line, ^Name, ^String) -- LABELS"""
+        n = FS_text(K.deref(m.x[0])).split(' = ', 1)[0]
+        return m.proceed() if m.unify(m.x[1], K.Atom(n)) and m.unify(m.x[2], mkstr(n)) else m.fail()
+
+    def set_slot(m):
+        """:set_slot(#inspector, Object, Name, Value) -- LABELS"""
+        o, n, v = K.deref(m.x[0]), K.deref(m.x[1]).name, K.deref(m.x[2])
+        if isinstance(v, (K.Var, K.Cons)) or not isinstance(o, K.Instance):
+            return m.fail()         # a slot may not hold a variable or a list
+        m.set_slot(o, n, v)
+        return m.proceed()
+
+    for key, f in (('tracer', tracer), ('mark', mark), ('cut_to', cut_to),
+                   ('settings', settings), ('spy_entry', spy_entry), ('not_spied', not_spied),
+                   ('same_spy', same_spy), ('spy_text', spy_text)):
+        n = [k for k in LABELS if k[0] == 'simpos##debugger' and k[2] == key][0]
+        models[n] = f
+    models[('simpos##inspector', 'class', 'slot_name', 4)] = slot_name
+    models[('simpos##inspector', 'class', 'set_slot', 4)] = set_slot
+
+    def slot_items5(m):
+        """:slot_items(#inspector, Object, Depth, Length, ^Items) -- LABELS"""
+        d, n = K.deref(m.x[1]), K.deref(m.x[2])
+        m.x[1], m.x[2] = m.x[3], m.x[4]
+        return slot_items(m, (d, n, 5 if d or n else 0))
+    models[('simpos##inspector', 'class', 'slot_items', 5)] = slot_items5
+
+    def slot_items(m, limit=(8, 0, 5)):
         """:slot_items(#inspector, Object, ^Items) -- LABELS: [[Line,
         Value, Kind], ...], Line `name = value`, Kind object or data"""
         o = K.deref(m.x[0])
@@ -384,7 +611,7 @@ def install(models, K):
                 except K.Refusal:
                     continue
                 kind = K.Atom('object' if isinstance(v, K.Instance) else 'data')
-                out.append(plist([mkstr('%s = %s' % (name, term_text(v, []))), v, kind]))
+                out.append(plist([mkstr('%s = %s' % (name, term_text(v, [], 0, limit))), v, kind]))
         return m.proceed() if m.unify(m.x[1], plist(out)) else m.fail()
 
     models[('simpos##shell', 'class', 'parse_line', 3)] = parse_line
@@ -505,6 +732,9 @@ def error_hook(m, e):
 def resume(m):
     """kl0's solve loop (kl0 _solve_send) from the registers as they are"""
     import kl0 as K
+    if hasattr(m, 'solutions'):         # ref/psinative's (PSI_ENGINE=native)
+        yield from m.solutions()
+        return
     dec = m.dec
     while True:
         pc = m.pc
@@ -587,6 +817,24 @@ LEASH_DEMO = '''class leash_demo has
 end.
 '''
 
+# 2026-12-26, the `deep` session: an interpretive class (catalogued from
+# its text, not Compiled) whose method calls others, one with three
+# solutions (OURS), and its settings file
+DEEP_DEMO = '''class deep_demo has
+:run(_, X) :- :pick(#deep_demo, X), :big(#deep_demo, X);
+:pick(_, 1);
+:pick(_, 2);
+:pick(_, 3);
+:big(_, X) :- X > 1;
+end.
+'''
+SETTINGS = '''% the debugger's settings (debug.tex:361-371's form)
+print_length(4).
+leash(full).
+half([target(on,on,on),gate(leash,trace,trace,leash)]).
+no_such_setting(1).
+'''
+
 SYSTEM_MENU = (640, 560)
 POS = {                         # MEASURED on the drawn screens (--png)
     'debugger_item': (730, 589),
@@ -594,8 +842,8 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'debugger_window': (960, 240),
     'shell_window': (300, 200),
 }
-ERR_ITEM = {'cancel': (852, 633), 'cancel2': (1107, 852), 'kill': (852, 680)}           # MEASURED on the drawn screens (--png)
-INSPECT_ITEM = {'window': (1112, 284), 'exit2': (985, 808)}
+ERR_ITEM = {'cancel': (852, 633), 'cancel2': (1107, 900), 'kill': (852, 680)}           # MEASURED on the drawn screens (--png)
+INSPECT_ITEM = {'window': (1112, 284), 'exit2': (985, 856)}      # argus_v's two window slots, 2026-12-26; sme's at_mouse, 12-27
 
 
 def kappa_templates():
@@ -627,6 +875,14 @@ def install_session(m, which):
     for t in ts:
         m.lib.add(t)
         m.catalogue[t.id] = dict(text=None, file=None, version=None, object=True)
+    if which == 'deep':
+        import simpos_tools
+        ts, failed = espc.compile_text(DEEP_DEMO, 'user')
+        assert not failed, failed
+        m.lib.add(ts[0])
+        m.catalogue['user##deep_demo'] = dict(text=DEEP_DEMO, file=None, version=None, object=True)
+        m.catalogue['user##my_window']['text'] = MY_WINDOW
+        simpos_tools.place(m, FS.ME, 'debugger.ini', SETTINGS.rstrip('\n'))
     mendels.install_fonts(m)
     enable(m)
 
@@ -639,6 +895,8 @@ def script(which):
     """[(stage, lines)]"""
     if which == 'menus':
         return menus_script()
+    if which == 'deep':
+        return deep_script()
     menu = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet'])]
     if which == 'shell':
         return menu + [
@@ -703,8 +961,9 @@ def click(xy):
 # (--png), 2026-12-13; To whiteboard and From whiteboard (2026-12-14) push
 # the last three down a row (16 dots)
 DMENU = {'Mode_Leash': (1044, 268), 'State': (1044, 284), 'Set Spy': (1044, 300),
-         'Inspector': (1044, 316), 'To whiteboard': (1044, 332), 'From whiteboard': (1044, 348),
-         'Re-display': (1044, 364), 'Abort': (1044, 380), '[EXIT]': (1044, 396)}
+         'From last input': (1044, 316), 'Input string': (1044, 332),      # 2026-12-26
+         'Inspector': (1044, 348), 'To whiteboard': (1044, 364), 'From whiteboard': (1044, 380),
+         'Re-display': (1044, 396), 'Abort': (1044, 412), '[EXIT]': (1044, 428)}
 
 # the choice windows at (360, 280) (debugger.esp shown_choice/1): rows 14
 # dots apart from 305, cells 11 dots wide from 362
@@ -714,14 +973,14 @@ def _cell(col, row):
 
 STATE = {'length': (450, 319), 'redo_on': _cell(17, 3), 'vars_new': _cell(27, 4),
          'heap_on': _cell(17, 6), 'timer_on': _cell(17, 7), 'do_it': _cell(3, 8)}
-LEASH = {'full': _cell(8, 2), 'tight': _cell(14, 2), 'half': _cell(19, 2), 'do_it': _cell(3, 3)}
-SPY = {'predicate': _cell(4, 0), 'do_it': _cell(3, 2)}
+LEASH = {'full': _cell(8, 2), 'tight': _cell(14, 2), 'half': _cell(19, 2), 'do_it': _cell(3, 7)}
+SPY = {'package': _cell(4, 0), 'class': _cell(4, 1), 'predicate': _cell(4, 3), 'do_it': _cell(3, 9)}
 # the variable pop-up at the Inspector item, the inspector at its W
-INSPECTOR = {'W': (1105, 343), 'exit': (1150, 402), 'window': (1150, 387), 'from_WB': (985, 927),
-             'wb_exit': (1112, 917)}
+INSPECTOR = {'W': (1105, 375), 'exit': (1150, 434), 'window': (1150, 419), 'from_WB': (985, 901),
+             'wb_exit': (1112, 853)}
 ENTER = ['key enter', 'quiet']
 # the To whiteboard pop-up at its item (2026-12-14), its first row W
-TO_WB = {'W': (1105, 359)}
+TO_WB = {'W': (1105, 391)}
 
 
 def menus_script():
@@ -766,6 +1025,64 @@ def menus_script():
     ]
 
 
+def port(*answers):
+    return [x for a in answers for x in (typed(a) if a else ENTER)]
+
+
+# the choice window's cells and the pop-ups of the `deep` session, MEASURED
+# on the drawn screens (--png)
+DEEP = {'gate_exit_trace': _cell(15, 4), 'reset': _cell(7, 8), 'input_2': (1110, 377),
+        'insp_parameters': (1150, 450), 'param_length': (450, 319), 'param_do_it': _cell(3, 2),
+        # each pop-up opens at the click before it
+        'break': (566, 425), 'memory': (640, 549), 'memory_1': (700, 577), 'change': (740, 717),
+        'change_1': (780, 745), 'exit': (840, 805)}
+
+
+def deep_script():
+    """the `deep` session's stages (2026-12-26): the settings file, the
+    trace below a typed goal, REDO and retry there, a gate by itself, a spy
+    point on a class, the inputs, break, and the inspector's commands"""
+    W, D = POS['debugger_window'], DMENU
+    return [
+        ('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet']),
+        ('debugger', click(POS['debugger_item'])),
+        ('create', typed(':create(#my_window,W).')),
+        # TM-181 p4-5's trace: test at depth 1, putl at depth 2 skipped
+        ('tm181', typed('trace.') + typed(':test(W).') + port('step', 'skip_predicate', 'step', 'no_trace')),
+        ('redo', typed('trace.') + typed(':run(#deep_demo,X).')
+         + port('step', 'step', 'step', 'step', 'step', 'step', 'step', 'step', 'step', 'step')),
+        ('retry', typed(':run(#deep_demo,Y).') + port('step', 'step', 'retry', 'step', 'no_trace')),
+        ('gates', typed('trace.') + dclick(W) + click(D['Mode_Leash']) + click(DEEP['gate_exit_trace'])),
+        ('gates_set', click(LEASH['do_it']) + typed(':run(#deep_demo,Z).') + port('step', 'step', 'no_trace')),
+        ('spy_window', typed('notrace.') + dclick(W) + click(D['Set Spy']) + click(SPY['class'])
+         + typed('deep_demo') + click(SPY['predicate']) + typed('big')),
+        ('spy_leap', click(SPY['do_it']) + typed(':run(#deep_demo,V).') + port('leap', 'no_trace')),
+        ('spy_again', dclick(W) + click(D['Set Spy'])),
+        ('spy_reset', click(SPY['class']) + typed('deep_demo') + click(SPY['predicate']) + typed('big')
+         + click(DEEP['reset']) + click((SPY['do_it'][0], SPY['do_it'][1] + 14))
+         + typed(':run(#deep_demo,U).')),
+        ('last_input', dclick(W) + click(D['From last input'])),
+        ('last_input_run', ENTER),
+        ('input_string', dclick(W) + click(D['Input string'])),
+        ('input_string_run', click(DEEP['input_2']) + ENTER),
+        ('break', typed('trace.') + typed(':run(#deep_demo,T).') + typed('break')),
+        ('break_goal', typed(':big(#deep_demo,5).') + ['ctrlkey z', 'quiet'] + port('no_trace')),
+        # skip: nothing below; a spy point on another class's predicate of
+        # that name: no stop
+        ('skip', typed('trace.') + typed(':run(#deep_demo,S).') + port('skip') + typed('notrace.')),
+        ('spy_other', dclick(W) + click(D['Set Spy']) + click(SPY['class']) + typed('my_window')
+         + click(SPY['predicate']) + typed('pick') + click(SPY['do_it']) + typed(':run(#deep_demo,R).')),
+        ('inspector', dclick(W) + click(D['Inspector']) + click(INSPECTOR['W'])),
+        ('parameters', click(DEEP['insp_parameters'])),
+        ('parameters_set', click(DEEP['param_length']) + typed('2') + click(DEEP['param_do_it'])),
+        ('inspector_break', click(DEEP['break']) + typed(':big(#deep_demo,1).')),
+        ('memory', ['ctrlkey z', 'quiet'] + click(DEEP['memory'])),
+        ('change', click(DEEP['memory_1']) + click(DEEP['change'])),
+        ('changed', click(DEEP['change_1']) + typed('7')),
+        ('changed_exit', click(DEEP['exit']) + typed('inspect(W).')),
+    ]
+
+
 def run(which, upto=None):
     """Run a session.  -> (session, stop, {stage: frame rows})"""
     import simpos_live as SL
@@ -805,7 +1122,8 @@ def run(which, upto=None):
         inst = orig(lib, cid, m)
         if cid in ('simpos##shell_window', 'simpos##debugger_window', 'simpos##error_window',
                    'simpos##standard_popup_menu', 'simpos##standard_io_window',
-                   'simpos##debugger_listener_window', 'simpos##standard_temporary_choice_window'):
+                   'simpos##debugger_listener_window', 'simpos##standard_temporary_choice_window',
+                   'simpos##inspector', 'simpos##debugger'):
             # the debugger's own window (2026-12-13) is listed with the
             # debugger windows, as before
             name = cid.split('##')[1].replace('debugger_listener_window', 'debugger_window')
@@ -820,6 +1138,21 @@ def run(which, upto=None):
         frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
     sess.made = made
     return sess, stop, frames
+
+
+def kept_settings(sess):
+    """{debugger: {print_length, levels}, inspector_length} at the end"""
+    import kl0 as K
+    m, out = sess.m, {}
+    for d in sess.made.get('debugger', [])[-1:]:
+        n, t = 0, K.resolve(K.frozen_term(m.get_slot(d, 'levels')) if hasattr(K, 'frozen_term')
+                            else m.get_slot(d, 'levels'))
+        while isinstance(t, K.Cons):
+            n, t = n + 1, K.deref(t.args[1])
+        out['debugger'] = {'print_length': m.get_slot(d, 'print_length'), 'levels': n}
+    for i in sess.made.get('inspector', [])[-1:]:
+        out['inspector_length'] = m.get_slot(sess.made['inspector'][0], 'print_length')
+    return out
 
 
 def window_texts(sess):
@@ -866,7 +1199,7 @@ def window_texts(sess):
 
 
 def main(argv):
-    if len(argv) >= 2 and argv[0] == 'run' and argv[1] in ('shell', 'debugger', 'menus'):
+    if len(argv) >= 2 and argv[0] == 'run' and argv[1] in ('shell', 'debugger', 'menus', 'deep'):
         import json
         import tutorial
         which = argv[1]
@@ -876,7 +1209,8 @@ def main(argv):
         if '--report' in argv:
             print('stop: %s' % (stop,))
             print('report: ' + json.dumps({'windows': texts, 'stages': list(frames),
-                                           'errors': getattr(sess.m, 'errors_shown', [])},
+                                           'errors': getattr(sess.m, 'errors_shown', []),
+                                           **kept_settings(sess)},
                                           ensure_ascii=False))
             return 0
         print('stop:', stop)
@@ -887,7 +1221,7 @@ def main(argv):
         if '--png' in argv:
             out = argv[argv.index('--png') + 1]
             os.makedirs(out, exist_ok=True)
-            prefix = {'shell': 'simpos_shell', 'debugger': 'simpos_debugger'}.get(which, 'simpos_debugger_menus')
+            prefix = {'shell': 'simpos_shell', 'debugger': 'simpos_debugger', 'deep': 'simpos_debugger_deep'}.get(which, 'simpos_debugger_menus')
             for i, (name, rows) in enumerate(frames.items()):
                 tutorial.png(rows, os.path.join(out, '%s_%d_%s.png' % (prefix, i + 1, name)))
         return 0

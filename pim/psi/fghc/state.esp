@@ -1,0 +1,71 @@
+% The FGHC system (TM-177), RECONSTRUCTED-FROM-MANUAL.  STATE.ESP: the FGHC
+% State Window (p8 §5-4; the figure of appendix 3, p12).  The values shown
+% in the figure are taken as the defaults, but the mode: the figure's
+% standard-I/O window shows no trace, so `no trace` (INFERENCE).
+
+class fghc_state has
+
+attribute trace_mode := no_trace, backtrace := off, logging := off, bound := 100,
+          depth := 4, length := 10, redisplay := on,
+          t_call := on, t_reduced := on, t_exit := off,
+          t_suspend := on, t_resume := on, t_fail := on,
+          l_call := off, l_reduced := off, l_exit := off,
+          l_suspend := off, l_resume := off, l_fail := off;
+
+:open(C) :-
+        :number_text(#fghc_util, C!bound, B),
+        :number_text(#fghc_util, C!depth, D),
+        :number_text(#fghc_util, C!length, L),
+        OnOff = [{"on", on}, {"off", off}],
+        :create(#standard_temporary_choice_window,
+                [{choice_list, [
+                    {"mode:", choose, trace_mode, [{"trace", trace}, {"no trace", no_trace}], C!trace_mode, ""},
+                    {"backtrace:", choose, backtrace, OnOff, C!backtrace, ""},
+                    {"logging:", choose, logging, OnOff, C!logging, ""},
+                    {"Exec bound:", string, bound, 6, B, ""},
+                    {"print depth:", string, depth, 6, D, ""},
+                    {"length:", string, length, 6, L, ""},
+                    {"top goals re-display:", choose, redisplay, OnOff, C!redisplay, ""},
+                    {"[Trace] CALL", choose, t_call, OnOff, C!t_call, ""},
+                    {"REDUCED", choose, t_reduced, OnOff, C!t_reduced, ""},
+                    {"EXIT", choose, t_exit, OnOff, C!t_exit, ""},
+                    {"SUSPEND", choose, t_suspend, OnOff, C!t_suspend, ""},
+                    {"RESUME", choose, t_resume, OnOff, C!t_resume, ""},
+                    {"FAIL", choose, t_fail, OnOff, C!t_fail, ""},
+                    {"[Leash] CALL", choose, l_call, OnOff, C!l_call, ""},
+                    {"REDUCED", choose, l_reduced, OnOff, C!l_reduced, ""},
+                    {"EXIT", choose, l_exit, OnOff, C!l_exit, ""},
+                    {"SUSPEND", choose, l_suspend, OnOff, C!l_suspend, ""},
+                    {"RESUME", choose, l_resume, OnOff, C!l_resume, ""},
+                    {"FAIL", choose, l_fail, OnOff, C!l_fail, ""}]}], W),
+        :set_title(W, "FGHC State Window"),
+        :set_position(W, 360, 200), :activate(W), :read(W, R),
+        taken(R, C);
+
+:set(C, bound, V) :- !, integer(V), V > 0, C!bound := V;
+:set(C, depth, V) :- !, integer(V), V > 0, C!depth := V;
+:set(C, length, V) :- !, integer(V), V > 0, C!length := V;
+:set(C, Slot, V) :- set_slot(C, Slot, V);
+
+% a port's gates
+:traced(C, Port, V) :- gate(Port, T, _), slot(C, T, V);
+:leashed(C, Port, V) :- gate(Port, _, L), slot(C, L, V);
+
+local
+taken(abort, _) :- !;
+taken(R, C) :- each(R, C);
+each([], _) :- !;
+each([I | R], C) :- item(I, C), !, each(R, C);
+each([_ | R], C) :- each(R, C);
+item({Id, V}, C) :- string(V, _, _), !, number_of(V, N), :set(C, Id, N);
+item({Id, V}, C) :- :set(C, Id, V);
+number_of(S, N) :- :codes(#fghc_util, S, Cs), Cs \== [], digits(Cs, 0, N);
+digits([], N, N) :- !;
+digits([D | Ds], K, N) :- D >= #"0", D =< #"9", K1 = K * 10 + D - #"0", digits(Ds, K1, N);
+gate(call, t_call, l_call);
+gate(reduced, t_reduced, l_reduced);
+gate(exit, t_exit, l_exit);
+gate(suspend, t_suspend, l_suspend);
+gate(resume, t_resume, l_resume);
+gate(fail, t_fail, l_fail);
+end.

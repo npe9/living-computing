@@ -58,8 +58,8 @@
   {
    "name": "flt_not_ground",
    "file": "psi/espc.py",
-   "old": "    if k in ('atom', 'int', 'str', 'class', 'flt'):",
-   "new": "    if k in ('atom', 'int', 'str', 'class'):",
+   "old": "    if k in ('atom', 'int', 'str', 'str8', 'class', 'flt'):",
+   "new": "    if k in ('atom', 'int', 'str', 'str8', 'class'):",
    "expect": [
     "test_census",
     "test_compile",
@@ -224,8 +224,8 @@
   {
    "name": "io_buffer_putt_comma_bracketed",
    "file": "psi/mendels_simpos.py",
-   "old": "    return simpos_files.unparse(K, t, who='standard_io_buffer')",
-   "new": "    return simpos_files.unparse(K, t, 999, who='standard_io_buffer')",
+   "old": "    return simpos_files.unparse(K, t, who='standard_io_buffer', quote=quote)",
+   "new": "    return simpos_files.unparse(K, t, 999, who='standard_io_buffer', quote=quote)",
    "expect": [
     "test_io_buffer_putt"
    ]

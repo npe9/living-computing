@@ -1,0 +1,11 @@
+% SCAFFOLDING stand-in for SIMPOS's class
+% `standard_temporary_superior_window`, NOT SIMPOS (census row: cal-esp).
+% examds (2026-12-27): simulator/sim_menu3.esp, diag/joho_fnsup.win,
+% simulator2/k_sim_win0.esp.  THE NATURE IS INFERENCE: temporary_superior_
+% window's (../standin/), `standard_` adding what labeled_sash already
+% draws (window.md §1.6's prefixes).
+% LABEL: INFERENCE
+
+class standard_temporary_superior_window has
+nature temporary_superior_window;
+end.

@@ -1,0 +1,10 @@
+rule1: if [not(X),X] then nogood([not(X),X]).
+rule2: if [implies(P,Q),P] then justify(Q).
+rule3: if [suspect(X)] then justify_choose([at(X,home),at(X,office),at(X,school)]).
+assume(suspect(fin)).
+choose(rain,snow).
+assertion(implies(rain,wet)).
+assertion(implies(snow,wet)).
+run.
+assertion(not(at(fin,office))).
+run.

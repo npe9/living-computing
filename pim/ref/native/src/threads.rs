@@ -456,6 +456,7 @@ pub fn run(sys: &mut System, limit: u64, drive: bool) -> R<(Vec<u64>, Option<Str
         .map(|k| {
             let mut c = Box::new(SysCtx::blank(n, sys.ctx.loaded_mods, inject));
             c.sh = &sh;
+            c.quiet = sys.ctx.quiet;
             c.jit = sys.jitter.map(|j| (j.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (k as u64 + 1)).max(1)).unwrap_or(0);
             c
         })
@@ -563,6 +564,7 @@ fn deliver(m: &mut Machine, k: usize, sh: &Shared) -> R<()> {
         None => return Ok(()),
         Some(b) => b,
     };
+    m.load_run()?;
     let lifo = m.ctx().inject & INJ_LIFO != 0;
     let mut c = 0;
     for (src, mut q) in batches {
@@ -680,6 +682,7 @@ fn pe_thread_run(m: &mut Machine, k: usize, sh: &Shared, limit: u64, drive: bool
             sh.net.beat(k, beat + 1);
             beat = 0;
             jitter(m.ctx());
+            m.load_idle()?;
             match sh.net.idle(k) {
                 Wake::Work => continue,
                 Wake::Quiet => break,

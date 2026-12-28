@@ -27,12 +27,26 @@ class font has
 
 % :create(#font, Name, F) -- INTERPOLATED (body OURS) from the sends above
 % and the window M0 note.
+% cbcdss (2026-12-27): ONE OBJECT A FONT FILE.  INFERENCE (USAGE circuit.esp
+% get_oneLineSize/6: the font made from the drawing file's ">sys>font>
+% kanji_16.font" (:192) is told by unifying it with the object cir_w_man.esp
+% made from "font:kanji_16", and nothing is drawn unless they are one), so a
+% font already made is given again, found by its file's full name (OURS).
+:create(Class, Name, F) :-
+        font_file(Name, File), Full = File!full_name,
+        melt(Class!made, Made), made_font(Made, Full, F), !;
 :create(Class, Name, F) :-
         :new(Class, F),
         F!name := Name,
         font_file(Name, File),
         :load_font(#bitmap_display, File, Id, W, H),
-        F!id := Id, F!width := W, F!height := H;
+        F!id := Id, F!width := W, F!height := H,
+        F!max_width := W, F!standard_line_height := H,
+        Full = File!full_name, melt(Class!made, Made),
+        freeze([{Full, F} | Made], MadeF), Class!made := MadeF;
+
+% cbcdss, OURS: the fonts made, {full file name, object}, newest first
+attribute made := [];
 
 instance
 
@@ -44,7 +58,18 @@ attribute name := 0, id := 0, width := 0, height := 0;
 % subsystems/notes/ptf.tsv): the name the font was made from.
 :pathname(F, Name) :- Name = F!name;
 
+% sme (IFS, 2026-12-27): the slots a program reads of a font (USAGE b_tree.esp
+% sax_tb_font graphic_unit_size/3 `:slot(Font, max_width), !, UW = Font!max_width`,
+% get_unit_size/3 Font!standard_line_height).  INFERENCE: the cell's width and height, the
+% values its tables pair with the names (11 test_11, 16 kanji_16, 28 kanji_28;
+% cbcdss b_tree.esp:2802-2825 the same)
+attribute max_width := 0, standard_line_height := 0;
+
 local
+
+% cbcdss, OURS: the font of the full name in the list of those made
+made_font([{Name, F} | _], Full, F) :- equal_string(Name, Full), !;
+made_font([_ | Made], Full, F) :- made_font(Made, Full, F);
 
 % ICOTEXT (IFS No.46, 2026-12-09): a name without the type, "font:kanji_16"
 % and "font:kanji_28" (icotext ki_window.esp:18-19), is the .font file of

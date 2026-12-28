@@ -1,0 +1,123 @@
+% SEMACS (TM-784), RECONSTRUCTED-FROM-MANUAL.  The pretty printer (p16-17):
+% a tree's leaves laid out by the data of a class pp_information_for_NAME
+% (NAME.ppi, written by the grammar's user).
+%
+% INFERENCE from the screens (Figs. 4-2, 5-1): `dum`'s one blank is put
+% after a word, not after a symbol: `(a1 ,a2`, not `( a1 , a2`.  The
+% printed layouts of Figs. 3 and 4 differ among themselves there
+% (`C:=A` p16, `C :=A` p23, `C := B` p28).
+
+class semacs_printer has
+
+% :print(C, G, Node, ^Codes, ^Extents): an extent {Path, From, To} for
+% every node seen, a node before its children; the text between two leaves
+% is in neither.  Path the numbers of the children from the top
+:print(_, G, N, Cs, Es) :-
+        pp(G, top_category, I), key(I, N, K, _),
+        node(N, [], K, G, all, none, {0, 0, none, none}, _, Cs, [], Es, [], _), !;
+
+% the data of a category (OURS: none when the class is not there)
+:information(_, G, Cat, I) :- pp(G, Cat, I);
+
+local
+pp({g, Name, _, _, _}, Cat, I) :- :append(#string, ["pp_information_for_", Name], S),
+        :enter_atom(#symbolizer, A, S), :get_class_object(#library, A, C), :pp_info(C, Cat, I), !;
+pp(_, _, []);
+
+% the keyword for a child, by its symbol, in the order of the data; and
+% what is left of the data
+key(I, N, K, J) :- :symbol(#semacs_grammar, N, S), named(S, A), keyed(I, A, K, J), !;
+key(I, _, dum, I);
+named({c, C}, C) :- !;
+named({o, _}, optional) :- !;
+named(S, S);
+keyed([{A, K} | I], A, K, I) :- !;
+keyed([_ | I], A, K, J) :- keyed(I, A, K, J);
+
+% State {Position, Column, last thing written, what is due before the
+% next leaf}; Start {Position, Column} of the node's first leaf
+node({n, C, Ks, H}, P, K, G, Lim, B, S0, S, Cs, Ct, Es, Et, St) :- !, less(Lim, H, L),
+        ( L == 0, !, :atom_codes(#semacs_util, C, As), leaf([#"$", #"$" | As], word, P, S0, S, Cs, Ct, Es, Et, St)
+        ; children(Ks, C, P, K, G, L, B, S0, S, Cs, Ct, Fs, Et, St), ended(Fs, Et, P, St, S, Es) );
+node({k, A}, P, _, _, _, _, S0, S, Cs, Ct, Es, Et, St) :- !, :atom_codes(#semacs_util, A, As), kind(As, W),
+        leaf(As, W, P, S0, S, Cs, Ct, Es, Et, St);
+node({t, _, A}, P, _, _, _, _, S0, S, Cs, Ct, Es, Et, St) :- !, :atom_codes(#semacs_util, A, As),
+        leaf(As, word, P, S0, S, Cs, Ct, Es, Et, St);
+node({e, Y}, P, _, _, _, _, S0, S, Cs, Ct, Es, Et, St) :- :symbol_text(#semacs_util, Y, tree, As),
+        leaf([#"$" | As], word, P, S0, S, Cs, Ct, Es, Et, St);
+ended(Fs, _, P, {F, _}, {T, _, _, _}, [{P, F, T} | Fs]);
+
+% how deep to show: `all`, or levels left; a node's own limit counts too
+less(all, off, all) :- !;
+less(all, H, H) :- !;
+less(L, off, L) :- !;
+less(L, H, L) :- L =< H, !;
+less(_, H, H);
+deeper(all, all) :- !;
+deeper(L, M) :- M = L - 1;
+
+leaf(As, W, P, {Q0, C0, L0, D}, {Q, C, W, none}, Cs, Ct, [{P, Q1, Q} | Et], Et, {Q1, C1}) :-
+        spaced(D, L0, Q0, C0, Q1, C1, Cs, Ds), :length(#semacs_util, As, N),
+        Q = Q1 + N, C = C1 + N, :append(#semacs_util, As, Ct, Ds);
+spaced({at, N}, _, Q0, _, Q, N, [10 | Cs], Ds) :- !, Q1 = Q0 + 1, Q = Q1 + N, blanks(N, Cs, Ds);
+spaced({tab, N}, _, Q0, C0, Q, C, Cs, Ds) :- !, Q = Q0 + N, C = C0 + N, blanks(N, Cs, Ds);
+spaced(dum, word, Q0, C0, Q, C, [#" " | Ds], Ds) :- !, Q = Q0 + 1, C = C0 + 1;
+spaced(_, _, Q, C, Q, C, Ds, Ds);
+blanks(0, Ds, Ds) :- !;
+blanks(N, [#" " | Cs], Ds) :- M = N - 1, blanks(M, Cs, Ds);
+% a closing bracket is as a word: the next leaf is put off from it (OURS)
+kind([#")" | _], word) :- !;
+kind([C | _], word) :- :alnum(#semacs_util, C), !;
+kind(_, sym);
+
+% what a keyword of the data makes due (Table 3-1); what is due already
+% goes first
+due({Q, C, L, none}, K, B, {Q, C, L, D}) :- !, wants(K, B, D);
+due(S, _, _, S);
+wants({nltab, N}, {_, C}, {at, M}) :- !, M = C + N;
+wants({tab, N}, _, {tab, N}) :- !;
+wants(_, _, dum);
+
+% a category's children; a list's with its separators between them, laid
+% out as its keyword says.  An optional part's are of the category it is in
+% (the data of p16 names `else` under statement)
+children(Ks, C, P, K, G, L, _, S0, S, Cs, Ct, Es, Et, St) :- :list_rule(#semacs_grammar, G, C, _, Sep), !,
+        deeper(L, M), Ks = [K1 | Kr], pp(G, C, I), next(K1, P, 1, Q1), key(I, K1, _, _),
+        node(K1, Q1, dum, G, M, none, S0, S1, Cs, Cu, Es, Eu, St),
+        elements(Kr, 2, Sep, P, K, St, G, M, S1, S, Cu, Ct, Eu, Et);
+children([K1 | Ks], C, P, _, G, L, B, S0, S, Cs, Ct, Es, Et, St) :- data(C, G, B, I), deeper(L, M),
+        next(K1, P, 1, Q1), key(I, K1, D, J), first(K1, D, S0, B, S00),
+        node(K1, Q1, D, G, M, {opt, J, B}, S00, S1, Cs, Cu, Es, Eu, St), base(C, B, St, B1),
+        left(K1, J, J1),
+        rest(Ks, 2, J1, B1, P, G, M, S1, S, Cu, Ct, Eu, Et);
+next(_, P, I, Q) :- :append(#semacs_util, P, [I], Q);
+% (the first child of an optional part takes its own keyword)
+first(_, D, S0, {opt, _, B}, S) :- !, ( S0 = {Q, C, W, dum}, !, S1 = {Q, C, W, none}, due(S1, D, B, S) ; S = S0 );
+first(_, _, S, _, S);
+data(optional, _, {opt, I, _}, I) :- !;
+data(C, G, _, I) :- pp(G, C, I);
+base(optional, {opt, _, B}, _, B) :- !;
+base(_, _, St, St);
+% the data an optional part has used are gone for what follows it
+left(_, J, J);
+
+rest([], _, _, _, _, _, _, S, S, Ct, Ct, Et, Et) :- !;
+rest([N | Ns], I, D0, B, P, G, M, S0, S, Cs, Ct, Es, Et) :- key(D0, N, K, D1), due(S0, K, B, S1),
+        :append(#semacs_util, P, [I], Q), node(N, Q, K, G, M, {opt, D1, B}, S1, S2, Cs, Cu, Es, Eu, _),
+        J = I + 1, rest(Ns, J, D1, B, P, G, M, S2, S, Cu, Ct, Eu, Et);
+
+elements([], _, _, _, _, _, _, _, S, S, Ct, Ct, Et, Et) :- !;
+elements([N | Ns], I, Sep, P, K, St, G, M, S0, S, Cs, Ct, Es, Et) :-
+        between(K, Sep, St, S0, S1, Cs, Cu), :append(#semacs_util, P, [I], Q),
+        node(N, Q, dum, G, M, none, S1, S2, Cu, Cv, Es, Eu, _), J = I + 1,
+        elements(Ns, J, Sep, P, K, St, G, M, S2, S, Cv, Ct, Eu, Et);
+% list1: the separator, then a new line; list3: a new line, then the
+% separator; else in a line (Table 3-1; list2 is "for tests")
+between(list1, Sep, {_, C}, S0, S, Cs, Ct) :- !, put(Sep, S0, none, S1, Cs, Ct), set(S1, {at, C}, S);
+between(list3, Sep, {_, C}, S0, S, Cs, Ct) :- !, put(Sep, S0, {at, C}, S1, Cs, Ct), set(S1, dum, S);
+between(_, Sep, _, S0, S, Cs, Ct) :- put(Sep, S0, dum, S1, Cs, Ct), set(S1, dum, S);
+set({Q, C, L, _}, D, {Q, C, L, D});
+put(none, S, _, S, Cs, Cs) :- !;
+put({s, A}, {Q, C, L, _}, D, S, Cs, Ct) :- :atom_codes(#semacs_util, A, As), kind(As, W),
+        leaf(As, W, [], {Q, C, L, D}, S, Cs, Ct, _, [], _);
+end.

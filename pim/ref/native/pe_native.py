@@ -63,7 +63,9 @@ INJECT = {'local': 1, 'lifo': 2, 'nowake': 4, 'oldwait': 8, 'no_unify': 16, 'nod
           'lost_wake': 1 << 8, 'racy_count': 1 << 9, 'no_quiet_wait': 1 << 10,
           # src/sched.rs: row 21 (the slit check's resource count), row 20
           # (an inbox bell ends a chain), row 9 (the priority goal stack)
-          'no_consume': 1 << 12, 'no_bell': 1 << 13, 'no_prio': 1 << 14}
+          'no_consume': 1 << 12, 'no_bell': 1 << 13, 'no_prio': 1 << 14,
+          # a collection asked for ends a chain (gog's unload, 2026-12-27)
+          'no_gc_slit': 1 << 15}
 
 STATS = {'runs': 0, 'native_s': 0.0, 'put_cells': 0, 'get_cells': 0, 'puts': 0}
 
@@ -522,7 +524,7 @@ def pe_put(pe, full, base_hp, data):
         nsusp=pe.nsusp, steps=pe.steps, reductions=pe.reductions, builtin_waits=pe.builtin_waits,
         goal_waits=pe.goal_waits, scsi_commands=pe.scsi_commands, scsi_deferred=pe.scsi_deferred,
         alarm_time=pe.alarm_time, alarm_var=ow(pe.alarm_var), tick_skip=pe.tick_skip,
-        heap_limit=pe.heap_limit, gc_request=pe.gc_request, gc_count=getattr(pe, 'gc_count', 0),
+        heap_limit=pe.heap_limit, heap_insurance=getattr(pe, 'heap_insurance', None), gc_request=pe.gc_request, gc_count=getattr(pe, 'gc_count', 0),
         heap_alert_var=ow(pe.heap_alert_var), heap_alert_size=pe.heap_alert_size,
         profile_record=None if getattr(pe, 'profile_record', None) is None else [list(w) for w in pe.profile_record],
         deadlocks=bool(pe.deadlocks), dl_off=list(pe.dl_off), ahead=bool(pe.ahead),

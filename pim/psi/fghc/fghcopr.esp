@@ -1,0 +1,16 @@
+% The FGHC system (TM-177), RECONSTRUCTED-FROM-MANUAL.  FGHCOPR.ESP: the
+% operators the system adds to ESP's (appendix 4, p13, PRINTED table).
+% ESP's own (program-e.tex:7816-7850): `:-` 1100, `public` 1080, `=>` 1099,
+% `->` 1040.  So `:- macro P => E` (p5) reads as (macro P) => E, and its
+% example, `:- macro list3 -> [1,2,3]`, as macro (P -> E): both are taken.
+
+class fghc_operator has
+
+:add(_, P) :-
+        :add_operator(P, (@), xfy, 90),
+        :add_operator(P, module, fx, 1180),
+        :add_operator(P, library, fx, 1180),
+        :add_operator(P, ('|'), xfx, 1020),
+        :add_operator(P, (\=), xfx, 700),
+        :add_operator(P, macro, fx, 1080);
+end.

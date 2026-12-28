@@ -47,7 +47,7 @@ instance
 % LABEL: INTERPOLATED (selectors USAGE top_menu.v32 make_menu/1; sized by
 % its items INFERENCE, TM-125 p7; the resizing on a new font OURS)
 :set_font(W, F) :-
-        before(W, Iw, Ih, Lh), W!font := F, resized(W, Iw, Ih, Lh), :redraw(W);
+        before(W, Iw, Ih, Lh), W!window_font := F, resized(W, Iw, Ih, Lh), :redraw(W);
 % LABEL: INTERPOLATED (as set_font/2 above)
 :set_label_font(W, F) :-
         before(W, Iw, Ih, Lh), W!label_font := F, resized(W, Iw, Ih, Lh), :redraw(W);

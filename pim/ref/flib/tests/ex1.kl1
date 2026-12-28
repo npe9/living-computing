@@ -1,0 +1,78 @@
+%% TR-529 section 9.1 (pp. 29-31), PRINTED: the search of a subvector, the
+%% naive and the final parallel versions, transcribed.  Changed: nothing
+%% but the layout, and what two marks explain.
+
+:- module ex1.
+:- public par_nkmp/4, loc_nkmp/3, par_kmp/5, par_kmp1/4, loc_kmp/3.
+
+par_nkmp(ProIn, PatV, Vect, Result) :-
+    vector(PatV, Patln),
+    vector(Vect, Vln) |
+        MaxPro := Vln/Patln,
+        fel:mini(MaxPro, ProIn, Pro),
+        par:create_list_of_p(1, Pro, [PatV, Patln, Vect, Pro], Data),
+        par:apply_list_of_p(Data, _, ex1, loc_nkmp,
+                            {data_in, processor_in, merge_out}, Result, _, []).
+
+loc_nkmp([Pat, Patln, Vect, Pro], Cur_pro, STREAM_out) :- true |
+        my_subvect(Vect, Patln, Pro, Cur_pro, My_part, Offset),
+        vect:findsubvect(Pat, _, My_part, _, Res),
+        add_offset(Res, Offset, STREAM_out).
+
+my_subvect(Vect, Patln, Pro, Cur_pro, Resul, Start) :-
+    wait(Patln),
+    vector(Vect, Vln) |
+        Seg := Vln/Pro+1,
+        Start := (Cur_pro - 1) * Seg,
+        (Start < Vln ->
+            Len := Seg+Patln-1,
+            vect:subvect(Vect, Start, Len, Resul);
+         otherwise;
+            true -> Resul = {}).
+
+add_offset([A|B], Offset, Res) :- true |
+        Res = [~(A + Offset) | Res1],
+        add_offset(B, Offset, Res1).
+add_offset([], _, Res) :- true | Res = [].
+
+par_kmp(ProIn, PatV, Vect, Resul, STREAM) :- true |
+        fel:get_code(ex1, par_kmp1, 4, FctCode, normal),
+        util:start_stats(FctCode, {ProIn, PatV, Vect, Resul}, STREAM).
+
+par_kmp1(ProIn, PatV, Vect, Resul1) :-
+    vector(PatV, Patln),
+    vector(Vect, Vln) |
+        MaxPro := Vln/Patln,
+        fel:mini(MaxPro, ProIn, Pro),
+        util:object_to_string(PatV, _, PatVZ),
+        util:object_to_string(Vect, _, VectZ),
+        (wait(Pro), wait(PatVZ), wait(VectZ) ->
+            sync_create_list_of_p(1, Pro, [PatVZ, Patln, VectZ, Pro], Data),
+            apply_list_of_p(Data, _, ex1, loc_kmp,
+                            {data_in, processor_in, merge_out}, Resul, _, []),
+        measure_time(Resul, Resul1)).
+
+loc_kmp([PatZ, Patln, VectZ, Pro], Cur_pro, STREAM_out) :- true |
+        util:string_to_object(PatZ, _, Pat),
+        util:string_to_object(VectZ, _, Vect),
+        (wait(Pat), wait(Vect) ->
+            my_subvect(Vect, Patln, Pro, Cur_pro, My_part, Offset),
+            vect:findsubvect(Pat, _, My_part, _, Res),
+            add_offset(Res, Offset, STREAM_out)).
+
+sync_create_list_of_p(1, Pro, [PatVZ, Patln, VectZ, Pro], Data) :- true |
+        util:req_rel_time("compression", Sync),
+        (wait(Sync) ->
+            par:sync_create_list_of_p(1, Pro, [PatVZ, Patln, VectZ, Pro], Data)).
+
+apply_list_of_p(Data, _, ex1, loc_kmp, {data_in, processor_in, merge_out},
+                Resul, _, []) :-
+    wait(Data) |
+        util:req_rel_time("data spreading", Sync),
+        (wait(Sync) ->
+            par:apply_list_of_p(Data, _, ex1, loc_kmp,
+                                {data_in, processor_in, merge_out}, Resul, _, [])).
+
+measure_time(Resul, Resul1) :- true |
+        util:sync_rec_wait(Resul, Resul1),
+        (wait(Resul1) -> util:req_time("Total time", _)).

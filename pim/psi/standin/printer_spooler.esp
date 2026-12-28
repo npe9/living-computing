@@ -1,0 +1,32 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  The printer's spooler (2026-12-26; 2026-12-27 its
+% output method; psi/readme/spooler.md).
+%
+% IPSJ 114017 (4D-12, 1986) p1, Fig. 1 (PROSE and PRINTED labels, notes/
+% ipsj.md): `printer_spooler` defines only the output to the printer device
+% and inherits the general spooling from `as_spooler`.  Here (OURS) the
+% queue, the management file and the printer are the models of psi/
+% spooler.py, each labelled there: job_kept/3, waiting/1, next_page/1,
+% page_printed/1, mode/2, set_mode/2, listing/2, test_print/1, delete_job/2,
+% move_job/3, job_name/3, parameters/4, set_parameters/4.
+
+class printer_spooler has
+
+nature as_spooler;
+
+instance
+
+% :next_message(S, ^M) -- the next message of the process.
+% INTERPOLATED (selector and body OURS)
+:next_message(_, M) :- :get(#printer_spooler!messages, M);
+% :output(S) -- the next page given to the printer; fails when it has one,
+% or there is none.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (IPSJ 114017 p1, the output method);
+% selector and body OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:output(_) :- :next_page(#printer_spooler);
+% :page_out(S) -- the printer has printed the page.
+% INTERPOLATED (selector and body OURS)
+:page_out(_) :- :page_printed(#printer_spooler);
+
+end.

@@ -50,6 +50,11 @@ class list_index has
 % p_hist.esp:24, p_MAIN.esp:268-271, receiver.esp:605; pimfep's slot
 % initialisers), the same shape as the printed stream:create/2.
 :create(Class, Index) :- :new(Class, Index);
+% :create(C, ^I, []) -- GRAPE (IFS No.29, 2026-12-26): cyclic.eism:31 makes
+% its uti_list_index so.  Only [] is held (USAGE), so any other third
+% argument fails (its form UNKNOWN).
+% LABEL: INFERENCE (USAGE fuzclust; the body OURS)
+:create(Class, Index, L) :- L == [], :new(Class, Index);
 
 instance
 
@@ -99,7 +104,11 @@ attribute first := '$$void';
 :count(Index, N) :- :get_contents(Index, L), length_of(L, 0, N);
 % INTERPOLATED from: the selector get_contents_at/3 (classes.tsv) and
 % KPPOOL.ESP get_all/3: every object under Key, in chain order.
-:get_contents_at(Index, List, Key) :- all_at(Index!first, List, Key);
+% (Kappa-II, 2026-12-26: the list made, then unified: kappa2 FILEM2.ESP:54
+% asks `:get_contents_at(Pool,[],File_name)`, is there none; given [], the
+% walk passed over the key's entries and answered yes; GRAPE's
+% subtree.tree:189, 392 ask the same way)
+:get_contents_at(Index, List, Key) :- all_at(Index!first, L, Key), !, List = L;
 % INTERPOLATED from: the selector put_contents_with_key/2 (classes.tsv;
 % paragraph's list_index_buffer has the same selector, p_buf.esp:74,
 % clearing first): replaces the contents by the {Object, Key} pairs.
@@ -116,6 +125,21 @@ attribute first := '$$void';
 :put_contents(Index, List) :-
         Index!first := '$$void',
         put_objects(List, Index);
+% :stick_tap(I, ^Tap), :stick_index_tap(I, ^Tap) -- GRAPE (2026-12-26):
+% uti.eism:36 on a uti_list_index, cyclic.eism:511 (then set_key/2); a tap
+% on the entries in chain order (list_index_tap.esp).
+% LABEL: INFERENCE (USAGE fuzclust; census row stick_index_tap/2; body OURS)
+% INTERPOLATED (the body OURS; the sources above or in the head)
+:stick_tap(Index, Tap) :- :new(#list_index_tap, Tap), Tap!at := Index!first;
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:stick_index_tap(Index, Tap) :- :stick_tap(Index, Tap);
+
+% :add_contents_with_key(Index, List) -- cbcdss (IFS No.69, 2026-12-27):
+% control.esp:41-47 (a table of {Object, Key} pairs entered in a new index),
+% b_w_man.esp:390.  The pairs added after what the index holds (INFERENCE:
+% put_contents_with_key/2 beside add_at/3; body OURS).
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE)
+:add_contents_with_key(Index, List) :- put_pairs(List, Index);
 
 local
 length_of([], N, N) :- !;
@@ -138,26 +162,45 @@ put_objects([Object|L], Index) :-
 add_last('$$void', Object, Key, E) :- !,
         new_heap_vector(E, 3),
         set_vector_element(E, 0, '$$void'),
-        set_vector_element(E, 1, Object),
-        set_vector_element(E, 2, Key);
+        kept(Object, O), kept(Key, K),
+        set_vector_element(E, 1, O),
+        set_vector_element(E, 2, K);
 add_last(E, Object, Key, E) :-
         first(E, Next),
         add_last(Next, Object, Key, Next1),
         set_first(E, Next1);
+% examds (IFS No.67, 2026-12-27): an object (or a key) that is a list.  The
+% held editor/link.esp puts a link's path, a plain list, under its key
+% (:remove, :add_first and add_at of `[{X,Y},...]`), and a heap vector holds
+% no unfrozen list (F6-22, TM-388 PDF p110).  INFERENCE: the index freezes
+% what it keeps and gives it back melted; the mark '$$list' is OURS.  The
+% marked vector is frozen whole, so the element keeps it when the caller is
+% backtracked over (k_sim_mnu1.esp read_end/5 `cut_and_fail`).  Before, the
+% add refused.
+% (F6-46: list/1, as a list the caller froze itself is no list, and is kept)
+kept(X, F) :- list(X), !, freeze({'$$list', X}, F);
+kept(X, X);
+% (F6-45, 2026-12-20: the vector is what was frozen, so it is what is melted)
+given(F, X) :- heap_vector(F, 2), first(F, T), T == '$$list', !, melt(F, G), second(G, X);
+given(X, X);
 find(E, Object, Key) :-
         E \== '$$void',
-        vector_element(E, 2, K),
+        vector_element(E, 2, K0), given(K0, K),
         equal_key(K, Key), !,
-        second(E, Object);
+        second(E, O), given(O, Object);
 find(E, Object, Key) :-
         E \== '$$void',
         first(E, Next),
         find(Next, Object, Key);
+% GRAPE (2026-12-26): a bound Object names which of the key's entries goes
+% (struct.eism:196 `:remove_at(OBJ!zokusei,Code1,Key)`, get_rui.att:437):
+% the first entry of the key whose object it is (INFERENCE from those
+% uses).  Until then the key's first entry was the only one tried.
 unlink(E, Object, Key, Next) :-
         E \== '$$void',
-        vector_element(E, 2, K),
-        equal_key(K, Key), !,
-        second(E, Object),
+        vector_element(E, 2, K0), given(K0, K),
+        equal_key(K, Key),
+        second(E, O), given(O, Object), !,
         first(E, Next);
 unlink(E, Object, Key, E) :-
         E \== '$$void',
@@ -166,14 +209,14 @@ unlink(E, Object, Key, E) :-
         set_first(E, Next1);
 objects('$$void', []) :- !;
 objects(E, [Object|L]) :-
-        second(E, Object), first(E, Next), objects(Next, L);
+        second(E, O), given(O, Object), first(E, Next), objects(Next, L);
 pairs('$$void', []) :- !;
 pairs(E, [{Object, Key}|L]) :-
-        second(E, Object), vector_element(E, 2, Key),
+        second(E, O), given(O, Object), vector_element(E, 2, K), given(K, Key),
         first(E, Next), pairs(Next, L);
 keys('$$void', []) :- !;
 keys(E, [Key|L]) :-
-        vector_element(E, 2, Key), first(E, Next), keys(Next, L);
+        vector_element(E, 2, K), given(K, Key), first(E, Next), keys(Next, L);
 % INTERPOLATED: the body (TM-161 PDF p18 names equal_key/2 only).  A
 % string key matches a string of the same contents (equal_string/2); any
 % other key is matched by unification (KPPOOL.ESP's walk).
@@ -181,8 +224,8 @@ equal_key(K, Key) :- string(K, _, _), string(Key, _, _), !, equal_string(K, Key)
 equal_key(K, K);
 all_at('$$void', [], _) :- !;
 all_at(E, [Object|L], Key) :-
-        vector_element(E, 2, K), equal_key(K, Key), !,
-        second(E, Object), first(E, Next), all_at(Next, L, Key);
+        vector_element(E, 2, K0), given(K0, K), equal_key(K, Key), !,
+        second(E, O), given(O, Object), first(E, Next), all_at(Next, L, Key);
 all_at(E, L, Key) :-
         first(E, Next), all_at(Next, L, Key);
 put_pairs([], _) :- !;

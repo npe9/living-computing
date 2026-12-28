@@ -1,0 +1,102 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% `network_group`: the class of a communication group (HELD name:
+% pimfep##pimos_remote_login_replier socket_type/2 @2a3).  Its cables lead to
+% the other members: one for a session, several for 1:n (TM-401 PDF p6).
+
+class network_group has
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:create(Class, P, G) :- :new(Class, G), G!plug := P, :add_last(P!groups, G);
+
+instance
+
+attribute plug := 0, ( cables := L :- :create(#list, L) );
+
+% INTERPOLATED (selector and body OURS): M!address, the list of the called;
+% M is completed when every one of them has accepted
+% LABEL: OURS
+:call(G, M) :- :get_contents(M!address, L), length(L, 0, N), M!count := N, N > 0,
+        called(L, G, M), :start_timer(M, M!ticks);
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:opened(_, M) :- M!count := M!count - 1, M!count =:= 0, !, :stop_timer(M), :complete(M, 0);
+:opened(_, _);
+
+% INTERPOLATED (selector and body OURS): one refused or did not answer
+% LABEL: OURS
+:not_opened(G, C, M, St) :- gone(G, C), :stop_timer(M), :complete(M, St), :disconnect(G);
+
+% INTERPOLATED (selector and body OURS): the call took too long
+% LABEL: OURS
+:abandon(G, M) :- :complete(M, 995), :disconnect(G);
+
+% INTERPOLATED (selector and body OURS): to one member, data; to several,
+% the commitment mode (IPSJ 33rd 4D-8 names it, a two-phase commit): every
+% member holds the message (prepare) before any may read it (commit)
+% LABEL: OURS
+:write(G, M) :- :get_contents(G!cables, L), length(L, 0, N), M!count := N, write(N, L, M);
+
+% INTERPOLATED (selector and body OURS): a cable has M acknowledged
+% LABEL: OURS
+:sent(G, M) :- M!count := M!count - 1, M!count =:= 0, !, stage(M!phase, G, M);
+:sent(_, _);
+
+% INTERPOLATED (selector and body OURS): a cable was lost with M unsent
+% LABEL: OURS
+:failed(_, M) :- M!done == yes, !;
+:failed(G, M) :- M!phase == prepare, !, M!phase := aborted, :complete(M, 905),
+        :get_contents(G!cables, L), ordered(L, 11, 0);
+:failed(_, M) :- :complete(M, 904);
+
+% INTERPOLATED (selector and body OURS): the event for the user, when no
+% member is left
+% LABEL: OURS
+:lost(G, C) :- gone(G, C), :empty(G!cables), !, :create(#network_message, event, M),
+        M!event := disconnected, M!group := G, :deliver(G!plug, M);
+:lost(_, _);
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:disconnect(G) :- :get_contents(G!cables, L), :clear(G!cables), off(L), P = G!plug, left(P!groups, G);
+
+% INTERPOLATED (selector and body OURS): the group's messages go to P now
+% LABEL: OURS
+:grant(G, P) :- Q = G!plug, left(Q!groups, G), G!plug := P, :add_last(P!groups, G), :moved(Q, G, P);
+
+local
+
+length([], N, N) :- !;
+length([_ | L], N0, N) :- length(L, N0 + 1, N);
+
+called([], _, _) :- !;
+called([A | L], G, M) :- S = M!socket, :create(#network_cable, S, A, C), C!group := G,
+        :add_last(S!cables, C), :add_last(G!cables, C), :call(C, M), called(L, G, M);
+
+write(0, _, M) :- !, :complete(M, 904);
+write(1, L, M) :- !, M!phase := data, written(L, 5, M);
+write(_, L, M) :- M!phase := prepare, written(L, 6, M);
+
+written([], _, _) :- !;
+written([C | L], K, M) :- :write(C, K, M), written(L, K, M);
+
+ordered([], _, _) :- !;
+ordered([C | L], K, M) :- :order(C, K, M), ordered(L, K, M);
+
+stage(prepare, G, M) :- !, M!phase := commit, :get_contents(G!cables, L), length(L, 0, N),
+        M!count := N, ordered(L, 10, M);
+stage(aborted, _, _) :- !;
+stage(_, _, M) :- :complete(M, 0);
+
+off([]) :- !;
+off([C | L]) :- :disconnect(C), off(L);
+
+gone(G, C) :- left(G!cables, C);
+
+left(L, X) :- :remove(L, X), !;
+left(_, _);
+
+end.

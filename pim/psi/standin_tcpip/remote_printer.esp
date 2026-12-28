@@ -1,0 +1,54 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `remote_printer`, number 9 of net_config.dat's `@spawn @@process` (HELD): the
+% "net print receive process" of IPSJ 114017 (4D-12, 1986), RECONSTRUCTED-FROM-
+% MANUAL: it receives a file from another PSI and gives it to the spooler as a
+% local virtual_printer does.  `net_print_send` (the "send process") is psi/
+% standin/'s class of the name over a line, not a stream in one PSI; the net
+% print file, the management file and virtual_printer are its (net_print.esp).
+
+class remote_printer has
+
+nature as_server_program;
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (IPSJ 114017 p2)
+:goal(P) :- :give_answer(P, success, nil), L = P!line, :receive_bytes(L, A), :receive_bytes(L, B),
+        :do(#tcpip_driver, {decode, A, image}, {normal, Name}), :do(#tcpip_driver, {decode, B, image}, {normal, S}),
+        :create(#virtual_printer, Name, V), :do(#tcpip_driver, {split_lines, S}, {normal, Ls}), lines(Ls, V), :close(V),
+        new_string(D, 1, 8), set_string_element(D, 0, 1), :send_bytes(L, D),
+        :free(L);
+
+local
+
+lines([], _) :- !;
+lines([X | L], V) :- :putl(V, X), lines(L, V);
+
+end.
+
+class net_print_send has
+
+nature as_program;
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS): a job stays in the
+% management file until the other PSI has it; one for a PSI that does not
+% answer waits for the next start/1
+% LABEL: RECONSTRUCTED-FROM-MANUAL (IPSJ 114017 p2)
+:goal(_) :- sent, #net_print!sending := no;
+
+local
+
+sent :- :next_job(#net_print, K, N, Name, S), given(N, Name, S), !, :net_done(#net_print, K), sent;
+sent;
+
+given(N, Name, S) :- :spawn(#net_spawn_user, N, 9, L, nil, _, success), image(Name, A), image(S, B),
+        :send_bytes(L, A), :send_bytes(L, B), :receive_bytes(L, _), :free(L);
+image(S, B) :- :do(#tcpip_driver, {encode, S, image}, {normal, B});
+
+end.

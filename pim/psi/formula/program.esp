@@ -1,0 +1,472 @@
+% The formula editor (RCN-formula_editor), RECONSTRUCTED-FROM-MANUAL: the
+% program, ported to ESP on SIMPOS.  Compiled by psi/espc.py into the
+% package `formula` (psi/formula.py).  NOT the authors' code: TR-171 (1986)
+% describes a prototype in M-Prolog on FACOM OSIV/F4 and prints no source.
+% That it runs in a SIMPOS window is OURS (INFERENCE: it was the formula
+% input part of the CAP proof system, TR-171 PDF p2-3); what each command
+% does is the report's, cited by PDF page.  Notes: psi/readme/formula.md.
+%
+% A formula is a Prolog term (p3): here an atom, an integer, or {f, Name,
+% Args}, Args a list; reading and writing one is formula_io's (psi/
+% formula.py), everything else is below.  A node number is the list of its
+% figures, the first the formula's (p4: "1-2-1").
+
+class formula_editor has
+
+nature as_program;
+
+attribute last := 0;
+
+instance
+
+% the definitions: [{Name, [Formula, ...]}, ...]
+attribute window := 0, defs := [], done := 0, lines := [],
+          wffs := [], symbols := [], number := 1, history := [], located := [],
+          name := 0, command := 0;
+
+:goal(P) :-
+        #formula_editor!last := P,
+        :start(#formula_io),
+        :create(#debugger_window, [{size, {ch, 100}, {ch, 56}}, {position, 80, 20}], W),
+        :set_title(W, "FORMULA EDITOR"),
+        :activate(W), :select_window(#coordinator, W),
+        P!window := W,
+        repeat, top(P), P!done == 1, !,
+        :kill(W);
+
+local
+
+to_slot(X, F) :- list(X), !, freeze(X, F);
+to_slot(X, F) :- stack_vector(X, _), !, freeze(X, F);
+to_slot(X, X);
+
+% ---- the window ---------------------------------------------------------
+out(P, S) :- :putl(P!window, S), noted(P, S);
+noted(P, S) :- melt(P!lines, L), freeze([S | L], F), P!lines := F;
+out_all(_, []) :- !;
+out_all(P, [S | Ss]) :- out(P, S), out_all(P, Ss);
+typed(P, S) :- :getl(P!window, S), noted(P, S);
+% `OK(y/n)?` (p8-10)
+yes(P, Q) :- out(P, Q), typed(P, S), :is_yes(#formula_io, S);
+
+text(T, S) :- :write_term(#formula_io, T, S);
+
+% ---- the Prolog level: edt(Name) edits Name's formulas (p3); a fact is
+% asserted; listing(Name), halt (OURS: the calls a Prolog user types)
+top(P) :-
+        :putl(P!window, "| ?-"), typed(P, S),
+        read_line(P, S, G),
+        called(P, G), !;
+top(_);
+
+read_line(P, S, T) :- :read_term(#formula_io, S, T), !;
+read_line(P, _, _) :- out(P, "syntax error"), fail;
+
+called(P, halt) :- !, P!done := 1;
+called(P, {f, edt, [N]}) :- atom(N), !, edited(P, N);
+called(P, {f, listing, [N]}) :- atom(N), !, defined(P, N, Fs), listed(P, N, Fs);
+called(P, {f, assert, [{f, N, [F]}]}) :- !, asserted(P, N, F);
+called(P, {f, N, [F]}) :- !, asserted(P, N, F);
+called(P, _) :- out(P, "no");
+
+asserted(P, N, F) :- defined(P, N, Fs), append(Fs, [F], Gs), define(P, N, Gs), out(P, "yes");
+
+% Name's formulas: those of this session, else those saved in its file
+defined(P, N, Fs) :- melt(P!defs, Ds), def(Ds, N, Fs), !;
+defined(_, N, Fs) :- :load_formulas(#formula_io, N, Fs);
+def([{N, Fs} | _], N, Fs) :- !;
+def([_ | Ds], N, Fs) :- def(Ds, N, Fs);
+define(P, N, Fs) :- melt(P!defs, Ds), without(Ds, N, Es), to_slot([{N, Fs} | Es], F), P!defs := F;
+without([], _, []) :- !;
+without([{N, _} | Ds], N, Ds) :- !;
+without([D | Ds], N, [D | Es]) :- without(Ds, N, Es);
+
+% `  rule(app(0,u)=u).` (p9)
+listed(_, _, []) :- !;
+listed(P, N, [F | Fs]) :- text({f, N, [F]}, S), :append(#string, ["  ", S, "."], L), out(P, L),
+        listed(P, N, Fs);
+
+% ---- the editor (p3: a command is read and done, again and again) -------
+edited(P, N) :-
+        defined(P, N, Fs),
+        P!name := N, set_wffs(P, Fs), P!symbols := [], P!number := 1, P!history := [],
+        P!located := [], P!command := 0,
+        out(P, "edit"),
+        numbered(P, Fs, 1, "  ", "  "),
+        out(P, ""),
+        out(P, "*** enter editor commands ***"),
+        repeat, ordered(P, St), St == ended, !;
+
+set_wffs(P, Fs) :- to_slot(Fs, F), P!wffs := F;
+wffs(P, Fs) :- melt(P!wffs, Fs);
+symbols(P, Ss) :- melt(P!symbols, Ss);
+
+numbered(_, [], _, _, _) :- !;
+numbered(P, [F | Fs], K, A, B) :- text(F, S), text(K, Ks),
+        :append(#string, [A, Ks, B, S], L), out(P, L), numbered(P, Fs, K + 1, A, B);
+
+% the prompt with its number (p6: a number is a state that undo can go back
+% to; p8-10: it grows only when a command changed something)
+ordered(P, St) :-
+        text(P!number, K), :append(#string, ["(", K, ")ed-wff>"], Pr), out(P, Pr),
+        typed(P, S), out(P, ""),
+        read_line(P, S, C),
+        repeated(P, C, D),
+        to_slot(D, Df), P!command := Df,
+        order(P, D, St), !;
+ordered(_, same);
+
+% redo (p6): the last command once more
+repeated(P, redo, D) :- !, P!command \== 0, melt(P!command, D);
+repeated(_, C, C);
+
+% a change: the state before it is kept under its number
+changed(P, Fs, Ss) :- kept(P), set_wffs(P, Fs), to_slot(Ss, F), P!symbols := F;
+kept(P) :- melt(P!history, H), wffs(P, Fs), symbols(P, Ss),
+        freeze([{P!number, Fs, Ss} | H], F), P!history := F, P!number := P!number + 1;
+
+% -- the commands on the tree (p4-5)
+order(P, display, same) :- !, wffs(P, Fs), trees(P, Fs, 1);
+order(P, {f, display, [N]}, same) :- !, node(P, N, ask, Ns), at_node(P, Ns, T), tree(P, Ns, T);
+order(P, {f, replace, [N, T]}, changed) :- !, node(P, N, no, Ns), at_node(P, Ns, Old),
+        tree_edit(P, Ns, {replace, T}, Fs), told(P, Fs, 0),
+        node_text(Ns, K), text(Old, A), text(T, B),
+        line(P, ["   ", A, " <", K, "> replaced to ", B]);
+order(P, {f, insert_a, [N, T]}, changed) :- !, node(P, N, no, Ns), at_node(P, Ns, _),
+        tree_edit(P, Ns, {behind, T}, Fs), told(P, Fs, 0), next_node(Ns, Ms), inserted(P, Ms, T);
+order(P, {f, insert_b, [N, T]}, changed) :- !, node(P, N, no, Ns), at_node(P, Ns, _),
+        tree_edit(P, Ns, {ahead, T}, Fs), told(P, Fs, 0), inserted(P, Ns, T);
+order(P, {f, delete, [N]}, changed) :- !, node(P, N, no, Ns), at_node(P, Ns, Old),
+        tree_edit(P, Ns, delete, Fs), told(P, Fs, 0),
+        node_text(Ns, K), text(Old, A), line(P, ["   ", A, " <", K, "> deleted"]);
+order(P, {f, exchange, [M, N]}, changed) :- !, node(P, M, no, Ms), node(P, N, no, Ns),
+        not_within(P, Ms, Ns), at_node(P, Ms, A), at_node(P, Ns, B),
+        wffs(P, Fs0), edit(Fs0, Ms, {replace, B}, Fs1), edit(Fs1, Ns, {replace, A}, Fs2),
+        told(P, Fs2, 0), node_text(Ms, K), node_text(Ns, L), text(A, As), text(B, Bs),
+        line(P, ["   ", As, " <", K, "> exchanged with ", Bs, " <", L, ">"]);
+order(P, {f, move_a, [N, M]}, changed) :- !, moved(P, N, M, behind, move);
+order(P, {f, move_b, [N, M]}, changed) :- !, moved(P, N, M, ahead, move);
+order(P, {f, copy_a, [N, M]}, changed) :- !, moved(P, N, M, behind, copy);
+order(P, {f, copy_b, [N, M]}, changed) :- !, moved(P, N, M, ahead, copy);
+% -- the commands on formulas (p5-6)
+order(P, {f, Kind, As}, changed) :- symbol_kind(Kind), !, declared(P, Kind, As);
+order(P, {f, logical_op, [Pr, Ty, Op]}, changed) :- !, operator(P, logical_op, Pr, Ty, Op, none);
+order(P, {f, op_dcl, [Pr, Ty, Op]}, changed) :- !, operator(P, op_dcl, Pr, Ty, Op, none);
+order(P, {f, op_dcl, [Pr, Ty, Op, Type]}, changed) :- !, operator(P, op_dcl, Pr, Ty, Op, Type);
+order(P, symbol_information, same) :- !, symbols(P, Ss), rev(Ss, [], Rs), symbols_out(P, Rs);
+order(P, {f, symbol_information, [X]}, same) :- !, information(P, X);
+order(P, {f, subst, As}, changed) :- !, substituted(P, As);
+order(P, simplify, St) :- !, simplified(P, any, St);
+order(P, {f, simplify, [N]}, St) :- !, node(P, N, no, Ns), at_node(P, Ns, _), simplified(P, Ns, St);
+order(P, {f, rule, [R]}, same) :- !, defined(P, rule, Rs), append(Rs, [R], Qs), define(P, rule, Qs),
+        text(R, S), line(P, ["   rule : ", S, " defined"]);
+order(P, rule_information, same) :- !, rules(P, Rs), listed(P, rule, Rs);
+% -- the rest (p6-7)
+order(P, undo, same) :- !, melt(P!history, [{K, Fs, Ss} | H]), undone(P, K, Fs, Ss, H);
+order(P, {f, undo, [K]}, same) :- integer(K), !, melt(P!history, H), state(H, K, Fs, Ss, H1),
+        undone(P, K, Fs, Ss, H1);
+order(P, {f, locate, [N]}, same) :- !, node(P, N, ask, Ns), at_node(P, Ns, T),
+        to_slot(Ns, F), P!located := F,
+        node_text(Ns, K), text(T, S), line(P, ["   ", S, " <", K, "> located"]);
+order(P, end, ended) :- !, wffs(P, Fs), define(P, P!name, Fs),
+        out(P, "saved:"), listed(P, P!name, Fs), out(P, ""),
+        filed(P, Fs), out(P, ""), out(P, "end");
+order(P, quit, ended) :- !, text(P!name, S), line(P, [S, " is not changed."]),
+        defined(P, P!name, Fs), listed(P, P!name, Fs), out(P, "quit");
+order(P, C, same) :- text(C, S), line(P, ["   ", S, " cannot be done"]);
+
+filed(P, Fs) :- yes(P, "Do you save the definition ? (y/n)"), !,
+        :save_formulas(#formula_io, P!name, Fs);
+filed(_, _);
+
+line(P, Ss) :- :append(#string, Ss, L), out(P, L);
+
+symbol_kind(variable);
+symbol_kind(const);
+symbol_kind(function);
+
+undone(P, K, Fs, Ss, H) :- set_wffs(P, Fs), to_slot(Ss, Sf), P!symbols := Sf, P!number := K,
+        to_slot(H, Hf), P!history := Hf, now(P, Fs);
+state([{K, Fs, Ss} | H], K, Fs, Ss, H) :- !;
+state([_ | H], K, Fs, Ss, H1) :- state(H, K, Fs, Ss, H1);
+
+% the formulas after a change: numbered when there are several (p8), alone
+% on its line when there is one (p5)
+now(P, [F]) :- !, text(F, S), out(P, S);
+now(P, Fs) :- numbered(P, Fs, 1, "", "   ");
+told(P, Fs, 0) :- symbols(P, Ss), changed(P, Fs, Ss), now(P, Fs);
+
+inserted(P, [K], T) :- !, text(T, S), text(K, N), line(P, [S, "  <", N, ">     inserted."]);
+inserted(P, Ns, T) :- text(T, S), node_text(Ns, K), line(P, ["   ", S, " <", K, ">     inserted"]);
+
+% ---- nodes ----------------------------------------------------------------
+% a node by its number (1-2-1), `*` (p7), or the subterm itself; a subterm in
+% several places, or a bare figure that could be a subterm, is asked (p4-5
+% "確認"; p8 `"4" is node_number.`)
+node(P, '*', _, Ns) :- !, P!located \== [], melt(P!located, Ns);
+node(P, N, ask, [N]) :- integer(N), text(N, S),
+        line(P, ["""", S, """ is node_number."]), yes(P, "OK(y/n)?"), !, out(P, "");
+node(_, N, no, [N]) :- integer(N), !;
+node(_, T, _, Ns) :- figures(T, [], Ns), Ns = [_, _ | _], !;
+node(P, T, _, Ns) :- wffs(P, Fs), places(Fs, T, 1, [], [], Rs), rev(Rs, [], Ps), chosen(P, T, Ps, Ns);
+
+figures(N, L, [N | L]) :- integer(N), !;
+figures({f, '-', [A, B]}, L, Ns) :- integer(B), figures(A, [B | L], Ns);
+
+chosen(_, _, [Ns], Ns) :- !;
+chosen(P, T, [Ns | _], Ns) :- text(T, S), node_text(Ns, K),
+        line(P, ["   ", S, " <", K, ">"]), yes(P, "OK(y/n)?"), !, out(P, "");
+chosen(P, T, [_ | Ps], Ns) :- chosen(P, T, Ps, Ns);
+
+% the places of T, from the root down (newest first in the result)
+places([], _, _, _, R, R) :- !;
+places([X | Xs], T, K, Up, R0, R) :- place(X, T, [K | Up], R0, R1),
+        places(Xs, T, K + 1, Up, R1, R);
+place(X, T, Up, R0, R) :- X == T, !, rev(Up, [], Ns), within(X, T, Up, [Ns | R0], R);
+place(X, T, Up, R0, R) :- within(X, T, Up, R0, R);
+within({f, _, As}, T, Up, R0, R) :- !, places(As, T, 1, Up, R0, R);
+within(_, _, _, R, R);
+
+at_node(P, Ns, T) :- wffs(P, Fs), at(Fs, Ns, T), !;
+at_node(P, Ns, _) :- node_text(Ns, K), line(P, ["   no node <", K, ">"]), fail;
+at(L, [N], T) :- !, nth(L, N, T);
+at(L, [N | Ns], T) :- nth(L, N, {f, _, As}), at(As, Ns, T);
+nth([X | _], 1, X) :- !;
+nth([_ | L], N, X) :- N > 1, nth(L, N - 1, X);
+
+node_text([N], S) :- !, text(N, S);
+node_text([N | Ns], S) :- text(N, A), node_text(Ns, B), :append(#string, [A, "-", B], S);
+
+next_node([N], [M]) :- !, M = N + 1;
+next_node([N | Ns], [N | Ms]) :- next_node(Ns, Ms);
+
+not_within(_, Ms, Ns) :- not(append(Ms, _, Ns)), not(append(Ns, _, Ms)), !;
+not_within(P, _, _) :- out(P, "   one is inside the other"), fail;
+
+% the list L with the change Op at the node Ns; the formulas and the
+% arguments of a term are changed in the same way
+tree_edit(P, Ns, Op, Gs) :- wffs(P, Fs), edit(Fs, Ns, Op, Gs);
+edit([X | L], [1], {replace, T}, [T | L]) :- !;
+edit([X | L], [1], {ahead, T}, [T, X | L]) :- !;
+edit([X | L], [1], {behind, T}, [X, T | L]) :- !;
+edit([_ | L], [1], delete, L) :- !;
+edit([{f, N, As} | L], [1 | Ns], Op, [T | L]) :- !, edit(As, Ns, Op, Bs), term_of(N, Bs, T);
+edit([X | L], [K | Ns], Op, [X | M]) :- K > 1, edit(L, [K - 1 | Ns], Op, M);
+
+term_of(N, [], N) :- !;
+term_of(N, As, T) :- :normal(#formula_io, {f, N, As}, T);
+
+% move and copy (p5: move_a(1-2-1, 1-1-2) puts 1-1-2 after 1-2-1): the term
+% goes in marked, the old one is marked and taken out, the mark comes off
+moved(P, N, M, Where, How) :-
+        node(P, N, no, Ns), node(P, M, no, Ms),
+        at_node(P, Ns, _), at_node(P, Ms, T),
+        wffs(P, Fs), left(How, Fs, Ms, Ns, P, Gs),
+        edit(Gs, Ns, {Where, '$here'}, Hs),
+        gone(How, Hs, Is),
+        places(Is, '$here', 1, [], [], [At]),
+        edit(Is, At, {replace, T}, Js),
+        told_moved(P, Js, T, At, How);
+
+left(copy, Fs, _, _, _, Fs) :- !;
+left(move, Fs, Ms, Ns, P, Gs) :- moves_out(P, Ms, Ns), edit(Fs, Ms, {replace, '$gone'}, Gs);
+moves_out(_, Ms, Ns) :- not(append(Ms, _, Ns)), !;
+moves_out(P, _, _) :- out(P, "   one is inside the other"), fail;
+gone(copy, Hs, Hs) :- !;
+gone(move, Hs, Is) :- places(Hs, '$gone', 1, [], [], [At]), edit(Hs, At, delete, Is);
+
+told_moved(P, Js, T, At, How) :- symbols(P, Ss), changed(P, Js, Ss),
+        done_word(How, W), text(T, A), node_text(At, K),
+        :append(#string, [A, W, "<", K, ">"], M), with_wffs(P, Js, M);
+done_word(move, " moved to ");
+done_word(copy, " copied to ");
+with_wffs(P, [F], M) :- !, text(F, S), line(P, [S, "  ", M]);
+with_wffs(P, Fs, M) :- now(P, Fs), line(P, ["   ", M]);
+
+% ---- display (p4 Fig. 3, p5, p8): each node with its number and its whole
+% subterm
+trees(_, [], _) :- !;
+trees(P, [F | Fs], K) :- tree(P, [K], F), trees(P, Fs, K + 1);
+tree(P, Ns, T) :- node_text(Ns, K), text(T, S), line(P, [K, "  ", S]), branches(P, Ns, "", T);
+branches(P, Ns, Pre, {f, _, As}) :- !, branch(P, Ns, Pre, As, 1);
+branches(_, _, _, _);
+branch(_, _, _, [], _) :- !;
+branch(P, Ns, Pre, [A | As], K) :-
+        append(Ns, [K], Ms), node_text(Ms, Kt), text(A, S),
+        line(P, [Pre, "|"]),
+        line(P, [Pre, "|----- ", Kt, "  ", S]),
+        bar(As, Pre, Pre1),
+        branches(P, Ms, Pre1, A),
+        branch(P, Ns, Pre, As, K + 1);
+bar([], Pre, P1) :- !, :append(#string, [Pre, "    "], P1);
+bar(_, Pre, P1) :- :append(#string, [Pre, "|   "], P1);
+
+% ---- symbols (p5-6) -------------------------------------------------------
+% variable(u, v), variable(x_): a name, or its beginning (p5 "x_"); with a
+% type, x : int (that a type may be given is p5's; the colon OURS)
+declared(P, Kind, As) :- symbols(P, Ss), added(As, Kind, Ss, Ts), wffs(P, Fs), changed(P, Fs, Ts),
+        kinds_out(P, Kind, As);
+added([], _, Ss, Ss) :- !;
+added([A | As], Kind, Ss, Ts) :- typed_name(A, N, Ty), added(As, Kind, [{Kind, N, Ty} | Ss], Ts);
+typed_name({f, ':', [N, Ty]}, N, Ty) :- !, atom(N);
+typed_name(N, N, none) :- atom(N);
+% `variable type  u` ..., the last with `defined` (p9)
+kinds_out(P, Kind, [A]) :- !, text(Kind, K), text(A, S), line(P, [K, " type  ", S, "     defined"]);
+kinds_out(P, Kind, [A | As]) :- text(Kind, K), text(A, S), line(P, [K, " type  ", S]),
+        kinds_out(P, Kind, As);
+
+% logical_op(120, yfy, and), op_dcl(100, xfy, //) (p5): yfy is associative
+operator(P, Kind, Pr, Ty, Op, Type) :-
+        :declare_operator(#formula_io, Pr, Ty, Op), !,
+        op_type(Kind, Ty, Type, T),
+        symbols(P, Ss), wffs(P, Fs), changed(P, Fs, [{Kind, Op, T, Pr, Ty} | Ss]),
+        text(Kind, K), text(Op, S), line(P, [K, "  ", S, "     defined"]);
+operator(P, _, _, _, _, _) :- out(P, "   not an operator"), fail;
+% p5-6: a logical operator is bool->bool, or (bool,bool)->bool
+op_type(logical_op, Ty, _, {f, '->', [bool, bool]}) :- one_sided(Ty), !;
+op_type(logical_op, _, _, {f, '->', [{f, ',', [bool, bool]}, bool]}) :- !;
+op_type(_, _, Type, Type);
+one_sided(fx);
+one_sided(fy);
+one_sided(xf);
+one_sided(yf);
+
+symbols_out(_, []) :- !;
+symbols_out(P, [S | Ss]) :- symbol_out(P, S), symbols_out(P, Ss);
+symbol_out(P, {Kind, N, Ty, Pr, Sort}) :- !, text(Kind, K), text(N, A), text(Pr, B), text(Sort, C),
+        type_text(Ty, T), line(P, ["   ", K, "  ", A, "  ", B, " ", C, T]);
+symbol_out(P, {Kind, N, Ty}) :- text(Kind, K), text(N, A), type_text(Ty, T),
+        line(P, ["   ", K, "  ", A, T]);
+type_text(none, "") :- !;
+type_text(Ty, S) :- text(Ty, T), :append(#string, [" : ", T], S);
+
+% the kind and type of a name
+symbol(P, N, {Kind, N, Ty}) :- symbols(P, Ss), symbol_in(Ss, N, Kind, Ty), !;
+symbol_in([S | _], N, Kind, Ty) :- vector_element(S, 0, Kind), vector_element(S, 1, M),
+        vector_element(S, 2, Ty), :names(#formula_io, M, N), !;
+symbol_in([_ | Ss], N, Kind, Ty) :- symbol_in(Ss, N, Kind, Ty);
+variable(P, N) :- atom(N), symbol(P, N, {variable, _, _});
+
+% symbol_information(Name), or of a node: its symbols, its type, and the
+% conflicts found on the way (p6)
+information(P, X) :- atom(X), X \== '*', !, info_of(P, X);
+information(P, X) :- node(P, X, ask, Ns), at_node(P, Ns, T),
+        names_in(T, [], Ns1), rev(Ns1, [], Ms), infos(P, Ms),
+        inferred(P, T, Ty, _),
+        text(T, S), type_name(Ty, Tn), line(P, ["   ", S, " : ", Tn]);
+infos(_, []) :- !;
+infos(P, [N | Ns]) :- info_of(P, N), infos(P, Ns);
+info_of(P, N) :- symbol(P, N, S), !, symbol_out(P, S);
+info_of(P, N) :- text(N, A), line(P, ["   ", A, "  not defined"]);
+
+names_in(T, L, L) :- integer(T), !;
+names_in({f, N, As}, L0, L) :- !, name_added(N, L0, L1), names_all(As, L1, L);
+names_in(N, L0, L) :- name_added(N, L0, L);
+names_all([], L, L) :- !;
+names_all([A | As], L0, L) :- names_in(A, L0, L1), names_all(As, L1, L);
+name_added(N, L, L) :- member(N, L), !;
+name_added(N, L, [N | L]);
+
+type_name(T, "unknown") :- unbound(T), !;
+type_name(T, S) :- :write_type(#formula_io, T, S);
+
+% the type of a term: from the declarations; an undeclared name has one
+% unknown type throughout (E: [{Name, Type} | _]).  =: two of one type,
+% bool; all and some: a formula.  An integer: unknown unless it meets a type
+% (INFERENCE: p6 gives the check, not its rules)
+inferred(_, T, _, _) :- integer(T), !;
+inferred(P, {f, '=', [A, B]}, bool, E) :- !, inferred(P, A, Ta, E), inferred(P, B, Tb, E),
+        agrees(P, B, Tb, Ta);
+inferred(P, {f, Q, [V, A]}, bool, E) :- quantifier(Q), !, inferred(P, V, _, E), inferred(P, A, Ta, E),
+        agrees(P, A, Ta, bool);
+inferred(P, {f, N, As}, Ty, E) :- symbol(P, N, {_, _, {f, '->', [From, To]}}), !,
+        froms(From, Fs), arguments(P, {f, N, As}, As, Fs, E), Ty = To;
+inferred(P, {f, _, As}, _, E) :- !, each(P, As, E);
+inferred(P, N, Ty, _) :- symbol(P, N, {_, _, T}), T \== none, !, Ty = T;
+inferred(_, N, Ty, E) :- environment(E, N, T), Ty = T;
+
+froms(X, [X]) :- unbound(X), !;
+froms({f, ',', [A, B]}, [A | Bs]) :- !, froms(B, Bs);
+froms(X, [X]);
+arguments(_, _, [], [], _) :- !;
+arguments(P, T, [A | As], [F | Fs], E) :- !, inferred(P, A, Ta, E), agrees(P, A, Ta, F),
+        arguments(P, T, As, Fs, E);
+arguments(P, T, _, _, _) :- text(T, S), line(P, ["   warning : ", S, " number of arguments"]);
+each(_, [], _) :- !;
+each(P, [A | As], E) :- inferred(P, A, _, E), each(P, As, E);
+agrees(_, _, T, T) :- !;
+agrees(P, A, Ta, Tb) :- text(A, S), type_name(Ta, X), type_name(Tb, Y),
+        line(P, ["   warning : ", S, " is ", X, ", not ", Y]);
+environment(E, N, T) :- unbound(E), !, E = [{N, T} | _];
+environment([{N, T0} | _], N, T) :- !, T = T0;
+environment([_ | E], N, T) :- environment(E, N, T);
+quantifier(all);
+quantifier(some);
+
+% ---- subst (p6, p9): subst(T/V, ...), V a variable, in every formula ------
+substituted(P, As) :- pairs(P, As, Ss), wffs(P, Fs), subst_all(P, Fs, Ss, Gs), told(P, Gs, 0),
+        substs_out(P, Ss);
+pairs(_, [], []) :- !;
+pairs(P, [{f, '/', [T, V]} | As], [{V, T} | Ss]) :- variable(P, V), !, pairs(P, As, Ss);
+pairs(P, [A | _], _) :- text(A, S), line(P, ["   ", S, " : not a variable's"]), fail;
+substs_out(_, []) :- !;
+substs_out(P, [{V, T} | Ss]) :- text(T, A), text(V, B), line(P, ["   ", A, " substituted for  ", B]),
+        substs_out(P, Ss);
+subst_all(_, [], _, []) :- !;
+subst_all(P, [F | Fs], Ss, [G | Gs]) :- subst(F, Ss, G), subst_all(P, Fs, Ss, Gs);
+subst(T, _, T) :- integer(T), !;
+% a variable a quantifier binds stays (INFERENCE)
+subst({f, Q, [V, A]}, Ss, T) :- quantifier(Q), atom(V), !, without(Ss, V, Rs), subst(A, Rs, B),
+        term_of(Q, [V, B], T);
+subst({f, N, As}, Ss, T) :- !, subst_args(As, Ss, Bs), term_of(N, Bs, T);
+subst(N, Ss, T) :- def(Ss, N, T), !;
+subst(N, _, N);
+subst_args([], _, []) :- !;
+subst_args([A | As], Ss, [B | Bs]) :- subst(A, Ss, B), subst_args(As, Ss, Bs);
+
+% ---- simplify (p6, p9-10): the first rule whose left side matches the
+% node, its variables the declared ones; shown, then `OK(y/n)?`; `n` tries
+% the next rule (INFERENCE).  With no node: the first place, from the
+% outside in, where a rule applies (p6's example; the order INFERENCE)
+rules(P, Rs) :- defined(P, rule, Rs);
+simplified(P, Where, changed) :- rules(P, Rs), wffs(P, Fs),
+        redex(P, Where, Fs, Ns), at(Fs, Ns, T),
+        member({f, '=', [L, R]}, Rs), match(P, L, T, [], S), subst(R, S, N),
+        edit(Fs, Ns, {replace, N}, Gs),
+        now(P, Gs), node_text(Ns, K), line(P, ["   <", K, "> simplified"]),
+        text({f, '=', [L, R]}, Rt), line(P, ["   rule : ", Rt]),
+        yes(P, "OK(y/n)?"), !,
+        out(P, ""),
+        symbols(P, Ss), changed(P, Gs, Ss);
+simplified(P, _, same) :- out(P, "   not simplified");
+redex(_, any, Fs, Ns) :- !, some_node(Fs, 1, Ns);
+redex(_, Ns, _, Ns);
+some_node([{f, _, As} | _], K, [K]);
+some_node([X | _], K, [K]) :- atom(X);
+some_node([{f, _, As} | _], K, [K | Ns]) :- some_node(As, 1, Ns);
+some_node([_ | L], K, Ns) :- some_node(L, K + 1, Ns);
+
+match(_, L, T, S, S) :- integer(L), !, L == T;
+match(P, L, T, S0, S) :- variable(P, L), !, bind(S0, L, T, S);
+match(P, {f, N, As}, {f, N, Bs}, S0, S) :- !, match_args(P, As, Bs, S0, S);
+match(_, L, L, S, S);
+match_args(_, [], [], S, S) :- !;
+match_args(P, [A | As], [B | Bs], S0, S) :- match(P, A, B, S0, S1), match_args(P, As, Bs, S1, S);
+bind(S, V, T, S) :- def(S, V, U), !, U == T;
+bind(S, V, T, [{V, T} | S]);
+
+% ---- lists ------------------------------------------------------------------
+append([], L, L);
+append([X | L], M, [X | N]) :- append(L, M, N);
+rev([], R, R) :- !;
+rev([X | L], R0, R) :- rev(L, [X | R0], R);
+member(X, [X | _]);
+member(X, [_ | L]) :- member(X, L);
+not(G) :- G, !, fail;
+not(_);
+
+end.
+
+% formula_io: reading, writing and the files (psi/formula.py LABELS); OURS
+class formula_io has
+end.

@@ -1,0 +1,146 @@
+% The FGHC system (TM-177), RECONSTRUCTED-FROM-MANUAL.  COMPILER.ESP,
+% CMPWIN.ESP, VARCHK.ESP: Consult, Compile and Style Check from the system
+% menu (p7 §5-2; the FGHC Compiler window of appendix 3, p12, whose lines
+% are followed).
+
+class fghc_compiler has
+
+attribute window := 0, column := 0;
+
+% :dialogue(C, How): files loaded until `Next File` is answered other than Y
+:dialogue(C, How) :-
+        window(C), shown(C), heading(How, H), put(C, H), one_file(C, How);
+
+% :load(C, File, How): one file, without the dialogue
+:load(C, File, How) :- window(C), loaded(C, File, How);
+
+local
+heading(consult, "<< Consult >>");
+heading(compile, "<< Compile >>");
+heading(style, "<< Style Check >>");
+
+window(C) :- C!window \== 0, !;
+window(C) :-
+        :create(#fghc_text_window, [{size, {ch, 60}, {ch, 18}}, {position, 20, 480}], W),
+        :create(#font, "font:test_11.font", F), :set_font(W, F), :set_label_font(W, F),
+        :set_title(W, "FGHC Compiler"), C!window := W, :activate(W);
+shown(C) :- :show(C!window), :select_window(#coordinator, C!window);
+put(C, S) :- :putl(C!window, S);
+
+one_file(C, How) :-
+        W = C!window, :putt(W, "  Input File Name : "), :getl(W, L), put(C, ""),
+        ( :parse(#fghc_input, L, T), files(T, Fs), !, all_loaded(Fs, C, How) ; put(C, "Illegal file name") ),
+        put(C, ""), :putt(W, "Next File (Y/N) : "), :getl(W, A),
+        ( yes(A), !, one_file(C, How) ; true );
+yes(A) :- string(A, N, _), N > 0, string_element(A, 0, K), ( K == #"y", ! ; K == #"Y" );
+
+% a name, or several in a list; `.ghc` unless the name has its own type (p7)
+files(T, Fs) :- list(T), !, each_file(T, Fs);
+files(T, [F]) :- file(T, F);
+each_file([], []) :- !;
+each_file([T | Ts], [F | Fs]) :- file(T, F), each_file(Ts, Fs);
+file(T, F) :- atom(T), !, :get_atom_string(#symbolizer, T, S), typed(S, F);
+file(T, F) :- string(T, _, _), typed(T, F);
+typed(S, S) :- :codes(#fghc_util, S, Cs), :member(#fghc_util, #".", Cs), !;
+typed(S, F) :- :join(#fghc_util, [S, ".ghc"], F);
+
+all_loaded([], _, _) :- !;
+all_loaded([F | Fs], C, How) :- loaded(C, F, How), all_loaded(Fs, C, How);
+
+loaded(C, F, How) :-
+        :join(#fghc_util, ["Loading File : ", F], L), put(C, L),
+        ( :retrieve(#directory, File, F, _), !, :open(File),
+          :create(#standard_input_file, In, File),
+          :get_parsing_operator(In, P), :add(#fghc_operator, P),
+          modules(In, C, How), :close_input(In)
+        ; put(C, "  File not found") );
+
+modules(In, C, How) :- :gett(In, T), !, begun(T, In, C, How);
+modules(_, _, _);
+% `module Name.` to `end.` (p10 (6))
+begun({module, N}, In, C, How) :- !,
+        :new(#fghc_module, M), M!name := N, code_kind(How, Kind), M!kind := Kind,
+        :get_atom_string(#symbolizer, N, NS), said(C, How, NS), C!column := 0,
+        items(In, C, M, How),
+        ( How == style, !, checked(C, M)
+        ; :add(#fghc_kb, M),
+          :join(#fghc_util, ["  Transferring module : ", NS], L1), put(C, L1),
+          % the line of the figure.  Here nothing is given to ESP's
+          % compiler: the module stays data for the interpreter (OURS)
+          :join(#fghc_util, ["  Running ESP compiler : ", NS], L2), put(C, L2) ),
+        modules(In, C, How);
+begun(T, In, C, How) :- complaint(C, "Not in a module : ", T), modules(In, C, How);
+% the two kinds of code (p7 §5-2): only interpretive code can be traced and
+% reduced by reduce/2
+code_kind(compile, compiled) :- !;
+code_kind(_, interpretive);
+said(C, consult, N) :- !, :join(#fghc_util, ["  Consulting module : ", N], L), put(C, L);
+said(C, compile, N) :- !, :join(#fghc_util, ["  Compiling module : ", N], L), put(C, L);
+said(C, style, N) :- :join(#fghc_util, ["  Checking module : ", N], L), put(C, L);
+complaint(C, P, T) :- :full_text(#fghc_output, T, S), :join(#fghc_util, [P, S], L), put(C, L);
+
+items(In, C, M, How) :- :gett(In, T, [], Vs), !, item(T, Vs, In, C, M, How);
+items(_, C, _, _) :- ended(C), put(C, "  Syntax error, or no `end.`");
+item(end, _, _, C, _, _) :- !, ended(C);
+item({(:-), D}, _, In, C, M, How) :- !, ( declared(D, In, M), ! ; complaint(C, "Illegal declaration : ", D) ),
+        items(In, C, M, How);
+item(T, Vs, In, C, M, How) :-
+        ( :clause(#fghc_translator, M, T, {F, A, Code}), !, placed(F, A, Code, {T, Vs}, C, M)
+        ; complaint(C, "Illegal clause : ", T) ),
+        items(In, C, M, How);
+
+declared({(public), L}, _, M) :- !, :conjunction(#fghc_translator, L, Ps0),
+        melt(M!publics, Ps1), :append(#fghc_util, Ps1, Ps0, Ps), freeze(Ps, F), M!publics := F;
+declared({op, P, T, N}, In, _) :- !, :get_parsing_operator(In, Pool), :add_operator(Pool, N, T, P);
+% p5 (4-1): written with => in the rule and with -> in its example
+declared({(=>), {macro, P}, E}, _, M) :- !, macro(M, P, E);
+declared({macro, {(->), P, E}}, _, M) :- !, macro(M, P, E);
+macro(M, P, E) :- melt(M!macros, Ms0), :append(#fghc_util, Ms0, [{P, E}], Ms), freeze(Ms, F),
+        M!macros := F;
+
+placed(F, A, Code, Src, C, M) :-
+        :new(#fghc_clause, K), freeze(Code, CF), K!code := CF, freeze(Src, SF), K!source := SF,
+        ( :procedure(M, F, A, P), ! ; :new(#fghc_procedure, P), P!name := F, P!arity := A,
+          :add_procedure(M, P), named(C, F, A) ),
+        :add_clause(P, K);
+
+% `nrev5/0, primes/0, ... END.` as the predicates come
+named(C, F, A) :- :get_atom_string(#symbolizer, F, FS), :number_text(#fghc_util, A, AS),
+        :join(#fghc_util, [FS, "/", AS, ", "], S), :putt(C!window, S);
+ended(C) :- :putl(C!window, "END.");
+
+% Style Check: the menu's item, not described; INFERENCE from the file
+% name VARCHK.ESP (p14): variables that occur once, and body goals with no
+% predicate
+checked(C, M) :- melt(M!procedures, Ps), each_procedure(Ps, C, M);
+each_procedure([], _, _) :- !;
+each_procedure([P | Ps], C, M) :- melt(P!clauses, Ks), each_clause(Ks, 1, P, C, M), each_procedure(Ps, C, M);
+each_clause([], _, _, _, _) :- !;
+each_clause([K | Ks], I, P, C, M) :-
+        melt(K!source, {T, Vs}), once_only(Vs, T, C, P, I), undefined(T, C, P, I, M),
+        J = I + 1, each_clause(Ks, J, P, C, M);
+once_only([], _, _, _, _) :- !;
+once_only([{N, V} | Vs], T, C, P, I) :- string(N, _, _), string_element(N, 0, U), U \== #"_",
+        occurs(T, V, 0, K), K == 1, !, warned(C, P, I, "variable ", N), once_only(Vs, T, C, P, I);
+once_only([_ | Vs], T, C, P, I) :- once_only(Vs, T, C, P, I);
+occurs(T, V, K0, K) :- unbound(T), !, ( T == V, !, K = K0 + 1 ; K = K0 );
+occurs([X | Y], V, K0, K) :- !, occurs(X, V, K0, K1), occurs(Y, V, K1, K);
+occurs(T, V, K0, K) :- stack_vector(T, N), !, occurs_in(0, N, T, V, K0, K);
+occurs(_, _, K, K);
+occurs_in(N, N, _, _, K, K) :- !;
+occurs_in(I, N, T, V, K0, K) :- vector_element(T, I, E), occurs(E, V, K0, K1), J = I + 1,
+        occurs_in(J, N, T, V, K1, K);
+undefined({(:-), _, {('|'), _, B}}, C, P, I, M) :- !, :conjunction(#fghc_translator, B, Gs),
+        each_goal(Gs, C, P, I, M);
+undefined(_, _, _, _, _);
+each_goal([], _, _, _, _) :- !;
+each_goal([G | Gs], C, P, I, M) :- :functor(#fghc_util, G, F, A), F \== (@), F \== merge,
+        \+(:body_name(#fghc_builtin, F, A)), \+(:procedure(M, F, A, _)), !,
+        :get_atom_string(#symbolizer, F, FS), :number_text(#fghc_util, A, AS),
+        :join(#fghc_util, [FS, "/", AS], S), warned(C, P, I, "undefined ", S), each_goal(Gs, C, P, I, M);
+each_goal([_ | Gs], C, P, I, M) :- each_goal(Gs, C, P, I, M);
+warned(C, P, I, W, S) :-
+        :get_atom_string(#symbolizer, P!name, FS), :number_text(#fghc_util, P!arity, AS),
+        :number_text(#fghc_util, I, IS),
+        :join(#fghc_util, ["  ", FS, "/", AS, " clause ", IS, " : ", W, S], L), put(C, L);
+end.

@@ -7,11 +7,12 @@
   {
    "name": "P1_no_partner",
    "file": "psi/windev.py",
-   "old": "        if fid != 0 or code in winfb.test_11().records:\n            return fid\n        import kanji11_font",
+   "old": "        if code in winfb.test_11().records:\n            return fid\n        import kanji11_font",
    "new": "        if True or code in winfb.test_11().records:\n            return fid\n        import kanji11_font",
    "expect": [
     "test_held_partner_first",
-    "test_partner_draws_kana"
+    "test_partner_draws_kana",
+    "test_partner_draws_kanji"
    ]
   },
   {
@@ -90,6 +91,15 @@
    ],
    "expect": [
     "test_default_font_fallback"
+   ]
+  },
+  {
+   "name": "T1_no_tiny_partner",
+   "file": "psi/windev.py",
+   "old": "        f = self.fonts[fid] if 0 < fid < len(self.fonts) else None\n",
+   "new": "        f = None\n",
+   "expect": [
+    "test_partner_draws_kanji"
    ]
   }
  ]

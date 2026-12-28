@@ -3157,13 +3157,14 @@
   "answers": [],
   "stop": "Budget: budget of 20000000 instructions spent",
   "where": [
-   "simpos##process:suspend/2 + dispatcher @4",
+   "simpos##process @4c5",
+   "simpos##process:suspend/2 @6",
    "simpos##stream @78",
    "simpos##stream @54",
    "pimfep##fep_scsi_output @1a9",
    "pimfep##fep_scsi_output:goal/1 @4",
-   "simpos##as_program @73",
-   "simpos##as_program @69",
+   "simpos##as_program @74",
+   "simpos##as_program @6a",
    "<simpos##process> ends @0"
   ],
   "window": "Shell>>  The value of task: package is mendel . \nShell>>  The value of task: directory is \">sys>user>MENDEL>KL1\" . \nShell>>  The value of task: home is \">sys>user>MENDEL>KL1\" . \nShell>> Load File : >sys>user>MENDEL>mendel.exe.1\n\"mendel:: graph\" Loaded\n\"mendel:: net\" Loaded\n\"mendel:: execute_main\" Loaded\n\"mendel:: tableau_main\" Loaded\n\"mendel:: esp_utility\" Loaded\n\"mendel:: mendel_package\" Loaded\n\"mendel:: mdl_compiler\" Loaded\n\"mendel:: decomp\" Loaded\n\"mendel:: mendel\" Loaded\n\"mendel:: fmnet\" Loaded\n\"mendel:: common\" Loaded\n\"mendel:: mlib\" Loaded\n\"mendel:: interface\" Loaded\n\"mendel:: scc\" Loaded\n\"mendel:: prim\" Loaded\n\"mendel:: fmparts\" Loaded\nLoad Succeeded\nShell>> ** KL1 Compiler **\nCompile File : >sys>user>MENDEL>KL1>mdl_comp.kl1.1\n[mdl_comp.kl1@0] Compile Module : mdl_compiler\n=>  :- module mdl_compiler .\nCompile Succeeded : mdl_compiler\n\n\"mendel:: mdl_compiler\" Updated\nCompilation(s) Succeeded\nCompilation Time = 906 [MSEC]\nShell>> \"mendel:: graph\" Updated\n\"mendel:: net\" Updated\n\"mendel:: execute_main\" Updated\n\"mendel:: tableau_main\" Updated\n\"mendel:: esp_utility\" Updated\n\"mendel:: mendel_package\" Updated\n\"mendel:: mdl_compiler\" Updated\n\"mendel:: decomp\" Updated\n\"mendel:: mendel\" Updated\n\"mendel:: scc\" Updated\n\"mendel:: prim\" Updated\nRelink Succeeded\nShell>> ",
@@ -3175,8 +3176,8 @@
    122
   ],
   "screen": {
-   "sha256": "273d33639f3abe0338b696516c483f520f7885f82b25d529d16c8470b0b97248",
-   "dots": 164400
+   "sha256": "3b785868a7e926c3cc3da228dd5d21a9200f668295b57c54fa20f6be22004394",
+   "dots": 162615
   }
  }
 }

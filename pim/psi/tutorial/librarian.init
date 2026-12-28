@@ -1,0 +1,71 @@
+% The Librarian's initialization file (2026-12-26): the 5.0 command menu.
+% PRINTED: IPSJ 118681 (3J-8, 1990) p2 Fig. 2, from menu_list to the end of
+% the Delete submenu.  SCREENSHOT: Fig. 1, the rest of the top menu and the
+% `package` submenu's items.  RECONSTRUCTED/OURS: the commands behind the
+% `package` items and the items of "Other command", Utility and ESP tool
+% (psi/standin/librarian_menus.esp says from what).
+% To use it, save it as librarian.init in your own directory.
+menu_list :=
+    [
+      ("Set up", set_up_menu,
+          [
+            ("Set up", set_up),
+            ("Save state", save_state),
+            ("Check menu item", check_menu_item),
+            (" [Exit]", up)
+          ]),
+      ("Check", check),
+      ("Catalogue", catalogue),
+      ("Save", save),
+      ("Load", load),
+      ("Delete", delete_menu,
+          [
+            ("Delete", delete),
+            ("Abolish", abolish),
+            ("Forget", forget),
+            ("Delete resource", delete_resource),
+            (" [Exit]", up)
+          ]),
+      ("Package", package,
+          [
+            ("Set default package", set_default_package),
+            ("Define package", define_package),
+            ("Define environment", define_environment),
+            "----",
+            ("Delete package", delete_package),
+            ("Delete environment", delete_environment),
+            "----",
+            ("Retrieve", retrieve),
+            "----",
+            ("Other command", other_command,
+                [
+                  ("Load package template", load_package_template),
+                  ("Load one package", load_one_package),
+                  ("Save package template", save_package_template),
+                  ("Save environment", save_environment),
+                  ("Define public class", define_public_class),
+                  (" [Exit]", up)
+                ]),
+            "----",
+            (" [Exit]", up)
+          ]),
+      ("Execute", execute),
+      ("Utility", utility,
+          [
+            ("Compile", compile),
+            ("Uncompile", uncompile),
+            ("Print", print),
+            ("Info", info),
+            ("Classes", classes),
+            ("Predicates", predicates),
+            ("Save changed classes", save_changed_classes),
+            (" [Exit]", up)
+          ]),
+      ("ESP tool", esp_tool,
+          [
+            ("Superclasses", superclasses),
+            ("Referred classes", referred_classes),
+            (" [Exit]", up)
+          ]),
+      ("[Close]", close)
+    ].

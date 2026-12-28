@@ -139,8 +139,26 @@ class standard_io_window has
 % as it was (MENDELS pins its windows' sizes in characters of the
 % default font).  psi/fuzclust.py install sets it `on`.
 attribute font_options := off;
+% sme (IFS, 2026-12-27; OURS scope switch, psi/sme.py sets it on): text written
+% to a top window before it is shown is in it when it is shown, as drawing is
+% (shown_surface/2 below), and a window whose cursor was erased shows none.
+% USAGE sme_browse.esp :clear, :putf, then :show (sme_browser_tree_window/6)
+attribute early_text := off;
+% GRAPE's talk (2026-12-27; OURS scope switch, psi/tcpip.py): getl/2 below
+attribute getl_shows := off;
+% argus_v (2026-12-26): see "OURS scope switch" at the instance slot aside
+attribute string_set := set;
+% argus_v (2026-12-26), OURS scope switch: `on` when a deactivated window
+% keeps its dots for the next activate/1 or show/1 (aside, below).  `off`,
+% the default, erases them as before: MENDELS pins what its deactivated
+% windows leave in the save memory (test_mendels.py).  psi/app_link.py
+% sets it `on`.
+attribute keep_dots := off;
 
 instance
+
+% sme (2026-12-27): as basic_window.esp's (coordinator.esp hide_window/2)
+attribute at_mouse := no;
 
 % OURS representation (see above).  `input` (step 3l): since window M7
 % the window's own input stream, where typed/2 puts the keys given to it
@@ -164,7 +182,23 @@ attribute permission := out;
 % LABEL: RECONSTRUCTED-FROM-MANUAL (the selector, TM-125 p16; the body OURS)
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :deactivate(W) :- inner(W, I), !, W!active := 0, :deactivate(I);
-:deactivate(W) :- W!active := 0, gone(W), :remove_window(#coordinator, W);
+:deactivate(W) :- W!active := 0, put_aside(W), :remove_window(#coordinator, W);
+% INTERPOLATED (selector and body OURS): the kept dots of a deactivated
+% window given up (popup_standard_io_window.esp makes a new pane at the
+% next activate/1 when the window's size or place is set meanwhile)
+:drop_kept(W) :- W!aside == on, !, gone(W);
+:drop_kept(_);
+% argus_v (2026-12-26, OURS): `on` while the window is deactivated and its
+% dots are kept (coordinator.esp put_aside/2)
+attribute aside := off;
+% The class slot string_set (above), OURS scope switch: the operation a
+% string drawn with `set` takes.  `set` (the default) leaves the dots between the strokes as
+% they were; `copy` draws the whole cells.  argus_v's line editor and its
+% scrolling display write blanks with `set` over old text to take it away
+% (if_util.esp io_line write/2 key#del, clear_line/1; HELD-SOURCE), so in
+% the SIMPOS it ran on `set` drew the whole cells: INFERENCE, kept to the
+% runs that ask for it (psi/app_link.py) until the other applications'
+% screens are read again.
 % MENDELS's census-30 gaps (2026-12-01).  INTERPOLATED (selector USAGE,
 % docs/simpos/required/classes.tsv lists get_activity/2 under
 % standard_io_window: knov src/system/cg.esp:158; the values as
@@ -178,6 +212,8 @@ attribute permission := out;
 % (window.md §2.2: TM-125 Fig. 4 has separate LABEL and NAME attributes).
 % OURS representation: 0 while no name is set.
 attribute name := 0;
+% OURS: who writes a term (putt/2): here, or the class's own method
+attribute writes_terms := here;
 
 % INTERPOLATED: set_name/2 USAGE (euod RULED/ruled1.esp:623, the call
 % shape); the body OURS: kept.
@@ -204,6 +240,19 @@ attribute name := 0;
 :set_border_width(W, D) :- inner(W, I), !, W!border_width := D, :set_border_width(I, D);
 :set_border_width(W, D) :- W!border_width := D;
 
+% :set_margin_flag(W, on|off) -- examds (IFS No.67, 2026-12-27):
+% editwin.esp set_windef/1.  INTERPOLATED (selector and arguments as
+% labeled_sash.esp's set_margin_flag/2, USAGE MENDELS; body OURS): the
+% inferior form's; a top window not drawn yet keeps it as the create
+% option of the same name; a drawn one's pane has no margins, so nothing
+% changes there (cbcdss, IFS No.69, cir_w_man.esp `:set_margin_flag(ViewW,off)`).
+% LABEL: INFERENCE (the body OURS)
+:set_margin_flag(W, F) :- inner(W, I), !, :set_margin_flag(I, F);
+:set_margin_flag(W, F) :- W!pane == 0, !, options(W, Os),
+        freeze([{margin_flag, F} | Os], OptionsF), W!options := OptionsF;
+:set_margin_flag(_, F) :- F == on, !;
+:set_margin_flag(_, F) :- F == off;
+
 % INTERPOLATED (body OURS) from initiate/1 @c6.
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :set_label_font(W, F) :- inner(W, I), !, W!label_font := F, :set_label_font(I, F);
@@ -222,6 +271,7 @@ attribute name := 0;
 % INTERPOLATED (body OURS) from read/4 @e8: clear empties the transcript.
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :clear(W) :- inner(W, I), !, W!transcript := [], :clear(I);
+:clear(W) :- W!pane == 0, #standard_io_window!early_text == on, !, W!transcript := [], W!written := [];
 :clear(W) :- W!transcript := [], drawn(W, clear);
 
 % INTERPOLATED (body OURS) from read/4 @eb: show marks the window shown;
@@ -264,6 +314,25 @@ attribute name := 0;
 % LABEL: INFERENCE
 :putf(W, F) :- :putf(W, F, []);
 
+% :putt(W, Term) and :putb(W, String, Len) -- DESQ (IFS No.64,
+% 2026-12-27): c_disp.espp:78-82 writec/2 writes a string with `:putb(W,X,N)`
+% and any other term with `:putt(W,X)`, then `:putl(W,"")` ends the line.
+% The term's text is standard_io_buffer putt/2's (window.md §2.4 "write a
+% term in ESP syntax", 148 uses), at the cursor, no newline after it.
+% INTERPOLATED (selector and arguments USAGE window.md §2.4; body OURS)
+% LABEL: INFERENCE (USAGE; the body OURS)
+% Only for a window whose class has no putt/2 of its own (writes_terms; a
+% method inherited is an alternative after the class's own, so a later
+% failure would write the term again: OBSERVED, test_font_editor).
+:putt(W, T) :- W!writes_terms == here,
+        :create(#standard_io_buffer, B), :putt(B, T),
+        :text_string(B, S), :write_line(W, S);
+% INTERPOLATED (see putt/2: the first Len characters)
+% LABEL: INFERENCE (USAGE; the body OURS)
+:putb(W, S, N) :- W!writes_terms == here,
+        :create(#standard_io_buffer, B), :putb(B, S, N),
+        :text_string(B, T), :write_line(W, T);
+
 % MENDELS (2026-11-27): write_line/2 and write_lines/2, INTERPOLATED (the
 % selectors PRINTED-INTERFACE TM-112 p16, window.md §2.3; USAGE MENDELS
 % graph_sel.esp:32-33 on a standard_io_window made with no superior; the
@@ -293,6 +362,15 @@ attribute name := 0;
         W!history := HistoryF,
         :write_lines(I, S);
 :write_lines(W, S) :- :write_line(W, S);
+
+% argus_v (IFS No.31, 2026-12-26): assign_window/2, `:assign_window(SW,
+% Process)` (if_window.esp:102, a window made with nature([with_shared_
+% window,...]), each of its three device processes assigned in turn; a method of
+% every window made with that option, INFERENCE).  A no-op, as pmacs_window's
+% and with_shared_window's: here any process may read any window.
+% INTERPOLATED (selector USAGE; body OURS)
+% LABEL: INFERENCE (the no-op OURS)
+:assign_window(_, _);
 
 % MENDELS (2026-11-27): erase_cursor/1, INTERPOLATED (selector USAGE
 % graph_sel.esp:34, window.md §2.3; body OURS): kept; the block cursor is
@@ -376,6 +454,16 @@ attribute text_cursor := on;
         freeze([{position, X, Y} | Os], OptionsF), W!options := OptionsF;
 :set_position(W, _, _) :- :not_stood_in(W, set_position_of_a_drawn_window);
 
+% seqanal (IFS No.68, 2026-12-27; dlgraph.esp remake/4 and graph.esp make a
+% window again where the one before it stood): the superior and the font as
+% given (set_superior/2, set_font/2 or the create options; 0 for none)
+% INTERPOLATED (selectors USAGE dlgraph.esp:77-78, basic_window.esp's; bodies OURS)
+% LABEL: INFERENCE (USAGE)
+:get_superior(W, S) :- S = W!superior;
+% INTERPOLATED (see the block above)
+% LABEL: INFERENCE (USAGE)
+:get_font(W, F) :- F = W!font;
+
 % INTERPOLATED (selectors PRINTED-INTERFACE TM-115 p64 get_size/3,
 % get_position/3; get_inside_size/3 USAGE window.md §2.1, MENDELS
 % med_show.esp:111; bodies OURS): the inferior form's; a top window's is
@@ -439,7 +527,9 @@ attribute text_cursor := on;
 % inverted when the colour changes (window_pane.esp invert/1), the text
 % drawn white on black while black.
 % LABEL: INFERENCE (from the screenshot; inverting what is there OURS)
-:background(W, _) :- inner(W, _), !, :not_stood_in(W, background_of_an_inferior);
+% the inferior form (cbcdss, 2026-12-27, b_tree.esp:1257): handed to it
+% (as_graphics.esp background/2)
+:background(W, C) :- inner(W, I), !, :background(I, C);
 :background(W, C) :- W!background == C, !;
 :background(W, C) :- colour(C), !, W!background := C, pane_of(W, P), :invert(P);
 :background(W, C) :- :graphics_refused(W, C);
@@ -514,10 +604,26 @@ attribute superior := 0;
 % the process waits.
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :read(W, Code) :- inner(W, I), !, :read(I, Code);
+% argus_v (2026-12-26): a read of one code from a window with its cursor
+% erased draws nothing (INFERENCE: argus_v's io_line reads each code from
+% the window after erase_cursor/1 and draws it itself at its own cursor,
+% if_util.esp getl/2; an echo at the window's hidden cursor would write over
+% its panes)
+:read(W, Code) :- W!text_cursor == off, W!echo == on, !,
+        W!echo := off, next_code(W, Code), W!echo := on;
 :read(W, Code) :- next_code(W, Code);
 
 % :getl(W, Line) -- step 3m, INTERPOLATED (body OURS) from read/4 @100,
 % @11b: the codes up to RETURN (13), as a new 16-bit string.
+% GRAPE's start.talk (IFS No.29, 2026-12-27): `:create(#standard_io_window,..,
+% MW), .., :set_position(MW,manipulator,_), :putf(MW,"ノード名:"), :getl(MW,
+% Psi_Node)`, with no activate/1: such a window is shown and selected when its
+% input is asked for (INFERENCE: the user types the name into it).  A switch,
+% off by default (OURS): psi/tcpip.py turns it on for that program
+% INTERPOLATED (as below)
+% LABEL: INFERENCE (USAGE)
+:getl(W, Line) :- #standard_io_window!getl_shows == on, W!pane == 0, :activate(W),
+        :select_window(#coordinator, W), fail;
 :getl(W, Line) :-
         line(W, Codes),
         count(Codes, 0, N),
@@ -550,21 +656,72 @@ attribute superior := 0;
 % step 3m, INTERPOLATED (body OURS) from exit_program/1 @28e.
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :kill(W) :- inner(W, I), !, W!killed := 1, W!active := 0, :kill(I);
+% Kappa-II (2026-12-26): a window deactivated before (kappa2 LVM.ESP:417-418,
+% deactivate/1 in input_set/3, then kill/1) is off the screen and off the
+% coordinator's list already; before, erasing its pane again failed.
+% (A window never shown keeps a surface pane, which gone/1 below frees.)
+% LABEL: INFERENCE
+:kill(W) :- P = W!pane, P \== 0, P!surface == 0, C = #coordinator, melt(C!windows, Ws), off_screen(Ws, W), !,
+        W!killed := 1, W!active := 0, W!pane := 0;
 :kill(W) :-
         W!killed := 1, W!active := 0, gone(W),
         :remove_window(#coordinator, W);
 
+% :hardcopy(W), :hardcopy(W, laser_printer), :hardcopy(W, X, Y, Wd, Ht) --
+% 2026-12-27 (psi/readme/spooler.md): the window, or its part, printed.
+% USAGE: icotext src/util_scroll.esp:170, euod DEF/def.esp:910, cbcdss
+% util_scr.esp:200; TM-125 PDF p8 HARDCOPY.
+% LABEL: INTERPOLATED (selectors USAGE; bodies OURS, printer.esp)
+:hardcopy(W) :- :window_hardcopy(#printer, W);
+% LABEL: INTERPOLATED (selector USAGE; body OURS)
+:hardcopy(W, laser_printer) :- !, :window_hardcopy(#laser_printer, W);
+:hardcopy(W, printer) :- :window_hardcopy(#printer, W);
+% LABEL: INTERPOLATED (selector USAGE; body OURS)
+:hardcopy(W, X, Y, Wd, Ht) :- :window_hardcopy(#printer, W, X, Y, Wd, Ht);
+
 % :right_click(W, X, Y) -- window M10 (selector and body OURS): the
 % coordinator's right button on the window; a plain window binds nothing
-% to it (a Pmacs window opens its EDITOR MENU, pmacs_window.esp).
+% to it (a Pmacs window opens its EDITOR MENU, pmacs_window.esp); the
+% inferior form gives its superior mouse#r (basic_window.esp).
 % INTERPOLATED (selector and body OURS): see above.
+:right_click(W, X, Y) :- inner(W, I), !, :right_click(I, X, Y);
+:right_click(W, X, Y) :- W!clicks \== 0, !, clicked(W, 'mouse#r', X, Y);
 :right_click(W, X, Y);
 % :left_click(W, X, Y) -- pmacs.md §4.6 (2026-11-27; selector and body
 % OURS): the coordinator's left button on the window already selected; a
 % plain window binds nothing to it (a Pmacs window moves its point there,
 % pmacs_window.esp).
 % INTERPOLATED (selector and body OURS): see above.
+:left_click(W, X, Y) :- W!clicks \== 0, !, clicked(W, 'mouse#l', X, Y);
 :left_click(W, X, Y);
+
+% argus_v (IFS No.31, 2026-12-26): a top window READ FOR CLICKS.
+% read_click_with_position/4 `(W, Click, ^X, ^Y)` (USAGE argus_v
+% if_window.esp:171 on a standard_io_window made with size, position and
+% permission only; as_mouse_input.esp has the mixins' and the sources):
+% the button's code and its dot in the window's inside.  Bodies OURS: the
+% clicks come on a stream of their own, beside the keys' (`input`), made by the
+% first such read; from then on the coordinator's left, right, middle and
+% double clicks on the window go to it.  A click before that read is a
+% selection only, as before.  A bound Click takes the first click of that
+% button and passes over the others (as as_mouse_input.esp's taken/9).
+% INTERPOLATED (selector USAGE, see above; body OURS)
+% LABEL: INFERENCE (as as_mouse_input.esp's)
+:read_click_with_position(W, Click, X, Y) :- inner(W, I), !,
+        :read_click_with_position(I, Click, X, Y);
+:read_click_with_position(W, Click, X, Y) :-
+        clicks_read(W),
+        :get(W!clicks, {C, X0, Y0}),
+        click_taken(W, C, X0, Y0, Click, X, Y);
+% INTERPOLATED (selector and body OURS, the coordinator protocol): the
+% middle button and the double click on a window read for clicks
+:middle_click(W, X, Y) :- W!clicks \== 0, !, clicked(W, 'mouse#m', X, Y);
+:middle_click(_, _, _);
+% INTERPOLATED (selector and body OURS): as middle_click/3
+:double_click(W, X, Y) :- W!clicks \== 0, !, clicked(W, 'mouse#ll', X, Y);
+:double_click(_, _, _);
+% OURS: the clicks' stream (0: the window is not read for clicks)
+attribute clicks := 0;
 
 % :reshape(W, X, Y, Width, Height) -- window M7, INTERPOLATED (body OURS)
 % from window.md §2.1 reshape/5 `(W,X,Y,Wd,Ht)`, "move and resize at
@@ -629,10 +786,15 @@ attribute superior := 0;
 % the status band's name (coordinator.esp).
 % INTERPOLATED (selector and body OURS): selected; basis above and in
 % the head comment.
+:selected(W) :- W!text_cursor == off, #standard_io_window!early_text == on, !;
 :selected(W) :- drawn(W, select);
 % INTERPOLATED (selector and body OURS): typed; basis above and in
 % the head comment.
 :typed(W, Code) :- :put(W!input, Code);
+% INTERPOLATED (selector and body OURS): a standard_io_window has no
+% editor's command loop (basic_window.esp editor_reads/1 asks it).
+% LABEL: OURS
+:editor_waits(_) :- !, fail;
 % INTERPOLATED (selector and body OURS): contains; basis above and in
 % the head comment.
 :contains(W, X, Y) :- W!pane \== 0, :contains(W!pane, X, Y);
@@ -722,25 +884,41 @@ attribute superior := 0;
         :draw_string_in(P, X, Y, S, 0, exclusive_or);
 :draw_string(W, A1, A2, A3, A4) :- inner(W, I), !, :draw_string(I, A1, A2, A3, A4);
 :draw_string(W, X, Y, S, Op) :- op_name(Op), !, pane_of(W, P),
-        before(W, P, [string, X, Y, S, 0, Op]), :draw_string_in(P, X, Y, S, 0, Op);
+        before(W, P, [string, X, Y, S, 0, Op]), string_op(Op, Op1), :draw_string_in(P, X, Y, S, 0, Op1);
 :draw_string(W, X, Y, S, Font) :- pane_of(W, P),
         before(W, P, [string, X, Y, S, Font, exclusive_or]),
         :draw_string_in(P, X, Y, S, Font, exclusive_or);
 :draw_string(W, A1, A2, A3, A4, A5) :- inner(W, I), !, :draw_string(I, A1, A2, A3, A4, A5);
 :draw_string(W, X, Y, S, Font, Op) :- pane_of(W, P),
-        before(W, P, [string, X, Y, S, Font, Op]), :draw_string_in(P, X, Y, S, Font, Op);
+        before(W, P, [string, X, Y, S, Font, Op]), string_op(Op, Op1),
+        :draw_string_in(P, X, Y, S, Font, Op1);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): transfer.
+% seqanal (IFS No.68, 2026-12-27): with an inferior form, handed to it
+% (gademo.esp:140 on its title window, made with superior(...)); as
+% execute_graphics_command/2 and draw_lines/5 below
+:transfer(W, SX, SY, DX, DY, Wd, Ht, Op) :- inner(W, I), !, :transfer(I, SX, SY, DX, DY, Wd, Ht, Op);
 :transfer(W, SX, SY, DX, DY, Wd, Ht, Op) :-
         pane_of(W, P), :transfer_in(P, SX, SY, DX, DY, Wd, Ht, Op);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): execute_graphics_command.
+:execute_graphics_command(W, L) :- inner(W, I), !, :execute_graphics_command(I, L);
 :execute_graphics_command(W, []) :- !;
 :execute_graphics_command(W, [{Name, Args} | Cs]) :-
         stack_vector(Args, N), !,
         command(W, Name, N, Args),
         :execute_graphics_command(W, Cs);
 :execute_graphics_command(W, _) :- :graphics_refused(W, command);
+
+% :draw_lines(W, [{(X1,Y1), (X2,Y2)}, ...], Width, Style, Op) -- seqanal
+% (IFS No.68, 2026-12-27; draw.esp:57, :102, a protein's chain of alpha
+% carbons): each pair of points a line, as draw_line/8
+% INTERPOLATED (selector and arguments USAGE; body OURS)
+% LABEL: INFERENCE (USAGE; the drawing draw_line/8's)
+:draw_lines(W, L, Wd, St, Op) :- inner(W, I), !, :draw_lines(I, L, Wd, St, Op);
+:draw_lines(_, [], _, _, _) :- !;
+:draw_lines(W, [{(X1, Y1), (X2, Y2)} | L], Wd, St, Op) :-
+        :draw_line(W, X1, Y1, X2, Y2, Wd, St, Op), :draw_lines(W, L, Wd, St, Op);
 % Window M8's rest (2026-11-26), IMAGES: restore_image/6 `(W, S, X, Y,
 % Width, Height)` (USAGE paragraph p_imag.esp:22 restore/7, p_v_imag.esp
 % :19, :252) draws an image string, opaque (window_pane.esp image_in/6);
@@ -837,11 +1015,37 @@ attribute superior := 0;
 :copy(W, DX, DY, Src, SX, SY, Wd, Ht, {A, 0, 0, 0, E, 0}) :-
         integer(DX), integer(A), integer(E), A >= 1, E >= 1, !,
         pane_of(W, P), pane_of(Src, Q), :magnify_in(P, Q, SX, SY, Wd, Ht, DX, DY, A, E);
+% cbcdss (OURS): an inferior form copies from a window never shown (its
+% dots a surface pane) through as_graphics.esp view_of/8.
+:copy(W, Src, SX, SY, DX, DY, Wd, Ht, copy) :-
+        integer(SX), inner(W, I), Src!inner == 0, pane_of(Src, Q), Q!surface \== 0, !,
+        :view_of(I, Q, SX, SY, DX, DY, Wd, Ht);
+% cbcdss (OURS): both never shown (circuit.esp:874 `:copy(WorkW,WorldW,...)`),
+% surface to surface; or a shown window from one never shown (:884
+% `:copy(ShowW,WorkW,...)` when ShowW is on the screen).
+:copy(W, Src, SX, SY, DX, DY, Wd, Ht, copy) :-
+        integer(SX), W!inner == 0, Src!inner == 0, W!killed == 0,
+        pane_of(Src, Q), Q!surface \== 0, pane_of(W, P), !,
+        copied_from_surface(P, Q, SX, SY, DX, DY, Wd, Ht);
 :copy(W, Src, SX, SY, DX, DY, Wd, Ht, Op) :- integer(Src), !, :graphics_refused(W, matrix_copy);
 :copy(W, Src, SX, SY, DX, DY, Wd, Ht, Op) :- op_name(Op), !,
         pane_of(W, P), pane_of(Src, Q), on_frame(W, P), on_frame(W, Q),
         :copy_in(P, Q, SX, SY, DX, DY, Wd, Ht, Op);
 :copy(W, _, _, _, _, _, _, _, Op) :- :graphics_refused(W, Op);
+% :expand(W, SX, SY, DX, DY, Width, Height, RX, RY) -- cbcdss.
+% INTERPOLATED (selector TM-785 PDF p20 PROSE "magnify and expand"; the
+% arguments USAGE cbcdss circuit.esp:882, 912 `:expand(WorkW,0,0,0,0,WW,WH,
+% Exp_ratioX,Exp_ratioY)`, WW x WH the window's inside and the ratios the
+% floats small / large, "expanding ratio X"; euod def.esp:909 has the same
+% nine, with 2, 2; body OURS): the Width x Height dots at (SX, SY) drawn
+% again at (DX, DY), RX and RY times as large (INFERENCE from the caller's
+% arithmetic).  Stood in: a window not shown, from (0, 0) to (0, 0), the
+% ratios floats at most 1.0 (window_pane.esp shrink_in/5); any other
+% refuses loudly.
+% LABEL: INFERENCE (USAGE; the body OURS)
+:expand(W, 0, 0, 0, 0, Wd, Ht, RX, RY) :- W!inner == 0, !,
+        pane_of(W, P), :shrink_in(P, Wd, Ht, RX, RY);
+:expand(W, _, _, _, _, _, _, _, _) :- :graphics_refused(W, expand);
 % Window M8's stops, step 2 (2026-11-26), PAINT: paint/5 `(W, X, Y,
 % Pattern, Op)` (USAGE kappa2 user_if/pb/pdim.esp:606 `:paint(OPicon1, 1,
 % 1, Pattern1, set)`, gog DISPPBMS.esp:117, cil es_gin.esp:1761) fills the
@@ -859,6 +1063,12 @@ attribute superior := 0;
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): draw_circle.
 :draw_circle(W, A1, A2, A3, A4, A5, A6) :- inner(W, I), !, :draw_circle(I, A1, A2, A3, A4, A5, A6);
+% GOG's sound editor (gog-esp KE_WINDOW.ESP:386, 2026-12-27)
+% `:draw_circle(Disp,900,130,55,2,alternate,exclusive_or)`: the line style
+% alternate as arcs of 8 and 2 degrees, 2 left out after each (as_graphics.esp
+% style_dots/2's dots, a dot taken as a degree).
+% LABEL: INFERENCE (the form USAGE; the arcs OURS)
+:draw_circle(W, CX, CY, R, Wd, alternate, Op) :- !, circle_arcs(0, W, CX, CY, R, Wd, Op);
 :draw_circle(W, CX, CY, R, Wd, St, Op) :- outline(W, CX, CY, R, R, Wd, all, St, Op);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): draw_ellipse.
@@ -918,8 +1128,23 @@ attribute superior := 0;
 % body OURS): draw_polygon.
 :draw_polygon(W, A1) :- inner(W, I), !, :draw_polygon(I, A1);
 :draw_polygon(W, Ps) :- polyline(W, Ps, 1, 1, solid, exclusive_or);
+% draw_polygon/5: the points, the width, the style, the operation, as
+% as_graphics's (USAGE argus_v if_util.esp jump_to_left_button draw_inside/2
+% `:draw_polygon(SW,[(X,Y),...],1,solid,set)`)
+% INTERPOLATED (body OURS)
+:draw_polygon(W, A1, A2, A3, A4) :- inner(W, I), !, :draw_polygon(I, A1, A2, A3, A4);
+:draw_polygon(W, Ps, Wd, St, Op) :- polyline(W, Ps, 1, Wd, St, Op);
 :draw_polygon(W, A1, A2, A3, A4, A5, A6, A7, A8) :- inner(W, I), !, :draw_polygon(I, A1, A2, A3, A4, A5, A6, A7, A8);
 :draw_polygon(W, Ps, _, _, _, _, Wd, St, Op) :- polyline(W, Ps, 1, Wd, St, Op);
+% cbcdss, INTERPOLATED (selector USAGE circuit.esp operation/6 `:get_mouse_
+% dot_position(ViewW,Sx,Sy)`, nil off the window; body OURS): the inferior
+% form's is basic_window.esp's; a top window's pane is asked here.
+% LABEL: INFERENCE (USAGE; body OURS)
+:get_mouse_dot_position(W, X, Y) :- inner(W, I), !, :get_mouse_dot_position(I, X, Y);
+:get_mouse_dot_position(W, X, Y) :- W!pane \== 0, P = W!pane, P!surface == 0, C = #coordinator,
+        value(C!mouse_x - P!left, X0), value(C!mouse_y - P!top, Y0),
+        X0 >= 0, Y0 >= 0, X0 < P!iw, Y0 < P!ih, !, X = X0, Y = Y0;
+:get_mouse_dot_position(_, nil, nil);
 % the mouse in the window's inside, in dots (the window's units: no
 % set_inside_units/3 is stood in)
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
@@ -996,6 +1221,21 @@ next_code(W, Code) :-
         :get(W!input, Code),
         echo(W, Code);
 
+% argus_v (OURS scope switch, see the class slot string_set)
+string_op(set, Op) :- !, Op = #standard_io_window!string_set;
+string_op(Op, Op);
+
+% argus_v (OURS, see read_click_with_position/4)
+clicks_read(W) :- W!clicks \== 0, !;
+clicks_read(W) :- :create(#stream, C), W!clicks := C, :click_reader(#coordinator, W);
+
+clicked(W, Button, X, Y) :- P = W!pane, value(X - P!left, IX), value(Y - P!top, IY),
+        :put(W!clicks, {Button, IX, IY});
+
+click_taken(_, C, X0, Y0, Click, X, Y) :- unbound(Click), !, Click = C, X = X0, Y = Y0;
+click_taken(_, C, X0, Y0, Click, X, Y) :- C == Click, !, X = X0, Y = Y0;
+click_taken(W, _, _, _, Click, X, Y) :- :read_click_with_position(W, Click, X, Y);
+
 pop([C | R], C, R);
 
 append([], L, L);
@@ -1010,6 +1250,7 @@ echo(_, _);
 % window M3/M5 (OURS, see the head comment): the pane, made once
 % an inferior form is never drawn as a top window (THE INFERIOR FORM)
 open(W) :- W!inner \== 0, !, :not_stood_in(W, open_of_an_inferior);
+open(W) :- W!aside == on, !, W!aside := off, :bring_back(#coordinator, W);
 open(W) :- P = W!pane, P \== 0, P!surface == 0, !;
 % the TM-134 tutorial (2026-12-03, OURS): the option {under, hidden_part}
 % (the 1985 `window` stand-in, window.esp) saves only the part under the
@@ -1033,7 +1274,16 @@ open(W) :-
         :add_window(#coordinator, W, N),
         W!number := N,
         drawn_title(W),
-        shown_surface(S, P);
+        shown_surface(S, P),
+        early(S, W, P);
+
+% sme: what was written before the first show, oldest first (early_text above)
+early(0, W, P) :- #standard_io_window!early_text == on, !,
+        melt(W!written, Written), reverse(Written, [], Ws), early_lines(P, Ws);
+early(_, _, _);
+early_lines(_, []) :- !;
+early_lines(P, [{line, S} | Ws]) :- !, :put_string(P, S), :new_line(P), early_lines(P, Ws);
+early_lines(P, [{string, S} | Ws]) :- :put_string(P, S), early_lines(P, Ws);
 
 hidden_part(Options) :- unbound(Options), !, fail;
 hidden_part([{under, hidden_part} | _]) :- !;
@@ -1109,9 +1359,9 @@ permission([{permission, P} | _], P) :- permission_name(P), !;
 permission([_ | Os], P) :- !, permission(Os, P);
 permission(_, out);
 
-permission_name(out);
-permission_name(wait);
-permission_name(show);
+permission_name(out) :- !;
+permission_name(wait) :- !;
+permission_name(show) :- !;
 permission_name(notify);
 
 position(Options, manipulator, 0) :- unbound(Options), !;
@@ -1138,9 +1388,18 @@ erased(_);
 % the title step (MENDELS, 2026-11-28; OURS): erased/1 for a window that
 % leaves the screen for good (kill/1, deactivate/1): off the stack before
 % the windows above it are laid back (coordinator.esp take_away/2)
+off_screen([], _);
+off_screen([X | Xs], W) :- X \== W, off_screen(Xs, W);
+
+gone(W) :- W!aside == on, !, W!aside := off, :free(W!pane), W!pane := 0;
 gone(W) :- P = W!pane, P \== 0, P!surface \== 0, !, :free(P), W!pane := 0;
 gone(W) :- W!pane \== 0, !, :take_away(#coordinator, W);
 gone(_);
+
+% argus_v (2026-12-26, OURS): deactivated, the pane's dots kept
+put_aside(W) :- W!aside == on, !;
+put_aside(W) :- #standard_io_window!keep_dots == on, P = W!pane, P \== 0, P!surface == 0, !, W!aside := on, :put_aside(#coordinator, W);
+put_aside(W) :- gone(W);
 
 % the cells of size C that fit in N dots, at least 1
 cells(N, C, 1) :- N < C + C, !;
@@ -1150,6 +1409,7 @@ value(V, V);
 
 % window M8 (OURS, see "Window M8" above)
 pane_of(W, _) :- W!inner \== 0, !, :graphics_refused(W, inferior);
+pane_of(W, P) :- W!aside == on, !, P = W!pane;
 pane_of(W, P) :- P = W!pane, P \== 0, !, surface_use(W, P);
 % window M8's stops, step 3 (OURS): a window drawn on before it is shown
 % draws into a surface pane (window_pane.esp create_surface/5), its inside
@@ -1179,6 +1439,11 @@ before(W, P, D) :- P!surface \== 0, !,
         W!drawn_before := DrawnBeforeF, W!surface_kept := W!surface_kept + 1;
 before(_, _, _);
 
+% copy/9 from a window never shown (cbcdss, OURS)
+copied_from_surface(P, Q, SX, SY, DX, DY, Wd, Ht) :- P!surface \== 0, !,
+        :surface_in(P, Q, SX, SY, DX, DY, Wd, Ht);
+copied_from_surface(P, Q, SX, SY, DX, DY, Wd, Ht) :- :view_in(P, Q, SX, SY, DX, DY, Wd, Ht);
+
 on_frame(_, P) :- P!surface == 0, !;
 on_frame(W, _) :- :graphics_refused(W, surface_copy);
 
@@ -1207,9 +1472,26 @@ rectangle(W, X, Y, Wd, Ht, L, solid, Op) :- !,
 rectangle(W, X, Y, Wd, Ht, _, filled, Op) :- !,
         pane_of(W, P), before(W, P, [fill, X, Y, Wd, Ht, Op]),
         :fill_in(P, X, Y, Wd, Ht, Op);
+% cbcdss, OURS (USAGE circuit.esp bp2 => dotted, `:draw_rectangle(WorldW,X,
+% Y,Width,Height,bw2,bp2,set)`; TM-785 p40 prints the style): a dotted
+% outline is its four sides painted with the pattern dotted
+% (window_pane.esp's: every second dot of every second row, INFERENCE), so
+% a side 2 dots wide shows one row of dots.  A side 1 dot wide could fall
+% between the pattern's rows, so it stays refused.
+rectangle(W, X, Y, Wd, Ht, L, dotted, Op) :- integer(L), L >= 2, !,
+        :draw_filled_rectangle(W, X, Y, Wd, L, 0, dotted, Op),
+        :draw_filled_rectangle(W, X, Y + Ht - L, Wd, L, 0, dotted, Op),
+        :draw_filled_rectangle(W, X, Y + L, L, Ht - L - L, 0, dotted, Op),
+        :draw_filled_rectangle(W, X + Wd - L, Y + L, L, Ht - L - L, 0, dotted, Op);
 rectangle(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
 
 % window M8's rest, shapes (OURS, see "SHAPES" above)
+circle_arcs(A, _, _, _, _, _, _) :- A >= 350, !;
+circle_arcs(A, W, CX, CY, R, Wd, Op) :-
+        outline(W, CX, CY, R, R, Wd, {A, A + 8}, solid, Op),
+        outline(W, CX, CY, R, R, Wd, {A + 10, A + 12}, solid, Op),
+        circle_arcs(A + 14, W, CX, CY, R, Wd, Op);
+
 outline(W, CX, CY, RX, RY, Wd, As, solid, Op) :- drawing(W, Wd, Op), !,
         pane_of(W, P), :shape_in(P, CX, CY, RX, RY, Wd, As, fix, Op);
 outline(W, _, _, _, _, _, _, St, _) :- :graphics_refused(W, St);

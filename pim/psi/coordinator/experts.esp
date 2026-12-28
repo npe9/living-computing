@@ -1,0 +1,402 @@
+% The Coordinator of 1984 (RCN-coordinator), RECONSTRUCTED-FROM-MANUAL: the
+% experts and the meta-commands that manage them.  Compiled by psi/espc.py
+% into the package `experts` (psi/coordinator.py).  NOT ICOT's code but for
+% default_translation_table.  Page and labels: psi/readme/coordinator.md.
+%
+% THE SOURCE: TR-061 (Kurokawa, Tojo, "Coordinator - the Kernel of the
+% Programming System for the PSI", 1984-04): PDF p4-p7 (the
+% representations), p7-p8 (the eleven meta-commands), p8-p10 (the user's own
+% experts and command tables), PDF p12 Fig. 1 (the classes: every class
+% name and every is-a and has-a below is from it), PDF p13 Fig. 2 (the
+% table's program, PRINTED).
+%
+% The coordinator itself is SIMPOS's (standin/coordinator.esp): it passes a
+% command {Name, Expert, X, Y} to the e_process_pool here (its slot
+% `manager`), "implemented to be an active object for processing special
+% commands" (PDF p5).
+
+% Fig. 2, PRINTED, as printed but for the `;` between the first clauses,
+% which the page leaves out where a body follows.  control#"s" is printed
+% twice: the first, status, is the one a look-up finds, so in this table
+% the system menu is on mouse#rr alone (a slip of the page, kept).
+class default_translation_table
+   has
+   instance
+      :look_up(Table, Window, control#"k", #coordinator,
+               {kill, E_process, _, _}, "kill") :- !,
+         :get_e_process(Window, E_process);
+      :look_up(Table, Window, control#"l", #coordinator,
+               {lull, E_process, _, _}, "lull") :- !,
+         :get_e_process(Window, E_process);
+      :look_up(Table, Window, control#"a", #coordinator,
+               {arouse, E_process, _, _}, "arouse") :- !,
+         :get_e_process(Window, E_process);
+      :look_up(Table, Window, control#"s", #coordinator,
+               {status, E_process, _, _}, "status") :- !,
+         :get_e_process(Window, E_process);
+      :look_up(Table, Window, mouse#l, #coordinator,
+               {visit, E_process, _, _}, "visit") :- !,
+         :get_e_process(Window, E_process);
+      :look_up(Table, Window, control#"m", #coordinator,
+               {memorize, E_process, _, _}, "memorize") :- !,
+         :get_e_process(Window, E_process);
+      :look_up(Table, Window, control#"b", #coordinator,
+               {broadcast, _, Program_name, Command}, "broadcast") :- !;
+      :look_up(Table, Window, control#"v", #coordinator,
+               {remember, _, _, _}, "remember") :- !;
+      :look_up(Table, Window, control#"s", #coordinator,
+               {invoke_system_menu, _, _, _}, "invoke system menu") :- !;
+      :look_up(Table, Window, mouse#rr, #coordinator,
+               {invoke_system_menu, _, _, _}, "invoke system menu") :- !;
+      :look_up(Table, Window, control#"r", #coordinator,
+               {read, _, Object, _}, "read whiteboard") :- !;
+      :look_up(Table, Window, control#"w", #coordinator,
+               {write, _, Object, _}, "write whiteboard") :- !;
+      :look_up(Table, Window, X, Port, X, "send character as it is") :- !;
+   end.
+
+% Fig. 1: translation_table is-a default_translation_table; "users can
+% modify the table to produce their own tables by using the inheritance
+% mechanism" (PDF p10).  OURS, the two keys our keyboard needs: RETURN has
+% the code of control#"m" here (13, psi/espc.py KEY_CODES, a value of ours),
+% so it is sent as it is, and memorize is on control#"n"; key#help and
+% control#"o" ask for the meanings of the keys (PDF p9 §4.2 "a Help
+% function is included").
+class translation_table has
+nature default_translation_table;
+
+:create(Class, Table) :- :new(Class, Table);
+
+instance
+
+:look_up(Table, Window, key#cr, Port, key#cr, "send character as it is") :- !;
+:look_up(Table, Window, control#"n", #coordinator, {memorize, E, _, _}, "memorize") :- !,
+        :get_e_process(Window, E);
+:look_up(Table, Window, key#help, #coordinator, {help, E, _, _}, "help") :- !,
+        :get_e_process(Window, E);
+:look_up(Table, Window, control#"o", #coordinator, {help, E, _, _}, "help") :- !,
+        :get_e_process(Window, E);
+
+end.
+
+% a window with a translation table and its expert (PDF p6; Fig. 1)
+class e_window has
+nature simpos##debugger_window;
+
+:create(Class, Options, Table, E, W) :- :create(Class, Options, W), W!table := Table, W!e_process := E;
+
+instance
+attribute table := 0, e_process := 0;
+
+% PRINTED selector (Fig. 2)
+:get_e_process(W, E) :- E = W!e_process;
+
+% a key: "the table tells how each keystroke should be interpreted, as a
+% command or as an internal code, and also where the contents should be
+% sent" (PDF p9)
+:typed(W, Code) :- :translate(W, Code);
+:translate(W, Code) :- :look_up(W!table, W, Code, Port, Contents, _), !, sent(W, Port, Contents);
+
+% the key-command-table-change command (PDF p9: "e_windows accept" it)
+:change_key_command_table(W, Table) :- W!table := Table;
+
+% the meanings, code by code: {Name, Meaning}; the characters sent as they
+% are left out.  The table is a program, so it is asked, not read (PDF
+% p10 "it is not a dumb table")
+:help(W, Hs) :- meanings(W, 1, Hs);
+
+:rub(W) :- W!pane \== 0, !, :rub_out(W!pane);
+:rub(_);
+
+local
+sent(W, Port, X) :- unbound(Port), !, E = W!e_process, :send_message(E!port, X);
+sent(_, Port, Command) :- Command = {N, E, X, Y}, given(E, E1), given(X, X1), given(Y, Y1),
+        :event(Port, {N, E1, X1, Y1});
+given(X, none) :- unbound(X), !;
+given(X, X);
+
+% the first clause that takes the key says what it is
+meaning(W, C, Port, M) :- :look_up(W!table, W, C, Port, _, M), !;
+meanings(_, C, []) :- C > 26, !;
+meanings(W, C, [{S, M} | Hs]) :- meaning(W, C, Port, M), bound(Port), !,
+        value(C + 16#"2340", L), :list_to_string(#symbolizer, [L], S), meanings(W, C + 1, Hs);
+meanings(W, C, Hs) :- meanings(W, C + 1, Hs);
+
+end.
+
+% "This port is used for communication with the Coordinator" (PDF p5);
+% Fig. 1: e_port is-a inter_process_port is-a port
+class inter_process_port has
+nature simpos##port;
+end.
+
+class e_port has
+nature inter_process_port;
+
+:create(Class, P) :- :new(Class, P);
+
+instance
+
+% a character code or a command put to the port's owner; "the problem of
+% synchronization is effectively managed by port objects" (PDF p6)
+:send_message(P, X) :- :create(#message, M), :set_content(M, X), :put(P, M);
+:get_message(P, X) :- :get(P, M), :get_content(M, X);
+
+end.
+
+% the commands of an expert and their meanings (Fig. 1: has-a of
+% e_program_core)
+class help_info_dictionary has
+nature simpos##list_index;
+end.
+
+% "The instance of the program has a special method goal to execute the main
+% function" (PDF p5)
+class e_program_core has
+nature simpos##as_program;
+
+instance
+
+% e_process: the expert that runs it; object: what the expert last made,
+% for the whiteboard; line: the codes typed so far, last first
+attribute e_process := 0, object := 0, line := [],
+          (help := D :- :create(#help_info_dictionary, D));
+
+:window(P, W) :- E = P!e_process, W = E!window;
+
+% :next_input(Program, ^Input) -- the expert's next input from its port: a
+% line typed, a string, or a command {Name, X} of the Coordinator's; a
+% whiteboard command is done here, and {done, Name} is the input
+:next_input(P, X) :- E = P!e_process, :get_message(E!port, C), next(P, C, X);
+
+% :write_object(Program, ^Object), :read_object(Program, Object) -- "causes
+% the expert to write an object to the whiteboard"; "the processing of the
+% object is up to the user" (PDF p8 9), 10))
+:write_object(P, X) :- X = P!object, X \== 0;
+:read_object(P, X) :- P!object := X;
+
+local
+next(P, C, X) :- integer(C), !, typed(P, C, X);
+next(P, {write_to_whiteboard, _}, {done, write}) :- !, written(P);
+next(P, {read_from_whiteboard, _}, {done, read}) :- !, taken(P);
+next(_, C, C);
+typed(P, 13, X) :- !, :window(P, W), :putl(W, ""), melt(P!line, L), reversed(L, [], Cs), P!line := [],
+        :list_to_string(#symbolizer, Cs, X);
+typed(P, C, X) :- rub(C), !, melt(P!line, L), rubbed(L, P), :next_input(P, X);
+typed(P, C, X) :- melt(P!line, L), freeze([C | L], F), P!line := F, :window(P, W),
+        :list_to_string(#symbolizer, [C], S), :putt(W, S), :next_input(P, X);
+rub(8);
+rub(127);
+rubbed([], _) :- !;
+rubbed([_ | L], P) :- to_slot(L, F), P!line := F, :window(P, W), :rub(W);
+to_slot([], []) :- !;
+to_slot(L, F) :- freeze(L, F);
+reversed([], L, L) :- !;
+reversed([X | R], L0, L) :- reversed(R, [X | L0], L);
+written(P) :- :write_object(P, X), !, :whiteboard(#coordinator, WB), :write(WB, X), said(P, "written to the whiteboard");
+written(P) :- said(P, "nothing to write");
+taken(P) :- :whiteboard(#coordinator, WB), :read(WB, X), !, :read_object(P, X), said(P, "read from the whiteboard");
+taken(P) :- said(P, "the whiteboard is empty");
+said(P, S) :- :window(P, W), :append(#string, ["(", S, ")"], T), :putl(W, T);
+
+end.
+
+% Fig. 1: e_program is-a with_goal_demon and e_program_core.  What the
+% demons do is INFERENCE (the page gives the name): the goal of a program
+% whose expert ends by itself is followed by the expert's release
+class with_goal_demon has
+instance
+after:goal(P) :- :ended(#e_process_pool, P!e_process);
+end.
+
+class e_program has
+nature with_goal_demon, e_program_core;
+end.
+
+% an expert (PDF p4-p5): a process with a program, a window, a port and a
+% name.  created automatically with it: "the e_window and the e_port"
+% (PDF p7 2))
+class e_process has
+nature simpos##process;
+
+% :create_expert(#e_process, Name, Program_class, Number, ^E)
+:create_expert(Class, N, C, K, E) :-
+        :create(Class, E),
+        :create(C, P), :create(#e_port, Port), :create(#translation_table, T),
+        :get_number_string(#symbolizer, K, KS), :append(#string, [N, "_", KS], Name),
+        place(K, X, Y),
+        :create(#e_window, [{size, {ch, 46}, {ch, 9}}, {position, X, Y}], T, E, W),
+        :set_title(W, Name),
+        E!e_name := Name, E!program_name := N, E!program := P, E!window := W, E!port := Port,
+        P!e_process := E;
+
+local
+% where the windows go: OURS (the pages do not say)
+place(K, X, Y) :- value(K - 1, J), divide_with_remainder(J, 2, Q, R), value(40 + 600 * R, X),
+        value(60 + 190 * Q, Y);
+
+instance
+attribute e_name := "", program_name := "", program := 0, window := 0, port := 0, lulled := no;
+
+end.
+
+% "Each user has a directory for his/her own set of experts.  It contains
+% the experts' names and the corresponding e_program" (PDF p8 §4.1)
+class e_program_directory has
+nature simpos##list_index;
+end.
+
+% the set of experts, "derived from the class list_index", indexed by name
+% (PDF p5); the manager of the meta-commands
+class e_process_pool has
+nature simpos##list_index;
+
+% the pool in use; the directory; how many experts were made
+attribute pool := 0, directory := 0, made := 0;
+
+:the_pool(Class, P) :- Class!pool \== 0, !, P = Class!pool;
+:the_pool(Class, P) :- :create(Class, P), Class!pool := P, P!port := 0, :manage(#coordinator, P);
+
+:the_directory(Class, D) :- Class!directory \== 0, !, D = Class!directory;
+:the_directory(Class, D) :- :create(#e_program_directory, D), Class!directory := D;
+
+% an expert whose goal ended: its window goes and it leaves the pool
+:ended(Class, E) :- P = Class!pool, P \== 0, :released(P, E), !;
+:ended(_, _);
+
+instance
+
+% current: the expert the user is visiting; history: those memorized,
+% newest first; window: the Coordinator's messages
+attribute current := 0, history := [], window := 0, port := 0;
+
+% :meta_command(Pool, {Name, Expert, X, Y}) -- sent by the coordinator.
+% Fails for a name that is none
+:meta_command(P, {N, E0, X, Y}) :- meant(P, E0, E), command(N, P, E, X, Y), !;
+
+% :mouse_command(Pool, Window, Code) -- a click on an expert's window goes
+% through its table; fails for any other window
+:mouse_command(P, W, Code) :- expert_of(P, W, _), !, :translate(W, Code);
+
+% :experts(Pool, ^Es) -- the experts there are, in the order made
+:experts(P, Es) :- :get_contents(P, Es);
+
+:released(P, E) :- :get_at(P, E, E!e_name), !, :remove_at(P, E, E!e_name),
+        forgotten(P, E), :kill(E!window);
+
+:say(P, S) :- shown(P, W), :putl(W, S);
+
+local
+% a command with no expert is the current one's
+meant(P, none, E) :- !, E = P!current;
+meant(_, E, E);
+
+expert_of(P, W, E) :- :get_contents(P, Es), with_window(Es, W, E);
+with_window([E | _], W, E) :- V = E!window, V == W, !;
+with_window([_ | Es], W, E) :- with_window(Es, W, E);
+
+% 1) visit: "starts (or re-starts) communication with an expert.  The
+% intended expert is pointed out by the mouse cursor"; 5) "before visiting
+% the lulled expert, the user must send" arouse
+command(visit, P, E, _, _) :- E!lulled == yes, !, told(P, E, " is lulled: arouse it first");
+command(visit, P, E, _, _) :- P!current := E, :select_window(#coordinator, E!window);
+% 2) create (using the e_program): X its name in the directory
+command(create, P, _, X, _) :- !, :the_directory(#e_process_pool, D), created(P, D, X);
+% 3) kill: "releases all the resources including its process, and its
+% execution is aborted"
+command(kill, P, E, _, _) :- E \== 0, !, told(P, E, " killed"), :released(P, E), :exterminate(E);
+% 4) lull: "suspends execution"
+command(lull, P, E, _, _) :- E!lulled == yes, !, told(P, E, " is lulled already");
+command(lull, P, E, _, _) :- !, E!lulled := yes, :suspend(E, lulled), told(P, E, " lulled");
+% 5) arouse: "wakes the lulled expert".  A lulled expert cannot be visited,
+% so its own window cannot be typed in: the command goes to the lulled
+% expert under the mouse cursor if there is one (INFERENCE: visit's way of
+% pointing an expert out)
+command(arouse, P, E0, _, _) :- pointed(P, E0, E), aroused(P, E);
+command(status, P, E, _, _) :- !, status(E, S), told(P, E, S);
+% 6) memorize: "stores the identity of the expert that the user is now
+% visiting in the history table"
+command(memorize, P, E, _, _) :- !, melt(P!history, H0), without(H0, E, H1), freeze([E | H1], H),
+        P!history := H, told(P, E, " memorized");
+% 7) remember: "visits an old expert memorized": the last memorized that is
+% not the one visited; it goes to the end, so the next one is another
+% (OURS)
+command(remember, P, _, _, _) :- melt(P!history, H0), old(H0, P!current, E), !, without(H0, E, H1),
+        append(H1, [E], H2), freeze(H2, H), P!history := H, command(visit, P, E, none, none);
+command(remember, P, _, _, _) :- !, :say(P, "no other expert is memorized");
+% 8) broadcast: "sends a message to all experts that execute a class of the
+% e_program".  Fig. 2 leaves both unbound: they are asked for (OURS words)
+command(broadcast, _, _, none, _) :- !, :new(#broadcast_dialogue, D), :create(#process, Q), :activate(Q, D);
+command(broadcast, P, _, N, C) :- !, :get_contents(P, Es), sent_to(Es, N, C, 0, K),
+        :get_number_string(#symbolizer, K, KS),
+        :append(#string, ["broadcast to ", KS, " ", N, ": ", C], S), :say(P, S), returned(P!current);
+% 9) write, 10) read: "mediated by the Coordinator"
+command(write, _, E, _, _) :- !, :send_message(E!port, {write_to_whiteboard, none});
+command(read, _, E, _, _) :- !, :send_message(E!port, {read_from_whiteboard, none});
+% 11)
+command(invoke_system_menu, _, _, _, _) :- !, :event(#coordinator, invoke_system_menu);
+command(help, P, E, _, _) :- !, :help(E!window, Hs), told(P, E, " keys:"), helped(Hs, P),
+        Q = E!program, :get_contents_with_key(Q!help, Cs), commands_told(Cs, P);
+
+% the dialogue's window is gone: back to the expert visited (OURS)
+returned(0) :- !;
+returned(E) :- :select_window(#coordinator, E!window);
+
+created(P, D, N) :- :get_at(D, C, N), !, value(#e_process_pool!made + 1, K), #e_process_pool!made := K,
+        :create_expert(#e_process, N, C, K, E), :add_at(P, E, E!e_name),
+        W = E!window, :activate(W), :activate(E, E!program), command(visit, P, E, none, none);
+created(P, _, N) :- :append(#string, ["no expert ", N, " in the directory"], S), :say(P, S);
+
+pointed(P, _, E) :- :mouse_position(#coordinator, X, Y), :get_contents(P, Es), under(Es, X, Y, E), !;
+pointed(_, E, E);
+under([E | _], X, Y, E) :- E!lulled == yes, :contains(E!window, X, Y), !;
+under([_ | Es], X, Y, E) :- under(Es, X, Y, E);
+aroused(P, E) :- E!lulled == no, !, told(P, E, " is not lulled");
+aroused(P, E) :- E!lulled := no, :resume(E, lulled), told(P, E, " aroused");
+
+% the words OURS: a process waiting on its port has the stream as its
+% suspend_reason (TM-100 Fig. 3.1)
+status(E, " : lulled") :- E!lulled == yes, !;
+status(E, " : waiting for input") :- S = E!status, S == suspended, !;
+status(E, S) :- :get_atom_string(#symbolizer, E!status, T), :append(#string, [" : ", T], S);
+
+sent_to([], _, _, K, K) :- !;
+sent_to([E | Es], N, C, K0, K) :- equal_string(E!program_name, N), !, :send_message(E!port, {broadcast, C}),
+        sent_to(Es, N, C, K0 + 1, K);
+sent_to([_ | Es], N, C, K0, K) :- sent_to(Es, N, C, K0, K);
+
+helped([], _) :- !;
+helped([{C, M} | Hs], P) :- :append(#string, ["   C-", C, "  ", M], S), :say(P, S), helped(Hs, P);
+commands_told([], _) :- !;
+commands_told([{M, C} | Cs], P) :- :append(#string, ["   ", C, "  ", M], S), :say(P, S), commands_told(Cs, P);
+
+forgotten(P, E) :- melt(P!history, H0), without(H0, E, H1), to_slot(H1, H), P!history := H, left(P, E);
+left(P, E) :- C = P!current, C == E, !, P!current := 0;
+left(_, _);
+old([E | _], C, E) :- E \== C, !;
+old([_ | H], C, E) :- old(H, C, E);
+without([], _, []) :- !;
+without([X | R], E, S) :- X == E, !, without(R, E, S);
+without([X | R], E, [X | S]) :- without(R, E, S);
+to_slot([], []) :- !;
+to_slot(L, F) :- freeze(L, F);
+append([], L, L) :- !;
+append([X | A], B, [X | C]) :- append(A, B, C);
+
+told(P, E, S) :- :append(#string, [E!e_name, S], T), :say(P, T);
+shown(P, W) :- P!window \== 0, !, W = P!window;
+shown(P, W) :- :create(#debugger_window, [{size, {ch, 60}, {ch, 14}}, {position, 40, 640}], W),
+        :set_title(W, "coordinator"), :activate(W), P!window := W;
+
+end.
+
+% broadcast's questions, in a process of its own, so the coordinator goes on
+% (OURS)
+class broadcast_dialogue has
+nature simpos##as_program;
+instance
+:goal(_) :- :create(#debugger_window, [{size, {ch, 46}, {ch, 4}}, {position, 660, 640}], W),
+        :set_title(W, "broadcast"), :activate(W), :select_window(#coordinator, W),
+        :putt(W, "e_program > "), :getl(W, N), :putt(W, "message > "), :getl(W, C), :kill(W),
+        :put(#coordinator!events, {broadcast, none, N, C});
+end.
