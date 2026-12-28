@@ -40,6 +40,12 @@ static unsigned jobs = 4;
 static bool inChild;
 static uint32_t id, nwords, startHw, capClocks, sent;
 static uint64_t regs[32];
+static char *said; static size_t saidLen;   // what the model's $display printed
+// Flags in the record's third-from-last header word, above bit 8: the model's
+// own reports of something it could not do.
+static const char *const REPORTS[] = {
+  "NOT recovered: an I-box store ran ahead", "NOT recovered: an indicator rose",
+  "LOST", "NOT held", "ECC "};
 static tSimStateHdl sim;
 static Ram *ram[6];
 
@@ -74,6 +80,7 @@ static void serve() {               // returns only in a child
     if (p == 0) {
       pos = at; id = u32(); nwords = u32(); startHw = u32(); capClocks = u32(); u32();
       inChild = true; alarm(120);
+      if (!getenv("FZ_VERBOSE")) stdout = open_memstream(&said, &saidLen);
       return;
     }
     if (p < 0) { perror("fork"); _exit(4); }
@@ -88,7 +95,7 @@ extern "C" void fz_next(unsigned int *r) {
   if (sent < nwords) {
     uint32_t a = u32(); uint64_t v = u64();
     r[0] = (uint32_t)v; r[1] = v >> 32; r[2] = 1u << 30 | a;
-  } else if (sent == nwords) { r[0] = capClocks; r[1] = 0; r[2] = 3u << 30; }
+  } else if (sent == nwords) { r[0] = capClocks & 0xfffffff; r[1] = capClocks >> 28; r[2] = 3u << 30; }
   else { r[0] = startHw; r[1] = 0; r[2] = 2u << 30; }
   sent++;
 }
@@ -106,6 +113,10 @@ extern "C" void fz_done(unsigned int halted, unsigned int pc, unsigned int irq, 
   std::sort(ch.begin(), ch.end());
   regs[1] &= ~0xfffffffffull;                 // the time clock is time, not a result
   std::string s;
+  if (said || saidLen || !getenv("FZ_VERBOSE")) {
+    fflush(stdout);
+    for (int k = 0; k < 5; k++) if (said && strstr(said, REPORTS[k])) irq |= 256u << k;
+  }
   put<uint32_t>(s, id); put<uint32_t>(s, halted ? 0 : 1); put<uint32_t>(s, pc);
   put<uint32_t>(s, irq); put<uint32_t>(s, cycles); put<uint32_t>(s, ch.size());
   for (uint64_t v : regs) put(s, v);
@@ -119,7 +130,7 @@ static void find(tSymbol m, const std::string &path) {
   for (tUInt32 i = 0; i < bk_num_symbols(m); i++) {
     tSymbol s = bk_get_nth_symbol(m, i);
     std::string p = path + "." + bk_get_key(s);
-    if (bk_is_value_range(s) && bk_get_size(s) == 72 && p.find("units_") != std::string::npos) {
+    if (bk_is_value_range(s) && bk_get_size(s) == 72 && p.find("units_") != std::string::npos && p.find("_ram_memory") != std::string::npos) {
       int u = p[p.find("units_") + 6] - '0';
       ram[u] = (Ram *)((Range *)((tSym *)s)->value)->base;
     }

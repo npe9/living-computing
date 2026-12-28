@@ -25,7 +25,10 @@ after 3,200 clocks, when the oscillator steps the interval timer.
 """
 import argparse
 import collections
+import hashlib
 import os
+import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -44,11 +47,48 @@ EMU_CAP = 3000                                          # instructions
 OSC = 3200                                              # clocks before the first pulse
 
 
+# What the model itself reported (fuzz_model.cpp's REPORTS), and the KNOWN
+# emulator's one remark, in the flags of a record.
+NOT_RECOVERED_STORE, NOT_RECOVERED_FOREIGN, LOST, NOT_HELD, ECC = 1, 2, 4, 8, 16
+NOT_A_DIGIT, LONG_TRANSMIT = 1, 2
+ONE_LEVEL = 7 << 28               # in a cap: three of the four look-ahead levels disabled
+
+# THE KNOWN FAULTS OF THE MODEL, each as a change to a COPY of the emulator that makes
+# it do what the model does: a difference which that copy does not have is
+# explained.  Every entry is in docs/random_testing.md with its page.  An entry goes
+# when the model is fixed; a program where the model agrees with the manual and
+# not with this copy is counted as "known fault not seen".
+KNOWN = [
+    # R and RCZ do not set the index indicators (docs/update30.md; p.23).
+    ("exec.rs", "            d.ind = index_ind(d.ind, &x);\n            let v = self.read(x.refill);\n            if (16..32)",
+     "            let v = self.read(x.refill);\n            if (16..32)"),
+    ("exec.rs", "        } else { d.ind = index_ind(d.ind, &x); }\n", "        }\n"),
+    # A decimal M+1 to a field with no numeric digit: the one is not dropped,
+    # so LC and RN may come on.  The page does not decide.
+    ("exec.rs", "sign: inv ^ (acc.sign && !one && !mg), mag: full & m };",
+     "sign: inv ^ (acc.sign && !one && !mg), mag: if one && dec { full } else { full & m } };"),
+    # Not a fault: a decimal operation met a digit above nine.
+    ("exec.rs", "        let ind = &mut d.ind;\n        if !store && !none { put_flags(ind, fl); }\n",
+     """        if dec {
+            let f = if none { 0 } else { vfl::compact(sm.mag as u64, b).0 };
+            let one_sided = matches!(code, 0b000101 | 0b100101 | 0b101011 | 0b111101 | 0b001011 | 0b000011 | 0b100011 | 0b011001 | 0b111001 | 0b011101);
+            let bad = |x: u128| (0..32).any(|k| x >> (4 * k) & 15 > 9);
+            if bad(f) || !one_sided && bad(self.acc().mag) { self.note("NOT A DIGIT".into()); }
+        }
+        let ind = &mut d.ind;
+        if !store && !none { put_flags(ind, fl); }
+"""),
+    # Not a fault either: hundreds of thousands of clocks in one instruction.
+    ("machine.rs", "        let mut first = true;\n        while x.n > 0 {",
+     "        if x.n > 1000 { self.note(\"LONG TRANSMIT\".into()); }\n        let mut first = true;\n        while x.n > 0 {"),
+]
+
+
 class Rec:
-    __slots__ = ("status", "pc", "irq", "count", "regs", "mem", "body")
+    __slots__ = ("status", "pc", "irq", "flags", "count", "regs", "mem", "body")
 
     def __init__(self, h, mem):
-        self.status, self.pc, self.irq, self.count = h[1], h[2], h[3], h[4]
+        self.status, self.pc, self.irq, self.flags, self.count = h[1], h[2], h[3] & 1, h[3] >> 8, h[4]
         self.regs, self.mem = h[6:], mem
 
 
@@ -60,11 +100,29 @@ class Machines:
         self.out = out or os.path.join(HERE, "build-fuzz")
         self.model = os.path.join(self.out, "fuzz_model")
         self.emu = os.path.join(self.out, "emu", "release", "fuzz_emu")
+        self.known = os.path.join(self.out, "emu-known", "release", "fuzz_emu")
 
     def build_emu(self):
+        """The emulator as it is, and the copy with the model's KNOWN faults."""
+        self.cargo(self.tree, "emu")
+        copy = os.path.join(self.out, "known")
+        shutil.rmtree(copy, ignore_errors=True)
+        for d in ("emu/src", "tests/fuzz/emu"):
+            shutil.copytree(os.path.join(self.tree, d), os.path.join(copy, d))
+        for f, old, new in KNOWN:
+            p = os.path.join(copy, "emu", "src", f)
+            with open(p) as fh:
+                s = fh.read()
+            if s.count(old) != 1:
+                raise SystemExit("fuzz_cpu: KNOWN: %d places for %r in emu/src/%s" % (s.count(old), old[:80], f))
+            with open(p, "w") as fh:
+                fh.write(s.replace(old, new))
+        self.cargo(copy, "emu-known")
+
+    def cargo(self, tree, out):
         r = subprocess.run(["cargo", "build", "--release", "--quiet"], capture_output=True, text=True,
-                           cwd=os.path.join(self.tree, "tests", "fuzz", "emu"),
-                           env=dict(os.environ, CARGO_TARGET_DIR=os.path.join(self.out, "emu")))
+                           cwd=os.path.join(tree, "tests", "fuzz", "emu"),
+                           env=dict(os.environ, CARGO_TARGET_DIR=os.path.join(self.out, out)))
         if r.returncode:
             raise SystemExit("fuzz_cpu: cargo failed\n" + r.stderr[-3000:])
 
@@ -77,48 +135,74 @@ class Machines:
         fuzz = os.path.join(self.tree, "tests", "fuzz")
         path = "b:%s:%%/Libraries" % os.path.join(self.tree, "bsv")
         rts = ["+RTS", "-K512m", "-RTS"]
-        cmds = [
-            [BSC + "/bin/bsc", "-sim", "-simdir", "s", "-bdir", "b", "-info-dir", "b", "-p", path,
-             "-g", "mkStretchFuzzTb", "-u", os.path.join(fuzz, "StretchFuzzTb.bsv")] + rts,
-            [BSC + "/bin/bsc", "-sim", "-simdir", "s", "-bdir", "b", "-p", path, "-parallel-sim-link", "4",
-             "-e", "mkStretchFuzzTb", "-o", "fuzz_sim", os.path.join(fuzz, "fuzz_model.cpp")] + rts]
-        for c in cmds:
-            r = subprocess.run(c, cwd=self.out, env=env, capture_output=True, text=True)
+        cxx = os.path.join(self.out, "no-cxx")
+        with open(cxx, "w") as f:
+            f.write("#!/bin/sh\n# bsc writes the C++; link() below compiles it, once.\n")
+        os.chmod(cxx, 0o755)
+        for c in (["-info-dir", "b", "-g", "mkStretchFuzzTb", "-u", os.path.join(fuzz, "StretchFuzzTb.bsv")],
+                  ["-e", "mkStretchFuzzTb", "-o", "fuzz_sim"]):
+            r = subprocess.run([BSC + "/bin/bsc", "-sim", "-simdir", "s", "-bdir", "b", "-p", path] + c + rts,
+                               cwd=self.out, env=dict(env, CXX=cxx), capture_output=True, text=True)
             if r.returncode:
                 raise SystemExit("fuzz_cpu: bsc failed\n" + (r.stdout + r.stderr)[-4000:])
-        # bsc made fuzz_sim.so, which only bluetcl can start; the same objects
-        # with our main() are an ordinary program.
+        self.link(lib)
+
+    def link(self, lib=None):
+        """The simulator as an ordinary program with fuzz_model.cpp's main()
+        (bsc's own is a library that only bluetcl can start).  A file is
+        compiled again when its text has changed (bsc's date line apart)."""
+        lib = lib or [d for d in (BSC + "/libexec/lib", BSC + "/lib") if os.path.isdir(d)][0]
+        fuzz = os.path.join(self.tree, "tests", "fuzz")
         s = os.path.join(self.out, "s")
-        objs = [os.path.join(s, f) for f in sorted(os.listdir(s))
-                if f.endswith(".o") and not f.startswith("fuzz_model")]
-        r = subprocess.run(["g++", "-O2", "-w", "-I", lib + "/Bluesim", "-I", s, "-o", self.model,
-                            os.path.join(fuzz, "fuzz_model.cpp")] + objs +
-                           ["-L", lib + "/Bluesim", "-lbskernel", "-lbsprim", "-lpthread"],
+        hdr = b"".join(open(os.path.join(s, f), "rb").read() for f in sorted(os.listdir(s)) if f.endswith(".h"))
+        jobs, objs = [], []
+        for f in [os.path.join(fuzz, "fuzz_model.cpp")] + [os.path.join(s, f) for f in sorted(os.listdir(s)) if f.endswith(".cxx")]:
+            o = os.path.join(self.out, os.path.basename(f).rsplit(".", 1)[0] + ".o")
+            objs.append(o)
+            h = hashlib.sha256(re.sub(rb"\n \* On .*", b"", hdr + open(f, "rb").read())).hexdigest()
+            stamp = o + ".sum"
+            if os.path.exists(o) and os.path.exists(stamp) and open(stamp).read() == h:
+                continue
+            jobs.append((subprocess.Popen(["g++", "-O2", "-w", "-I", lib + "/Bluesim", "-I", s, "-c", "-o", o, f],
+                                          stderr=subprocess.PIPE, text=True), stamp, h))
+        for j, stamp, h in jobs:
+            err = j.communicate()[1]
+            if j.returncode:
+                raise SystemExit("fuzz_cpu: g++ failed\n" + err[-4000:])
+            with open(stamp, "w") as fh:
+                fh.write(h)
+        r = subprocess.run(["g++", "-o", self.model] + objs + ["-L", lib + "/Bluesim", "-lbskernel", "-lbsprim", "-lpthread"],
                            capture_output=True, text=True)
         if r.returncode:
             raise SystemExit("fuzz_cpu: the link failed\n" + r.stderr[-4000:])
 
     # -- a batch ---------------------------------------------------------
-    def run(self, images, jobs=4, emu_only=False, model_ref=None):
+    def run(self, images, jobs=4, emu_only=False, lookahead=0):
         """[(start half-word, [(address, word)...])] -> three lists of Rec:
-        the model, the emulator following the manual, and following the
-        model."""
+        the model, the emulator following the manual, and the emulator
+        with the model's known faults (KNOWN, and what it does without
+        --manual)."""
         with tempfile.TemporaryDirectory(prefix="fuzz-") as td:
             b, o = os.path.join(td, "b"), os.path.join(td, "o")
             _write(b, images, [8000] * len(images))
             res = []
-            for how in ([], ["model"]):
-                r = subprocess.run([self.emu, b, o] + how, capture_output=True, text=True)
+            for exe, how in ((self.emu, []), (self.known, ["model"])):
+                r = subprocess.run([exe, b, o] + how, capture_output=True, text=True)
                 if r.returncode:
                     raise SystemExit("fuzz_cpu: the emulator's driver failed\n" + r.stderr[-2000:])
                 res.append(_read(o, len(images)))
             if emu_only:
-                return model_ref, res[0], res[1]
-            _write(b, images, [8000 + 400 * e.count if e.status == 0 else 20000 for e in res[0]])
+                return None, res[0], res[1]
+            # A TRANSMIT of 2^18 words is half a million clocks and more: not run
+            # here (docs/random_testing.md, "Not covered").
+            caps = [100 if k.flags & LONG_TRANSMIT else (8000 + 400 * e.count if e.status == 0 else 20000) | lookahead
+                    for e, k in zip(res[0], res[1])]
+            _write(b, images, caps)
             r = subprocess.run([self.model, b, o, str(jobs)], capture_output=True, text=True)
             if r.returncode:
                 raise SystemExit("fuzz_cpu: the model's driver failed\n" + r.stderr[-2000:])
-            return _read(o, len(images)), res[0], res[1]
+            ms = _read(o, len(images))
+            return ms, res[0], res[1]
 
 
 def _write(path, images, caps):
@@ -155,6 +239,60 @@ def same(a, b):
         if not long or a.regs[0] != b.regs[0] or a.regs[2:] != b.regs[2:]:
             return False
     return a.mem == b.mem
+
+
+def verdict(m, e, k):
+    """"" (the same), or why the difference is no news, or "NEW"."""
+    if k.flags & LONG_TRANSMIT:
+        return "skipped: a TRANSMIT of more than 1000 words"
+    if same(m, e):
+        return "" if same(e, k) else "known fault not seen"
+    if same(m, k):
+        return "known"
+    if k.flags & NOT_A_DIGIT:
+        return "not a decimal digit"
+    return "NEW"
+
+
+def loops(e):
+    """The emulator stopped at a BRANCH ON INDICATOR to itself.  The machine
+    would stay there; the model does or calls it a halt, by the path the branch
+    took.  Neither is a result."""
+    w = words(e.mem).get(e.pc >> 1, 0)
+    h = w & 0xffffffff if e.pc & 1 else w >> 32
+    if h >> 4 & 15 == 8 and not e.pc & 1:
+        h = w & 0xffffffff
+    return h >> 3 & 15 == 8
+
+
+def verdicts(mach, ps, ms, es, ks, jobs=4):
+    """verdict() of each program.  A NEW one is run again with one look-ahead
+    level instead of four (the maintenance console's keys F52-F54): if the
+    difference goes, no instruction is wrong by itself but what ran ahead
+    was not kept apart."""
+    vs = [verdict(*z) for z in zip(ms, es, ks)]
+    for i, v in enumerate(vs):
+        if v == "NEW" and ms[i].status == 1 and es[i].status == 0 and loops(es[i]):
+            vs[i] = "ends in a conditional branch to itself"
+    new = [i for i, v in enumerate(vs) if v == "NEW"]
+    if new:
+        m1, _, _ = mach.run([ps[i].image() for i in new], jobs, lookahead=ONE_LEVEL)
+        for i, m in zip(new, m1):
+            if verdict(m, es[i], ks[i]) in ("", "known"):
+                ex = any(t.startswith("EX") for t in kinds(ps[i]))
+                if not (ps[i].enable or ex):
+                    vs[i] = "NEW, only with look-ahead"
+                elif ms[i].flags & NOT_RECOVERED_STORE:
+                    vs[i] = "late interruption, a store ran ahead"
+                elif ms[i].flags & NOT_RECOVERED_FOREIGN:
+                    vs[i] = "late interruption, an indicator rose ahead (reported)"
+                else:
+                    vs[i] = "late interruption"
+    return vs
+
+
+LATE = ("late interruption", "late interruption, a store ran ahead",
+        "late interruption, an indicator rose ahead (reported)")
 
 
 def words(mem):
@@ -201,17 +339,16 @@ def kinds(p):
     return out
 
 
-def reduce(mach, p, jobs=4, wrong=None):
-    """Make the program small while the two machines still differ in it.
-    `wrong(m, e, k)`: whether that pair is still wrong."""
-    wrong = wrong or (lambda m, e, k: not same(m, e) and same(e, k))
-    imgs = 0
+def reduce(mach, p, jobs=4):
+    """Make the program small while its verdict stays what it is."""
+        # A program in which the model hangs stays one, and no other becomes one.
+    r = mach.run([p.image()])
+    hangs, was = r[0][0].status == 1, verdicts(mach, [p], *r)[0]
 
     def trial(cands):
-        nonlocal imgs
-        imgs += len(cands)
         m, e, k = mach.run([c.image() for c in cands], jobs)
-        return [i for i in range(len(cands)) if wrong(m[i], e[i], k[i])]
+        v = verdicts(mach, cands, m, e, k, jobs)
+        return [i for i in range(len(cands)) if (m[i].status == 1) == hangs and v[i] == was]
 
     def shrink(make):
         """make(p) -> candidates, each a smaller program; take one that
@@ -272,11 +409,18 @@ def reduce(mach, p, jobs=4, wrong=None):
         c.enable = False
         return [c] if q.enable else []
 
-    def nosubj(q):
-        return []
+    def subjects(q):
+        # An EX addresses its subject, so the others keep their places.
+        out = []
+        for k in range(len(q.subj)):
+            c = q.copy()
+            del c.subj[k]
+            out.append(c)
+        return out
     for _ in range(3):
         before = (len(p.items), sum(v != 0 for v in p.mem.values()), sum(v != 0 for v in p.regs.values()))
         shrink(without_items)
+        shrink(subjects)
         shrink(noenable)
         shrink(dropped("mem"))
         shrink(dropped("regs"))
@@ -372,18 +516,18 @@ def show(mach, p):
     m, e, k = [x[0] for x in mach.run([p.image()])]
     print("\n".join(listing(p)))
     print("model: %s in %d clocks; emulator: %s in %d instructions" % (STATUS[m.status], m.count, STATUS[e.status], e.count))
-    if not same(e, k):
-        print("MEETS A KNOWN CASE: the emulator with and without --manual differ (docs/model_vs_manual.md)")
-    if same(m, e):
-        print("SAME")
-    else:
+    print("VERDICT: %s" % (verdicts(mach, [p], [m], [e], [k])[0] or "the same"))
+    if m.flags:
+        print("the model reported: %s" % ", ".join(
+            n for i, n in enumerate(("a store ran ahead", "an indicator rose ahead", "a write LOST", "a store NOT held", "ECC")) if m.flags >> i & 1))
+    if not same(m, e):
         print("%-12s %-20s %s" % ("DIFFERS", "model", "emulator"))
         for w, a, b in diffs(m, e):
             print("%-12s %-20s %s" % (w, a, b))
     return m, e, k
 
 
-def hunt(mach, seed, stage, first, count, jobs, batch=400, on=None):
+def hunt(mach, seed, stage, first, count, jobs, batch=400, on=None, want=("NEW", "NEW, only with look-ahead")):
     """Run programs first..first+count-1 of a stage.  Returns the counts and
     the list of differing programs."""
     c = collections.Counter()
@@ -391,20 +535,15 @@ def hunt(mach, seed, stage, first, count, jobs, batch=400, on=None):
     for a in range(first, first + count, batch):
         ps = [G.program(seed, stage, n) for n in range(a, min(a + batch, first + count))]
         ms, es, ks = mach.run([p.image() for p in ps], jobs)
-        for p, m, e, k in zip(ps, ms, es, ks):
+        for p, m, e, k, v in zip(ps, ms, es, ks, verdicts(mach, ps, ms, es, ks, jobs)):
             c["programs"] += 1
             c["clocks"] += m.count
             c["instructions"] += e.count
             if m.status == 1 and e.status == 1:
                 c["neither ended"] += 1
-            if not same(e, k):
-                c["met a known case"] += 1
-                if not same(m, k):
-                    c["known case, but unlike the model's"] += 1
-                    if not same(m, e):
-                        bad.append((p, m, e, k))
-            elif not same(m, e):
-                c["DIFFERENT"] += 1
+            if v:
+                c[v] += 1
+            if v in want:
                 bad.append((p, m, e, k))
             if on:
                 on(p, m, e)
@@ -424,6 +563,7 @@ def main():
     ap.add_argument("--show")
     ap.add_argument("--reduce")
     ap.add_argument("--deck", help="with --reduce: write the reduced program as a STRAP deck")
+    ap.add_argument("--late", action="store_true", help="reduce the late interruptions too")
     ap.add_argument("--save", help="directory for the reduced decks")
     a = ap.parse_args()
     mach = Machines()
@@ -453,7 +593,8 @@ def main():
     fail = 0
     for stage in a.stage or G.STAGES:
         t = time.time()
-        c, bad = hunt(mach, a.seed, stage, a.first, a.count, a.jobs)
+        c, bad = hunt(mach, a.seed, stage, a.first, a.count, a.jobs,
+                      want=("NEW", "NEW, only with look-ahead") + LATE * a.late)
         dt = time.time() - t
         print("%-7s seed %s %d-%d: %s; %.0f programs/s" % (stage, a.seed, a.first, a.first + a.count - 1,
               ", ".join("%s %d" % x for x in c.items()), c["programs"] / dt), flush=True)

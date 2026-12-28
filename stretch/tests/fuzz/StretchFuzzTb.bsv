@@ -11,7 +11,8 @@ import StretchTypes::*;
 import StretchStorage::*;
 import StretchCore::*;
 
-// {kind 2, address 18, data 64}: kind 1 load, 2 start (data = half-word), 3 cap (data = clocks)
+// {kind 2, address 18, data 64}: kind 1 load, 2 start (data = half-word), 3 cap (data = clocks,
+// and in its bits 32-35 the look-ahead levels to disable, console keys F52-F55)
 import "BDPI" function ActionValue#(Bit#(96)) fz_next();
 import "BDPI" function Action fz_reg(Bit#(32) i, Bit#(64) v);
 import "BDPI" function Action fz_done(Bit#(32) halted, Bit#(32) pc, Bit#(32) irq, Bit#(32) cycles);
@@ -42,6 +43,7 @@ module mkStretchFuzzTb(Empty);
   endrule
   rule setCap (phase == 0 &&& held matches tagged Valid .w &&& w[95:94] == 3);
     cap <= w[31:0];
+    core.disableLookahead(w[35:32]);
     held <= tagged Invalid;
   endrule
   // Storage has taken everything before the program starts.

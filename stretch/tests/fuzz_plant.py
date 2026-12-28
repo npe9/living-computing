@@ -15,6 +15,7 @@ without it.  Programs are taken from all stages in turn, seed "plant".
 """
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -117,11 +118,14 @@ def model_copy(work):
     t = tree(work, "model")
     for _, _, f, old, new in MODEL:
         plant(os.path.join(t, "bsv", f), old, new)
-    p = os.path.join(t, "bsv", "StretchTypes.bsv")
-    s = open(p).read()
-    at = s.rindex("endpackage")
-    open(p, "w").write(s[:at] + 'import "BDPI" function Bit#(8) fz_fault();\n'
-                       "function Bool fzF(Integer n) = (fz_fault() == fromInteger(n));\n\n" + s[at:])
+    with open(os.path.join(t, "bsv", "FzFault.bsv"), "w") as f:
+        f.write('package FzFault;\nimport "BDPI" function Bit#(8) fz_fault();\n'
+                "function Bool fzF(Integer n) = (fz_fault() == fromInteger(n));\nendpackage\n")
+    for f in {x[2] for x in MODEL}:
+        p = os.path.join(t, "bsv", f)
+        s = open(p).read()
+        at = re.search(r"^package \w+;", s, re.M).end()
+        open(p, "w").write(s[:at] + " import FzFault::*;" + s[at:])
     with open(os.path.join(t, "tests", "fuzz", "fuzz_model.cpp"), "a") as f:
         f.write('\nextern "C" unsigned char fz_fault() {\n'
                 '  static int n = [] { const char *e = getenv("FZ_FAULT"); return e ? atoi(e) : 0; }();\n  return n;\n}\n')
@@ -142,9 +146,9 @@ def first_catch(good, bad, limit, jobs):
     seen = 0
     for ps in programs(limit):
         im = [p.image() for p in ps]
-        m0, e0, _ = good(im, jobs)
+        m0, e0, k0 = good(im, jobs)
         m1, e1, _ = bad(im, jobs)
-        hit = [i for i in range(len(ps)) if F.same(m0[i], e0[i]) and not F.same(m1[i], e1[i])]
+        hit = [i for i in range(len(ps)) if F.verdict(m0[i], e0[i], k0[i]) == "" and not F.same(m1[i], e1[i])]
         if hit:
             return seen + hit[0] + 1, ps[hit[0]].name, len(hit)
         seen += len(ps)
@@ -164,6 +168,7 @@ def main():
         m = model_copy(a.work)
         m.build_emu()
         m.build_model()
+
         return 0
     good = base.run
     caught = total = 0
@@ -178,7 +183,8 @@ def main():
             t = tree(a.work, "emu-" + name)
             plant(os.path.join(t, "emu", "src", f), old, new)
             mach = F.Machines(t, os.path.join(a.work, "out-" + name))
-            mach.build_emu()
+            mach.cargo(t, "emu")
+            mach.known = base.known
             mach.model = base.model
         n, prog, k = first_catch(good, mach.run, a.limit, a.jobs)
         total += 1
