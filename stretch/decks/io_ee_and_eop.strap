@@ -1,0 +1,70 @@
+! WHEN END EXCEPTION COMES WITH END OF OPERATION.  docs/refman_ledger.md F2.
+! Reference Manual, read in the page images.  Printed p.116 (PDF 119): "When any of the
+! five SEOP instructions are given ... the EOP bit ... is not turned on upon completion
+! of the operation unless a UK or EE indication accompanies the EOP indication"; "an
+! exceptional condition ... that does not prohibit complete execution of the
+! instruction, the UK and EE indications can be accompanied by EOP.  Examples of such
+! cases are ... spacing over a tape mark (EE and EOP)"; "In the case of EE, EOP is
+! absent if the condition causing the EE indication precludes proper completion of the
+! operation, such as running out of material prematurely."  Printed p.121: under SEOP
+! "the status bit indicating the exceptional condition, as well as the EOP bit if the
+! operation has been completed, are turned on".
+! Each result is bits 18-24 of the copied control word: Unit Ready 64, EPGK 32, UK 16,
+! EE 8, EOP 4, CS 2, SEOP 1.
+!   A  CONTROL(SEOP) 077, SPACE FILE, over a mark:           64+8+4 = 76
+!   B  the same without SEOP                                 76
+! Printed p.140 (PDF 143), the reader out of cards: "If this operation is in the
+! single-block mode, the end-exception indication is always accompanied by the usual
+! EOP.  In the multiple-block mode, the EOP indication is given only if this card is the
+! one that would have normally caused end of operation.  Otherwise, only end exception
+! occurs".  (That it comes one READ late here, and the reader stays ready, is phase 5's.)
+! The other reading, of p.116's "EOP is absent if the condition causing the EE
+! indication precludes proper completion of the operation, such as running out of
+! material prematurely": no EOP in the single-block mode either.  p.140 speaks of this
+! unit and this case, so it is taken.
+!   C  READ(SEOP) of 40 words from a reader that holds 32: 64+8+4 = 76
+!   D  the same with the multiple flag, the reader empty: 64+8 = 72
+! OBSERVED.  Before the fix (2026-12-28), on the model: A 72, C 8 and D 12 (Unit Ready
+! lost too); B passed.
+! INJECTION, OBSERVED on the model: the EOP of SPACE FILE only without SEOP -> A (72).
+! The same build had Unit Ready lost (mvm_unit_ready's injection), which showed in C and
+! D.
+        SLC, (8)4100.0
+START   BD, $+.32
+        CTL(SEOP), 17.0, 79             ! tape marks to space over
+        CTL(SEOP), 17.0, 79
+        CTL(SEOP), 17.0, 126
+        CTL(SEOP), 17.0, 126
+        CTL(SEOP), 17.0, 63             ! 077
+        CCW, 17.0, WA
+        REL(SEOP), 17.0
+        CTL, 17.0, 63
+        CCW, 17.0, WB
+        REL(SEOP), 17.0
+        RD(SEOP), 16.0, CW40
+        CCW, 16.0, WC
+        REL(SEOP), 16.0
+        RD, 16.0, CWM
+        CCW, 16.0, WD
+        L(BU,7), WA+.18
+        ST(BU,64), A
+        L(BU,7), WB+.18
+        ST(BU,64), B
+        L(BU,7), WC+.18
+        ST(BU,64), C
+        L(BU,7), WD+.18
+        ST(BU,64), D
+PASS    BEW, $
+        SLC, (8)4240.0
+CW40    CW(CR), 4096.0, 40, 0
+CWM     CW(CD), 4096.0, 40, 0
+        SLC, (8)4300.0
+A       DD(BU,64), 0
+B       DD(BU,64), 0
+C       DD(BU,64), 0
+D       DD(BU,64), 0
+WA      DD(BU,64), 0
+WB      DD(BU,64), 0
+WC      DD(BU,64), 0
+WD      DD(BU,64), 0
+        END, START

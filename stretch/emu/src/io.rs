@@ -306,6 +306,7 @@ impl Machine {
                     if pos < r.img.len() && r.img[pos] == TAPE_MARK {
                         r.pos = pos + 1;
                         cw.put(CW_EE, true);
+                        cw.put(CW_EOP, true); // under SEOP too (p.116)
                     } else {
                         r.pos = r.img[pos.min(r.img.len())..].iter().position(|w| *w == TAPE_MARK).map_or(r.img.len(), |n| pos + n);
                     }
@@ -424,10 +425,9 @@ impl Machine {
                 if x.write && !(x.dev == TAPE && x.fill) { cw.set_addr(cw.addr() + 2); }
                 // The disk: EPGK, and no End Exception (p.159, pp.160-161).
                 if x.dev == DISK { cw.put(CW_EPGK, true); self.io.arc = x.at >> 9; }
-                else {
-                    cw.put(CW_EE, true);
-                    if !x.seop { cw.put(CW_EOP, true); }
-                }
+                // The last card (p.140), and the end of a reel as a tape mark
+                // (p.135): EOP too in the single-block mode, SEOP or not.
+                else { cw.put(CW_EE, true); if !cw.get(MULTIPLE) { cw.put(CW_EOP, true); } }
                 cw.put(CW_SEOP, false);
                 self.io.cw[x.dev] = cw;
                 return Ok(());
@@ -524,7 +524,7 @@ impl Machine {
                     // of multiple records; nothing is sent to storage and the
                     // control word is not modified (Reference Manual p.135).
                     cw.put(CW_EE, true);
-                    if !x.seop && !cw.get(MULTIPLE) { cw.put(CW_EOP, true); }
+                    if !cw.get(MULTIPLE) { cw.put(CW_EOP, true); } // under SEOP too (p.116)
                     cw.put(CW_SEOP, false);
                     self.io.cw[TAPE] = cw;
                     return Ok(());
@@ -605,7 +605,11 @@ impl Machine {
                 // and then gives no LOCATE.
                 if x.dev == DISK { self.io.arc = x.at + 511 >> 9; }
             }
-            if bad_fill { cw.put(CW_EPGK, true); } else if !x.seop { cw.put(CW_EOP, true); }
+            // Under SEOP an EE that comes with the end brings EOP (p.116); the
+            // ERASE key's does unless the multiple flag is on (p.150).
+            let ee = cw.get(CW_EE);
+            if bad_fill { cw.put(CW_EPGK, true); }
+            else if if ee { !(key != 0 && cw.get(MULTIPLE)) } else { !x.seop } { cw.put(CW_EOP, true); }
             cw.put(CW_SEOP, false);
             self.io.cw[x.dev] = cw;
             if self.log && x.dev == TAPE && x.write && !x.fill {

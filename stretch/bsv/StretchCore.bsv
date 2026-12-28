@@ -2398,8 +2398,17 @@ module mkStretchCore(StretchCore);
       // simultaneously"); the disk's own pages do not say.
       if (kind == DevDisk) cw.epgk = 1;
       else begin
+        // THE LAST CARD, printed p.140 (PDF 143): "If this operation is in the
+        // single-block mode, the end-exception indication is always
+        // accompanied by the usual EOP.  In the multiple-block mode, the EOP
+        // indication is given only if this card is the one that would have
+        // normally caused end of operation.  Otherwise, only end exception
+        // occurs."  Under SEOP too (printed p.116).  The end of a reel stands
+        // here for the tape mark, whose rule is the same (printed p.135);
+        // p.133's UK at the physical end needs blocks.
+        // decks/io_ee_and_eop.strap.
         cw.ee = 1;
-        if (!x.suppressEop) cw.eop = 1;
+        if (cw.multiple == 0) cw.eop = 1;
       end
       cw.seop = 0;   // completion: see rl_io's other terminal arm
       if (kind == DevDisk) ioDev.setArcAddr(truncate(x.devIdx >> 9));
@@ -2706,8 +2715,14 @@ module mkStretchCore(StretchCore);
         // Exception to the FUNCTION, and printed p.3 line 46's
         // BZBZ,X IPL BS+.21 branches to "ERROR IN SPACING" when EE is
         // ZERO.  MCP would not require an error condition to proceed.
+        //
+        // UNDER SEOP TOO: printed p.116, the EOP bit "is not turned on upon
+        // completion of the operation unless a UK or EE indication
+        // accompanies the EOP indication", and "spacing over a tape mark (EE
+        // and EOP)" is the page's own example of one that does
+        // (decks/io_ee_and_eop.strap).
         cw.ee = 1;
-        if (!x.suppressEop) cw.eop = 1;
+        cw.eop = 1;
         cw.seop = 0;
         ioDev.writeChanCW(x.ch, cw);
         ioPending <= tagged Invalid;
@@ -2724,13 +2739,15 @@ module mkStretchCore(StretchCore);
         // terminated with an end-of-operation indication"; ERASE
         // "terminates the READ operation with an end-exception
         // indication ... accompanied by end-of-operation unless the
-        // multiple block flag in the control word is on".  The multiple
-        // flag is not modelled anywhere in this exchange (docs/console.md
-        // §3), so this is the single-block row.  The word holding the
+        // multiple block flag in the control word is on", under SEOP too
+        // (printed p.116).  END in the multiple-block mode ends the operation
+        // here as in the single one (docs/console.md §3).  The word holding the
         // code was stored, its missing bytes zero (printed p.109), and the
         // control word counts it like any other.
-        if (kbdT == KbdTermErase) cw.ee = 1;
-        if (!x.suppressEop) cw.eop = 1;
+        if (kbdT == KbdTermErase) begin
+          cw.ee = 1;
+          if (cw.multiple == 0) cw.eop = 1;
+        end else if (!x.suppressEop) cw.eop = 1;
         cw.seop = 0;   // completion, as rl_io's other terminal arms
         ioDev.writeChanCW(x.ch, cw);
         ioPending <= tagged Invalid;

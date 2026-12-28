@@ -27,13 +27,15 @@ alone.  None of those runs had this bench's stop, so
 polling_at_zjobc1_200_times fails in all of them, and no_step_cap wherever the
 run went to its cap.
   no WRITE end +2 (and none below): the four in-order messages, '//////',
-    reader_read_once_ending_ee_eop.
+    reader_read_once_ending_ee.
   + WRITE end +2: TIME, BYPASS and PRESENT JOB in order, 'ILLEGAL',
     'ONLINE COMMAND', '//////', no_step_cap.
   + guessed target: TIME in order, 'ILLEGAL', '//////'.
   + blank is 0o20, decimal store still refused: the four in-order messages,
     'MCP ERROR', op_only_at_the_stm_probes [158899],
-    reader_read_once_ending_ee_eop.
+    reader_read_once_ending_ee.
+  (reader_read_once_ending_ee wanted EE and EOP until 2026-12-28.  MCP's READ is in the
+  multiple-block mode, where running out gives EE alone: Reference Manual printed p.140.)
   all four fixed, run to the old 40M cap: no_step_cap alone, besides the stop.
 """
 import re
@@ -75,8 +77,8 @@ def checks(log):
     ops = set(re.findall(r"OP SET by the instruction at half-word (\d+)", log))
     yield f"op_only_at_the_stm_probes {sorted(ops - OP_EXPECTED)}", ops <= OP_EXPECTED
     rep = "I/O status report, channel 32, EPGK UK EE EOP CS = "
-    yield "reader_read_once_ending_ee_eop", \
-        len(re.findall(re.escape(rep) + r"00110$", log, re.M)) == 1 \
+    yield "reader_read_once_ending_ee", \
+        len(re.findall(re.escape(rep) + r"00100$", log, re.M)) == 1 \
         and len(re.findall(re.escape(rep), log)) == 1
     yield "polling_at_zjobc1_200_times", \
         "STOPPED DELIBERATELY at half-word 16925" in log

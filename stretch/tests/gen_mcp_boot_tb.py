@@ -1183,7 +1183,7 @@ def main():
         #   StretchExecute's "wrongUnit" guard sets -- which named the
         #   failing instruction without a trace.
         ("mcp_x_ipl_bs_control_word", str(sym("XIPLBS")),
-         (ipl_hw("XLRIN") // 2 + 3) << 46),   # data word address, no status
+         (ipl_hw("XLRIN") // 2 + 3) << 46 | 1 << 45),   # data word address, Unit Ready, no status
 
         # The indicator register, word 11: RZ, XVZ, XF and **OP**.
         #
@@ -1997,6 +1997,14 @@ def main():
         # ERROR".  The machine types the same number out of its own
         # console.  Neither derivation was consulted for the other.
         #
+        # >>> 2026-12-28: THE SECOND LINE WAS THE MODEL'S. <<<  X MSG CW's
+        # ten words hold two messages, each closed by the END code FE,
+        # and "In the single-block mode the end code causes the WRITE
+        # operation to be terminated ... regardless of whether or not
+        # the word count has reached zero" (Reference Manual printed
+        # p.155).  So one report types one line, and words 17-20, which
+        # said "000000.0" for an address never filled in, are not sent.
+        #
         # WHAT THESE TEN WORDS ASSERT is the whole error path:
         # ASSIGN rejecting (printed p.76 line 93's reason, "I/O REQ.
         # INCOMP WITH MACH CONF."), returning without p.80 line 25's
@@ -2034,10 +2042,10 @@ def main():
         ("mcp_console_err_w14", 14, 0x5100312d47004749),  # S CAN NO
         ("mcp_console_err_w15", 15, 0x53002f3500452d33),  # T BE MAD
         ("mcp_console_err_w16", 16, 0x3500fe0000001800),  # E <EOM>
-        ("mcp_console_err_w17", 17, 0xfd02606060606060),  # <CR><RED>000000
-        ("mcp_console_err_w18", 18, 0x7460003d4900532d),  # .0  IO TA
-        ("mcp_console_err_w19", 19, 0x2f43355100312d47),  # BLES CAN
-        ("mcp_console_err_w20", 20, 0x00474953002f3500),  #  NOT BE
+        ("mcp_console_err_w17", 17, 0),  # <CR><RED>000000
+        ("mcp_console_err_w18", 18, 0),  # .0  IO TA
+        ("mcp_console_err_w19", 19, 0),  # BLES CAN
+        ("mcp_console_err_w20", 20, 0),  #  NOT BE
         ("mcp_console_silent_after_the_report", 21, 0),
     ]
 

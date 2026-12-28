@@ -2381,7 +2381,7 @@ system gets the channel signal from the reader." So what comes next is
 road items E2 (the reader's START, unit ready + CS) and E3 (a deck).
 
 **THE ONE FIXTURE IN THE ANSWER.** The model's reader holds an empty image
-and answers a READ with EE EOP (report 00110). A real empty hopper is not
+and answers a READ with EE EOP (report 00110; since 2026-12-28 EE alone, 00100, the READ being multiple-block: Ref. Man. p.140). A real empty hopper is not
 ready: C22-6678-1 has `$OPTR READY CHXX UNY` for that. So `PRESENT JOB
 REJECTED - NO JOB CARD.` comes from the fixture. It should go when the
 reader has a deck. This has not been run.
