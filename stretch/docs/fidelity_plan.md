@@ -9,6 +9,10 @@ inventory, §1c rewrite), `NEXT.md`, `atlas_oracle.md`, the deck headers
 and commit messages. When a milestone here is done it shrinks to a
 pointer.
 
+**The order of work is now `completion_plan.md` (2026-12-28).** This file keeps the milestones' detail. The
+section below is the state of 2026-11-23: since then the units, recovery levels, VFL LAAR holds, ECC
+and the maintenance console were built, and its timing figures predate most of A3-A9.
+
 ## Where the model stands (measured, not recalled)
 
 - **Floating point, Vol. 2 PDF 42-101, 9,406 cases**, master `3997745`:

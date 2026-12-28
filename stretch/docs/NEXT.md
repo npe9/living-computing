@@ -23,6 +23,9 @@ accumulate.
 
 
 
+**The order of all remaining work is in `completion_plan.md` (2026-12-28).** The entries here
+are the detail behind its steps.
+
 ## THE SOFTWARE: WHAT RUNS AND WHAT IS OPEN -- 2026-12-25
 
 `docs/recreations.md` lists every recreated or newly transcribed program, its

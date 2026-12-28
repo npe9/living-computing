@@ -119,9 +119,8 @@ until it was split, and now takes about 2 h 40 min.
 This definition and the order below are proposed; the owner has not confirmed them.
 
 1. **The machine:** every row of the feature inventory (`microarchitecture_plan.md`
-   section 1a) is done, or recorded as having no source. It now reads 8 done, 34 partial
-   and 7 planned, of 49. It needs a refresh: it still calls the maintenance console
-   unbuilt.
+   section 1a) is done, or recorded as having no source. It reads 8 done, 38 partial
+   and 3 planned, of 49 (audited 2026-12-28).
 2. **The timing:** `fidelity_plan.md`'s rule. Every instruction family is within 1 clock
    of IBM's figures at the median, and 90% of each family within 3, on a fresh full
    measurement.
@@ -135,17 +134,8 @@ We cannot promise the lost originals. "Complete" means complete against what sur
 
 ## The work left, in order
 
-| | step | why |
-|---|---|---|
-| 1 | Done with this merge: `stretch-software-up` landed | the emulator, assembler, FORTRAN and the tutorial depend on it |
-| 2 | Check, then fix, the 11 places where that branch's `model_vs_manual.md` reads the model as wrong; settle its 2 open ones; make tape REWIND signal when it finishes | that file says IBM's own code decides three of them; its test decks have not been run on the Bluespec model |
-| 3 | A11: I/O that shares memory with running programs | the largest missing mechanism |
-| 4 | IBM's exchange test BX-0, about forty named tests | it was worked by hand from the exchange's maintenance panel, so a test bench has to do the operator's part (`bx0_exchange_decks.md`) |
-| 5 | The remaining partial rows of the inventory | lesson 1 |
-| 6 | STRAP II, then FORTRAN, as jobs on the 7030 under MCP | lesson 8 |
-| 7 | A live operator's console | today the operator is a script |
-| 8 | Measure every timing page again; refresh the inventory | the last full run was in November |
-| 9 | Publish | see below |
+`completion_plan.md` (2026-12-28) has it: the phases, their exit tests and the definition of
+"done" in testable form. The table that stood here is superseded.
 
 **Only the owner can do this one, and it can start now:** ask the Computer History Museum
 for the items ranked in `archival_inventory.md` ("What still needs a CHM request"). First
