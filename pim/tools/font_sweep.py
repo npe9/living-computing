@@ -89,6 +89,7 @@ ALLOW_PARTNER = {
     ('utter', 'basic_window<-tour##'): FONT_LOST + " (Utter's Tour windows' labels: WIN.esp:91-92 set_font and set_label_font on pmacs_window; pmacs_window.esp follow-up)",
     ('cal_esp', 'as_menu<-contrainte##context_pane_window'): NO_FONT,
     ('icotext', 'basic_window<-ict4##'): FONT_LOST + ' (ICOTEXT ki_window family)',
+    ('kwic_esp', 'as_output<-yourei_v2##inEditor'): NO_FONT + ' (KWIC inEditor1.esp:150-151: the keyword editor\'s input window, a pmacs_window given label_font(Font) and no font; integrate-3\'s search route)',
     ('kwic_esp', 'window_pane<-yourei_v2##'): NO_FONT + ' (KWIC dbDM.esp:27, dtCompiler.esp:29: a pmacs_window made with no font)',
     ('simpos_shell', 'simpos##menu_pane'): STANDIN + ' (the debugger menu)',
     ('test_font_sweep', 'None'): 'psi/test_font_sweep.py: the partner proven on purpose',
