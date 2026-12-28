@@ -3030,9 +3030,9 @@ run "CONSOLE: THE KEYBOARD READ AFTER THE SWITCH WORDS, ENTER/END/ERASE/SIGNAL (
     "CON=412,SW,2,0xFFFFFFFFFFFFFFFF" "CON=412,SIGNAL" \
     "k0_keylights:336=0x1111" "k1_numswitches:337=0x9876543210FFFFFF" "k2_enabled_ff:338=0xFF" \
     "k3_hello70:339=0x3B35434349006E60" "k4_30_end_fill:340=0x6660FE0000000000" \
-    "k5_untouched:341=0x5151515151515151" "cck_end_eop:328=0x554200000c0000" \
-    "x3_abc_erase:347=0x2D2F31F700000000" "x4_untouched:348=0" "ccx_erase_ee_eop:329=0x57060000100000" \
-    "s2_disabled_fe:354=0xFFFFFFFF7F7F7FFE" "ccs_switches_only:330=0x58c20000000000" \
+    "k5_untouched:341=0x5151515151515151" "cck_end_eop:328=0x556200000c0000" \
+    "x3_abc_erase:347=0x2D2F31F700000000" "x4_untouched:348=0" "ccx_erase_ee_eop:329=0x57260000100000" \
+    "s2_disabled_fe:354=0xFFFFFFFF7F7F7FFE" "ccs_switches_only:330=0x58e20000000000" \
     "CL:keylights:keylights=0x4321" "CL:display_off:display=0" "CL:binlights_off:binlights=0" \
     "CL:wait_off:wait=0" "CL:enter_off:enter=0" "CL:kbd_disabled:kbd=0" "CL:reserved_on:reserved=1" \
     "PC=426"
@@ -5858,6 +5858,25 @@ run "A READ that ends inside a disk arc has used the arc (MCP p.129; Ref. Man. p
 run "REFILL and REFILL ON COUNT ZERO set the index indicators (Ref. Man. p.26)" ./run_program.sh ../decks/refill_index_indicators.strap StretchRefillIndTb \
     "A1:0o4300=1" "A2:0o4301=12" "B:0o4302=0x13400000240000" "C1:0o4303=0" "C2:0o4304=1" "D:0o4305=0x20000000c0885" \
     "E1:0o4306=1" "E2:0o4307=2" "F1:0o4310=0" "F2:0o4311=9" "G:0o4312=0x400000000000"
+run "Exchange Program Check never comes with End of Operation (Reference Manual pp.113-116)" ./run_program.sh ../decks/io_epgk_no_eop.strap StretchEpgkEopTb \
+    "A:0o4300=0x400300000140000" "B:0o4301=0x4013040000c08a0" "C:0o4302=0x300000000000" "D:0o4303=0x300000000000" \
+    "E:0o4304=0x400300000140000"
+run "End Exception and End of Operation, and running out of material (pp.116, 121)" ./run_program.sh ../decks/io_ee_and_eop.strap StretchEeEopTb \
+    "T=0,0" "A:0o4300=76" "B:0o4301=76" "C:0o4302=76" "D:0o4303=72"
+run "A console READ with the keyboard not enabled is a block of three words (p.150)" ./run_program.sh ../decks/io_console_read_block.strap StretchConReadBlkTb \
+    "CSW=0,0x1111" "CSW=1,0x2222" "A:0o4300=0x400e20000140000" "B:0o4301=0x400e00000140000" \
+    "C:0o4302=0x232222000000000" "D1:0o4303=0x1111" "D2:0o4304=0x2222" "D3:0o4305=0xfe" "D4:0o4306=0x1111" \
+    "D5:0o4307=0x2222"
+run "CONTROL sends eight bits; the card reader's and printer's codes (pp.120, 139, 145)" ./run_program.sh ../decks/io_control_codes.strap StretchCtlCodesTb \
+    "A1:0o4300=68" "A2:0o4301=68" "R1:0o4302=68" "R2:0o4303=68" "R3:0o4304=68" "R4:0o4305=68" "R5:0o4306=68" \
+    "R6:0o4307=96" "P1:0o4310=68" "P2:0o4311=68" "P3:0o4312=68" "P4:0o4313=96" "CL:gong:gongs=1"
+run "A rewind's channel signal waits for nobody (pp.116, 137-138)" ./run_program.sh ../decks/io_rewind_unreleased.strap StretchRewUnrelTb \
+    "A:0o4300=70" "B:0o4301=66" "C:0o4302=4" "D:0o4303=70" "E:0o4304=0"
+run "LOCATE, RELEASE and COPY CONTROL WORD on a channel with no unit (pp.121, 123)" ./run_program.sh ../decks/io_unitless_channel.strap StretchUnitlessTb \
+    "A:0o4300=0" "B:0o4301=0x20000000000" "C:0o4302=0" "D:0o4303=0" "F:0o4304=0" "G:0o4305=1" "H:0o4306=2" \
+    "I:0o4307=1" "J:0o4310=0x5000000000000"
+run "An I/O instruction's right half is indexed over bits 32-50 (p.111)" ./run_program.sh ../decks/io_right_index_bit50.strap StretchIdxBit50Tb \
+    "B:0o4300=0x200000000000" "A:0o4301=0x200000000000" "C:0o4302=0x200000000000" "X:0o4303=0"
 run "The same at arc 4095 of a whole 353 (host build)" ./run_disk_arc_end_test.sh StretchDiskArc4095Tb \
     "E1:0o4300=1" "E2:0o4301=1" "E3:0o4302=0xd15c0001" "E4:0o4303=1" "E5:0o4304=0xffffffffffffffff" "P1:0o4305=1" \
     "P2:0o4306=0x480000000040000" "P3:0o4307=2" "P4:0o4310=2" "P5:0o4311=0" "P6:0o4312=1"

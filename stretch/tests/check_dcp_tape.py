@@ -21,7 +21,7 @@ IBM'S HAND CORRECTION of 15400.40 (PDF p.139: "1" made 1.0, the code 0.01 made 1
 CARD") IS MADE HERE.  It is necessary: the FINDING line is the caller as it was assembled,
 which adds up overlapping fields one bit apart and halts at J3AB4 with a good tape.
 
-STAND-INS, in the running copies only, beside check_dcp_run.py's (channels, case 14, the tap):
+STAND-INS, in the running copies only, beside check_dcp_run.py's (channels, the tap):
   no record gaps  (docs/model_vs_manual.md case 19)  the model's READ runs on past the end of
             a record and SPACE BLOCK does not exist.  So the counts of four READs, which IBM
             makes larger than any record, are the records' own; both programs are of one

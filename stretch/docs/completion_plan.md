@@ -93,24 +93,20 @@ About 28 to 36 batches. Phases 4 and 6 carry the most risk.
   and an E-box operand give MK where IJ may be meant (p.128 is ambiguous). [audit]
 
 **1b, input-output, decided by a page and needing no overlap (one batch).**
-- The installed channels. Page 111: the exchange is 32 through 63. The model installs 16-47 and 0
-  (`StretchIO.bsv:417`), so an unused channel 48-63 gives EKJ for UNRJ. MCP agrees with the page: its walk
-  starts at WORD address (8)20.0 = 16.0 (p.5 line 21), and bits 12-18 count half-words, so that is channel 32.
-  The model's 16 read the word address as a channel number. The disk has up to 32 units
-  with a channel each (p.157), and one without a unit is EKJ (p.159). That these are 0-31 is an
-  INFERENCE from the 7-bit address. `io_exchange_reject.strap` expects the wrong range,
-  and the emulator shares it. Exit includes every MCP boot section: MCP walks these channels. [page]
-- COPY CONTROL WORD sets DS in a protected area and drops the store (`:7707`). I/O never sets DS or
-  DF (p.112), and CCW's own list of indicators is EKJ alone (p.122). [page]
-- The disk: LOCATE past arc 4095 is EKJ, running past it EPGK (p.159); the model truncates, and
-  gives EE. Check too that it ignores flags and refill (p.158). [page; the model's running
-  off: audit]
-- AD for a READ, WRITE or CCW address in 0-31 or past storage (p.111); EPGK for data there. [page;
-  the model: audit]
-- `model_vs_manual.md` cases 14 (Unit Ready and bits 19-23), 16 (a chained IPL's start), 17 (a
-  console WRITE's END code). IBM's SSIP and UC1A decide 14 and 16-17.
-- The arc register after a partial READ, and R/RCZ's index indicators (`update30.md`).
-- What an IPL resets, and an IPL from any unit (pp.125-126). [audit]
+**Done 2026-12-28**, each with a deck that failed on the model before; commits by subject:
+- `stretch 1b.1` the exchange is channels 32-63, the disk 0-31 (`disk_subsystem.md` line 61: IBM's Performance
+  Characteristics Vol. 1 p.A-5, so sourced). `io_exchange_reject`.
+- `stretch 1b.2` COPY CONTROL WORD into a protected area. `io_ccw_protected`.
+- `stretch 1b.3` the disk past arc 4095, by LOCATE (EKJ) and by running on (EPGK). `io_disk_arc_end`.
+- `stretch 1b.4` AD and EPGK for addresses out of reach. `io_address_invalid`. For a control word address past
+  storage p.111 (AD, nothing started) was taken; p.113 cause 4 and p.109 read EPGK.
+- `stretch 1b.5` `model_vs_manual.md` cases 14, 16, 17. `mvm_unit_ready`, `ipl_chain`, `mvm_console_end`.
+- `stretch 1b.6` the arc register after part of an arc; R and RCZ's index indicators.
+  `io_disk_partial_read`, `refill_index_indicators`.
+- `stretch 1b.7` the load key in a running program, from the reader or the tape. `ipl_midrun`. Left: the start address
+  goes into the instruction counter (p.126 step 5 says not).
+- `stretch 1b F1,F4` to `F9`, the ledger's nine faults (`refman_ledger.md`, "New faults found"). Left to phase 4: how
+  long a rewind takes. Left to phase 5: the last card's EE comes one READ late.
 
 **1c, interruptions (one batch).**
 - Work run ahead before an I/O, timer or index indicator rises is not given back, and stores

@@ -2,7 +2,7 @@
 
 **2026-12-25: of cases 1 to 13 every one but 10 is fixed**, in `bsv/StretchFP.bsv`,
 `bsv/StretchExecute.bsv` and the emulator's default, and their decks are in
-`tests/run_tests.sh`. Cases 14 to 19 came with the recreations and are not fixed. A section marked FIXED describes the model as it was.
+`tests/run_tests.sh`. Cases 14 to 19 came with the recreations; 14, 16 and 17 were fixed 2026-12-28, the others are open. A section marked FIXED describes the model as it was.
 Settled on the way:
 
 - **PSH in ADD TO MEMORY** (case 2) follows p.89's own sentence: an N and an
@@ -45,10 +45,10 @@ cited lines.
 | 11 | LC from a dropped 49th remainder bit, normalized D/ | p.101 and Figure 30, against p.99 (the owner's choice) | **fixed 2026-12-25** |
 | 12 | M+ of two operands with the same flagged exponent | page AND IBM's F204A9 | **fixed 2026-12-25** |
 | 13 | SRT of a number whose exponent is minus zero | IBM's random root test; no page says | **fixed 2026-12-25** |
-| 14 | Unit Ready is lost when a WRITE or READ adopts its control word | page AND IBM's SSIP | fix the model |
+| 14 | Unit Ready is lost when a WRITE or READ adopts its control word | page AND IBM's SSIP | **fixed 2026-12-28** |
 | 15 | a branch to an address below 32 | the page and IBM's SSIP disagree | OPEN |
-| 16 | where a chained INITIAL PROGRAM LOAD starts | page AND IBM's JA UC1A | fix the model |
-| 17 | a console WRITE goes on past its END code | page AND IBM's JA UC1A | fix the model |
+| 16 | where a chained INITIAL PROGRAM LOAD starts | page AND IBM's JA UC1A | **fixed 2026-12-28** |
+| 17 | a console WRITE goes on past its END code | page AND IBM's JA UC1A | **fixed 2026-12-28** |
 | 18 | an exchange program check seen while disabled | the page and IBM's KA UA1 disagree | OPEN |
 | 19 | tape has no blocks: READ, SPACE BLOCK, BACKSPACE BLOCK, ERASE LONG GAP | page AND IBM's KA UA1 | build it, or keep the stand-ins |
 
@@ -360,7 +360,7 @@ With the sign kept when the operand's exponent magnitude is zero and its flag
 off, in a copy of the emulator, all 64,000 agree with IBM's root and with
 Python's.
 
-## 14. Unit Ready and the control word a WRITE or READ brings
+## 14. Unit Ready and the control word a WRITE or READ brings -- FIXED
 
 **Page.** p.107 (PDF 110), bits 18 to 24: "When obtaining a control word from
 core storage, the exchange ignores these bits and treats them as if they were
@@ -385,18 +385,17 @@ same, "THERE IS A UNIT ON C39", p.43, 002475.40-002503.40). When it is off,
 nothing is typed. Its control words have zeros there (002100.00). Under the
 model's rule SSIP types its first message and no other.
 
-    ./run_deck.py ../decks/mvm_unit_ready.strap MvmReady A:2240=1 B:2241=1 C:2242=1
-    ./with_emu.sh check_ssip_run.py        # its last line
+    ./run_deck.py ../decks/mvm_unit_ready.strap MvmReady A:0o4300=64 B:0o4301=64 C:0o4302=64 D:0o4303=64 E:0o4304=64 F:0o4305=64 G:0o4306=68
 
 **So does JA UC1A, for bits 19-23 as well.** Its tape writing program, when the card
 reader runs out in the middle of a READ, copies the channel's control word, waits
 for the operator, RELEASEs the channel and goes on with `RD(SEOP),RDR,CWTEM`, CWTEM
 being the copy with End Exception and Channel Signal on in it (PDF p.16,
 433.40-437.40). A machine that kept them would see End Exception again after a good
-READ. `tests/check_uc1a_tape.py` has a patch at 437.40 for it.
+READ. `tests/check_uc1a_tape.py` had a patch at 437.40 for it.
 
-Observed: B is 0. `check_ssip_run.py` sets bit 18 in SSIP's own four control
-words to get past this; drop `control_word_ready()` with the fix.
+Observed before the fix, on the model: B 0, and C, D, E and G 126 (the word's own bits kept).
+SSIP, the DCP and UC1A now run without their stand-ins for this.
 
 ## 15. A branch to an address below 32 -- OPEN
 
@@ -424,7 +423,7 @@ taken and the processor sat at location 0; or the machine of February 1961 did n
 yet do what the manual of 1961 and later says. R23-9694 (OCR, "6.2.1") adds only
 "Instructions cannot be executed from location 0".
 
-## 16. Where a chained INITIAL PROGRAM LOAD starts
+## 16. Where a chained INITIAL PROGRAM LOAD starts -- FIXED
 
 **Page.** p.126 (PDF 129), step 5: "The computer, upon receipt of the initial-start
 signal, fetches and executes the instruction in the location specified by the data
@@ -443,14 +442,14 @@ Maintenance Tape consists of the control routine and the maintenance program, an
 of the IPL format" (PDF p.6), and the control routine must be entered first, at its
 BD. On the model the program is entered instead.
 
-    ./with_emu.sh check_uc1a_tape.py       # its FINDING line
+    ./with_emu.sh check_uc1a_tape.py       # "the reel starts at 100"
 
-The fix is to take the address at the first refill only. The check goes round it
-with a starter that reads the record as IBM's own routine reads the next one.
+`decks/ipl_chain.strap` (tests/gen_ipl_tb.py) is the model's own: before the fix it was entered at
+the last control word's address.
 
-## 17. A console WRITE goes on past its END code
+## 17. A console WRITE goes on past its END code -- FIXED
 
-**Page.** p.155 (PDF 159): "In the single-block mode the end code causes the WRITE
+**Page.** p.155 (PDF 158): "In the single-block mode the end code causes the WRITE
 operation to be terminated with an end-of-operation regardless of whether or not the
 word count has reached zero."
 
@@ -461,9 +460,10 @@ emulator is the same.
 `CW(CR),$-CW1+65.` (PDF p.20, 751.0), a count of zero: 2^18 words, ended by the FE
 after the name. `check_uc1a_tape.py` gives its running copy a count.
 
-    ./run_deck.py ../decks/mvm_console_end.strap MvmConEnd A:2240=3 B:2241=0
+    ./run_deck.py ../decks/mvm_console_end.strap MvmConEnd A:0o4300=3 B:0o4301=0 C:0o4302=3 D:0o4303=0 E:0o4304=0 F:0o4305=2188 CL:lamps:keylights=6 CL:disp:display=7 CNEUTRAL=0xffffffffffffffff
 
-Observed: A is 0, all eight words were taken.
+Observed before the fix, on the model: A 0, all eight words were taken; F, a count of 0, went on
+past the END; the lamps and display had later words.
 
 ## 18. An exchange program check while the system is disabled -- OPEN
 

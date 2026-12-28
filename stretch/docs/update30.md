@@ -104,13 +104,13 @@ areas); NEW DIC IS MISFORMED.
 
 * **REFILL sets the index indicators** (Reference Manual printed p.23). Neither the
   emulator nor the Bluespec did. MCP's system input walks its card buffers by it, so
-  any `TYPE,GO` job with an IOD card hung. Fixed in the emulator.
-  **The Bluespec still has it**: `StretchExecute.bsv`, the R / RCZ arm.
+  any `TYPE,GO` job with an IOD card hung. Fixed in the emulator, and in the
+  Bluespec 2026-12-28 (`decks/refill_index_indicators.strap`).
 * **The disk's arc register after a READ that ends inside an arc** stands at the next arc:
   MCP counts it so (listing p.129 ll.14-24, "IF NOT, ROUND UP BY ONE"). The emulator
   and the Bluespec left it on the same arc, and the next area came from one arc too
-  early. Fixed in the emulator. **The Bluespec still has it**: `StretchCore.bsv`,
-  `setArcAddr(truncate(nxtIdx >> 9))`.
+  early. Fixed in the emulator, and in the Bluespec 2026-12-28
+  (`decks/io_disk_partial_read.strap`).
 * A READ does not see a tape mark on the model or the emulator
   (`tape_unit_contract.md`'s build list, step 4), so `update30_host.py` cuts a reel at the
   mark that ends the file before MCP or the change-tape READ gets it.

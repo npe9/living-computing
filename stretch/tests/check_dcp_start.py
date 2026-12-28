@@ -22,8 +22,7 @@ card loader begins (check_dcp_run.py goes on from there).
            to K1's table, each channel deleted from the lists it does not belong to.
 
 STAND-INS, in the running copies only:
-  channel  start: the console is 35, not 39, in K1's table and in three LVIs; bit 18
-           set in the two console control words (docs/model_vs_manual.md case 14).
+  channel  start: the console is 35, not 39, in K1's table and in three LVIs.
   case 18  probe: the DCP runs disabled and tests EPGK with BEPGKZ; the page says the
            indicator cannot come on then.  Four of the tests go to a patch at 15000
            that reads the status bit with COPY CONTROL WORD, as the page advises.
@@ -44,7 +43,6 @@ import diag_image as di
 from strap_asm import assemble
 
 F1B1 = 0o5302 * 2 + 1
-READY = 1 << 45
 KEYS = 0x1234567800000010                           # the console's switches, any value
 PLANT = (0o17776, 0o20000, 0o100000, 98303)
 card = lambda octal: octal << 46                    # 064200.00 is word 064200 in bits 0-17
@@ -91,8 +89,6 @@ def program(cards, console=39, probe=False):
             assert w[hw // 2] >> (0 if hw & 1 else 32) & 0xFFFFFFFF == 0x04E301, oct(hw)   # LVI,$X1,19.32
             put(w, hw, 0x04E301 ^ (39 ^ console) << 13)
         w[0o5146] = console << 57
-        w[prog.symtab["G2D6"] // 64] |= READY
-        w[prog.symtab["G1J2"] // 64] |= READY
     if probe:
         patch_probe(w)
     for a, v in cards.items():

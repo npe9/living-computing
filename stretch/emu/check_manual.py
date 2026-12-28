@@ -6,7 +6,7 @@ past pass 5945 (case 13).  Each must PASS with --manual and FAIL without it
 marked FIXED, when it must pass both ways, so a case that is lost
 from --manual, or that leaks into the default, fails here.
 
-Case 16 is judged by what check_uc1a_tape.py reports of IBM's maintenance tape.
+Case 16 is judged by check_uc1a_tape.py and tests/gen_ipl_tb.py's `chain`.
 
 OBSERVED 2026-12-24, before cases 2 (its COMPARE half), 12 and 13 were in
 --manual: mvm_psh_xfn, fp_arith_f204a1_9 and check_fp_srt_random failed with
@@ -44,11 +44,6 @@ def main():
         ok = a == (0 if fixed else 1) and b == 0
         fails += not ok
         print(("PASS " if ok else "FAIL ") + f"{name}: the page's values with --manual, {'and' if fixed else 'not'} by default (exit {b}, {a})")
-    said = [subprocess.run(["./with_emu.sh"] + m + ["check_uc1a_tape.py"], cwd=HERE, stdout=subprocess.PIPE,
-                           stderr=subprocess.STDOUT, text=True, timeout=300).stdout for m in ([], ["--manual"])]
-    ok = "reel does not start at 100" in said[0] and "reel starts at 100, as the page says" in said[1]
-    fails += not ok
-    print(("PASS " if ok else "FAIL ") + "case 16, a chained load's start: the page's address with --manual, not by default")
     print(f"{fails} checks failed" if fails else "ALL CHECKS PASSED")
     return 1 if fails else 0
 

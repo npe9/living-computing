@@ -7531,7 +7531,7 @@ function ActionValue#(IoOutcome)
               case (ctlCode)
                 8'o16, 8'o17, 8'o116, 8'o177: begin
                   acceptControl();
-                  io.consoleControl(truncate(effA2));
+                  io.consoleControl(zeroExtend(ctlCode));
                 end
                 default: programCheck();
               endcase

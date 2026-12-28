@@ -297,7 +297,15 @@ execution operations: `EX` executes as of 2026-09-25 and `EXIC` as of
   unit, so MCP's KSTAB (MCP printed p.126 l.2) cleared CT21's MOUNT too.
   READ, WRITE and CONTROL to a not-ready unit give UNRJ, and a REWIND
   leaves its unit not ready until it ends with a channel signal
-  (2026-12-26, p.132; `decks/io_rewind_signal.strap`);
+  (2026-12-26, p.132; `decks/io_rewind_signal.strap`); at the load point the
+  signal comes with the EOP (2026-12-28, p.138; `io_rewind_unreleased.strap`).
+  **2026-12-28, the pages gone through** (`docs/completion_plan.md` 1b,
+  `docs/refman_ledger.md` F1-F9): the exchange is channels 32-63 and the disk
+  0; AD and EPGK for control words and data out of reach; Unit Ready is the
+  unit's; EPGK never with EOP; CONTROL sends eight bits, and the reader and
+  printer take their standard codes; the console's three-word READ and its
+  WRITE's END code; LOCATE, RELEASE and COPY CONTROL WORD on a channel with no
+  unit; the INITIAL PROGRAM LOAD key in a running program (`iplKey`);
   `decks/io_tape_unit_ready.strap`.  **Per-unit reels, 2026-12-04 (an
   owner decision):** every tape method acts on the selected unit's reel
   (printed p.120, PDF 123: after LOCATE "all operations giving this

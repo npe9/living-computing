@@ -155,12 +155,12 @@ some pinned checks read it. That is nothing about the machine.
 
 ## Measured
 
-`./sweep.sh`, 2026-12-26, the 441 `run_program.sh` sections of
+`./sweep.sh`, 2026-12-28, the 456 `run_program.sh` sections of
 `tests/run_tests.sh`, with the expected values pinned there:
 
 | outcome | sections |
 |---|---|
-| PASS, every argument checked | 319 |
+| PASS, every argument checked | 334 |
 | PASS-PARTIAL, every check made passed, some argument SKIPPED | 120 |
 | FAIL | 0 |
 | UNSUPPORTED (`ecc_storage_word.strap`, `fetch_alerts.strap`: `ECCFLIP=`) | 2 |
@@ -170,7 +170,7 @@ Time per section: median 16 to 24 ms, nearly all of it assembling (on a shared
 `run_ja_bm6a.sh PASS`, is 1.7 million instructions and takes about half a
 second.
 
-`./bench_sweep.py`, the 165 other sections that simulate, 2026-12-26: 124 pass, 21 more
+`./bench_sweep.py`, the 169 other sections that simulate, 2026-12-28: 126 pass, 23 more
 with something SKIPPED, 20 are UNSUPPORTED, none fails. Wall time is on the same machine with six agents at
 work (load 8 to 15), and is nearly all Python: assembling and merging MCP's
 pages, most of it remembered between runs (`asm_cache.py`; the first run after
@@ -314,30 +314,24 @@ and 118 were read as page images against them:
 That reading found cases where the page and the Bluespec model disagree. The
 emulator does what the MODEL does, because that is what a deck is judged on,
 and prints a NOTE when a program meets one. `--manual` does what the page says.
-Twelve were fixed in both on 2026-12-25 and have left the table; these are open.
+Twelve were fixed in both on 2026-12-25 and five more on 2026-12-28 (Unit Ready and the status bits
+of a control word, a chained load's start, the console's END code, the arc register after part of an
+arc); they have left the table. These are open.
 
 | case | page | model |
 |---|---|---|
-| Unit Ready in COPY CONTROL WORD; status bits in a control word from storage | the unit's own state; ignored (p.107; IBM's SSIP and UC1A) | bit 18 as the program's word had it; kept |
-| a chained INITIAL PROGRAM LOAD | starts at the first control word's address (p.126 step 5; UC1A) | at the last one's |
-| the END code in a console WRITE | ends it, or in the multiple-block mode begins it anew (p.155; UC1A) | goes on to the count |
 | a tape mark met by a READ; CONTROL 076, SPACE BLOCK | EE, with EOP but in the multiple mode, and nothing stored (p.135); one block passed (p.132) | a word of data; EPGK |
-| a READ of part of an arc | no page is clear; MCP's own reckoning (listing p.129 ll.14-24) has the arc address register on the next arc | on that arc |
 | normalized 48-bit sum with only low-order bits left | order-of-magnitude zero, LS (p.87) | normalized; known, UNSETTLED in `docs/NEXT.md` |
 
 `docs/model_vs_manual.md` has the pages and a deck for each; `check_manual.py`
 runs them both ways, and `with_emu.sh --manual CHECKER` runs a checker so. With
-`--manual` the sweep gives 315 PASS, 119 PASS-PARTIAL, 5 FAIL, 2 UNSUPPORTED
-(2026-12-26). The five pin the model's value where the page has another:
-`problem_3_8_no_eplus` (the unsettled low-half sum), `console_keyboard` (Unit Ready
-off in a copied control word), and `io_tape_mark`, `io_tape_control_modes` and
-`io_channel_busy_reject` (a tape mark read as a word).
+`--manual` the sweep gives 331 PASS, 119 PASS-PARTIAL, 4 FAIL, 2 UNSUPPORTED
+(2026-12-28). The four pin the model's value where the page has another:
+`problem_3_8_no_eplus` (the unsettled low-half sum), and `io_tape_mark`,
+`io_tape_control_modes` and `io_channel_busy_reject` (a tape mark read as a word).
 
-`run_job.py` asks for the tape-mark rules (`tapemarks`) and for one of the disk
-(`arcused`) without `--manual`, because MCP needs them.
-
-**Ahead of the model by default** (found by running MCP; the page image read again): `R`
-and `RCZ` set the index indicators from the index before the refill (p.23). The Bluespec does not.
+`run_job.py` asks for the tape-mark rules (`tapemarks`) without `--manual`, because MCP
+needs them.
 
 ## Files
 

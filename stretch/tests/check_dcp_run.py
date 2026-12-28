@@ -24,8 +24,6 @@ and H1-H6 print, all IBM's code, with no stand-in for any routine.
 STAND-INS, in the running copies only, beside check_dcp_start.py's:
   channels  reader 36 -> 32, printer 37 -> 33 in K1's table, the console's third LVI
             (13116.0) 39 -> 35
-  case 14   bit 18 set in the reader's control word F1BB; and the test for Unit Ready after a
-            WRITE (13130.4) made a branch to "ready", since H1 builds that control word anew
   a tap     the call after the printer's WRITE (13241.0) goes through a few instructions of
             OURS at 40-57 that copy the image just written to 1000 and up, because the
             model's printer keeps one line.  The last line is compared with the printer's.
@@ -65,9 +63,6 @@ TAP     SX, $X8, SAVE
         CNOP
 SAVE    XW, 0, 0, 0
 PTR     XW, (8){LOG:o}.0, 0, 0
-        SLC, (8)13130.40
-        B, (8)13134.0                   ! H1A7A
-        NOP
         SLC, (8)13241.0
         B, TAP
         END, TAP
@@ -208,7 +203,6 @@ def build(one="", two="", data="", passes=3, third=0o002000, keep_loop=None):
     w[0o5144], w[0o5147] = 32 << 57, 33 << 57       # K1's reader and printer
     assert w[0o13116] >> 32 == 0x04EF01             # LVI,$X7,19.32
     start.put(w, 0o13116 * 2, 0x04EF01 ^ (39 ^ 35) << 13)
-    w[prog.symtab["F1BB"] // 64] |= start.READY
     if keep_loop:
         assert w[0o14106] >> 32 == 0x00008902       # LCI,$X4,2
         start.put(w, 0o14106 * 2, 0x00008702)       # LCI,$X3,2

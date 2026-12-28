@@ -117,7 +117,7 @@ not cite each other.
 | End | "when the keyboard is active (the enter light is on) enters the END function code, locks and disables the keyboard, and turns off the enter light. In the single-block mode this causes the operation to be terminated with an end-of-operation indication, while in the multiple-block mode subsequent reading is limited to repeated scanning of the console switches. Depression of the key at any other time disables the keyboard if it previously has been enabled, but does not send the end function code or any other signal." | BUILT 2026-11-30 for the single-block mode (FE closes the word, zero fill, EOP); the multiple-block mode is NOT BUILT (no control word bit for it in the model) |
 | Erase | "when the keyboard is active enters an ERASE function code, terminates the READ operation with an end-exception indication, locks and disables the keyboard, and turns off the enter light. During writing on the console printer, the key immediately terminates the WRITE operation with an end-exception indication. In both cases the end-exception is accompanied by end-of-operation unless the multiple block flag in the control word is on." Inoperative otherwise. | BUILT 2026-11-30 for READ (F7, EE+EOP, single-block); ERASE during a WRITE is NOT BUILT (the console WRITE is instant in the model) |
 | Ribbon Shift | modifies the character code (three high-order bits, character-dependent; Figure 47, printed p.154) so it prints in the ribbon-shift colour | NOT BUILT: character codes are OURS-typed bytes; the RS table is not transcribed |
-| Initial Program Load, Emergency Power Off | p.149: "mounted at the central console ... not an integral part of every console" | IPL is `StretchCore.iplStart` (Ref. Man. p.126), a bench call |
+| Initial Program Load, Emergency Power Off | p.149: "mounted at the central console ... not an integral part of every console" | `StretchCore.iplStart` (a load into a machine at rest) and, 2026-12-28, `iplKey(ch)`: the key while a program runs and the channel signal that starts the load, from the tape, the reader or the console (Ref. Man. pp.125-126; `decks/ipl_midrun.strap`). Bench calls |
 
 ### 1.3 Lights (printed p.150)
 
@@ -181,9 +181,9 @@ jack are NOT BUILT.
 
 Model: the switch READ is built (2026-10-22): `switchImg`, three words,
 scanned not consumed, `DevConsole` arm in `StretchCore.rl_io`. A READ asking
-for more than three words ends on the End Exception arm (the model's choice,
-recorded in `rl_io`; the page says "automatically terminated" and gives no
-status). Word 3's byte 7 and the potentiometer bytes' zero bits are NOT
+for more than three words ends after them with EOP, the count left over, or in the
+multiple-block mode scans them again until the count is out (2026-12-28,
+`decks/io_console_read_block.strap`; End Exception before). Word 3's byte 7 and the potentiometer bytes' zero bits are NOT
 composed by the device (the bench's word is returned as set). Keyboard NOT
 BUILT.
 
@@ -206,17 +206,16 @@ Figure 49 (p.156): the redundant character codes and what they print.
 
 Model: every word of a WRITE goes to the testbench's paper record
 (`consoleImg`, `CONSOLE_TYPED`), including the first three; position
-persists across WRITEs (`consolePos`). No lights or display; no END-code
-termination.
+persists across WRITEs (`consolePos`). The END code ends a single-block WRITE and
+begins a new one in the multiple-block mode (2026-12-28,
+`decks/mvm_console_end.strap`).
 
-**The END code on WRITE is the one specified behaviour that would move
-existing pins.** MCP's error routine (printed p.5 line 52 through
+**What that moved.** MCP's error routine (printed p.5 line 52 through
 `X MS CW1`, printed p.8 line 34: `CW,X ZEROS,3` chained to the ten-word
 `X MSG CW`) writes three zero words -- the lights and display, turned off
--- and then a ten-word message whose sixth word carries FE: the baseline
-suite log (`a10c.log` lines 701-710, the PAST T MOVE run) shows
-`2d333500fe000000` followed by four more typed words. On the machine the
-WRITE stops at the FE; in the model it moves four more words. See §3.
+-- and then ten words that hold TWO messages, each closed by FE. Until
+2026-12-28 the model typed both, the second with an address of 000000.0. It now
+stops at the first FE (`tests/gen_mcp_boot_tb.py`, mcp_console_err_w17 to w20).
 
 ### 1.7 Other inputs and outputs (printed p.152)
 
@@ -344,7 +343,7 @@ No timing is given for any of them.
 | Master Reset D14 | "a control reset and an error reset to all units of the CPU and to the storage bus." | NOT BUILT |
 | Error Trigger Reset D16 | "an error reset to the bus error latches and the local error triggers throughout the CPU." | NOT BUILT |
 | Computer Reset D18 | "a reset to the CPU and the lookahead request trigger in the storage bus. During this reset, clock pulses are not distributed to the CPU." | NOT BUILT |
-| Initial Program Load A14 | the 7152's, the exchange maintenance console's and this one "all produce the same results": the instruction in execution terminated, nothing restored; interruption system temporarily disabled; all I/O terminated; all exchange control words reset to zero; "The exchange is set to interpret the next channel signal in a special way"; "The contents of the instruction counter buffer are transferred to the instruction counter register if the depression of IPC occurs in arithmetic mode." (Handwritten pencil notes on this page are illegible.) | `StretchCore.iplStart` (Ref. Man. p.126) |
+| Initial Program Load A14 | the 7152's, the exchange maintenance console's and this one "all produce the same results": the instruction in execution terminated, nothing restored; interruption system temporarily disabled; all I/O terminated; all exchange control words reset to zero; "The exchange is set to interpret the next channel signal in a special way"; "The contents of the instruction counter buffer are transferred to the instruction counter register if the depression of IPC occurs in arithmetic mode." (Handwritten pencil notes on this page are illegible.) | `StretchCore.iplStart`; with a program running `iplKey(ch)`, 2026-12-28 (Ref. Man. pp.125-126) |
 | Pulsed Mode Computer Reset F69 / Master Reset F70 | p.24-25: a reset "approximately every millisecond. After the reset, the clock is started, an enter instruction operation is performed, and a program start is initiated." | NOT BUILT |
 
 ### 2.5 Feature inhibits and error stops (printed pp.23-24, first-hand)
@@ -448,14 +447,10 @@ can make (a column reads 0-9 or 1111). It is kept: that path of MCP
 does not read it, and it marks the word in the dump. Its word 3 check
 is now the composed 0xA5A5A5A5252525FE.
 
-**Not to be built without a decision: END on WRITE (§1.6).** It is
-specified (p.155) and MCP's error message depends on it to stop printing,
-but it changes the word count of at least the PAST T MOVE run's console
-WRITE, so it would move that run's `HALTREPORT_ALL` memreads (and possibly
-cycles) -- a timing change, which this task was asked not to make.
+END on WRITE (§1.6) was built 2026-12-28.
 
 **Operator's console, NOT BUILT:** Ready/Not Ready (the console is always
-ready), the multiple-block mode (no control word bit for it), ERASE
+ready), the multiple-block mode of a keyboard READ, ERASE
 during a WRITE, the 10 characters/second keyboard and printer timing,
 ribbon shift, the click, the pluggable hub entries and exits beyond the
 bits they share with the switches and lights.
