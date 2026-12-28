@@ -72,11 +72,14 @@ attribute lock_count := 0;
 % :locked(Object, ^Process) -- 2026-12-27, USAGE kwic-esp src/functions.esp:
 % 820-823 `:locked(Ri,LockedProcess), (:self(#process,LockedProcess), !,
 % Status = already ; ...)`, the lock then taken: the process that holds the
-% lock, and not a process when none does (INFERENCE).  OURS: the lock's
-% holder is not kept, so a held lock is the asking process's own.
+% lock; it fails when none does: fncRightOf lock/3 (:819-826) has a second
+% clause for that, `lock(Ri,_,locked) :- :lock(Ri)` (HELD).  Until
+% cloud/integrate-3 it answered 0 there, so that the first clause locked and
+% left the second as another solution: KWIC's search gave each match twice.
+% OURS: the lock's holder is not kept, so a held lock is the asking
+% process's own.
 % LABEL: INFERENCE (USAGE; the body OURS)
 % INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
-:locked(Object, Process) :- Object!lock_count == 0, !, Process = 0;
-:locked(_, Process) :- :self(#process, Process);
+:locked(Object, Process) :- 0 < Object!lock_count, :self(#process, Process);
 
 end.

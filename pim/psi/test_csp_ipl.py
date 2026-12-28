@@ -123,7 +123,8 @@ class TestIpl(unittest.TestCase):
         # 1,843,419 -> 1,843,795 (+376), F6 seventeenth (2026-12-26): the kernel's new (blt 1e, set_slot/3) is kl0.py's default
         # 1 more before 2026-12-27: the bang/1 at the end plays by a model
         # (sound_generator play/2, psi/sound.py), a step less
-        self.assertEqual(r['ipl_steps'], 1843863)
+        # 1,843,863 -> 1,843,875 (+12), F6-47: pmacs_request freezes its arguments
+        self.assertEqual(r['ipl_steps'], 1843875)
         self.assertEqual(psi.opened, ['>sys>csp>PIMOS.DIR>pimm_ipl.kbn'])
         # the first two are build()'s create/8 (P5b step 5, 2026-12-03)
         self.assertEqual(psi.requests, [('allocate_kl1_network_area', 0, 3, 13),

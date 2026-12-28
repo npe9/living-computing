@@ -230,7 +230,7 @@ def install(models, K):
         `  1011msec` between empty lines (KNOWN-PLAINTEXT for \\n, \\2b and
         \\d)."""
         b = buf(m, 2)
-        set_text(m, b, text(m, b) + formatted(m, 'standard_io_buffer', m.x[0], m.x[1]))
+        set_text(m, b, text(m, b) + formatted(m, 'standard_io_buffer', m.x[0], m.x[1], b))
         return m.proceed()
 
     def getb3(m):
@@ -253,12 +253,14 @@ def install(models, K):
         vpnr_parser.esp cell_param/6 `:putf(Buff,Ltop)`, a string with no
         directive in it; as standard_output_file's putf/2)"""
         b = buf(m, 1)
-        set_text(m, b, text(m, b) + formatted(m, 'standard_io_buffer', m.x[0], K.NIL))
+        set_text(m, b, text(m, b) + formatted(m, 'standard_io_buffer', m.x[0], K.NIL, b))
         return m.proceed()
 
-    def formatted(m, who, f, t):
+    def formatted(m, who, f, t, b=None):
         """putf's text: the format F with its directives replaced by the
-        argument list T's elements (putf3's doc)"""
+        argument list T's elements (putf3's doc).  B, the buffer written to:
+        `\\q` writes with its operator pool, as putt/2 does (2026-12-27;
+        before, the pool was passed over)"""
         import simpos_files
         f = K.deref(f)
         if not isinstance(f, K.Str):
@@ -443,7 +445,13 @@ def install(models, K):
                     raise K.Refusal('simpos', 'putf/3: \\f of %r' % (a,))
                 out.append(simpos_files.unparse(K, a, who='standard_io_buffer'))
             elif d == 'q' and n is None:
-                out.append(simpos_files.unparse(K, arg(d), who='standard_io_buffer'))
+                # CIL (2026-12-27): the tracer gives its goal window CIL's
+                # operators (es_trc.esp set_operator/3, operator_tool
+                # add_operator/3) and writes each goal by putf's \q (:651),
+                # which the manual shows as `integer(X?)` (tracer.tex)
+                a = arg(d)
+                out.append(window_written(m, b, a).text if has_pool(m, b)
+                           else simpos_files.unparse(K, a, who='standard_io_buffer'))
             elif d == 'x' and n is None:
                 # an integer in radix 16 (2026-12-27; INFERENCE from C's):
                 # pimfep##remote_pimfep_executor @372, the bytes of an address
@@ -672,6 +680,13 @@ def install(models, K):
         if not isinstance(c, K.Atom):
             raise K.Refusal('unbound argument' if isinstance(c, K.Var) else 'simpos',
                             'library_utility %s on %r' % (what, c))
+        # PAPYRUS's Save (2026-12-27; my_save.esp:20-27, 33-43) asserts into the
+        # class catalogue/3 has just answered, by its bare name, which other
+        # packages may hold too: the class just catalogued.  INFERENCE, as
+        # librarian_simpos entry_named and check_info/3 read a bare name
+        cur = getattr(m, 'catalogue_current', None)
+        if '##' not in c.name and cur and cur.split('##', 1)[1] == c.name and cur in m.lib.templates:
+            return cur
         cid = m.lib_class_named(c.name)
         if cid is None:
             raise K.Refusal('simpos', 'library_utility %s: class %s is not loaded' % (what, c.name))
@@ -730,8 +745,7 @@ def install(models, K):
             cid = dyn_class(m, what)
             clause = unquoted(m.x[1])
             key = dyn_key(m, cid, clause, what)
-            kind = kind_of(clause)
-            e = (kind, K.copy_fresh(clause, {}, kind == 'fact'))
+            e = (kind_of(clause), K.copy_fresh(clause, {}, False))
             st = K.dynamic_store(m.lib).setdefault(key, [])
             st.insert(0, e) if front else st.append(e)
             return m.proceed()
@@ -747,7 +761,7 @@ def install(models, K):
             if e[0] != kind_of(clause):
                 continue
             mark = len(m.trail)
-            if m.unify(clause, K.copy_fresh(e[1], {}, True)):
+            if m.unify(clause, K.copy_fresh(e[1], {}, False)):
                 del st[i]
                 return m.proceed()
             while len(m.trail) > mark:
@@ -832,6 +846,10 @@ def install(models, K):
                                                   K.deref(K.deref(e.args[1]).args[1]).args[0])]
             out.append((op.name, typ.name, prio))
         return out
+
+    def has_pool(m, b):
+        return isinstance(b, K.Instance) and any(
+            isinstance(K.deref(m.get_slot(b, k)), K.Instance) for k in ('operators', 'unparsing_operators'))
 
     def window_written(m, w, t, names=None):
         """the text pmacs_window putt writes for T in W: the pool's

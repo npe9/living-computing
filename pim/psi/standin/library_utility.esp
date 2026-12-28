@@ -60,11 +60,20 @@ attribute output := 0;
 % Librarian stand-in does) and the send handed to a
 % spec_ds##library_utility made for it, with this one's output.
 % LABEL: HELD-SOURCE: ds_bep.esp:1805 (the copy's catalogue/3; the hand-over OURS)
-:catalogue(UT, Sources, Ids) :-
-        :load_held(#librarian),
-        :create(#spec_ds##library_utility, H),
-        held_output(H, UT!output),
-        :catalogue(H, Sources, Ids);
+% With a package set (set_package/2), the classes go to that one
+% (PAPYRUS, 2026-12-27).  HELD USAGE: my_save.esp
+% create_save_class/3 sends set_package/2 with `cap_proof`, catalogue/3 with
+% a class term and no use_package, then assert/3 and save/2 on the id it
+% answers, where cap_type and cap_ext hold a class of the same name.  The
+% COPY takes the default package from the process (ds_bep.esp:3023-3040), so
+% it is the process's for the hand-over.  The ids stay the COPY's, bare
+% (kwic-esp dbDM.esp saves by them); assert/3 reads a bare one as the class
+% just catalogued (apps_simpos.py dyn_class).
+:catalogue(UT, Sources, Ids) :- UT!package \== 0, !,
+        :self(#process, P), :get_package(P, Old), :set_package(P, UT!package),
+        handed(UT, Sources, Ids), !,
+        :set_package(P, Old);
+:catalogue(UT, Sources, Ids) :- handed(UT, Sources, Ids);
 
 % :get_classes_from_source(UT, Sources, ^Classes) -- examds (IFS No.67,
 % 2026-12-27): ed_main.esp set_up_editor/1 sends it the pathnames of
@@ -147,6 +156,12 @@ ids_named(UT, [P | Ps], Name, Ids) :-
 
 append_ids([], L, L) :- !;
 append_ids([X | A], L, [X | B]) :- append_ids(A, L, B);
+
+handed(UT, Sources, Ids) :-
+        :load_held(#librarian),
+        :create(#spec_ds##library_utility, H),
+        held_output(H, UT!output),
+        :catalogue(H, Sources, Ids);
 
 held_output(_, 0) :- !;
 held_output(H, W) :- :set_output(H, W);

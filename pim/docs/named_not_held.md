@@ -402,3 +402,15 @@ held leads too.
   Searched by content in every held archive member: the only `fileman` is
   GNU readline's example program. NOT HELD; a reconstruction candidate from
   TM-985's excerpt only (its chapter list), so low.
+
+## 6. Systems shown at FGCS'88, named in no report title we swept (2026-12-27)
+
+From the demonstration booklet `lit/fgcs/1988/FGCS88jp-demo/` (`literature_review_2026-12-27.md` §3), outside §4's
+sweep and counts. The held archives were not searched for them. Recorded only: none is to be built until that
+review's ranked list is done (owner, 2026-12-27, "Do recommended").
+
+- LESSON, a grammar-learning system (6B). IS3, scheduling from Japanese text, on LTB, CIL and ESP (9B).
+- The dialogue-model system, CIL on PSI-II (10B). The operating-guidance dialogue system, using LAX (11A).
+- The logic-device architecture design system (11B). Map retrieval by cooperating agents (19A).
+- QR/ESP, qualitative reasoning in ESP, Tokyo University of Science (19B).
+- LINUGA, an integrated environment for language analysis (not in the booklet: TM-1051, not on disk).

@@ -124,9 +124,10 @@ def login_com_text(held):
 HELD_READ = {}          # class id -> kl0.load_held_clauses' answer (the last install)
 
 
-def install(m, rule=False):
+def install(m, rule=False, standins=True):
     """INSTALL 1-8 on machine M; RULE: manual 3.9 1(b)'s expansion rule
-    class too (rule_class)"""
+    class too (rule_class); STANDINS: STANDIN_ADDS too (a machine that has
+    them already: False)"""
     import chal
     import fuzclust
     import mendels
@@ -134,6 +135,13 @@ def install(m, rule=False):
     import txtstrct
     import kl0 as K
     import ptfdump as P
+    if standins:
+        import drawing
+        for t in standin_templates():
+            drawing.replace(m, t)
+    # INSTALL 6 (HELD), "Save all classes using the librarian window": each
+    # has its template file, so Load finds a held proof (manual 3.3.1)
+    m.saved_classes = set()
     for p in PACKAGES:
         data = archive()['PACKAGE/%s.pak.1' % p]
         m.lib.load_ptf(data, p)
@@ -143,6 +151,7 @@ def install(m, rule=False):
         # entered here (OURS)
         for r in P.parse_bytes(data)[2]:
             K._RECORDS[r['id']] = r
+            m.saved_classes.add(r['id'])
             K.SIMPOS_MODELS[(r['id'], 'class', 'package_name', 2)] = package_name
             K.SIMPOS_MODELS[(r['id'], 'class', 'class_id', 2)] = class_id
             # the clauses asserted into the class before it was saved (the
@@ -222,6 +231,32 @@ def filter_classes(m):
         raise espc.CompileRefusal('papyrus', 'the filter classes: %r %r' % (failed, [x.refusals for x in ts]))
     for x in ts:
         m.lib.add(x)
+
+
+# Methods SIMPOS's window classes had and psi/standin lacks, for PAPYRUS's
+# sessions only (app_link.App standin_adds' form; psi/papyrus_link.py gives
+# them to its machine).  Each INTERPOLATED: the selector USAGE of the held
+# member named, the body OURS
+STANDIN_ADDS = {
+    # refresh (STRUCTURE menu): my_pdl_print.esp:76 `:message(Window,"pretty
+    # printing ...")`, my_reader.esp:41; as standard_editor's message/2
+    'pmacs_window': ''':message(Window, S) :- :echo(Window, S);
+''',
+    # Help: text_window.esp:187-189 `:read_file(Editor,FileName,_)`, then
+    # current_buffer/2 made read-only: the file's buffer visited
+    'standard_editor': ''':read_file(Editor, Path, B) :-
+        :find_file(Editor, Path), :current_buffer(Editor, B);
+''',
+}
+
+
+def standin_templates():
+    """the stand-ins of STANDIN_ADDS, compiled (app_link.App.standins)"""
+    import app_link
+
+    class Adds(app_link.App):
+        standin_adds = STANDIN_ADDS
+    return Adds().standins()
 
 
 def package_name(m):
@@ -309,7 +344,7 @@ PROVE = [('goal_select', ['click r 300 54', 'quiet']),
          # 3(b) (3.6): execute (y 525, MEASURED): "Put program to executor
          # ..." and "fail!": p_term_execute put/2 needs the P_TERM execution
          # system's string-io device open ("if the execution system is
-         # created", manual p30), which nothing here starts (papyrus.md)
+         # created", manual p30), which psi/papyrus_link.py runs on PIMOS
          ('execute', ['click l 63 525', 'quiet'])]
 # the logic system(nj) (papyrus.init): since the F6 eleventh milestone its
 # held type and macro data are read (kl0.load_held_clauses), so Load asks
@@ -317,6 +352,35 @@ PROVE = [('goal_select', ['click r 300 54', 'quiet']),
 # the theorem (before: one prompt, for `true`, then "Error : apply(true,
 # a=>(a=>b)=>b)": the data was not read)
 ROUTES = {'start': SESSION + AB + PROVE, 'manual': STEP1 + SESSION + AB + PROVE}
+# a proof the archive holds, loaded by name (manual 3.3.1): the package
+# cap_proof, the logic, macro and execution class its own.  With PIMOS:
+# psi/papyrus_link.py
+for _name in ('imp_test', 'primes'):
+    ROUTES[_name] = [('load', SESSION[0][1]),
+                     ('name', ['click l 400 820', 'quiet', 'type ' + _name, 'key enter', 'quiet']),
+                     # "type definition (...) object exist.Over load (Y/N) ?",
+                     # then ext's: the installed ones kept
+                     ('type_kept', ['type n', 'quiet']), ('ext_kept', ['type n', 'quiet']),
+                     ] + PROVE[-2:]
+# the held proof imp_test changed and saved (manual 3.3.4, 3.3.5; psi/
+# test_papyrus_edit.py): the right click selects a goal, press closes or
+# opens its reason, Delete asks (yes, its place MEASURED)
+_LOADED = ROUTES['imp_test'][:4]
+_SAVE = [('save', ['click l 60 310', 'quiet'])]
+
+
+def _press(x, y, *names):
+    return [(n, ['click r %d %d' % (x, y), 'quiet', 'click l 60 541', 'quiet']) for n in names]
+
+
+_ROOT, _INNER = (260, 54), (300, 138)
+ROUTES.update(
+    save=_LOADED + _SAVE,
+    press=_LOADED + _press(*_INNER, 'pressed') + _SAVE,
+    press_open=_LOADED + _press(*_INNER, 'pressed', 'opened') + _SAVE,
+    press_all=_LOADED + _press(*_ROOT, 'pressed', 'opened') + _SAVE,
+    delete=_LOADED + [('delete', ['click r %d %d' % _INNER, 'quiet', 'click l 60 446', 'quiet']),
+                      ('delete_yes', ['click l 150 475', 'quiet'])] + _SAVE)
 RULE_ROUTES = ('manual',)
 
 

@@ -550,8 +550,15 @@ class Census(unittest.TestCase):
         # ..) refused (receiver a slot constant) -> failure
         # the printer system (test_totals' 44 new rows): success +25, failure
         # +13, refused +3, step limit +2, exception +1
-        self.assertEqual(dict(out), {'success': 4201, 'failure': 1483, 'refused': 5928, 'step limit': 32,
-                                     'exception': 36})
+        # F6-47 (2026-12-20, a7a0's change; every changed row listed on
+        # cloud/integrate-3, 2026-12-27): 990 rows now stop on the store of an
+        # unbound variable, each the census's own argument: success -859,
+        # refused -126, failure -5; every other row ends as it did
+        # with_lock locked/2 fails on an object not locked (KWIC's held lock/3,
+        # cloud/integrate-3; every changed row listed): 2 rows, success ->
+        # failure, nothing else
+        self.assertEqual(dict(out), {'success': 3340, 'failure': 1480, 'refused': 5802, 'step limit': 32,
+                                     'exception': 1026})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -670,8 +677,9 @@ class Census(unittest.TestCase):
         # The garbage collector (S13, 2026-12-27): memory_manager is now a
         # stand-in, so the one send of it no model answers is `standin`, not
         # `simpos` (the rows are the same but for that refusal's words)
-        self.assertEqual(dict(cats), {'run': 5720, 'artefact': 5683, 'standin': 55, 'machine': 8,
-                                      'simpos': 60, 'files': 132, 'opcode': 22})
+        # F6-47 (test_totals' 990 rows): run +126, artefact -120, files -6
+        self.assertEqual(dict(cats), {'run': 5846, 'artefact': 5563, 'standin': 55, 'machine': 8,
+                                      'simpos': 60, 'files': 126, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),
@@ -701,7 +709,8 @@ class Census(unittest.TestCase):
         # F6 seventeenth (2026-12-26): (2,158, 2,125), the 19 'no slot' rows
         # that reach the step limit first under the kernel's new (test_totals)
         # F6 eighteenth (2026-12-27, F6-40's 40,000 steps): (2,177, 2,144) again
-        self.assertEqual(S.supplied(self.m, self.rows), (2177, 2144))
+        # F6-47: (2,171, 2,138), six such rows stop at a store before it
+        self.assertEqual(S.supplied(self.m, self.rows), (2171, 2138))
 
     def test_boot_path_first_stops(self):
         # the first stop of each boot-path method run alone (directed by
@@ -716,9 +725,10 @@ class Census(unittest.TestCase):
         self.assertEqual(by[('pseudo_csp_pes', 'impl/3')],
                          ('refused', 'send get_contents_with_key/2 to 0 (a slot constant)'))
         # (step 2: list put_contents/2; the census mounts no file system,
-        # test_csp_impl.py does)
+        # test_csp_impl.py does; since F6-47, 2026-12-20, it stops before
+        # that, storing the census's unbound window)
         self.assertEqual(by[('pseudo_csp_pes', 'create/5')],
-                         ('refused', 'directory retrieve/3: no file system is mounted (root 0 (a slot constant))'))
+                         ('exception', "('illegal_input', 'an unbound variable stored in a slot win')"))
         # (step 2: stream_set create/2)
         self.assertEqual(by[('pseudo_mpsi_csp_main_program', 'go/1')],
                          ('refused', 'send simpos##date:now/2 (class class not loaded)'))

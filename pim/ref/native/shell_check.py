@@ -425,6 +425,19 @@ scsi.kl1; injections OBSERVED in ref/pimm/test_scsi_targets.py's header):
             scan's configuration, blocks written and read, errors, tape
             records, filemarks, spacing; then the images' bytes checked
             on the host
+  mfep      two FEPs on the SCSI and a remote one (mfep.kl1;
+            demo.py --fep, --node): number_of_feps 2, each FEP's own
+            node name, files and window through general_request(1, ..)
+            and general_request(0, "FAR", ..); a node nobody has and a
+            FEP number past the last are abnormal
+  pfs       the PIMOS file system (ref/pimosfs/) on a disk image, used
+            by KL1 goals through its service pimos_file on every node;
+            then the image read without it, and a stop after every write
+            (and inside every log write) of the whole session recovered
+  pfs2      two disks cut in the middle of case pfs: mounted, recovered
+            by the KL1 code; and a volume filled up
+  pfskappa  Kappa-P's own client (HELD, io_pimos.kl1) on it; two volumes
+            linked
   scsiuser  the same request by user pimos is refused (HELD, the
             server's protection)
 
@@ -465,6 +478,7 @@ docs/shell_probe_2026-12-23_rows2-7/run.sh use it.
 """
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -1310,6 +1324,204 @@ CASE_FOLLOW = {'passwd': [
     ('passold', ['--home', '<home>'], ['<wait-exit 120>'],
      ['Login procedure starts.Login incorrect'], 2)]}
 
+# more than one FEP (2026-12-27), mfep.kl1: FEP number 1 on the SCSI and
+# the node FAR behind FEP 0 (ref/pimm/fep_multi.py), their files afresh
+CASE_FILE['mfep'] = os.path.join(PIM, 'docs', 'shell_probe_2026-12-27_leftovers', 'mfep.kl1')
+CASE_ARGS['mfep'] = ['--home', '{out}/mfep_home', '--fep', 'SLAVE', '--node', 'FAR']
+CASE_FRESH['mfep'] = tuple('mfep_home-fep/%s/sys/user/pmpsi/who.txt.%d' % (n, v)
+                           for n in ('SLAVE', 'FAR') for v in (1, 2))
+_MFEP = [('n(R)', 'R = normal(2)'), ('host(own,R)', 'R ="PSI"'), ('host(1,R)', 'R ="SLAVE"'),
+         ('host({0,"FAR"},R)', 'R ="FAR"'), ('host({0,"NONE"},R)', 'R = abnormal'),
+         ('host(2,R)', 'R = abnormal'),
+         ('write(1,"on one",R)', 'R = normal(normal("SLAVE::>sys>user>pmpsi>who.txt.1"))'),
+         ('write({0,"FAR"},"on far",R)', 'R = normal(normal("FAR::>sys>user>pmpsi>who.txt.1"))'),
+         ('read(own,R)', 'R = open(abnormal)'), ('read(1,R)', 'R = normal("on one")'),
+         ('read({0,"FAR"},R)', 'R = normal("on far")'), ('read(2,R)', 'R = file(abnormal)'),
+         ('conn(1,R)', 'R = normal(1)'), ('over(R)', 'R ={normal("again"),normal("on far")}'),
+         ('mix(R)', 'R ={"PSI","SLAVE","FAR",normal("again"),normal("on far")}')]
+CASES['mfep'] = (compile_listener('mfep') + [x for g, _r in _MFEP
+                                             for x in ('mfep:%s.' % g, '<wait R 15>', '<sleep 0.5>')] +
+                 ['mfep:win(1,R).', '<wait [FEP SLAVE] name? 15>', '%fep SLAVE bob', '<wait normal("bob") 15>',
+                  'mfep:win({0,"FAR"},R).', '<wait [FEP FAR] name? 15>', '%fep FAR amy',
+                  '<wait normal("amy") 15>', 'exit.', '<wait Shell>> 15>', 'quit'],
+                 [r for _g, r in _MFEP] + ['[FEP SLAVE] name?', 'R = normal("bob")', '[FEP SLAVE] thanks',
+                                           '[FEP FAR] name?', 'R = normal("amy")', '[FEP FAR] thanks'])
+
+# the PIMOS file system (2026-12-27, ref/pimosfs/README.md): its modules
+# compiled and its service started, then goals at the Listener
+PFS = os.path.join(PIM, 'ref', 'pimosfs')
+CASE_SETUP = {}
+
+
+def pfs_session(goals, tests=('pfst',)):
+    """goals: [(goal, what the Listener shows for its R)]"""
+    mods = ('pfsd', 'pfsl', 'pfsv', 'pfsc', 'pfs') + tests
+    return (['<wait Shell>> 120>', 'compile', '!package work'] + list(mods) + ['!exit', '<wait COMPILE> 100>'] +
+            ['work::pfs:go &', '<wait Shell>> 20>', 'listener', '<wait [1] 60>', 'default_package(work).',
+             '<wait [2] 20>', 'print_depth(20).', 'print_length(100).', '<wait [4] 20>'] +
+            [x for g, _w in goals for x in ('%s.' % g, '<wait R 30>', '<sleep 0.3>')] +
+            ['exit.', '<wait Shell>> 20>', 'quit'], [w for _g, w in goals])
+
+
+def pfs_args(disk, tests=()):
+    return ['--user', 'super_pimos', '--disk', disk] + [
+        x for m in ('pfsl', 'pfsv', 'pfsc', 'pfs', 'pfst') for x in ('--file', os.path.join(PFS, m + '.kl1'))] + [
+        x for t in tests for x in ('--file', t)]
+
+
+# a collection on every node: PIMOS reports what waits for ever and aborts
+# its job, so a stream the service forgot to close shows
+PFS_GC = [('pfst:gc(R)', 'R = normal'), ('pfst:gc(R)', 'R = normal')]
+
+
+def req(text, result='normal'):
+    return 'pfst:one({%s},R)' % text, 'R = %s' % result
+
+
+for _c in ('pfs', 'pfs2', 'pfskappa'):
+    CASE_FILE[_c] = os.path.join(PFS, 'pfsd.kl1')
+CASE_ARGS['pfs'] = pfs_args('{out}/pfs.img,blocks=8192,journal={out}/pfs.journal')
+CASE_FRESH['pfs'] = ('pfs.img', 'pfs.journal')
+CASES['pfs'] = pfs_session([
+    req('format,2,0,{3,512,64,64}'), req('format,2,0,{3,500,64,64}', 'abnormal(bad_shape)'), req('mount,r,2,0'),
+    ('pfst:fill(">f",R)', 'R =[normal,1000,3000,same(3000),same(50),normal(3000),normal]'),
+    ('pfst:tree(R)', 'R =[normal(normal,normal,normal),data(2,0),{abnormal(exists),abnormal(not_empty),'
+     'abnormal(into_itself),normal},[".","..","y"],[".","..","f","a","c"],normal(abnormal(no_file)),data(1,0),'
+     '{abnormal(not_empty),normal,normal,normal},[".","..","f"],abnormal(no_file)]'),
+    ('pfst:many(">d",70,R)', 'R = normal(70,72)'), ('pfst:less(">d",70,R)', 'R ={63,9,directory(2,2048)}'),
+    ('pfst:big(R)', 'R =[normal,6000,6000,same(6000),same(6000),zeros(10),normal(106000),normal]'),
+    ('pfst:share(R)', 'R =[[1,1,1,1],[2,2,2,2],[3,3,3,3],[4,4,4,4]]'), ('pfst:race(20,R)', 'R = kept(all)'),
+    ('pfst:names(R)', 'R =[[data,data,data,data],normal,[abnormal(no_file),abnormal(no_file),abnormal(no_file),'
+     'abnormal(no_file)],normal,[directory,directory,directory,directory],normal]'),
+    ('pfst:busy(R)', 'R =[normal,same(3000),-4,abnormal(no_file),0]'),
+    req('dismount,r')] + PFS_GC + [req('list,">"', 'abnormal(no_volume)'), req('mount,r,2,0'),
+    ('pfst:back(R)', 'R ={[same(6000),same(6000),normal(106000)],same(3000)}'),
+    ('pfst:dirty(R)', 'R =[normal,500]')])
+
+
+def pfs_volume(path, base=0, failed=False):
+    sys.path.insert(0, PFS)
+    import pfs_check
+    with open(path, 'rb') as f:
+        return pfs_check.Volume(f.read(), base, failed)
+
+
+def pfs_images(text, _err, _n):
+    """the image left without a dismount, and every stop on the way to it"""
+    out = os.path.dirname(re.search(r'unit 2: disk (.*)', text).group(1))
+    v = pfs_volume(os.path.join(out, 'pfs.img'))
+    bad = list(v.wrong)
+    want = {'>d', '>f', '>big', '>sh', '>race', '>late'} | {'>d>file%03d' % i for i in range(0, 70, 10)}
+    if set(v.paths) != want or v.clean:
+        bad.append('the names on the disk: %r' % sorted(set(v.paths) ^ want))
+    elif v.contents(v.paths['>f']) != bytes((i * 7 + 5) % 251 for i in range(3000)):
+        bad.append('the bytes of >f')
+    import pfs_check
+    stops, vols, states, wrong = pfs_check.crash(os.path.join(out, 'pfs.journal'), 0)
+    if states < 150:
+        bad.append('only %d updates in %d stops' % (states, stops))
+    return bad + wrong[:3]
+
+
+CASE_CHECK['pfs'] = pfs_images
+
+
+# a failure in the middle of an update: of case pfs's journal, the disk as
+# it was with one block of three written of a log, and with all three
+def pfs_cut(out, n):
+    if not os.path.exists(os.path.join(out, 'pfs.journal')):
+        print(drive('pfs', n, out, False)[1], flush=True)
+    sys.path.insert(0, PFS)
+    import pfs_check
+    ws = list(pfs_check.writes(os.path.join(out, 'pfs.journal')))
+    v = pfs_volume(os.path.join(out, 'pfs.img'))
+    logs = [k for k, (at, d) in enumerate(ws) if (at - 8) % (v.size * 2) < v.logs and len(d) == 3 * 512]
+    def cut(n, name):
+        img = os.path.join(out, 'pfs_%s.img' % name)
+        shutil.copy(os.path.join(out, 'pfs.img'), img)
+        pfs_check.main(['--cut', os.path.join(out, 'pfs.journal'), n, img])
+        shutil.copy(img, img + '.was')
+        return sum(p.startswith('>d>') for p in pfs_volume(img).paths)
+    # an unlink of >d's: its first block alone says that the file has no
+    # name left, while the directory still has it
+    for k in logs[len(logs) // 2:]:
+        if cut('%d.1' % k, 'torn') > cut('%d' % (k + 1), 'whole') > 20:
+            break
+
+
+CASE_SETUP['pfs2'] = pfs_cut
+CASE_ARGS['pfs2'] = pfs_args('{out}/pfs_torn.img') + ['--disk', '{out}/pfs_whole.img,unit=3']
+CASES['pfs2'] = pfs_session([
+    req('mount,r,2,0', 'normal(recovered)'), ('pfst:count(">d",R)', 'R = '), req('dismount,r'),
+    req('mount,w,3,0', 'normal(recovered)'), ('pfst:count(">d",R)', 'R = '),
+    ('pfst:fill(">g",R)', 'R =[normal,1000,3000,same(3000),same(50),normal(3000),normal]'), req('dismount,w'),
+    # a volume of 84 blocks filled
+    req('format,2,6144,{1,128,64,32}'), req('mount,s,2,6144'),
+    ('pfst:smalls(R)', 'R = done'), ('pfst:full(s,R)', 'R =[88000,abnormal(volume_full),same(8000),normal,normal,normal,87]'), req('dismount,s'),
+    # who may do what: user 5 cannot write the root directory; 6, of the
+    # file's group, reads it only; 9 neither, until its owner says so
+    ('pfst:perm(6600,R)', 'R =[{abnormal(no_permission),normal,normal},abnormal(refused),{abnormal(no_permission),'
+     'abnormal(no_permission),abnormal(no_permission)},abnormal(no_permission),abnormal(no_permission),normal,4]')] + PFS_GC + [req('stop')] + PFS_GC)
+
+
+def pfs_recovered(text, _err, _n):
+    out = os.path.dirname(re.search(r'unit 2: disk (.*)', text).group(1))
+    bad, seen, before = [], [int(x) for x in re.findall(r'\] +R = (\d+)\n', text)], []
+    for name in ('torn', 'whole'):
+        img = os.path.join(out, 'pfs_%s.img' % name)
+        was, now = pfs_volume(img + '.was'), pfs_volume(img, failed=True)
+        bad += was.wrong + now.wrong
+        before.append(2 + sum(p.startswith('>d>') for p in was.paths))
+        if not was.incomplete == (name == 'torn') or not now.clean:
+            bad.append('%s: %d incomplete, clean %d' % (name, was.incomplete, now.clean))
+        if set(now.paths) - {'>g'} != set(was.paths):
+            bad.append('%s: the names after the recovery' % name)
+    if seen != before or before[0] == before[1]:
+        bad.append('the Listener counts %r, the images hold %r' % (seen, before))
+    return bad + pfs_volume(os.path.join(out, 'pfs_torn.img'), 6144).wrong
+
+
+CASE_CHECK['pfs2'] = pfs_recovered
+
+
+# Kappa-P's own client of this file system (HELD), and two volumes
+def kappa_sources(out, _n):
+    import tarfile
+    import io
+    tar = os.path.join(PIM, 'docs', 'nonlocal', 'ifs', 'kbms-clp', 'pimos', 'kappa-p.tar.Z')
+    raw = subprocess.run(['gzip', '-dc', tar], stdout=subprocess.PIPE, check=True).stdout
+    with tarfile.open(fileobj=io.BytesIO(raw)) as t:
+        for m in t:
+            if os.path.basename(m.name) in ('io_pimos.kl1', 'file_info_pimos.kl1') and m.isfile():
+                with open(os.path.join(out, os.path.basename(m.name)), 'wb') as f:
+                    f.write(t.extractfile(m).read())
+
+
+CASE_SETUP['pfskappa'] = kappa_sources
+CASE_FRESH['pfskappa'] = ('pfsk.img',)
+CASE_ARGS['pfskappa'] = pfs_args('{out}/pfsk.img,blocks=8192', (
+    '{out}/file_info_pimos.kl1', '{out}/io_pimos.kl1', os.path.join(PFS, 'pfsk.kl1')))
+CASES['pfskappa'] = pfs_session([
+    req('format,2,0,{2,512,64,64}'), req('format,2,4096,{2,512,64,64}'), req('mount,r,2,0'), req('mount,k,2,4096'),
+    req('mkdir,">vol",493'), req('connect,k,">vol"'), req('mkdir,">vol>in",493'),
+    req('list,">vol>in>..>.."', 'normal([{".",63},{"..",63},{"vol",62}])'),
+    req('rmdir,">vol"', 'abnormal(not_empty)'), req('move,">vol>in",">x"', 'abnormal(other_volume)'),
+    req('dismount,r', 'abnormal(volumes_mounted)'),
+    ('pfsk:kappa(R)', 'R =[normal,0,normal,12288,normal,normal,normal(same(4096)),normal(same(4096)),out_of_bounds,normal]'),
+    req('dismount,k'), req('list,">vol"', 'normal([{".",62},{"..",63}])'), req('mount,k,2,4096'),
+    ('pfsk:kappa2(R)', 'R =[normal,12288,normal,same(4096)]'), req('dismount,k'), req('dismount,r')] + PFS_GC + [req('stop')],
+    ('pfst', 'file_info_pimos', 'io_pimos', 'pfsk'))
+
+
+def pfs_two(text, _err, _n):
+    img = re.search(r'unit 2: disk (.*)', text).group(1)
+    k = pfs_volume(img, 4096)
+    page = bytes((i * 7 + 2) % 251 for i in range(4096))
+    return pfs_volume(img).wrong + k.wrong + ([] if k.contents(0)[8192:] == page else ['page 2 of file 0'])
+
+
+CASE_CHECK['pfskappa'] = pfs_two
+
 
 def drive(name, n, out_dir, verbose, where=None):
     """One case, then its CASE_FOLLOW sessions."""
@@ -1337,6 +1549,8 @@ def drive1(name, n, out_dir, verbose, where, home):
     err = os.path.join(out_dir, 'err_%s.txt' % name)
     with open(os.path.join(out_dir, 'script_%s.txt' % name), 'w') as f:
         f.write('\n'.join(script) + '\n')
+    if name in CASE_SETUP:
+        CASE_SETUP[name](out_dir, n)
     env = dict(os.environ)
     env.update(CASE_ENV.get(name, {}))
     env.setdefault('M5_CACHE', os.path.expanduser('~/pim-checkpoints/slim.pkl'))
@@ -1436,7 +1650,11 @@ def drive1(name, n, out_dir, verbose, where, home):
         else:
             k = i + len(c)
     if name in CASE_CHECK:
-        found = CASE_CHECK[name](text, open(err).read(), n)
+        try:
+            found = CASE_CHECK[name](text, open(err).read(), n)
+        except Exception as e:
+            # nothing there to check: a failure of the case, not of the run
+            found = ['the check stopped: %s: %s' % (type(e).__name__, e)]
         if found:
             why = (why + '; ' if why else '') + '; '.join(found)
     secs = time.time() - t0

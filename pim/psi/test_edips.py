@@ -10,17 +10,23 @@ token and the levels of operators (TR-087 p8).  The edits of the drive
 part goes with its separator are INFERENCE.
 
 Injections, OBSERVED 2026-12-27 (tools/injections/edips.json, re-run by
-tools/inject_run.py), 10 of 10 caught:
-  separator_left: test_kill_takes_the_separator, test_the_steps, test_the_text_at_the_end
-  meta_is_plain: test_the_text_at_the_end
+tools/inject_run.py), 16 of 16 caught:
+  separator_left: test_kill_takes_the_separator, test_the_steps, test_the_text_at_the_end, test_undo_of_each_change
+  meta_is_plain: test_run_and_undo, test_the_text_at_the_end
   any_gap_is_operator: test_kill_takes_the_separator, test_the_text_at_the_end
   unmatched_raises: test_failsoft
   move_one_early: test_move
-  grammar_ignored: test_a_user_grammar, test_kill_takes_the_separator, test_move, test_six_categories, test_the_steps, test_the_text_at_the_end, test_tokens, test_widening
+  grammar_ignored: test_a_user_grammar, test_kill_takes_the_separator, test_move, test_six_categories, test_the_steps, test_the_text_at_the_end, test_tokens, test_undo_of_each_change, test_widening
   target_not_reversed: test_the_target_is_reversed
   menu_columns: test_editor_menu
   old_file_written: test_messages, test_the_text_at_the_end
   yank_the_first: test_the_text_at_the_end
+  band_shows_title: test_the_status_band
+  macro_steps_apart: test_run_and_undo
+  macro_ignored: test_run_and_undo
+  undo_keeps_target: test_run_and_undo, test_undo_of_each_change
+  undo_counts_nothing: test_undo_of_each_change
+  any_macro_order: test_reading
 """
 import os
 import sys
@@ -98,6 +104,12 @@ class Screens(unittest.TestCase):
         self.assertEqual(line('3_visit', 26, 520, 10), 'reading...')
         self.assertEqual(line('3_visit', 26, 538, 36), '>sys>user>pmpsi>denwa.esp >read end')
 
+    def test_the_status_band(self):
+        """TM-125 p4 Fig. 2: the band's box holds the mode line"""
+        self.assertEqual(line('3_visit', 306, 972, 38), 'EDIPS(string)[61,28] >sys>user>pmpsi>d')
+        self.assertEqual(line('4_structure', 306, 972, 16), 'EDIPS(structure)')
+        self.assertEqual(line('16_written', 306, 972, 13), 'EDIPS(string)')
+
     def test_the_target_is_reversed(self):
         ls = pane('4_structure', 4)
         self.assertEqual(ls[2][:9], ':??????(O')
@@ -142,6 +154,52 @@ def text(s, point, mode='structure', grammar=None):
         t.grammar = E.Grammar(grammar)
     t.click(s.index(point))
     return t
+
+
+class Customization(unittest.TestCase):
+    """TR-057 p9: "customization with macro definition", "recovery"; their
+    form OURS"""
+    MACROS = """% my macros
+macro(t, [wider, duplicate]).
+macro(g, [meta_kill, "true"]).
+macro(x, [move]).
+macro(y, kill).
+macro(w, [mode, "(a,b)", mode]).
+"""
+
+    def test_reading(self):
+        self.assertEqual(E.macros(self.MACROS), {20: ['wider', 'duplicate'], 7: ['meta_kill', ('put', 'true')],
+                                                 23: ['mode', ('put', '(a,b)'), 'mode']})
+
+    def test_run_and_undo(self):
+        """typed in the editor: a macro as a key, C-u for all of it"""
+        import drawing as D
+        keys = [('one', ['ctrlkey t', 'quiet']), ('undo', ['ctrlkey u', 'quiet']), ('two', ['ctrlkey g', 'quiet'])]
+        old, E.TRIP = E.TRIP, E.TRIP[:4] + [('at', E.click(E.LINE3, 21))] + keys + [
+            ('save', E.menu('file_name') + D.typed('m') + E.menu('write_file'))]
+        try:
+            sess, _s, _f = E.run(files={'denwa.esp': E.DENWA + '\n', 'edips.mac': self.MACROS})
+        finally:
+            E.TRIP = old
+        t = sess.m.edips[1]
+        want = E.DENWA.replace(':stay(Obj,X,Y),', ':true,')     # `:` is a level of its own
+        self.assertEqual(t.text, want)
+        self.assertEqual(len(t.undone), 1)
+        t.undo()
+        self.assertEqual(t.text, E.DENWA)
+
+    def test_undo_of_each_change(self):
+        t = text('f(a,b,c)', 'b')
+        t.step(t.order, 'kill')
+        t.step(t.insert, 'x')
+        t.step(t.order, 'kill')                 # no target: no change, nothing to take back
+        self.assertEqual(len(t.undone), 2)
+        t.undo()
+        self.assertEqual(t.text, 'f(a,c)')
+        t.undo()
+        self.assertEqual((t.text, t.text[slice(*t.target)]), ('f(a,b,c)', 'b'))
+        t.undo()
+        self.assertEqual(t.text, 'f(a,b,c)')
 
 
 class Transducer(unittest.TestCase):

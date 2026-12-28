@@ -177,9 +177,11 @@ add_last(E, Object, Key, E) :-
 % marked vector is frozen whole, so the element keeps it when the caller is
 % backtracked over (k_sim_mnu1.esp read_end/5 `cut_and_fail`).  Before, the
 % add refused.
-kept(X, F) :- bound(X), X = [_ | _], !, freeze({'$$list', X}, F);
+% (F6-46: list/1, as a list the caller froze itself is no list, and is kept)
+kept(X, F) :- list(X), !, freeze({'$$list', X}, F);
 kept(X, X);
-given(F, X) :- heap_vector(F, 2), first(F, T), T == '$$list', !, second(F, L), melt(L, X);
+% (F6-45, 2026-12-20: the vector is what was frozen, so it is what is melted)
+given(F, X) :- heap_vector(F, 2), first(F, T), T == '$$list', !, melt(F, G), second(G, X);
 given(X, X);
 find(E, Object, Key) :-
         E \== '$$void',

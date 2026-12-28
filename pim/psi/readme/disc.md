@@ -24,11 +24,15 @@ runs now.** `python3 -I psi/disc.py run --route syntax` takes
 ex_bunkaiseki from the system menu (the held login.com's item
 `jo_exk##exec_bunkaiseki`): it reads Data:test.doc into the data pool
 (sentence.esp) and **stops in the held code**: `exception:
-('illegal_input', 'add on _G..')` at tjbunmyaku##sentence @e0. The held
+('illegal_input', 'an unbound variable stored in a heap vector ..')`
+under tjbunmyaku##sentence @df (since decision F6-47, 2026-12-27; before,
+`'add on _G..'` at @e0, the next goal of the same clause). The held
 test.doc has two empty lines before each title; sen_set/10 reads empty
 lines as states sen -> para -> para2 -> chap, and only `chap` ends a
 chapter. After two (para2) the title line falls to the last clause,
-whose `BN2 is BN + 1` meets the BN the para2 clause left unbound: the
+which files the sentence under the Para the para2 clause left unbound
+(a key in our list_index's entry) and whose `BN2 is BN + 1` meets the BN
+it left unbound: either way the
 firmware's illegal-input exception (kl0.Trapped), which nothing catches
 (no SIMPOS handler is modelled). A FINDING in held code and held data,
 like Utter's held route (checked again 2026-12-27, "Gap G2" below: not
@@ -292,3 +296,28 @@ lines; an unbound operand taken as 0). 2026-12-26: three added for route syntax
 (eq_not_builtin, test_doc_not_repaired, exception_not_the_stop); the
 earlier eleven now also fail the new route tests (test_repair_route, and
 title_not_put / less_than_not_builtin test_pool_route_parsed).
+
+## The nemuri text (2026-12-27)
+
+`psi/disc_nemuri.py` (test `psi/test_disc_nemuri.py`) runs DISC's own demonstration text against the analysis printed
+at FGCS'92 (`docs/literature_review_2026-12-27.md` §2.1). Chapter 2 of the held DATA/nemuri_a.data is the booklet's
+14-sentence text; DATA/nemuri_d.data (HELD) is its final tree, equal to the PRINTED one (test_held_trees).
+
+- **The display: matches.** The held demo_disp's "display", chapter 2, draws 1 説明 ((2 並列 3) 順接 4), the booklet's
+  tree over the four paragraphs (`docs/simpos/screens/disc_nemuri_6_chapter.png`). Two OURS steps: display2.data is
+  given nemuri_d.data's text (the held line naming `<file>_d.data` is commented out, demo_disp.esp:163), and the system
+  menu gets an item for tjbunmyaku##demo_disp.
+- **The generator: gives every printed tree** (struct process/4 on each paragraph's relation sequence). With the
+  printed marks, `2 @` leaves only the printed tree for paragraph 1, and `[5 .. 7]` drops two of paragraph 2's five.
+- **FINDING: the held scorer does not choose the printed trees.** Without the marks it puts the printed tree first for
+  paragraph 3 only; for the chapter and paragraphs 1, 2 and 4 it comes last (scores -21, -1, -11, -2). The booklet's rules score
+  -1 each; the held struct_rule takes -10 for a table hit. The scorer itself is checked: `through` rewrites the held
+  bunmyaku.view exactly. With the held segrule.tbl empty (0 bytes), the marks cannot come from the release, so
+  the printed analysis cannot be reached from the text. INFERENCE: the demonstration used rules that were not released.
+
+Open:
+1. The first click after "display" is answered "set the chapter number again", and the message waits for a click
+   (OBSERVED; whether the PSI did this is not known).
+2. After the chapter is drawn, a click on `all` or `intra` in the execute window closes the menu window and draws
+   nothing (OBSERVED). `all` should draw the whole 14-sentence tree, the booklet's figure 2. Cause not found: the
+   window stand-ins, or the click's reading.

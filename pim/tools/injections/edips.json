@@ -12,7 +12,8 @@
    "expect": [
     "test_kill_takes_the_separator",
     "test_the_steps",
-    "test_the_text_at_the_end"
+    "test_the_text_at_the_end",
+    "test_undo_of_each_change"
    ]
   },
   {
@@ -21,6 +22,7 @@
    "old": "        if meta:\n            t = self.wider(t)",
    "new": "        if False:\n            t = self.wider(t)",
    "expect": [
+    "test_run_and_undo",
     "test_the_text_at_the_end"
    ]
   },
@@ -65,6 +67,7 @@
     "test_the_steps",
     "test_the_text_at_the_end",
     "test_tokens",
+    "test_undo_of_each_change",
     "test_widening"
    ]
   },
@@ -99,10 +102,65 @@
   {
    "name": "yank_the_first",
    "file": "psi/edips.py",
-   "old": "        t.insert(t.kills[k - 1])",
-   "new": "        t.insert(t.kills[0])",
+   "old": "        t.step(t.insert, t.kills[k - 1])",
+   "new": "        t.step(t.insert, t.kills[0])",
    "expect": [
     "test_the_text_at_the_end"
+   ]
+  },
+  {
+   "name": "band_shows_title",
+   "file": "psi/edips/program.esp",
+   "old": "        :set_title(E!superior, E!superior!title),\n        banded(E);",
+   "new": "        :set_title(E!superior, E!superior!title);",
+   "expect": [
+    "test_the_status_band"
+   ]
+  },
+  {
+   "name": "macro_steps_apart",
+   "file": "psi/edips.py",
+   "old": "            t.step(t.macro, t.macros[code])",
+   "new": "            for o in t.macros[code]:\n                t.step(t.macro, [o])",
+   "expect": [
+    "test_run_and_undo"
+   ]
+  },
+  {
+   "name": "macro_ignored",
+   "file": "psi/edips.py",
+   "old": "        if code in t.macros:",
+   "new": "        if False:",
+   "expect": [
+    "test_run_and_undo"
+   ]
+  },
+  {
+   "name": "undo_keeps_target",
+   "file": "psi/edips.py",
+   "old": "            self.text, self.point, self.target = self.undone.pop()",
+   "new": "            self.text, self.point, _t = self.undone.pop()",
+   "expect": [
+    "test_run_and_undo",
+    "test_undo_of_each_change"
+   ]
+  },
+  {
+   "name": "undo_counts_nothing",
+   "file": "psi/edips.py",
+   "old": "        if self.text != old[0]:",
+   "new": "        if True:",
+   "expect": [
+    "test_undo_of_each_change"
+   ]
+  },
+  {
+   "name": "any_macro_order",
+   "file": "psi/edips.py",
+   "old": "        if all(isinstance(o, tuple) or o in MACRO_ORDERS for o in orders):",
+   "new": "        if True:",
+   "expect": [
+    "test_reading"
    ]
   }
  ]

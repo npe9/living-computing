@@ -1,0 +1,23 @@
+% The KL1 program of docs/tutorial.md (OURS, 2026-12-27).
+% As supplied it has two faults, for sessions 3 and 4 to find.
+:- module squares.
+:- public total/2, stuck/1, spread/2.
+
+% the sum of the squares of 1..N
+total(N,S) :- true | numbers(1,N,L), sum(L,0,S).
+
+numbers(I,N,L) :- I < N | L=[I|T], J:=I+1, numbers(J,N,T).
+numbers(N,N,L) :- true  | L=[].
+
+sum([X|T],A,S) :- true | B:=A+X*X, sum(T,B,S).
+sum([],   A,S) :- true | S=A.
+
+% a reader whose writer never ends the list
+stuck(S) :- true | L=[1,2|_], sum(L,0,S).
+
+% count to N on every node; the answers are the nodes' numbers
+spread(N,R) :- true | current_node(_,P), each(0,P,N,R).
+each(K,P,N,R) :- K < P | R=[X|T], count(N,K,X)@node(K), J:=K+1, each(J,P,N,T).
+each(P,P,_,R) :- true  | R=[].
+count(0,K,X) :- true  | X=K.
+count(N,K,X) :- N > 0 | M:=N-1, count(M,K,X).

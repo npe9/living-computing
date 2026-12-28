@@ -84,6 +84,8 @@ placement estimate, seeds 1-4 (mean). ns / µinstr = cycles / mean Fmax.
 | adee8b46 | the CU's Harvard step on F1: the I-cache beside the D-cache (`f5_cu.md` "Harvard"; stand-in's I port on its own copy) | 2.041 | 58,357 | 12,156 | 118 | 28.8 / 27 | 35.9 / 22 | 27.3 / 24 | 10.36, 10.54, 10.71, 10.36 (10.49) | 11.62, 11.56, 11.05, 11.74 (11.49) | 195 | 178 |
 | P1 + P3 (below) | step 3 + F1 + Harvard, rule 21 (b) from the eop word's fields, the end's pc the cycle after | 2.041 (every count equal to Harvard's) | 55,886 | 12,232 | 118 | 30.0 / 24 | 41.5 / 26 | 24.9 / 24 | 10.45, 9.90, 10.04, 10.38 (10.19) | 11.89, 11.10, 12.05, 11.67 (11.68); seeds 5-8: 11.19, 11.85, 12.41, 12.22 (8 seeds 11.80) | 200 | 175 (8 seeds 173) |
 | chain dropped (measure only) | the same tree with the eop chain dropped (`offerS`'s guard `False`: step 2's boundary on F1 + Harvard) | 2.132 (scaled by the plain runs) | 52,156 (no stops) | - | 118 | - | - | 24.5 / 23 | - | 12.31, 13.11, 11.51, 11.71 (12.16); seeds 5-8: 13.12, 12.07, 11.80, 12.21 (8 seeds 12.23) | - | 175 (8 seeds 174) |
+| 7ff66f01 = P1 + P3, measured again 2026-12-27 on the cloud tools ("The split" below) | the base for the next row | 2.041 | 55,424 (no stops) | 12,147 | 118 | - | - | 26.7 / 24 | - | 11.66, 12.07, 12.61, 11.11 (11.86); seeds 5-8: 11.68, 11.74, 12.56, 11.64 (8 seeds 11.88) | - | 172 (8 seeds 172) |
+| ef95d356, the split (below) | R and S two stages | 1.920 | 65,033 (no stops) | 13,834 | 120 | - | - | 23.8 / 22 | - | 12.56, 11.71, 11.58, 11.91 (11.94); seeds 5-8: 12.47, 12.26, 11.71, 12.03 (8 seeds 12.03) | - | 161 (8 seeds 160) |
 | end kept (measure only) | no chain (doE's offer test `&&& False`), but the run still ends in the eop word's cycle (`endNow` with P3) | 2.055 (scaled) | - | - | 118 | - | - | - | - | 10.66, 10.09, 10.64, 10.57 (10.49) | - | 196 |
 
 (DP16KD: the WCS 112-114, the decode entries 2, stags 2, anext 1. The
@@ -410,6 +412,60 @@ was measured before F1 and the Harvard step, and its 167 ns is not on offer
 here: the same boundary on this tree gives 174-175 ns. The third option
 (no chain, the end kept in the eop cycle) is the slowest: its depth is not
 reported (one build), its Fmax 10.5 MHz.
+
+## The split of R and S (2026-12-27): the decision
+
+R and S as two modules, each with its own latch (`f5_pipeline.md` "The
+split"), judged by the owner's rule: the no-stops Fmax critical path may not
+grow by more than 10% unless the cycles pay for it, against the base
+measured with the same tools.
+
+**Tools.** A cloud machine: bsc 2026.01 (build 9bd39e6f), Yosys 0.51+17
+(oss-cad-suite 2025-03-13), nextpnr-ecp5 0.6 (Ubuntu 0.6-3build5). Near the
+versions in "Method", not the same builds, so 7ff66f01 was measured again:
+11.86 MHz at seeds 1-4 (recorded above: 11.68), depth 26.7 (24.9), LUT4
+55,424 (55,886). Compare the split only with that row. This nextpnr stops on
+Yosys's `$scopeinfo` cells (names of flattened modules, no logic);
+`run_kl1_fit.sh` now deletes them.
+
+| No stops | base 7ff66f01 | split ef95d356 | change |
+|---|---|---|---|
+| Bluesim cycles, the counted boot | 2,233,873,504 | 2,101,497,746 | -5.9% |
+| cycles a microinstruction | 2.041 | 1.920 | |
+| Fmax, seeds 1-4 (mean) | 11.66, 12.07, 12.61, 11.11 (11.86) | 12.56, 11.71, 11.58, 11.91 (11.94) | +0.7% |
+| Fmax, seeds 5-8 | 11.68, 11.74, 12.56, 11.64 | 12.47, 12.26, 11.71, 12.03 | |
+| Fmax, 8 seeds (mean) | 11.88 | 12.03 | +1.2% |
+| ns a microinstruction, 4 seeds (8) | 172 (172) | 161 (160) | -6.5% (-7.1%) |
+| depth, cost / levels | 26.7 / 24 | 23.8 / 22 | -11% |
+| LUT4 / FF / DP16KD | 55,424 / 12,147 / 118 | 65,033 / 13,834 / 120 | +17% / +14% / +2 |
+
+**Decision: kept.** The clock is not lengthened (the +1% is inside the seed
+spread: read it as equal), so the rule does not need the cycle gain, which
+is all won: 172 -> 161 ns.
+
+What it costs is area: 9,600 LUT4 (65,033 of the 85F's 83,640). By the
+source it should be R's result latch, the second watch and the muxes between
+them (not measured piece by piece).
+
+The deepest paths now: the bench's `endR04` (P3's register) through the
+boundary into S's watch (`m_endR04 -> m_ss_w_hzI`), 23.8 / 19, and E's own
+word (WCS -> MDR / MAR), 23.8 / 22.
+
+Two choices measured on the way (first 1,000,000 instructions, untraced;
+base 11,700,786 cycles):
+
+| Variant | Cycles | Fmax no stops |
+|---|---|---|
+| S takes R's bundle the cycle after E took the one before (abd75654) | 11,144,288 | 11.21, 11.27, 11.12, 11.39 (11.25) |
+| ... in that cycle (kept) | 11,065,647 | seeds 1-2: 12.98, 12.62 (68,912 LUT4: the register read built twice) |
+| ... and one register-read circuit for R's bundle and S's re-read (kept: ef95d356) | 11,065,647 | the table above |
+| ... but S's bundle read again only after E's end (not fitted) | 11,157,398 | - |
+
+The first row was slower in the fit though it has less same-cycle logic: a
+sign of how much one netlist's mapping moves the estimate (5-10%).
+
+Not measured here: the abc9 and abc builds with the stops in (the rule is on
+the no-stops build).
 
 ## Reproduce
 

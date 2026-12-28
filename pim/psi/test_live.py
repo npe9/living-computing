@@ -239,7 +239,7 @@ class Live(unittest.TestCase):
         v = FakeViewer([menu, line])
         taken = list(pre)
         import simpos_tools
-        with simpos_tools.class_not_loaded('pattern_editor'):
+        with simpos_tools.class_refused('pattern_editor'):
             self.assertEqual(L.sessions(v, taken, []), 1)
         self.assertEqual([e for e in taken if e[1] != 'Q'], pre[:-1] + line)
         peer = L.Peer()
@@ -1136,7 +1136,8 @@ class LiveMemory(unittest.TestCase):
             ('simpos##coordinator', 'part_of', [K.NIL, 0, K.Var()]),
             ('simpos##coordinator', 'unpeel', [K.NIL]),
             ('simpos##waiting_queue', 'append', [K.NIL, K.NIL, K.Var()]),
-            ('simpos##post_queue', 'kept', [K.NIL, K.Var()]),
+            ('simpos##post_queue', 'kept', [K.NIL, K.Var(), K.Var()]),
+            ('simpos##post_queue', 'given', [K.Atom('ours'), K.NIL, K.Var()]),
         ]
         for cid, name, args in cases:
             with self.subTest(pred='%s %s/%d' % (cid, name, len(args))):

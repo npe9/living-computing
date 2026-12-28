@@ -259,7 +259,7 @@ class Sources(unittest.TestCase):
         # as_turning_menu, 2026-12-26), each exact
         # 234 and 233 since GRAPE's seven (2026-12-26: chained_*.esp,
         # list_index_tap.esp, with_cell_units.esp)
-        self.assertEqual((len(same), sum(same)), (310, 309))      # 307, 306 before interpreter, interpreter_builtin and memory_manager (2026-12-27); 302, 301 before the printer system's five (2026-12-27); 297, 296 before rs232c and the process tools (five, 2026-12-27); 267, 266 before LIA-net's thirty (2026-12-27); 263, 262 before the four of EUODHILOS, KWIC and COGITO not there already; 256, 255 before GRAPE's; 247, 246 before cbcdss's nine (2026-12-27); 227, 226 before the seven stand-ins of 2026-12-26 and the thirteen of 2026-12-27
+        self.assertEqual((len(same), sum(same)), (324, 323))      # 323, 322 before scrolling_on_off_menu (CIL's tracer, 2026-12-27); 310, 309 before the tape system's and the tracer's thirteen (2026-12-27); 307, 306 before interpreter, interpreter_builtin and memory_manager (2026-12-27); 302, 301 before the printer system's five (2026-12-27); 297, 296 before rs232c and the process tools (five, 2026-12-27); 267, 266 before LIA-net's thirty (2026-12-27); 263, 262 before the four of EUODHILOS, KWIC and COGITO not there already; 256, 255 before GRAPE's; 247, 246 before cbcdss's nine (2026-12-27); 227, 226 before the seven stand-ins of 2026-12-26 and the thirteen of 2026-12-27
 
 
 class Loop(unittest.TestCase):
@@ -360,7 +360,7 @@ class TakeBack(unittest.TestCase):
         with Attached(root) as dsk:
             v = FakeViewer(groups)
             import simpos_tools
-            with simpos_tools.class_not_loaded('pattern_editor'):
+            with simpos_tools.class_refused('pattern_editor'):
                 self.assertEqual(L.sessions(v, [], []), 2)
             home = os.path.join(root, 'sys', 'user', 'pmpsi')
             self.assertEqual([os.path.relpath(p, home) for p in dsk.written], ['keep.txt.1', 'keep.txt.2'])

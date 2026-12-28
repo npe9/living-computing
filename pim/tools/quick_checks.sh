@@ -2,7 +2,7 @@
 # The pim checks that run in about a minute: the ten generated-doc checks,
 # the STATE files (tools/state.py --check), the gap register (tools/gaps.py
 # --check, tools/test_gaps.py), ref/native's cargo test, ref/psinative's
-# own checks and the PSI tests.  Run from anywhere; prints one line per failing check
+# own checks, the PSI tests and the tutorial's quick sessions.  Run from anywhere; prints one line per failing check
 # and a final verdict line.  Output of each check goes to $QC_LOG
 # (default: a mktemp file, printed at the end on failure).
 #
@@ -58,6 +58,8 @@ fi
 for t in psi/test_*.py; do
     run python3 "$t"
 done
+# docs/tutorial.md's sessions that need no checkpoint (6 s; without --quick, all)
+run python3 tools/tutorial_check.py --quick
 # lost KL1 programs rebuilt (ref/rcn), on PDSS; builds it when it is not there
 for t in ref/rcn/test_*.py; do
     run python3 "$t"

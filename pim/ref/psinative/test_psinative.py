@@ -270,6 +270,22 @@ print(L.crc(lib.atoms), L.crc(lib.packages))
 '''
 
 
+class Recatalogued(unittest.TestCase):
+    """docs/tutorial/session2.script: a class run, edited, catalogued again
+    and run again; its new code is what runs, as on kl0.py.  OBSERVED
+    before the library's templates were watched (state.rs es_lib,
+    2026-12-27): U = 12, the old class's answer."""
+
+    def test_both_engines(self):
+        got = {}
+        for engine in ('native', 'python'):
+            p = subprocess.run([sys.executable, 'tools/tutorial_play.py', 'docs/tutorial/session2.script'], cwd=PIM,
+                               env=dict(os.environ, PSI_ENGINE=engine), stdout=subprocess.PIPE, text=True)
+            got[engine] = p.stdout.split('---- ')
+        self.assertEqual(got['native'], got['python'])
+        self.assertEqual(got['native'][-1].split('\n'), ['Variable Window', 'S = 12,', 'T = 2,', 'U = 14;', ''])
+
+
 class Seams(unittest.TestCase):
     """what other files put in kl0's place is seen by the engine"""
     CODE = r'''

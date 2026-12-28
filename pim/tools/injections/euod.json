@@ -10,8 +10,14 @@
    "old": "logic(new, Menu) :-\n    :ask_name(",
    "new": "logic(new_unwired, Menu) :-\n    :ask_name(",
    "expect": [
+    "test_backward",
+    "test_file_listed",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
+    "test_syntax_printed",
     "test_theory_files"
    ]
   },
@@ -21,7 +27,11 @@
    "old": "    K.SIMPOS_MODELS[(PACKAGE + '##kk_qsort', 'class', 'quick_sort', 3)] = quick_sort",
    "new": "    pass",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
     "test_theory_files"
    ]
@@ -32,8 +42,14 @@
    "old": "    dotted_names(m)\n",
    "new": "    pass\n",
    "expect": [
+    "test_backward",
+    "test_file_listed",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
+    "test_syntax_printed",
     "test_theory_files"
    ]
   },
@@ -43,8 +59,14 @@
    "old": ":get_text_from_buffer(Class, Buffer, Text) :-",
    "new": ":get_text_from_buffer_unused(Class, Buffer, Text) :-",
    "expect": [
+    "test_backward",
+    "test_file_listed",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
+    "test_syntax_printed",
     "test_theory_files"
    ]
   },
@@ -54,8 +76,14 @@
    "old": ":initialize_input(Obj, Theory_name) :-",
    "new": ":initialize_input_unused(Obj, Theory_name) :-",
    "expect": [
+    "test_backward",
+    "test_file_listed",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
+    "test_syntax_printed",
     "test_theory_files"
    ]
   },
@@ -65,8 +93,14 @@
    "old": ":receive(Set, Message) :- :get(Set, Message);",
    "new": ":receive_unused(Set, Message) :- :get(Set, Message);",
    "expect": [
+    "test_backward",
+    "test_file_listed",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
+    "test_syntax_printed",
     "test_theory_files"
    ]
   },
@@ -76,9 +110,15 @@
    "old": ":show(Class, Message) :- :show(Class, Message, []);",
    "new": ":show_unused(Class, Message) :- :show(Class, Message, []);",
    "expect": [
+    "test_backward",
+    "test_file_listed",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_messenger_show",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
+    "test_syntax_printed",
     "test_theory_files"
    ]
   },
@@ -88,8 +128,14 @@
    "old": ":create(Class, Message) :- :new(Class, Message);",
    "new": ":create_unused(Class, Message) :- :new(Class, Message);",
    "expect": [
+    "test_backward",
+    "test_file_listed",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
+    "test_syntax_printed",
     "test_theory_files"
    ]
   },
@@ -99,22 +145,43 @@
    "old": ":remove_operator(P, Op, Type) :-",
    "new": ":remove_operator_unused(P, Op, Type) :-",
    "expect": [
+    "test_backward",
+    "test_file_listed",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_operator_pool_remove_operator_3",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
+    "test_syntax_printed",
     "test_theory_files"
    ]
   },
   {
    "name": "put_contents_with_key_missing",
-   "file": "psi/standin/monogyny_hash_index.esp",
-   "old": ":put_contents_with_key(Index, List) :-",
-   "new": ":put_contents_with_key_unused(Index, List) :-",
    "expect": [
+    "test_backward",
+    "test_file_listed",
     "test_hash_put_contents_with_key",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
+    "test_syntax_printed",
     "test_theory_files"
+   ],
+   "patches": [
+    {
+     "file": "psi/standin/monogyny_hash_index.esp",
+     "old": ":put_contents_with_key(Index, List) :-",
+     "new": ":put_contents_with_key_unused(Index, List) :-"
+    },
+    {
+     "file": "psi/standin/hash_index.esp",
+     "old": ":put_contents_with_key(Hash, List) :-",
+     "new": ":put_contents_with_key_unused(Hash, List) :-"
+    }
    ]
   },
   {
@@ -123,7 +190,11 @@
    "old": ":put_contents(Set, L) :- Set!elements := [], add_all(Set, L);",
    "new": ":put_contents_unused(Set, L) :- Set!elements := [], add_all(Set, L);",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_set_put_contents_in",
     "test_sheet_of_thought",
     "test_theory_files"
@@ -135,7 +206,11 @@
    "old": ":in(Set, X) :- melt(",
    "new": ":in_unused(Set, X) :- melt(",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_set_put_contents_in",
     "test_sheet_of_thought",
     "test_theory_files"
@@ -156,7 +231,11 @@
    "old": "marker_type(reverse);\n",
    "new": "",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
     "test_standard_window_markers",
     "test_theory_files"
@@ -168,8 +247,14 @@
    "old": ":command(Editor, meta#\"<\", goto_beginning);",
    "new": ":command(Editor, meta#\"<\", goto_beginning_unused);",
    "expect": [
+    "test_backward",
+    "test_file_listed",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
+    "test_syntax_printed",
     "test_theory_files"
    ]
   },
@@ -179,8 +264,14 @@
    "old": "        (('simpos##directory', 'instance', 'find_with_wildcard', 3), find_with_wildcard),\n",
    "new": "",
    "expect": [
+    "test_backward",
+    "test_file_listed",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
+    "test_syntax_printed",
     "test_theory_files"
    ]
   },
@@ -190,7 +281,11 @@
    "old": "        (('simpos##directory', 'class', 'delete', 3), class_delete3),\n",
    "new": "",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
     "test_theory_files"
    ]
@@ -201,7 +296,11 @@
    "old": "        (('simpos##directory', 'class', 'rename', 5), class_rename),\n",
    "new": "",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
     "test_theory_files"
    ]
@@ -212,8 +311,12 @@
    "old": "            if len(el) == 2 and 'postfix' in d:",
    "new": "            if False and len(el) == 2 and 'postfix' in d:",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_putt_postfix",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
     "test_theory_files"
    ]
@@ -224,8 +327,12 @@
    "old": "|'((?:[^']|'')+)')\\s+has",
    "new": "|'((?:[^']|'')+)'x)\\s+has",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_reader_quoted_class_head",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
     "test_theory_files"
    ]
@@ -237,9 +344,15 @@
    "new": "MODIFIED_BASE = {'keypad': 0x8200, 'control_meta': 0x8400}",
    "expect": [
     "setUpClass",
+    "test_backward",
     "test_compile",
+    "test_file_listed",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
+    "test_syntax_printed",
     "test_theory_files"
    ]
   },
@@ -249,9 +362,13 @@
    "old": "    if c == '\\n':\n",
    "new": "    if c == '\\n' and False:\n",
    "expect": [
+    "test_backward",
     "test_compile",
     "test_espc_meta_key_and_newline",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
     "test_theory_files"
    ]
@@ -262,9 +379,15 @@
    "old": "self.peek()[1] in (',', '|') \\\n",
    "new": "self.peek()[1] in (',',) \\\n",
    "expect": [
+    "test_backward",
     "test_compile",
+    "test_file_listed",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
+    "test_syntax_printed",
     "test_theory_files"
    ]
   },
@@ -274,7 +397,11 @@
    "old": ":read_with_code(S, Source, Data, Code) :- :get(S!buffer, {Source, Data, Code, _, _});",
    "new": ":read_with_code_x(S, Source, Data, Code) :- :get(S!buffer, {Source, Data, Code, _, _});",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
     "test_theory_files"
    ]
@@ -285,18 +412,26 @@
    "old": "'font_cell_units', K.Atom('on')",
    "new": "'font_cell_units', K.Atom('off')",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
     "test_theory_files"
    ]
   },
   {
-   "name": "right_button_off",
-   "file": "psi/euod.py",
-   "old": "'right_button', K.Atom('on')",
-   "new": "'right_button', K.Atom('off')",
+   "name": "right_click_not_delivered",
+   "file": "psi/standin/basic_window.esp",
+   "old": ":right_click(W, X, Y) :- W!menu \\== yes, !,",
+   "new": ":right_click(W, X, Y) :- W!menu == never, !,",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought"
    ]
   },
@@ -306,7 +441,11 @@
    "old": "('simpos##symbolizer', 'class', 'get_atom', 3)",
    "new": "('simpos##symbolizer', 'class', 'get_atom_x', 3)",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
     "test_theory_files"
    ]
@@ -317,7 +456,11 @@
    "old": "('simpos##process', 'instance', 'get_package', 2)] = default_package",
    "new": "('simpos##process', 'instance', 'get_package_x', 2)] = default_package",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought"
    ]
   },
@@ -327,7 +470,11 @@
    "old": "    two_three_tree.install(m)\n",
    "new": "    pass\n",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought"
    ]
   },
@@ -337,7 +484,11 @@
    "old": ":activate_proof_name_menu(E, 0),",
    "new": "",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
     "test_theory_files"
    ]
@@ -348,7 +499,11 @@
    "old": ":add_after(List, X, N) :-",
    "new": ":add_after_x(List, X, N) :-",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
     "test_theory_files"
    ]
@@ -359,7 +514,11 @@
    "old": ":get_except_void(Tap, X) :-",
    "new": ":get_except_void_x(Tap, X) :-",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
     "test_theory_files"
    ]
@@ -370,7 +529,11 @@
    "old": ":retrieve_all_strings(W, Strings) :-",
    "new": ":retrieve_all_strings_x(W, Strings) :-",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought"
    ]
   },
@@ -380,7 +543,11 @@
    "old": ":get_marker_type(W, M, T) :-",
    "new": ":get_marker_type_x(W, M, T) :-",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought"
    ]
   },
@@ -390,7 +557,11 @@
    "old": ":reshape_marker(W, M, X, Y, Wd, Ht, T) :-",
    "new": ":reshape_marker_x(W, M, X, Y, Wd, Ht, T) :-",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought"
    ]
   },
@@ -400,7 +571,11 @@
    "old": ":get_title(W, T) :- W!title == 0, !, T = \"\";\n:get_title(W, T) :- T = W!title;",
    "new": ":get_title_x(W, T) :- T = W!title;",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought"
    ]
   },
@@ -410,17 +585,25 @@
    "old": ":get_inside_size(W, Iw, Ih) :- #basic_window!font_cell_units == on, W!units == 0, !,",
    "new": ":get_inside_size(W, Iw, Ih) :- #basic_window!font_cell_units == on_x, W!units == 0, !,",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought"
    ]
   },
   {
    "name": "popup_scrolling_menu_no_menu",
    "file": "psi/standin/standard_popup_scrolling_menu.esp",
-   "old": "        as_single_select,\n        as_mouse_input,\n        popup_window;",
-   "new": "        as_mouse_input,\n        popup_window;",
+   "old": "nature\n        labeled_sash,\n        as_scrolling_menu,\n        as_single_select,\n        as_mouse_input,\n        popup_window;",
+   "new": "nature\n        as_inferior;",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought"
    ]
   },
@@ -469,6 +652,74 @@
    "new": ":new_line(P) :- P == P;",
    "expect": [
     "test_file_listed"
+   ]
+  },
+  {
+   "name": "ask_what_multi_missing",
+   "file": "psi/euod_esp/ras_with_input_window.esp",
+   "old": ":ask_what_multi(Obj, Prompt, Answers) :-",
+   "new": ":ask_what_multi_unused(Obj, Prompt, Answers) :-",
+   "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
+    "test_screens"
+   ]
+  },
+  {
+   "name": "ask_what_multi_one_line",
+   "file": "psi/euod_esp/ras_with_input_window.esp",
+   "old": "lines(A, Window, [A|T]) :- ask_lines(Window, T), !;",
+   "new": "lines(A, _, [A]) :- !;",
+   "expect": [
+    "test_interpolation",
+    "test_join_and_separate",
+    "test_screens"
+   ]
+  },
+  {
+   "name": "marker_in_dots",
+   "file": "psi/standin/as_markers.esp",
+   "old": "M!x := X * UX, M!y := Y * UY,",
+   "new": "M!x := X, M!y := Y,",
+   "expect": [
+    "test_route",
+    "test_screens",
+    "test_sheet_of_thought"
+   ]
+  },
+  {
+   "name": "route_p107_copy_not_move",
+   "file": "psi/euod.py",
+   "old": "_r((189, 715)) + _l(COPY_ICON)",
+   "new": "_r((189, 715))",
+   "expect": [
+    "test_join_and_separate",
+    "test_screens"
+   ]
+  },
+  {
+   "name": "route_p107_no_backward_arrow",
+   "file": "psi/euod.py",
+   "old": "_l(MODE_ICON, 2) + _r((148, 715))",
+   "new": "_l(POS['sheet_text']) + _r((148, 715))",
+   "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
+    "test_screens"
+   ]
+  },
+  {
+   "name": "route_p107_rule_and_i_wrong",
+   "file": "psi/euod.py",
+   "old": "_rule('and_i', '&I', ('A', 'B'), 'A&B')",
+   "new": "_rule('and_i', '&I', ('A', 'A'), 'A&B')",
+   "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
+    "test_screens"
    ]
   }
  ]

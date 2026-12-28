@@ -1,0 +1,22 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  A buffer of a string, a file's or a tape's record.
+
+class string_buffer has
+
+nature buffer;
+
+% INTERPOLATED (HELD usage, kappa2 TGTSMT.ESP 131 `:create(#string_buffer,
+% Buffer,R_L/2,16)`: so many elements of so many bits; body OURS)
+:create(Class, B, Size, Bits) :- :new(Class, B), new_string(S, Size, Bits), :put_data(B, S);
+
+instance
+
+% INTERPOLATED (HELD usage, kappa2 TGTSMT.ESP 198 get_data(Buffer,
+% Buffer_area,_): the string and, by INFERENCE, its length; body OURS)
+:get_data(B, S, N) :- :get_data(B, S), string(S, N, _);
+% INTERPOLATED (HELD usage beside the floppy and tape taps, kappa2 BCKCMN.ESP
+% 632, ds_bep.esp 2166-2171: the string itself, read into in place; body
+% OURS, psi/floppy.py's until cloud/integrate-3)
+:data_buffer(B, B!data);
+
+end.

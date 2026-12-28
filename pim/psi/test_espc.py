@@ -252,6 +252,7 @@ import os
 import re
 import sys
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -1006,7 +1007,12 @@ class DesqSource(unittest.TestCase):
         # the clause compiles and the call gets an unbound argument
         m = self.one('attribute n := 0;\n:p(C,R) :- C!n := X, q(X,R);\nlocal\n'
                      'q(X,free) :- unbound(X), !;\nq(_,bound);')
-        (sol,) = K.call_class_method(m, 'user##t', 'p', [K.Var()])
+        # the store itself is refused since F6-47 (2026-12-20); let through,
+        # the call after it is reached
+        with self.assertRaises(K.Trapped):
+            K.call_class_method(m, 'user##t', 'p', [K.Var()])
+        with mock.patch.object(K, 'UNBOUND_STORE_REFUSED', False):
+            (sol,) = K.call_class_method(m, 'user##t', 'p', [K.Var()])
         self.assertEqual(K.deref(sol[-1]).name, 'free')
 
     def test_head_expression_only(self):
@@ -2132,7 +2138,9 @@ class Behaviour(unittest.TestCase):
         # the one 'refused held only' row now agrees ('same outcome' 160 ->
         # 161; the held code ran past an f4 / f5 the compiled code does not
         # use)
-        self.assertEqual(dict(self.r['census']), {'same outcome': 161, 'both refused': 65,
+        # F6-47 (2026-12-20): one more row traps on both sides (a store of
+        # the census's unbound argument) before its refusal
+        self.assertEqual(dict(self.r['census']), {'same outcome': 162, 'both refused': 64,
                                                   'refused compiled only': 1})
 
 
@@ -2793,6 +2801,12 @@ class Standins(unittest.TestCase):
         # KWIC's keyword editor and COGITO's World Knowledge Editor
         # (2026-12-26): nature lists, with_two_labels's four title methods
         'simpos##as_lasting_resource', 'simpos##with_two_labels', 'simpos##as_turning_menu',
+        # the magnetic tape system, the system tracer (REC-S17, S15, 2026-12-27)
+        'simpos##fixed_length_tape_file', 'simpos##labeled_volume', 'simpos##mt_utility',
+        'simpos##mt_utility_window', 'simpos##string_buffer', 'simpos##system_tracer',
+        'simpos##tape_access_status', 'simpos##tape_device', 'simpos##tape_file', 'simpos##tape_file_tap',
+        'simpos##tape_multi_volume', 'simpos##unlabeled_volume', 'simpos##variable_length_tape_file',
+        'simpos##scrolling_on_off_menu',                                    # CIL's tracer (2026-12-27)
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole
@@ -3273,7 +3287,9 @@ end.''', 'simpos')
         m = self.m
         m.reset()
         t = K.make_instance(m, 'pimfep##fep_device_table')
-        regs = [K.Var() for _ in range(4)] + [t]
+        # (its arguments bound since F6-47, 2026-12-20: they go into a heap
+        # vector, which takes no unbound variable)
+        regs = [0, 1, 2, 3, t]
         self.assertTrue(any(True for _ in m.solve_send(t, 'add_at', regs)))
         m.reset()
         t = K.make_instance(m, 'pimfep##fep_device_table')
@@ -3810,7 +3826,19 @@ end.''', 'simpos')
         # the printer system (2026-12-27): +10, as_resource assign/2 (7,
         # refused) and with_lock locked/2 (3, success); as_lasting_resource's
         # own resign/1, so pimos_socket_manager's failure -> success
-        self.assertEqual((len(rows), out), (1777, {'success': 911, 'failure': 290, 'refused': 558, 'exception': 17,
+        # F6-47 (2026-12-20; every changed row listed on cloud/integrate-3,
+        # 2026-12-27): 313 rows now stop on the store of an unbound variable,
+        # each the census's own argument: success -294, refused -18, failure
+        # -1; nothing else changed
+        # library get_class_object/3 fails on a class not loaded (PAPYRUS,
+        # owner 2026-12-27; every changed row listed): the three rows it
+        # refused, nothing else: nise_scsi_fep goal/1, exit/1 and invoke/1
+        # (mpsicsp##nise_scsi) refused -> failure (goal/1 and invoke/1 were
+        # success on the branch, without gap G1's cut)
+        # with_lock locked/2 fails on an object not locked (KWIC's held lock/3,
+        # cloud/integrate-3; every changed row listed): the three rows of
+        # the printer system's above, success -> failure
+        self.assertEqual((len(rows), out), (1777, {'success': 614, 'failure': 295, 'refused': 537, 'exception': 330,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         # 29 since LIA-net (2026-12-27): remote_pimfep_invoker's
@@ -3851,7 +3879,9 @@ end.''', 'simpos')
         # slot constant)
         # LIA-net (2026-12-27): 3 more, remote_pimfep_invoker's
         # 321 since gap G1: the two initiate/1 rows above
-        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 325)   # 323 before TXTSTRCT's row (2026-12-27)
+        # 325 before F6-47 (2026-12-20): 15 of its rows above stop at a store
+        # before it
+        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 310)
         self.assertEqual(sorted(r[2] for r in rows if r[0] == 'pimfep##pimos_login_requester'
                                 and 'no file system is mounted' in r[5]),
                          ['goal/1', 'initiate/1', 'invoke/1'])
@@ -4073,8 +4103,18 @@ end.''', 'simpos')
         # LIA-net (2026-12-27): as in test_fep_census
         # and sline_fep goal/1, invoke/1, which LIA-net's classes let past a
         # missing class: success -> failure, the same cut (integrate-2)
-        self.assertEqual((len(rows), out), (1777, {'success': 993, 'failure': 364, 'refused': 402,
-                                                   'exception': 17, 'step limit': 1}))
+        # F6-47 (2026-12-20; every changed row listed on cloud/integrate-3,
+        # 2026-12-27): 325 rows now stop on the store of an unbound variable,
+        # the census's own argument or a size our pmacs_window did not get
+        # from an unset `inner': success -306, refused -18, failure -1.  The
+        # six initiate/1, goal/1, invoke/1 rows of pimos_file and
+        # pimos_directory have a pathname now and stop at the file system
+        # get_class_object/3 (2026-12-27): test_fep_census's three rows, the same way
+        # with_lock locked/2 fails on an object not locked (KWIC's held lock/3,
+        # cloud/integrate-3; every changed row listed): test_fep_census's
+        # three rows
+        self.assertEqual((len(rows), out), (1777, {'success': 684, 'failure': 369, 'refused': 381,
+                                                   'exception': 342, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
         # window M0: 111 -> 108 (the login requester's three rows, as in
@@ -4092,7 +4132,9 @@ end.''', 'simpos')
         # coordinator sweep_window/2): refused, would suspend
         # LIA-net (2026-12-27): 119 -> 122, remote_pimfep_invoker's goal/1,
         # invoke/1 and give_answer/3 (no process runs in the census)
-        self.assertEqual(slot_const, 122)
+        # F6-47 (2026-12-20): 122 -> 107, 15 of its rows above stop at a store
+        # before it
+        self.assertEqual(slot_const, 107)
         self.assertEqual(by[('pimos_window_editor', 'instance', 'reshape_by_mouse/3')][:2],
                          ('refused', 'would suspend'))
         self.assertEqual(by[('pimos_timer', 'instance', 'get_count/3')][0], 'success')
@@ -4149,8 +4191,10 @@ end.''', 'simpos')
         # kl0 directory_retrieve); the recipe gives no pathname, so it
         # refuses on the unbound one
         for sel in ('initiate/1', 'goal/1'):
-            self.assertEqual(by[('pimos_file', 'instance', sel)][:2], ('refused', 'unbound argument'))
-            self.assertIn('directory retrieve/3 on an unbound pathname',
+            # (the recipe names the file since F6-47, 2026-12-20: they go on
+            # to the file system the census does not mount)
+            self.assertEqual(by[('pimos_file', 'instance', sel)][:2], ('refused', 'simpos'))
+            self.assertIn('directory retrieve/3: no file system is mounted',
                           by[('pimos_file', 'instance', sel)][2])
         # step 3g: the device replies to the request REQUEST_ID
         for c in ('pimos_timer', 'pimos_directory', 'pimos_window_process', 'pimos_file',
@@ -4177,9 +4221,12 @@ end.''', 'simpos')
         self.assertEqual(by[('pimos_window_editor', 'instance', 'get_title/3')],
                          ('refused', 'receiver a slot constant', 'send put/2 to 0 (a slot constant)'))
         # set_size/3: past has_been_reshaped/1 since window M4, to its reply
+        # F6-47 (2026-12-20): the census window's `inner' is unset, so our
+        # pmacs_window has no height to store and stops there
         self.assertEqual(by[('pimos_window_editor', 'instance', 'set_size/3')],
-                         ('refused', 'receiver a slot constant', 'send put/2 to 0 (a slot constant)'))
-        self.assertEqual(by[('pimos_window', 'instance', 'set_output_stream/2')][0], 'success')
+                         ('exception', 'trap', "('illegal_input', 'an unbound variable stored in a slot height')"))
+        # (the setter with the census's unbound argument: F6-47)
+        self.assertEqual(by[('pimos_window', 'instance', 'set_output_stream/2')][:2], ('exception', 'trap'))
 
     def test_step3g_stream_see(self):
         # stream see/2, try_to_see/2, try_to_get/2 (step 3g, INTERPOLATED
@@ -6786,9 +6833,14 @@ end.
         import simpos_tools
         with simpos_tools.class_not_loaded('pattern_editor'):
             m, closed, stop = self.later_run(login, [FB.mouse('rr', 700, 500), FB.mouse('l', 720, 626)])
-        self.assertEqual((stop.cause, stop.detail),
-                         ('simpos', 'library get_class_object/3: simpos##pattern_editor is not loaded'))
+            # get_class_object/3 fails on it (owner 2026-12-27; a refusal
+            # before): the menu closes, nothing starts, and the coordinator
+            # goes on (the menu opens again)
+            _m2, opened2, stop2 = self.later_run(login, [FB.mouse('rr', 700, 500), FB.mouse('l', 720, 626),
+                                                         FB.mouse('rr', 700, 500)])
+        self.assertEqual((stop.cause, stop2.cause), ('would suspend', 'would suspend'))
         self.assertEqual(closed.rows, before.rows)
+        self.assertEqual(opened2.rows, opened.rows)
         # out of save memory: loud.  A full-screen area is 80 x 944 =
         # 75,520 words: more than the board's 65,536 (BADSAVE on a
         # board-sized device, winfb.BOARD_SAVE_WORDS), within the software

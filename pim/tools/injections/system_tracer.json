@@ -1,0 +1,182 @@
+{
+ "about": "psi/readme/system_tracer.md (the system tracer for KL0, REC-S15, 2026-12-27); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_system_tracer.py"
+ ],
+ "injections": [
+  {
+   "name": "one_exit_only",
+   "file": "psi/kl0_tracer.py",
+   "old": "        while self.cur.up is not None and self.cur.cont is k:",
+   "new": "        if self.cur.up is not None and self.cur.cont is k:",
+   "expect": [
+    "test_all_solutions_fail",
+    "test_box_model",
+    "test_numbers_and_depths",
+    "test_registers",
+    "test_skip"
+   ]
+  },
+  {
+   "name": "no_redo",
+   "file": "psi/kl0_tracer.py",
+   "old": "            self.port('REDO', b, goal)",
+   "new": "            pass",
+   "expect": [
+    "test_all_solutions_fail",
+    "test_box_model",
+    "test_numbers_and_depths"
+   ]
+  },
+  {
+   "name": "choice_points_unmarked",
+   "file": "psi/kl0_tracer.py",
+   "old": "            self.made[id(ch)] = (ch, self.cur)",
+   "new": "            self.made[id(ch)] = (ch, self.root)",
+   "expect": [
+    "test_all_solutions_fail",
+    "test_box_model",
+    "test_numbers_and_depths",
+    "test_skip"
+   ]
+  },
+  {
+   "name": "fail_before_undoing",
+   "file": "psi/kl0_tracer.py",
+   "old": "            next(ports)\n            M.fail(self)\n            next(ports, None)",
+   "new": "            next(ports)\n            next(ports, None)\n            M.fail(self)",
+   "expect": [
+    "test_all_solutions_fail",
+    "test_fail"
+   ]
+  },
+  {
+   "name": "redo_after_undoing",
+   "file": "psi/kl0_tracer.py",
+   "old": "            self.port('REDO', b, goal)",
+   "new": "            self.port('REDO', b)",
+   "expect": [
+    "test_all_solutions_fail",
+    "test_box_model",
+    "test_numbers_and_depths"
+   ]
+  },
+  {
+   "name": "send_boxed_twice",
+   "file": "psi/kl0_tracer.py",
+   "old": "            if t.on and t.sending is None:",
+   "new": "            if t.on:",
+   "expect": [
+    "test_all_solutions_fail",
+    "test_leap_and_spy",
+    "test_numbers_and_depths",
+    "test_registers",
+    "test_skip"
+   ]
+  },
+  {
+   "name": "skip_steps",
+   "file": "psi/kl0_tracer.py",
+   "old": "            t.skip = t.last\n",
+   "new": "            t.skip = t.last\n            t.how = 'step'\n",
+   "expect": [
+    "test_skip"
+   ]
+  },
+  {
+   "name": "leap_steps",
+   "file": "psi/kl0_tracer.py",
+   "old": "        elif self.how == 'leap' and not (spied",
+   "new": "        elif False and not (spied",
+   "expect": [
+    "test_a_process_that_ends",
+    "test_fail",
+    "test_leap_and_spy"
+   ]
+  },
+  {
+   "name": "fail_goes_on",
+   "file": "psi/kl0_tracer.py",
+   "old": "[('fail',)]",
+   "new": "[('resume', r[:6])]",
+   "expect": [
+    "test_fail"
+   ]
+  },
+  {
+   "name": "instruction_run_twice",
+   "file": "psi/kl0_tracer.py",
+   "old": "            t.sending = None\n            M.exec1(self)\n",
+   "new": "            t.sending = None\n            if t.mode == 'instruction':\n                pc = self.pc\n                M.exec1(self)\n                self.pc = pc\n            M.exec1(self)\n",
+   "expect": [
+    "setUpModule"
+   ]
+  },
+  {
+   "name": "machine_left_traced",
+   "file": "psi/kl0_tracer.py",
+   "old": "    m.__class__ = K.Machine\n",
+   "new": "",
+   "expect": [
+    "setUpModule"
+   ]
+  },
+  {
+   "name": "stopped_for_ever",
+   "file": "psi/kl0_tracer.py",
+   "old": "    if t.stopped:\n        m.set_slot(t.process, 'status', K.ATOM_READY)\n",
+   "new": "",
+   "expect": [
+    "test_the_drive",
+    "test_traced_as_untraced"
+   ]
+  },
+  {
+   "name": "end_not_told",
+   "file": "psi/kl0_tracer.py",
+   "old": "                t.lines.append('      the process has ended')\n",
+   "new": "",
+   "expect": [
+    "test_a_process_that_ends"
+   ]
+  },
+  {
+   "name": "coordinator_offered",
+   "file": "psi/kl0_tracer.py",
+   "old": "p in (run, coordinator) or g.cid == ST",
+   "new": "p is run or g.cid == ST",
+   "expect": [
+    "test_a_process_that_ends",
+    "test_all_solutions_fail",
+    "test_box_model",
+    "test_fail",
+    "test_instructions",
+    "test_leap_and_spy",
+    "test_numbers_and_depths",
+    "test_registers",
+    "test_skip",
+    "test_the_coordinator_is_not_offered"
+   ]
+  },
+  {
+   "name": "receiver_last",
+   "file": "psi/kl0_tracer.py",
+   "old": "            xs = self.args[-1:] + self.args[:-1]",
+   "new": "            xs = self.args",
+   "expect": [
+    "test_all_solutions_fail",
+    "test_fail",
+    "test_leap_and_spy"
+   ]
+  },
+  {
+   "name": "environment_not_shown",
+   "file": "psi/kl0_tracer.py",
+   "old": "enumerate(env.y if env is not None else [])",
+   "new": "enumerate([])",
+   "expect": [
+    "test_registers"
+   ]
+  }
+ ]
+}

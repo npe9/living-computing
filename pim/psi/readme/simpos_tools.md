@@ -118,7 +118,8 @@ spool file each, so they outlive a shut down (114017 p1). What is printed
 goes to `>sys>printer>NAME`, a version a copy (OURS). The Librarian's Print
 and Pmacs's `M-x print_buffer` spool a job. The spooler's
 process, the page, remote printing, HARDCOPY and the class `printer`:
-[`spooler.md`](spooler.md) (2026-12-27). Not built: the MT utility.
+[`spooler.md`](spooler.md) (2026-12-27). The MT utility:
+[`magnetic_tape.md`](magnetic_tape.md) (2026-12-27).
 
 ## 1b. The process tools and the whiteboard item (2026-12-27)
 

@@ -195,6 +195,9 @@ python3 -I psi/test_csp_to_fep.py
 echo "=== PSI side: P5b step 5, the held CSP makes its pseudo PE processes (pseudo_multi_psi create/8) up to physical word 5; csp_pe_state's font ==="
 python3 -I psi/test_csp_pmp.py
 
+echo "=== PSI side: the CSP console (psi/csp_console.py): the held commands and help, the maintenance path, the printed console line ==="
+python3 -I psi/test_csp_console.py
+
 echo "=== PSI side: window M11's live view, the stand-in SIMPOS on tools/winview (recorded sessions = the scripted pins) ==="
 python3 -I psi/test_live.py
 
@@ -248,6 +251,7 @@ python3 -I psi/test_utter.py
 
 echo "=== PSI side: DISC (IFS No.50): INSTALL 3's second route, the three held output files matched, on to the display; the first route (ex_bunkaiseki) held stop and the OURS repair to the analysis (psi/readme/disc.md) ==="
 python3 -I psi/test_disc.py
+python3 -I psi/test_disc_nemuri.py
 echo "=== PSI side: ICOTEXT (IFS No.46): a typed sentence through LAX and SAX (partly OURS) to its structure and generated sentence, to exit (psi/readme/icotext.md) ==="
 python3 -I psi/test_icotext.py
 python3 -I psi/test_icotext_lax.py
@@ -257,6 +261,8 @@ echo "=== PSI side: SIMPOS's TCP/IP between two PSIs, over sockets on 127.0.0.1:
 python3 -I psi/test_tcpip.py
 echo "=== PSI side: PAPYRUS (IFS No.23): the held .pak files, the PROOF EDITOR, Load, a theorem as goal 1 (psi/readme/papyrus.md) ==="
 python3 -I psi/test_papyrus.py
+python3 -I psi/test_papyrus_link.py
+python3 -I psi/test_papyrus_edit.py
 echo "=== PSI side: CAL in ESP (IFS No.19): espc over cal2.12, the CAL window, Fig. 1's goal and the manual's linear-solver session to halt. (psi/readme/cal_esp.md) ==="
 python3 -I psi/test_cal_esp.py
 echo "=== PSI side: the PSI font editor (REC-S19) rebuilt from TM-112 and TM-115: the system-menu item, TM-112 ch. 3's first trip, screens vs PDF p25, a glyph saved and read back equal (psi/readme/font_editor.md) ==="
@@ -275,6 +281,11 @@ echo "=== PSI side: the formula editor (TR-171): the appendix's session and deri
 python3 -I psi/test_formula.py
 echo "=== PSI side: Edips (TR-057, TR-087, TM-143 and TM-126's screens) (psi/readme/edips.md) ==="
 python3 -I psi/test_edips.py
+# the magnetic tape system and its manipulator (REC-S17), with ICOT's compiled
+# Kappa-II tape code run on it (about 25 s)
+python3 -I psi/test_magtape.py
+# the system tracer, SIMPOS's KL0 tracer (REC-S15; about 35 s)
+python3 -I psi/test_system_tracer.py
 echo "=== PSI side: KWIC in ESP (IFS No.47): espc over kwic-esp-002, the top menu and its exit, INSTALL (4) dtc in the shell, the keyword sheet's stop (psi/readme/kwic_esp.md) ==="
 python3 -I psi/test_kwic_esp.py
 echo "=== PSI side: CIL v4.0 and SPEC (IFS No.40): espc over the held source, cil_install's SPEC compiler to its end, the workspace in the cil environment and the manual's goal A => {a/1}, B => 1 (psi/readme/cil.md) ==="
@@ -325,6 +336,8 @@ python3 ref/pimm/test_fep_windows.py
 python3 ref/pimm/test_fep_strio.py
 echo "=== The SCSI disk and tape over image files (ref/pimm/scsi_targets.py), command by command ==="
 python3 ref/pimm/test_scsi_targets.py
+echo "=== Several FEPs and a remote one (ref/pimm/fep_multi.py): the bus scan, 900-903 between FEPs ==="
+python3 ref/pimm/fep_multi.py
 
 echo "=== PIM/m reference models alone, one PE and several: wait_value on modules, codes and shoen handles; get_heap_size; X = X, @node, set_heap_alert; @priority of 12 arguments, list, unification_failure; clause_info, @node of 13 arguments waiting; calculate_priority_from_minimum against the held firmware's values ==="
 python3 ref/pimm/ref_wait_value.py

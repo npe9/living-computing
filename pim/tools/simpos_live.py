@@ -1025,6 +1025,15 @@ def live_run(v, taken, programs, pimos=None):
         import formula
         for tool in (drawing, formula, edips):
             tool.install(sess.m)
+        # the magnetic tape manipulator and the system tracer (2026-12-27,
+        # psi/readme/magnetic_tape.md, system_tracer.md); --tape FILE.tap: the
+        # tape image on the drive
+        import magtape
+        import kl0_tracer
+        for tool in (magtape, kl0_tracer):
+            tool.install_item(sess.m)
+        if '--tape' in sys.argv:
+            sess.m.tape = os.path.abspath(os.path.expanduser(sys.argv[sys.argv.index('--tape') + 1]))
     replayed = file_source(list(taken), inp)
     st = dict(replay=True, start=len(taken), last=None)
 

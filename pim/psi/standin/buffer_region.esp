@@ -48,5 +48,16 @@ attribute type := transparence;
 :get_size(R, N) :- N = R!finish - R!start;
 % INTERPOLATED (selector USAGE as_region.esp.1, see above; body OURS)
 :set_start_position(R, P) :- R!start := P;
+% :set_buffer(R, B) -- OURS selector: the buffer set_region/5 made it in.
+% :replace(R, String) -- PAPYRUS (2026-12-27): INTERPOLATED (selector USAGE
+% as_region.esp.1:41-42 delete_text/1, `:replace(Region, "")`; body OURS):
+% the region's text String instead, the region then String's.
+attribute buffer := 0;
+% INTERPOLATED (selector and body OURS, see above)
+:set_buffer(R, B) :- R!buffer := B;
+% INTERPOLATED (selector USAGE as_region.esp.1, see above; body OURS)
+:replace(R, String) :- B = R!buffer, S = R!start, E = R!finish,
+        :delete(B, S, E), :move_to(B, S), :insert_string(B, String),
+        string(String, N, _), value(S + N, E1), :set_position(R, S, E1);
 
 end.

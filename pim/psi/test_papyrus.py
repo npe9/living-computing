@@ -13,7 +13,8 @@ success !!", then the input editor waits for a key (no kl0 stop).  Since
 the filter-class milestone (2026-12-14) both routes go on to manual 3.9
 step 3: Extract ("end.", through the RECONSTRUCTED filter classes
 system_filter##nj / ##implication_logic, psi/papyrus_esp/system_filter.esp)
-and execute ("fail!": no P_TERM execution system), then wait for a key.
+and execute ("fail!": no P_TERM execution system here; with it on PIMOS:
+psi/papyrus_link.py, test_papyrus_link.py), then wait for a key.
 
 Injections, OBSERVED 2026-12-14 (tools/injections/papyrus_filter.json,
 the filter-class milestone):
@@ -291,7 +292,7 @@ class Install(unittest.TestCase):
         # RECONSTRUCTED (papyrus_esp/system_filter.esp: manual p16 "filter
         # class", p26-27 3.8.2 :evaluate/3; the body the held
         # system_filter##mu's evaluator, INFERENCE).  The routes' program,
-        # lambda(X,lambda(Y,app(Y,X))), is already normal, so they cannot
+        # lambda(X,lambda(Y,app(X,Y))), is already normal, so they cannot
         # tell a filter from the identity; these redexes can
         import espc
         import kl0 as K

@@ -19,6 +19,12 @@ RETURN, the rule menu (INFERENCE_RULE >E, REWRITING_RULE, DERIVED_RULE,
 COMMAND), >E chosen: B drawn under them with (>E{1,2}) (p107 prints
 that instance).  The end: every process waits for input.
 
+The route p107 (2026-12-27) runs the rest of p107: the backward
+derivation (A&B, &I), the interpolated one from either side (&I found by
+the held rule search), and the two proof fragments joined at B and
+separated there.  Its proofs are read from the program's own objects
+(euod.sheet_trees), not from the screen.
+
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).  The archive is read in memory; without it the session
 and install tests are skipped.
@@ -38,8 +44,9 @@ sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
 sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
 sys.path.insert(0, os.path.join(HERE, '..', 'asm'))
 
-LIMIT = 120      # s for the whole session (about 2.5 s measured, 2026-12-10)
+LIMIT = 300      # s for a route (about 20 s alone, 2026-12-27; five times that on a busy machine)
 _RUN = {}
+_CHILD = {}
 
 
 def have_archive():
@@ -53,22 +60,36 @@ def have_archive():
 
 def session(route='start'):
     """(stop, report) of the session, run once in a child process killed
-    after LIMIT s (psi/test_papyrus.py's form)"""
+    after LIMIT s (psi/test_papyrus.py's form); the first call starts the
+    routes start and p107, side by side"""
+    for r in (('start', 'p107') if not _CHILD else ()) + (route,):
+        if r not in _CHILD:
+            _CHILD[r] = subprocess.Popen([sys.executable, '-I', os.path.join(HERE, 'euod.py'), 'run',
+                                          '--route', r, '--report'], stdout=subprocess.PIPE,
+                                         stderr=subprocess.DEVNULL, text=True)
     if route not in _RUN:
-        args = [sys.executable, '-I', os.path.join(HERE, 'euod.py'), 'run', '--report', '--route', route]
         try:
-            p = subprocess.run(args, capture_output=True, text=True, timeout=LIMIT)
+            text = _CHILD[route].communicate(timeout=LIMIT)[0]
         except subprocess.TimeoutExpired:
+            _CHILD[route].kill()
+            _CHILD[route].communicate()
             _RUN[route] = ('timeout', {})
             return _RUN[route]
         stop, rep = None, {}
-        for line in p.stdout.splitlines():
+        for line in text.splitlines():
             if line.startswith('stop: '):
                 stop = line[6:]
             elif line.startswith('report: '):
                 rep = json.loads(line[8:])
         _RUN[route] = (stop, rep)
     return _RUN[route]
+
+
+def tearDownModule():
+    for p in _CHILD.values():
+        if p.poll() is None:
+            p.kill()
+        p.communicate()
 
 
 def live():
@@ -90,6 +111,7 @@ class Session(unittest.TestCase):
                                          'sheet', 'sheet_new', 'assume_a', 'assume_ab', 'forward',
                                          'apply_rule'])
         self.assertIn('simpos##process @4c5', rep['where'])     # @4bd before process parent/2 (2026-12-27), @47e before LIA-net; the Syn's @4 until F6 sixteenth (2026-12-26)
+        self.assertIn('euodhilos##prf_editor:goal/1 @14', rep['where'])
         # OBSERVED 2026-12-10 (docs/simpos/screens/euod_1-14): the system
         # menu with EUODHILOS; the LOGIC menu (** new **, ** end **); the
         # name window; the function menu `pred`; SYNTAX : pred with save
@@ -110,6 +132,9 @@ class Session(unittest.TestCase):
         # rule window's panes a font cell high (basic_window.esp
         # font_cell_units, TM-115's font_13 cell unit) where they were 1-2
         # dots; the stages after it new
+        # 2026-12-27: forward 162462 -> 163074, the from-click markers lie
+        # on [A] and [A>B] (as_markers.esp reshape_marker/7 in the window's
+        # units) where they were a few dots at the sheet's top left
         self.assertEqual(rep['dots'], {'menu': 124390, 'euod': 118688, 'new': 121138,
                                        'name': 124084, 'syntax': 129810, 'type_syntax': 138426,
                                        'save': 139551, 'make': 139876, 'test': 128416,
@@ -119,7 +144,7 @@ class Session(unittest.TestCase):
                                        'premise1': 152349, 'premise2': 152522,
                                        'conclusion': 152578, 'rule_save': 148725,
                                        'sheet': 152002, 'sheet_new': 151472, 'assume_a': 155589,
-                                       'assume_ab': 155818, 'forward': 162462,
+                                       'assume_ab': 155818, 'forward': 163074,
                                        'apply_rule': 156138})
 
     def test_sheet_of_thought(self):
@@ -129,7 +154,9 @@ class Session(unittest.TestCase):
         # rows; apply_rule: B under the premises with (>E{1,2})
         _stop, rep = session()
         self.assertEqual(rep['sheet'], {'sheet_new': 44, 'assume_a': 181, 'assume_ab': 411,
-                                        'forward': 1303, 'apply_rule': 661})
+                                        'forward': 1923, 'apply_rule': 661})
+        # the program's own proof (forward 1303 before the markers' units)
+        self.assertEqual(rep['trees'], {'apply_rule': ['([A]1 [A>B]2) />E{1,2}/ B']})
 
     def test_theory_files(self):
         # save wrote the syntax, make wrote it again (generate_parser/1
@@ -181,6 +208,60 @@ class Print(unittest.TestCase):
         self.assertEqual(page[0].split(), ['1993.5.20', '0:0:0', '>sys>user>pmpsi>euod>THEORY>pred>syntax',
                                            'page', '1'])
         self.assertEqual(page[1:], euod.SYNTAX)
+
+
+@unittest.skipUnless(have_archive(), 'the EUODHILOS archive is not on disk')
+class P107(unittest.TestCase):
+    """the rest of p107 (思考シート上の操作), each figure's right-hand side
+    PRINTED there; the numbers and the rule names r1, r2 are the run's"""
+
+    def trees(self):
+        stop, rep = session('p107')
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+        return rep['trees']
+
+    def test_backward(self):
+        # 後ろ向き(上への)導出: A&B, 規則を指定 (&I) -> A B / A&B
+        self.assertEqual(self.trees()['backward'], ['([A]2 [B]3) /&I{2,3}/ A&B'])
+
+    def test_interpolation(self):
+        # 補間導出: A, B and A&B, 規則を探索 (&I) -> A B / A&B, the held
+        # search asked from the conclusion and from the premises
+        t = self.trees()
+        self.assertEqual(t['inter_goal'], ['[A&B]4'])
+        self.assertEqual(t['inter_back'], ['([A]5 [B]6) /&I{5,6}/ A&B'])
+        self.assertEqual(t['inter_premises'], ['[A]7', '[B]8'])
+        self.assertEqual(t['interpolated'], ['([A]7 [B]8) /&I{7,8}/ A&B'])
+
+    def test_join_and_separate(self):
+        # 証明断片の結合・分離: the two fragments; Bで結合; Bで分離
+        t = self.trees()
+        self.assertEqual(t['join_right'], ['([A]9 [A>B]10) />E{9,10}/ B',
+                                           '(([B]11) /r1{11}/ C [D]12) /r2{11,12}/ E'])
+        self.assertEqual(t['joined'],
+                         ['((([A]9 [A>B]10) />E{9,10}/ B) /r1{9,10}/ C [D]12) /r2{9,10,12}/ E'])
+        self.assertEqual(t['separated'], ['([A]9 [A>B]10) />E{9,10}/ B',
+                                          '(([B]13) /r1{13}/ C [D]12) /r2{13,12}/ E'])
+
+    def test_screens(self):
+        # OBSERVED 2026-12-27 (docs/simpos/screens/euod_26-35)
+        _stop, rep = session('p107')
+        want = {
+            'make': 141597,
+            'rule_r2': 150324,
+            'back_menu': 164309,
+            'backward': 157893,
+            'inter_ask': 161588,
+            'inter_back': 157923,
+            'inter_ask2': 161394,
+            'interpolated': 157893,
+            'join_right': 158942,
+            'join_marks': 158185,
+            'joined': 154809,
+            'separate_marks': 158118,
+            'separated': 154877,
+        }
+        self.assertEqual({k: rep['dots'].get(k) for k in want}, want)
 
 
 @unittest.skipUnless(have_archive(), 'the EUODHILOS archive is not on disk')

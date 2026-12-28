@@ -101,12 +101,16 @@ if [ "$MODE" != pnr ]; then
   # the Verilog library modules mkKl1Fit instantiates (FIFO2, RegFile, RevertReg, ...)
   LIBS=$(sed -n 's/^ *\([A-Za-z_][A-Za-z0-9_]*\) *#*(.*$/\1/p' "$B/v/mkKl1Fit.v" | sort -u | \
          while read -r m; do [ -f "$LIBV/$m.v" ] && [ "$m" != RegFileLoad ] && echo "$LIBV/$m.v"; done | tr '\n' ' ')
+  # (yosys's $scopeinfo cells, names of flattened modules, no logic: some
+  # nextpnr builds, Ubuntu's 0.6-3build5 among them, stop trying to place them)
   echo "== yosys synth_ecp5 (mkKl1Fit, then the board shell kl1_fit_top)"
   (cd "$B/work" && yosys -q -l ../yosys.log -p "
     read_verilog ../v/mkKl1Fit.v $PIM/bsv/Kl1FitTop.v
     read_verilog $PIM/bsv/RegFileLoad.v $LIBS
     hierarchy -top kl1_fit_top
-    synth_ecp5 $SYNTH -top kl1_fit_top -json ../kl1_fit_top.json
+    synth_ecp5 $SYNTH -top kl1_fit_top
+    delete */t:\$scopeinfo
+    write_json ../kl1_fit_top.json
     tee -o ../stat.txt stat
 " > ../yosys.console 2>&1) || { tail -40 "$B/yosys.console"; exit 1; }
   echo "== path report (bsv/kl1_fit_paths.py)"

@@ -22,7 +22,7 @@ with the SIMPOS stand-ins.  OURS.
         INSTALL 3's first route (2026-12-26): ex_bunkaiseki from the
         system menu reads Data:test.doc and parses it, then through and
         the chapter and paragraph.  syntax stops in the held
-        sentence.esp (an `is` on an unbound operand, from the held
+        sentence.esp (an unbound key stored, then an `is` on an unbound operand, from the held
         test.doc's two empty lines before a title); syntax_repair (OURS)
         gives test.doc a third (repaired_test_doc) and runs to the display
 
@@ -406,7 +406,7 @@ def run(upto=None, route='pool'):
     except K.Raised as e:
         # an exception nothing catches (kl0.Raised / Trapped: no SIMPOS
         # handler is modelled for a program's process) is the stop
-        # (route syntax: sentence.esp's `is` on an unbound operand)
+        # (route syntax: sentence.esp's unbound key, then its `is` on an unbound operand)
         stop = 'exception: %r' % (e.info,)
     finally:
         K.new_instance = orig

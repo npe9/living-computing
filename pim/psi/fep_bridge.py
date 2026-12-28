@@ -420,7 +420,7 @@ class PsiSide:
         queue (the SCSI driver's side of the stream: OURS)."""
         m = self.m
         q = m.get_slot(self.fe_out, 'post_queue')
-        # the chain of cells {Object, Next} from `root', ended by nil
+        # the chain of cells {Object, Next, Mark} from `root', ended by nil
         # (post_queue.esp, F6-22)
         out, cell = [], m.get_slot(q, 'root')
         while isinstance(cell, K.Vec):

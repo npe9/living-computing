@@ -1,0 +1,278 @@
+% pfsc.kl1: the PIMOS file system, OURS (README.md): the caches.  The
+% data cache is FGCS'92 4.2, state for state (figures 1 and 2); the
+% directory cache is FGCS'92 4.3 and TM-1254 3.1, 4.5.1.
+:- module pfsc.
+:- public data/3, node/3.
+:- with_macro pimos.
+
+% ==== the server's side of the data cache
+% data(In, Srv, P): one process a cached block, found by {file, block}.
+%   attach(F, N, From, ^To)  a client's block: its messages, and ours
+%   purge(F, ^Done)          the file is no more: every cache dropped
+%   sync(F, ^St)  syncall(^St)   modified blocks written to the disk
+data(In, Srv, P) :- true | merge(Srv0, Srv), data1(In, Srv0, P).
+data1([attach(F, N, Fr, To)|In], S, P) :- true |
+    P = [get_if_any(F, X)|P1], att(X, F, N, Fr, To, S, S1, L), P1 = [put(F, L, _)|P2], data1(In, S1, P2).
+data1([purge(F, Dn)|In], S, P) :- true | P = [get_if_any(F, X)|P1], tell(X, purge, Dn, _), data1(In, S, P1).
+data1([sync(F, St)|In], S, P) :- true |
+    P = [get_if_any(F, X)|P1], tell(X, sync, St, Y), back(Y, F, P1, P2), data1(In, S, P2).
+data1([syncall(St)|In], S, P) :- true | P = [get_all(L)|P1], all(L, P1, P2, normal, St), data1(In, S, P2).
+data1([], S, P) :- true | S = [], P = [get_all(L)], shut(L).
+shut([{_, Bs}|L]) :- true | shut1(Bs), shut(L).
+shut([]) :- true | true.
+shut1([{_, B}|Bs]) :- true | B = [end], shut1(Bs).
+shut1([]) :- true | true.
+att({}, F, N, Fr, To, S, S1, L) :- true | S = {S1, S2}, new(F, N, Fr, To, S2, B), L = [{N, B}].
+att({L0}, F, N, Fr, To, S, S1, L) :- true | att1(L0, F, N, Fr, To, S, S1, L).
+att1([{N, B}|Bs], _, N, Fr, To, S, S1, L) :- true | B = [client(Fr, To)|B1], L = [{N, B1}|Bs], S = S1.
+otherwise.
+att1([X|Bs], F, N, Fr, To, S, S1, L) :- true | L = [X|L1], att1(Bs, F, N, Fr, To, S, S1, L1).
+att1([], F, N, Fr, To, S, S1, L) :- true | S = {S1, S2}, new(F, N, Fr, To, S2, B), L = [{N, B}].
+new(F, N, Fr, To, S, B) :- true | merge({B0, C}, In), B0 = [client(Fr, To)|B], block(In, {F, N}, S, C, [], 0).
+tell({}, _, Dn, X) :- true | Dn = normal, X = [].
+tell({L}, M, Dn, X) :- true | tell1(L, M, normal, Dn, X).
+tell1([{N, B}|L], M, S, Dn, X) :- true | tell2(M, N, B, A, X, X1), and(A, S, S1), tell1(L, M, S1, Dn, X1).
+tell1([], _, S, Dn, X) :- true | Dn = S, X = [].
+tell2(purge, _, B, A, X, X1) :- true | B = [purge(A)], X = X1.
+tell2(sync, N, B, A, X, X1) :- true | B = [sync(A)|B1], X = [{N, B1}|X1].
+back([], _, P, P1) :- true | P = P1.
+otherwise.
+back(L, F, P, P1) :- true | P = [put(F, L, _)|P1].
+all([{F, L0}|L], P, P1, S, St) :- true | tell1(L0, sync, S, S1, X), P = [put(F, X, _)|P2], all(L, P2, P1, S1, St).
+all([], P, P1, S, St) :- true | P = P1, St = S.
+and(normal, S, X) :- true | X = S.
+otherwise.
+and(A, S, X) :- wait(A) | X = A, use(S).
+use(_) :- true | true.
+
+% block(In, {F, N}, Srv, Self, Owners, Count): the server knows which
+% clients hold the block, not in what state (4.2.1).  Owners = [{Id, To},
+% ..].  One request at a time; a client answers in every state, so a
+% wait here always ends.
+block([client(Fr, To)|In], K, S, C, Os, I) :- I1 := I + 1 |
+    C = {C1, C2}, from(Fr, I, C1), block(In, K, S, C2, [{I, out, To}|Os], I1).
+block([read(I)|In], K, S, C, Os, N) :- true |
+    holder(Os, H, Os1), read(H, I, K, S, S1, Os1, Os2, In, In1), block(In1, K, S1, C, Os2, N).
+block([write(I)|In], K, S, C, Os, N) :- true |
+    take(Os, I, D, Os1, normal, A, In, In1), wrt(A, D, I, K, S, S1, Os1, Os2), block(In1, K, S1, C, Os2, N).
+block([exclude(I)|In], K, S, C, Os, N) :- true | exclude(Os, I, B), excl(B, I, In, K, S, C, Os, N).
+block([swap(I, D)|In], K, S, C, Os, N) :- true |
+    leave(Os, I, Os1), store(D, K, S, S1, _), block(In, K, S1, C, Os1, N).
+block([sync(St)|In], K, S, C, Os, N) :- true | sync(Os, K, S, S1, Os1, In, In1, normal, St), block(In1, K, S1, C, Os1, N).
+block([purge(Dn)|In], _, S, C, Os, _) :- true | S = [], purge(Os, normal, Dn), C = [], drain(In).
+block([bye(I)|In], K, S, C, Os, N) :- true | bye(Os, I, Os1), block(In, K, S, C, Os1, N).
+% (the volume goes: an end said, for the block's own stream keeps In open)
+block([end|In], _, S, C, Os, _) :- true | S = [], C = [], close(Os), drain(In).
+otherwise.
+block([_|In], K, S, C, Os, N) :- true | block(In, K, S, C, Os, N).
+from([M|Fr], I, C) :- true | C = [M1|C1], tag(M, I, M1), from(Fr, I, C1).
+from([], I, C) :- true | C = [bye(I)].
+tag(read, I, M) :- true | M = read(I).
+tag(write, I, M) :- true | M = write(I).
+tag(exclude, I, M) :- true | M = exclude(I).
+tag(swap(D), I, M) :- true | M = swap(I, D).
+close([{_, _, To}|Os]) :- true | To = [], close(Os).
+close([]) :- true | true.
+bye([{I, _, To}|Os], I, Os1) :- true | To = [], Os1 = Os.
+otherwise.
+bye([O|Os], I, Os1) :- true | Os1 = [O|Os2], bye(Os, I, Os2).
+bye([], _, Os1) :- true | Os1 = [].
+leave([{I, _, To}|Os], I, Os1) :- true | Os1 = [{I, out, To}|Os].
+otherwise.
+leave([O|Os], I, Os1) :- true | Os1 = [O|Os2], leave(Os, I, Os2).
+leave([], _, Os1) :- true | Os1 = [].
+enter([{I, _, To}|Os], I, M, Os1) :- true | To = [M|To1], Os1 = [{I, in, To1}|Os].
+otherwise.
+enter([O|Os], I, M, Os1) :- true | Os1 = [O|Os2], enter(Os, I, M, Os2).
+enter([], _, _, Os1) :- true | Os1 = [].
+
+% store: modified data to the disk; `clean` is none
+store(clean, _, S, S1, St) :- true | S = S1, St = normal.
+otherwise.
+store(D, {F, N}, S, S1, St) :- wait(D) | S = [wdata(F, N, D, St)|S1].
+
+% read: another holder is asked to share and gives the pointer to its
+% data and the asker's next state; with no holder the disk's data, EC
+holder([{I, in, To}|Os], H, Os1) :- true | To = [share(R)|To1], H = {I, R}, Os1 = [{I, in, To1}|Os].
+otherwise.
+holder([O|Os], H, Os1) :- true | Os1 = [O|Os2], holder(Os, H, Os2).
+holder([], H, Os1) :- true | H = none, Os1 = [].
+read(none, I, {F, N}, S, S1, Os, Os1, In, In1) :- true |
+    S = [rdata(F, N, D)|S1], given(D, I, Os, Os1), In1 = In.
+read({_, data(D, St)}, I, _, S, S1, Os, Os1, In, In1) :- true | enter(Os, I, data(D, St), Os1), S = S1, In1 = In.
+% it swapped the block out as we asked: its swap-out is on the way
+read({H, absent}, I, K, S, S1, Os, Os1, In, In1) :- true |
+    await(In, H, D, In2), leave(Os, H, Os2), store(D, K, S, S2, _),
+    holder(Os2, H1, Os3), read(H1, I, K, S2, S1, Os3, Os1, In2, In1).
+given(D, I, Os, Os1) :- wait(D) | enter(Os, I, data(D, ec), Os1).
+await([swap(I, D)|In], I, X, In1) :- true | X = D, In1 = In.
+otherwise.
+await([M|In], I, X, In1) :- true | In1 = [M|In2], await(In, I, X, In2).
+
+% write: every other holder gives the block up, one of them the pointer
+take([{I, in, To}|Os], Me, D, Os1, S, A, In, In1) :- I =\= Me |
+    To = [yield(R)|To1], Os1 = [{I, out, To1}|Os2], yld(R, I, D, D1, S, S1, In, In2),
+    take(Os, Me, D1, Os2, S1, A, In2, In1).
+otherwise.
+take([O|Os], Me, D, Os1, S, A, In, In1) :- true | Os1 = [O|Os2], take(Os, Me, D, Os2, S, A, In, In1).
+take([], _, D, Os1, S, A, In, In1) :- wait(S) | D = [], Os1 = [], A = S, In1 = In.
+yld(data(X), _, D, D1, S, S1, In, In1) :- true | D = [X|D1], S1 = S, In1 = In.
+yld(absent, I, D, D1, S, S1, In, In1) :- true | await(In, I, X, In1), yld1(X, D, D1, S, S1).
+yld1(clean, D, D1, S, S1) :- true | D = D1, S1 = S.
+otherwise.
+yld1(X, D, D1, S, S1) :- wait(X) | D = [X|D1], S1 = S.
+wrt(_, [D|_], I, _, S, S1, Os, Os1) :- true | enter(Os, I, data(D, em), Os1), S = S1.
+wrt(_, [], I, {F, N}, S, S1, Os, Os1) :- true | S = [rdata(F, N, D)|S1], given1(D, I, Os, Os1).
+given1(D, I, Os, Os1) :- wait(D) | enter(Os, I, data(D, em), Os1).
+
+% exclude: the asker has the block if no one took it meanwhile; else its
+% request has become one for the data (4.2.3)
+exclude([{I, X, _}|_], I, B) :- true | B = X.
+otherwise.
+exclude([_|Os], I, B) :- true | exclude(Os, I, B).
+exclude([], _, B) :- true | B = none.
+excl(in, I, In, K, S, C, Os, N) :- true |
+    take(Os, I, _, Os1, normal, A, In, In1), excl1(A, I, In1, K, S, C, Os1, N).
+excl(out, I, In, K, S, C, Os, N) :- true | block([write(I)|In], K, S, C, Os, N).
+excl(none, _, In, K, S, C, Os, N) :- true | block(In, K, S, C, Os, N).
+excl1(A, I, In, K, S, C, Os, N) :- wait(A) | enter(Os, I, ok, Os1), block(In, K, S, C, Os1, N).
+
+sync([{I, in, To}|Os], K, S, S1, Os1, In, In1, A, St) :- true |
+    To = [sync(R)|To1], sync1(R, I, K, S, S2, In, In2, X, W), and(X, A, A1), Os1 = [{I, W, To1}|Os2],
+    sync(Os, K, S2, S1, Os2, In2, In1, A1, St).
+otherwise.
+sync([O|Os], K, S, S1, Os1, In, In1, A, St) :- true | Os1 = [O|Os2], sync(Os, K, S, S1, Os2, In, In1, A, St).
+sync([], _, S, S1, Os1, In, In1, A, St) :- wait(A) | S = S1, Os1 = [], In1 = In, St = A.
+sync1(absent, I, K, S, S1, In, In1, X, W) :- true | await(In, I, D, In1), store(D, K, S, S1, X), W = out.
+otherwise.
+sync1(D, _, K, S, S1, In, In1, X, W) :- wait(D) | store(D, K, S, S1, X), W = in, In1 = In.
+purge([{_, _, To}|Os], S, Dn) :- true | To = [drop(A)], purge1(A, S, S1), purge(Os, S1, Dn).
+purge([], S, Dn) :- wait(S) | Dn = S.
+purge1(A, S, S1) :- wait(A) | S1 = S.
+drain([_|In]) :- true | drain(In).
+drain([]) :- true | true.
+
+% ==== a client's block: cb(State, Data, User, From server, To server, Z)
+% User: rd(^Data), wr(Offset, String, ^St), swap (the LRU's), then [].
+% States: i, ec, em, sm, su; wd, wed, we in the temporary ones User
+% waits (4.2.3) and the server's requests are answered (4.2.4)
+cb(i, D, [rd(R)|U], Sv, To, Z) :- true | To = [read|To1], cb(wd, D, [rd(R)|U], Sv, To1, Z).
+cb(i, D, [wr(O, S, R)|U], Sv, To, Z) :- true | To = [write|To1], cb(wed, D, [wr(O, S, R)|U], Sv, To1, Z).
+cb(X, D, [rd(R)|U], Sv, To, Z) :- X \= i, X \= wd, X \= wed, X \= we | R = D, cb(X, D, U, Sv, To, Z).
+cb(ec, D, [wr(O, S, R)|U], Sv, To, Z) :- true | put(D, O, S, D1), R = normal, cb(em, D1, U, Sv, To, Z).
+cb(em, D, [wr(O, S, R)|U], Sv, To, Z) :- true | put(D, O, S, D1), R = normal, cb(em, D1, U, Sv, To, Z).
+cb(sm, D, [wr(O, S, R)|U], Sv, To, Z) :- true | To = [exclude|To1], cb(we, D, [wr(O, S, R)|U], Sv, To1, Z).
+cb(su, D, [wr(O, S, R)|U], Sv, To, Z) :- true | To = [exclude|To1], cb(we, D, [wr(O, S, R)|U], Sv, To1, Z).
+cb(i, D, [swap|U], Sv, To, Z) :- true | cb(i, D, U, Sv, To, Z).
+cb(ec, _, [swap|U], Sv, To, Z) :- true | To = [swap(clean)|To1], cb(i, 0, U, Sv, To1, Z).
+cb(su, _, [swap|U], Sv, To, Z) :- true | To = [swap(clean)|To1], cb(i, 0, U, Sv, To1, Z).
+cb(em, D, [swap|U], Sv, To, Z) :- true | To = [swap(D)|To1], cb(i, 0, U, Sv, To1, Z).
+cb(sm, D, [swap|U], Sv, To, Z) :- true | To = [swap(D)|To1], cb(i, 0, U, Sv, To1, Z).
+cb(i, _, [], Sv, To, Z) :- true | To = [], gone(Sv).
+cb(ec, D, [], Sv, To, Z) :- true | cb(ec, D, [swap], Sv, To, Z).
+cb(su, D, [], Sv, To, Z) :- true | cb(su, D, [swap], Sv, To, Z).
+cb(em, D, [], Sv, To, Z) :- true | cb(em, D, [swap], Sv, To, Z).
+cb(sm, D, [], Sv, To, Z) :- true | cb(sm, D, [swap], Sv, To, Z).
+% the server's answers
+cb(wd, _, U, [data(D, X)|Sv], To, Z) :- true | cb(X, D, U, Sv, To, Z).
+cb(wed, _, U, [data(D, X)|Sv], To, Z) :- true | cb(X, D, U, Sv, To, Z).
+cb(we, D, U, [ok|Sv], To, Z) :- true | cb(em, D, U, Sv, To, Z).
+% share (figure 2a)
+cb(X, D, U, [share(R)|Sv], To, Z) :- X = ec | R = data(D, su), cb(su, D, U, Sv, To, Z).
+cb(X, D, U, [share(R)|Sv], To, Z) :- X = su | R = data(D, su), cb(su, D, U, Sv, To, Z).
+cb(X, D, U, [share(R)|Sv], To, Z) :- X = em | R = data(D, sm), cb(su, D, U, Sv, To, Z).
+cb(X, D, U, [share(R)|Sv], To, Z) :- X = sm | R = data(D, sm), cb(su, D, U, Sv, To, Z).
+cb(X, D, U, [share(R)|Sv], To, Z) :- X = we | R = data(D, su), cb(we, D, U, Sv, To, Z).
+cb(X, D, U, [share(R)|Sv], To, Z) :- X = i | R = absent, cb(X, D, U, Sv, To, Z).
+cb(X, D, U, [share(R)|Sv], To, Z) :- X = wd | R = absent, cb(X, D, U, Sv, To, Z).
+cb(X, D, U, [share(R)|Sv], To, Z) :- X = wed | R = absent, cb(X, D, U, Sv, To, Z).
+% yield or invalidate (figure 2b)
+cb(we, D, U, [yield(R)|Sv], To, Z) :- true | R = data(D), cb(wed, 0, U, Sv, To, Z).
+cb(X, D, U, [yield(R)|Sv], To, Z) :- X = i | R = absent, cb(X, D, U, Sv, To, Z).
+cb(X, D, U, [yield(R)|Sv], To, Z) :- X = wd | R = absent, cb(X, D, U, Sv, To, Z).
+cb(X, D, U, [yield(R)|Sv], To, Z) :- X = wed | R = absent, cb(X, D, U, Sv, To, Z).
+cb(X, D, U, [yield(R)|Sv], To, Z) :- X \= i, X \= wd, X \= wed, X \= we | R = data(D), cb(i, 0, U, Sv, To, Z).
+% synchronize (figure 2c)
+cb(em, D, U, [sync(R)|Sv], To, Z) :- true | R = D, cb(ec, D, U, Sv, To, Z).
+cb(sm, D, U, [sync(R)|Sv], To, Z) :- true | R = D, cb(su, D, U, Sv, To, Z).
+cb(we, D, U, [sync(R)|Sv], To, Z) :- true | R = D, cb(we, D, U, Sv, To, Z).
+cb(X, D, U, [sync(R)|Sv], To, Z) :- X = ec | R = clean, cb(X, D, U, Sv, To, Z).
+cb(X, D, U, [sync(R)|Sv], To, Z) :- X = su | R = clean, cb(X, D, U, Sv, To, Z).
+cb(X, D, U, [sync(R)|Sv], To, Z) :- X = i | R = absent, cb(X, D, U, Sv, To, Z).
+cb(X, D, U, [sync(R)|Sv], To, Z) :- X = wd | R = absent, cb(X, D, U, Sv, To, Z).
+cb(X, D, U, [sync(R)|Sv], To, Z) :- X = wed | R = absent, cb(X, D, U, Sv, To, Z).
+% the file is no more: what is still asked is answered with nothing
+cb(_, _, U, [drop(A)|_], To, Z) :- true | Z = dead, dead1(Z, A), To = [], dead(U).
+cb(_, _, U, [], To, Z) :- true | Z = dead, To = [], dead(U).
+dead1(dead, A) :- true | A = done.
+gone([share(R)|Sv]) :- true | R = absent, gone(Sv).
+gone([yield(R)|Sv]) :- true | R = absent, gone(Sv).
+gone([sync(R)|Sv]) :- true | R = absent, gone(Sv).
+gone([drop(A)|_]) :- true | A = done.
+gone([]) :- true | true.
+otherwise.
+gone([_|Sv]) :- true | gone(Sv).
+dead([rd(R)|U]) :- true | pfsd:zeros(4096, R), dead(U).
+dead([wr(_, _, R)|U]) :- true | R = abnormal(no_file), dead(U).
+dead([swap|U]) :- true | dead(U).
+dead([]) :- true | true.
+put(D, O, S, D1) :- true | pfsd:paste(D, O, S, D1).
+
+% ==== a node's caches: node(In, Id, Fs).  In (merged):
+%   name(LV, Dir, Name, ^R)  info(LV, F, ^R)   by the caches, or asked
+%   block(LV, F, N, Request)                   rd or wr of cb/5
+%   inv(LV, Key, ^Ack)                         the server's
+%   forget(LV)                                 a volume dismounted
+% Fs: to(LV, Message, R), to the volume's server; data(LV, attach(..)).
+% Both tables are kept in the order of last use; the last goes when one
+% is full (LRU): 64 names and pieces of information, 16 blocks (OURS)
+node(In, Id, Fs) :- true | nd(In, Id, Fs, [], []).
+nd([name(LV, D, Nm, R)|In], Id, Fs, T, B) :- true |
+    pull(T, {cn, LV, D, Nm}, X, T1), old(X, Y), nd1(Y, {cn, LV, D, Nm}, lookup(Id, D, Nm, A), A, LV, R, In, Id, Fs, T1, B).
+nd([info(LV, F, R)|In], Id, Fs, T, B) :- true |
+    pull(T, {ci, LV, F}, X, T1), old(X, Y), nd1(Y, {ci, LV, F}, info(Id, F, A), A, LV, R, In, Id, Fs, T1, B).
+nd([block(LV, F, N, M)|In], Id, Fs, T, B) :- true |
+    pull(B, {LV, F, N}, X, B1), nd2(X, {LV, F, N}, M, In, Id, Fs, T, B1).
+nd([inv(LV, K, A)|In], Id, Fs, T, B) :- true | key(LV, K, K1), pull(T, K1, _, T1), A = done, nd(In, Id, Fs, T1, B).
+nd([forget(LV)|In], Id, Fs, T, B) :- true | not(T, LV, T1), nots(B, LV, B1), nd(In, Id, Fs, T1, B1).
+nd([], _, Fs, _, B) :- true | Fs = [], ends(B).
+key(LV, {cn, D, Nm}, K) :- true | K = {cn, LV, D, Nm}.
+key(LV, {ci, F}, K) :- true | K = {ci, LV, F}.
+% an entry is the variable the server answers in, so an invalidation
+% never passes the answer it is about; one that says "none" is asked again
+old({V}, Y) :- V = abnormal(_) | Y = {}.
+alternatively.
+old(X, Y) :- true | Y = X.
+nd1({V}, K, _, _, _, R, In, Id, Fs, T, B) :- true | R = V, nd(In, Id, Fs, [{K, V}|T], B).
+nd1({}, K, M, A, LV, R, In, Id, Fs, T, B) :- true |
+    Fs = [to(LV, M, A)|Fs1], R = A, first(64, T, T1), nd(In, Id, Fs1, [{K, A}|T1], B).
+% (an entry whose file is gone says so: its number may be another file's)
+nd2({{_, dead}}, K, M, In, Id, Fs, T, B) :- true | nd2({}, K, M, In, Id, Fs, T, B).
+alternatively.
+nd2({{U, Z}}, K, M, In, Id, Fs, T, B) :- true | U = [M|U1], nd(In, Id, Fs, T, [{K, {U1, Z}}|B]).
+nd2({}, K, M, In, Id, Fs, T, B) :- K = {LV, F, N} |
+    Fs = [data(LV, attach(F, N, To, Sv))|Fs1], cb(i, 0, [M|U], Sv, To, Z),
+    lru(15, B, B1), nd(In, Id, Fs1, T, [{K, {U, Z}}|B1]).
+pull([{K, V}|T], K, X, T1) :- true | X = {V}, T1 = T.
+otherwise.
+pull([E|T], K, X, T1) :- true | T1 = [E|T2], pull(T, K, X, T2).
+pull([], _, X, T1) :- true | X = {}, T1 = [].
+first(0, _, T1) :- true | T1 = [].
+first(_, [], T1) :- true | T1 = [].
+otherwise.
+first(N, [E|T], T1) :- N1 := N - 1 | T1 = [E|T2], first(N1, T, T2).
+lru(0, B, B1) :- true | B1 = [], ends(B).
+lru(_, [], B1) :- true | B1 = [].
+otherwise.
+lru(N, [E|B], B1) :- N1 := N - 1 | B1 = [E|B2], lru(N1, B, B2).
+ends([{_, {U, _}}|B]) :- true | U = [], ends(B).
+ends([]) :- true | true.
+not([{{_, LV, _}, _}|T], LV, T1) :- true | not(T, LV, T1).
+not([{{_, LV, _, _}, _}|T], LV, T1) :- true | not(T, LV, T1).
+otherwise.
+not([E|T], LV, T1) :- true | T1 = [E|T2], not(T, LV, T2).
+not([], _, T1) :- true | T1 = [].
+nots([{{LV, _, _}, {U, _}}|T], LV, T1) :- true | U = [], nots(T, LV, T1).
+otherwise.
+nots([E|T], LV, T1) :- true | T1 = [E|T2], nots(T, LV, T2).
+nots([], _, T1) :- true | T1 = [].

@@ -1,0 +1,9 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  What a tape file's tap/2 gives: records are read and
+% written through it (tape_device.esp).  The class's name is OURS (as the held
+% binary_file_tap); its methods, HELD as usage, are models (psi/magtape.py
+% LABELS).
+
+class tape_file_tap has
+
+end.

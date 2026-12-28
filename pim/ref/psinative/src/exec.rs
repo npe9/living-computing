@@ -50,6 +50,23 @@ pub unsafe fn py_step(e: *mut Eng, c: *mut CodeN, off: i32) -> R<()> {
     Ok(())
 }
 
+/// kl0 frozen_list: the refusal of a frozen list T read as a list (F6-46)
+#[inline(always)]
+unsafe fn frozen_list(t: O, what: &std::ffi::CStr) -> R<()> {
+    if is_cons(t) && truth_slot(t, g!(o_frozen_cons)) {
+        return frozen_refused(t, what);
+    }
+    Ok(())
+}
+#[cold]
+unsafe fn frozen_refused(t: O, what: &std::ffi::CStr) -> R<()> {
+    let w = ck(f::PyUnicode_FromString(what.as_ptr()))?;
+    let r = helper(c"_frozen_list", &[t, w]);
+    dec(w);
+    dec(r?);
+    Ok(())
+}
+
 // ------------------------------------------------------------ binding, fail
 /// V := T (borrowed), trailed
 #[inline(always)]
@@ -208,6 +225,8 @@ pub unsafe fn unify(e: *mut Eng, a: O, b: O) -> R<bool> {
             return parts(e, a, b);
         }
         if ta == g!(cons_t) || ta == g!(vec_t) {
+            frozen_list(a, c"unify")?;
+            frozen_list(b, c"unify")?;
             let (la, lb) = if ta == g!(cons_t) { (cargs(a), cargs(b)) } else { (vargs(a), vargs(b)) };
             let n = llen(la);
             if n != llen(lb) {
@@ -298,6 +317,8 @@ pub unsafe fn same_term(a: O, b: O) -> R<bool> {
             return parts(null_mut(), a, b);
         }
         if ta == g!(cons_t) || ta == g!(vec_t) {
+            frozen_list(a, c"==")?;
+            frozen_list(b, c"==")?;
             let (la, lb) = if ta == g!(cons_t) { (cargs(a), cargs(b)) } else { (vargs(a), vargs(b)) };
             let n = llen(la);
             if n != llen(lb) {
@@ -460,6 +481,7 @@ unsafe fn get_struct(e: *mut Eng, a: usize, kind_cons: bool, n: usize) -> R<bool
         return Ok(true);
     }
     if kind_cons && tt == g!(cons_t) {
+        frozen_list(t, c"a list pattern")?;
         s.set_s(inc(cargs(t)), false, false, 0);
         return Ok(true);
     }
@@ -878,6 +900,8 @@ pub unsafe fn step(e: *mut Eng, cp: *mut CodeN, off: i32) -> R<()> {
                 py!(e, cp, off)
             } else if is_var(t) {
                 w[2]
+            } else if is_cons(t) && frozen(t) && matches!(ins.fl, 0xc9 | 0xc6) {
+                py!(e, cp, off)
             } else if is_cons(t) {
                 w[3]
             } else {
@@ -926,6 +950,9 @@ pub unsafe fn step(e: *mut Eng, cp: *mut CodeN, off: i32) -> R<()> {
             } else if is_var(t) {
                 ins.w[0]
             } else if is_cons(t) {
+                if frozen(t) {
+                    py!(e, cp, off)
+                }
                 ins.w[1]
             } else if t == g!(nil) {
                 ins.w[2]
@@ -955,6 +982,9 @@ pub unsafe fn step(e: *mut Eng, cp: *mut CodeN, off: i32) -> R<()> {
             } else if is_atom(t) || is_int(t) {
                 ins.w[1]
             } else if is_cons(t) {
+                if frozen(t) {
+                    py!(e, cp, off)
+                }
                 ins.w[2]
             } else if is_vec(t) {
                 ins.w[3]
@@ -1229,8 +1259,13 @@ pub unsafe fn step(e: *mut Eng, cp: *mut CodeN, off: i32) -> R<()> {
                 dec(new);
                 r.map(|_| true)
             } else if is_cons(t) {
-                s.set_s(inc(cargs(t)), false, false, 0);
-                Ok(true)
+                match frozen_list(t, c"a list pattern") {
+                    Ok(()) => {
+                        s.set_s(inc(cargs(t)), false, false, 0);
+                        Ok(true)
+                    }
+                    Err(x) => Err(x),
+                }
             } else {
                 Ok(false)
             };

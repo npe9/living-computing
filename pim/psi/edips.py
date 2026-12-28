@@ -18,6 +18,14 @@ Structures are for editing, so a chain `a, b, c` is one structure with three
 parts, not a nest (INFERENCE from p9: too many levels introduce "structures
 without direct correspondence to the text structure").  Nothing fails to
 parse: a parenthesis without its partner is an atom (OURS; p9 "failsoft").
+
+CUSTOMIZATION WITH MACRO DEFINITION (TR-057 p9, one line; the form OURS): the
+file me:edips.mac, a line a macro, `macro(KEY, [ORDER, ...]).`; control and the
+letter KEY give the orders in turn: the menu's kill, duplicate, meta_kill,
+meta_duplicate and yank (the newest kill), `wider` (the target widened, as a
+click on it), `mode` (string or structure), a string, put in the text.  C-u
+takes the last change back, a macro's as one (p9: "failsoft with many recovery
+environments"; the key and that this is meant INFERENCE).
 """
 import os
 import re
@@ -181,6 +189,23 @@ def around(root, s, e):
     return out[::-1]
 
 
+MACRO_ORDERS = ('kill', 'duplicate', 'meta_kill', 'meta_duplicate', 'yank', 'wider', 'mode')
+
+
+def macros(text):
+    """{key code: [order, ...]}; a string's order is ('put', string); a line
+    that is no macro is passed over (failsoft)"""
+    out = {}
+    for ln in text.split('\n'):
+        m = re.fullmatch(r'\s*macro\(\s*([a-z])\s*,\s*\[(.*)\]\s*\)\.\s*', ln)
+        if not m or not re.fullmatch(r'\s*(?:"[^"]*"|\w+)\s*(?:,\s*(?:"[^"]*"|\w+)\s*)*', m.group(2)):
+            continue
+        orders = [('put', q) if w == '' else w for q, w in re.findall(r'"([^"]*)"|(\w+)', m.group(2))]
+        if all(isinstance(o, tuple) or o in MACRO_ORDERS for o in orders):
+            out[ord(m.group(1)) - 96] = orders
+    return out
+
+
 class Text:
     CW, CH, LEFT, UP = 11, 16, 3, 2             # test_11's cell, two dots between lines
 
@@ -194,6 +219,38 @@ class Text:
         self.moving = None
         self.said = []
         self.grammar = Grammar()
+        self.macros, self.undone = {}, []
+
+    # -- customization and recovery (the head)
+    def step(self, f, *args):
+        """F, a change that C-u takes back whole"""
+        old = self.text, self.point, self.target
+        r = f(*args)
+        if self.text != old[0]:
+            self.undone.append(old)
+        return r
+
+    def undo(self):
+        if self.undone:
+            self.text, self.point, self.target = self.undone.pop()
+
+    def macro(self, orders):
+        for o in orders:
+            if isinstance(o, tuple):
+                self.insert(o[1])
+            elif o == 'yank':
+                if self.kills:
+                    self.insert(self.kills[0])
+            elif o == 'wider':
+                self.target = self.wider(self.target) if self.target else self.token(self.point)
+            elif o == 'mode':
+                self.change_mode()
+            elif self.order(o) == 'none':
+                return                          # no target: the rest would go wrong (OURS)
+
+    def change_mode(self):
+        self.mode = 'structure' if self.mode == 'string' else 'string'
+        self.target = None
 
     # -- places
     def lines(self):
@@ -423,6 +480,7 @@ def models(K):
     def new_text(m, cols, rows, n):
         h = len(m.edips) + 1
         m.edips[h] = Text(cols, rows, n)
+        m.edips[h].macros = macros(D.read_text(m, D.home(m) + '>edips.mac') or '')
         return h, S('editor_%d' % n)
 
     @model('lines', 3, 1)
@@ -465,17 +523,23 @@ def models(K):
 
     @model('change_mode', 2)
     def change_mode(m, h):
-        t = tx(m, h)
-        t.mode = 'structure' if t.mode == 'string' else 'string'
-        t.target = None
+        tx(m, h).change_mode()
 
     @model('typed', 3)
     def typed(m, h, code):
-        tx(m, h).key(code)
+        t = tx(m, h)
+        if code in t.macros:
+            t.step(t.macro, t.macros[code])
+        elif code == 21:
+            t.undo()
+        else:
+            t.step(t.key, code)
+        t.follow()
 
     @model('order', 4, 1)
     def order(m, h, name):
-        return tx(m, h).order(name)
+        t = tx(m, h)
+        return t.step(t.order, name)
 
     @model('put_moved', 4)
     def put_moved(m, h, x, y):
@@ -483,7 +547,7 @@ def models(K):
         if x == 'nil':
             t.moving = None
         else:
-            t.move_to(t.at(x, y))
+            t.step(t.move_to, t.at(x, y))
 
     @model('target_text', 3, 1)
     def target_text(m, h):
@@ -494,7 +558,8 @@ def models(K):
     def insert(m, h, s):
         if not isinstance(s, str):
             return False
-        tx(m, h).insert(s)
+        t = tx(m, h)
+        t.step(t.insert, s)
 
     @model('kills', 3, 1)
     def kills(m, h):
@@ -503,7 +568,7 @@ def models(K):
     @model('yank', 3)
     def yank(m, h, k):
         t = tx(m, h)
-        t.insert(t.kills[k - 1])
+        t.step(t.insert, t.kills[k - 1])
 
     @model('answer_key', 4, 1)
     def answer_key(m, s, code):
@@ -533,7 +598,7 @@ def models(K):
             t.grammar = Grammar(g) if g else Grammar()
         except ValueError:
             t.grammar = Grammar()
-        t.text, t.point, t.top, t.target, t.file = text.rstrip('\n'), 0, 0, None, p
+        t.text, t.point, t.top, t.target, t.file, t.undone = text.rstrip('\n'), 0, 0, None, p, []
         return S(p)
 
     @model('write_text_file', 3, 1)
@@ -555,7 +620,7 @@ LABELS = {(PACKAGE + '##transducer', 'class', n, a): lab for n, a, lab in [
     ('point', 4, _RM + ' (TM-143 p3 (5): the target pointed with the mouse; which range OURS)'),
     ('stretch', 4, 'OURS'),
     ('change_mode', 2, _RM + ' (TM-143 p3 (5): two modes; how to change OURS)'),
-    ('typed', 3, 'OURS (the keys)'),
+    ('typed', 3, _RM + ' (TR-057 PDF p9: macro definition, recovery; their form and the keys OURS)'),
     ('order', 4, _RM + ' (TM-143 p3: kill, duplicate, move, meta_*; what meta_ takes INFERENCE)'),
     ('put_moved', 4, 'INFERENCE (as order/4)'),
     ('target_text', 3, _RM + ' (TM-143 p3: to_whiteboard)'),

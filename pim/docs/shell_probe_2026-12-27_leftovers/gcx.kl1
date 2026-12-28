@@ -1,0 +1,48 @@
+% gcx.kl1 (2026-12-27, OURS): goals and mergers nobody can wake, and a
+% collection asked for while they wait (collect_garbage, as
+% shell/utils/gc.kl1 calls it): the batch collector's deadlock reports
+% (row 15) without the attention key, so the same session runs on
+% ref/pimm and on ref/native (gc_crosscheck.py).
+:- module gcx.
+:- public later/1, pair/0, blt/0, uni/1, taken/1, chain/0, none/1.
+:- with_macro pimos.
+
+gc :- collect_garbage | true.
+% later(N): a collection after N reductions, so that the goals beside it have suspended
+later(0) :- true | gc.
+later(N) :- N > 0, N1 := N - 1 | later(N1).
+
+% two goals, each waiting on what the other would bind: one is reported
+pair :- true | a(X, Y), b(X, Y), later(200).
+a(X, Y) :- wait(X) | Y = 1.
+b(X, Y) :- wait(Y) | X = 1.
+
+% a built-in waits on a variable its own result would bind
+blt :- true | Y := X + 1, a(Y, X), later(200).
+
+% three in a row: only the first is reported, the others wait on it
+chain :- true | src(S, S1), a(S, X), a(X, Y), last(Y, S1), later(200).
+src(S, S1) :- wait(S1) | S = 1.
+last(Y, S1) :- wait(Y) | S1 = Y.
+
+% a merger's input unified with a variable a goal waits on: the merger's
+% own unifier waits too (pimm.py merger_wait), and nobody can wake either;
+% the unifier is no predicate and is not reported
+uni(R) :- true | merge(X, O), wt(V, R), wt(V, _), join(V, X), eat(O), later(200).
+wt(V, R) :- wait(V) | R = V.
+join(V, X) :- true | X = V.
+eat([_|T]) :- true | eat(T).
+eat([]) :- true | true.
+
+% a goal hooked on two variables, woken by the first: the second still
+% names its record, whose arguments (the string) are not kept
+taken(R) :- true |
+    new_string(S, 3000, 32), two(A, B, S), hold(B, R), A = go, later(200), after(400, B).
+two(A, _, _) :- wait(A) | true.
+two(_, B, _) :- wait(B) | true.
+hold(B, R) :- wait(B) | R = B.
+after(0, B) :- true | B = done.
+after(N, B) :- N > 0, N1 := N - 1 | after(N1, B).
+
+% nothing lost: a goal waits, the collection keeps it, it answers
+none(R) :- true | hold(B, R), later(200), after(400, B).

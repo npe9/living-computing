@@ -234,8 +234,9 @@ module mkPsi3Pu#(Psi3MBox mbox)(Psi3Pu);
     P2R qq = q; qq.regw = regw;
     Stop s = s0 != 0 ? s0 : o.stop != 0 ? o.stop : s2 != 0 ? s2 : s3;
     // the addresses that leave the routine without a word of it run: the
-    // exception entry, and under kl0_pu's harness the common fail word
-    Bool left = m.upc == 'h682c || (g.mode.check && m.upc == 'h08c3);
+    // exception entries (682d is stsubVC's, kl0_count.py), and under kl0_pu's
+    // harness the common fail word
+    Bool left = m.upc == 'h682c || m.upc == 'h682d || (g.mode.check && m.upc == 'h08c3);
     if (left || s != 0) begin
       z.left = left; z.stop = left ? 0 : s;
       done[1] <= tagged Valid z;

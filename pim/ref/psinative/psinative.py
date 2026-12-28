@@ -127,6 +127,10 @@ def _constant(code, cell):
     return code.pool_term(cell)
 
 
+def _frozen_list(t, what):
+    K.frozen_list(t, what)
+
+
 def _functor(atom, n):
     return K.Functor(atom.name, n)
 
@@ -519,7 +523,8 @@ def set_registers(self, r):
 
 
 FLAGS = dict(WRITE=True, SWT_INT_AS_ATOM=True, WRITE_DEREF=True, NAMED_SEND=True, SWV_N_KEY=True,
-             STRCT_STRING=True, LIST_CAR_DEREF=True, NTOSFL_FLOAT_SELF=True, POOL_STR_PER_CELL=False)
+             STRCT_STRING=True, LIST_CAR_DEREF=True, NTOSFL_FLOAT_SELF=True, POOL_STR_PER_CELL=False,
+             FREEZE_VARIABLE=True, MELT_REFUSES=True, FROZEN_LIST_REFUSED=True, UNBOUND_STORE_REFUSED=True)
 
 
 def install(k):

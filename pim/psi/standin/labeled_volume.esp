@@ -1,0 +1,10 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  A tape with ANSI/JIS labels (tape_device.esp).  The
+% methods but create/2 are models (psi/magtape.py LABELS).
+
+class labeled_volume has
+
+% INTERPOLATED (HELD usage, kappa2 BCKFIF.ESP 890; body OURS)
+:create(Class, V) :- :new(Class, V);
+
+end.

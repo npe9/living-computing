@@ -11,8 +11,8 @@
 % INFERENCE from the name and that use: an output stream (window.md §2.4's
 % putt/2, putf/2) over an editor text buffer, writing at the buffer's
 % point.  OURS: the term's text is pmacs_window putt/2's (term_text/4,
-% psi/apps_simpos.py, with no window: the system operators); putf/2 takes
-% a format with no directive only (anything else is refused loudly).
+% psi/apps_simpos.py, with no window: the system operators); putf's
+% directives are standard_io_buffer's (2026-12-27; refused before).
 
 class standard_output_text_buffer_accessor has
 

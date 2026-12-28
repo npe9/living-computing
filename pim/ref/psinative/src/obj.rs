@@ -552,6 +552,11 @@ pub unsafe fn frozen(o: O) -> bool {
         false
     }
 }
+/// kl0 is_list: a list cell that is not frozen (F6-46)
+#[inline(always)]
+pub unsafe fn is_list(o: O) -> bool {
+    is_cons(o) && !truth_slot(o, g!(o_frozen_cons))
+}
 /// an integer (kl0's `isinstance(t, int)`, bool apart)
 #[inline(always)]
 pub unsafe fn is_int(o: O) -> bool {

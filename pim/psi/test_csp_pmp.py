@@ -114,7 +114,9 @@ class TestPseudoMultiPSI(unittest.TestCase):
         # run make/4, blt 1e and set_slot/3 per slot; re-pinned by tools/repin.py
         # F6 eighteenth (2026-12-27): 6,907 -> 7,896 (+989), the directory's
         # retrieve/3 and /4 run as ESP (kl0.ESP_ROUTE)
-        self.assertEqual(r['steps'], 7894)   # 6,905 + 989 beside the above (integrate-2)
+        # 6,905 + 989 beside the above (integrate-2); + 2, F6-47: pmacs_request
+        # freezes its arguments
+        self.assertEqual(r['steps'], 7896)
 
     def test_memory_manager(self):
         r = pmp_run()

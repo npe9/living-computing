@@ -73,8 +73,8 @@
   {
    "name": "input_position_missing",
    "file": "psi/standin/standard_editor.esp",
-   "old": "        :current_buffer(Editor, B),\n        :move_to_last(B);",
-   "new": "        fail, :current_buffer(Editor, B),\n        :move_to_last(B);",
+   "old": "        :current_buffer(Editor, B),\n        input_place(Editor!window, B);",
+   "new": "        fail, :current_buffer(Editor, B),\n        input_place(Editor!window, B);",
    "expect": [
     "test_route"
    ]
@@ -168,8 +168,8 @@
   {
    "name": "gate_get_swaps",
    "file": "psi/standin/debugger_gate.esp",
-   "old": ":get(G, target, V) :- !, V = G!target;",
-   "new": ":get(G, target, V) :- !, V = G!gate;",
+   "old": ":get(G, target, V) :- !, melt(G!target, V);",
+   "new": ":get(G, target, V) :- !, melt(G!gate, V);",
    "expect": [
     "test_gate_levels"
    ]
@@ -177,8 +177,8 @@
   {
    "name": "gate_set_any_slot",
    "file": "psi/standin/debugger_gate.esp",
-   "old": ":set(G, gate, V) :- !, G!gate := V;",
-   "new": ":set(G, gate, V) :- !, G!gate := V;\n:set(_, _, _);",
+   "old": ":set(G, gate, V) :- !, freeze(V, F), G!gate := F;",
+   "new": ":set(G, gate, V) :- !, freeze(V, F), G!gate := F;\n:set(_, _, _);",
    "expect": [
     "test_gate_unknown_slot_fails"
    ]

@@ -134,7 +134,7 @@ each_justified([], _, _, _) :- !;
 each_justified([F | Fs], C, R, As) :- each_default(C, R, F, As), each_justified(Fs, C, R, As);
 each_default(C, R, F, As) :- :justify_assume(C, R, F, As), !;
 each_default(_, _, _, _);
-or_of(Cs, O) :- list_to_vector([or | Cs], H, []), melt(H, O);
+or_of(Cs, O) :- list_to_vector([or | Cs], O, []);
 
 expanded(F, F) :- unbound(F), !;
 expanded(F, G) :- stack_vector(F, 3), first(F, K), relation(K), !,

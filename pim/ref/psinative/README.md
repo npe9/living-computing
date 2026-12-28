@@ -9,8 +9,8 @@ computes what they compute. With
 pair run on one computer, linked by the FEP.
 
 Ported from `psi/kl0.py` blob `67478f3d665717dd115bd14f439fb155e9a2f043` and brought up, with the other
-references, to `4a021373b6bf276ad0446dee72441afe36bae0f3` (its hook for this engine
-included; "Brought up to integrate-2" below). A change to `kl0.py`'s instructions, `unify`, `bind`, `fail`,
+references, to `a5688b28822f4ee062a6da9c18e458e2126553e6` (its hook for this engine
+included; "Brought up to integrate-3" below). A change to `kl0.py`'s instructions, `unify`, `bind`, `fail`,
 `dispatch`, `run_combined` or `syn` needs the same change here;
 `lockstep.py` finds where they part. A change to a SIMPOS model, a
 stand-in or a refusal's text needs none: that code is run as it is.
@@ -136,6 +136,15 @@ file below, run `espc_check.py` (loading and compiling) or
 `test_psinative.py Screen` (drawing) and `lockstep_all.py`, and put what
 `python3 ref/psinative/loading.py pins` prints into `PORTED`.
 
+### A class catalogued again (2026-12-27)
+
+A class that had run, been edited and been catalogued again went on running
+its old code: the method caches were dropped only when the old code was
+freed, and the engine keeps code that has run. The library's templates are
+watched now (`src/state.rs` es_lib). Found by session 2 of
+[`docs/tutorial.md`](../../docs/tutorial.md), which answered 12 here and 14
+on `kl0.py`; `test_psinative.py` Recatalogued.
+
 ### Brought up to integrate-2 (2026-12-27)
 
 What the references had gained on `cloud/integrate-1` and in F6 eighteenth,
@@ -164,6 +173,15 @@ in `src/` since:
 The kernel's `new` is `kl0.py`'s default since F6 seventeenth, and its two
 steps that are not KL0 instructions of a kind held here (the values, blt
 1e) are `kl0.py`'s: two of its steps for every object made.
+
+### Brought up to integrate-3 (2026-12-27)
+
+The stricter held words (decisions F6-45 to F6-47, `ref/psi3/README.md`): a
+frozen list is no list to `list/1` and `jmpULST`, and is refused by a list
+pattern, a switch, unify and `==`; an unbound variable is not stored in a slot
+or a heap vector; `melt/2` runs here for a frozen term only, and `freeze/2` of a
+variable (`kl0.FrozenVar`) is left to `kl0.py`. Their four switches must be at
+their defaults.
 
 ### Kept on purpose, because it shows
 

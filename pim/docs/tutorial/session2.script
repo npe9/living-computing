@@ -1,0 +1,125 @@
+# Session 2 of docs/tutorial.md, as keys and mouse at the viewer (OURS;
+# the menu places are psi/tutorial.py's).  Play it: tools/tutorial_play.py
+# the system menu, pmacs, its window swept
+click r 640 560
+click r 640 560
+quiet
+click l 730 605
+quiet
+click l 10 560
+quiet
+moveto 300 700
+quiet
+click l 620 930
+quiet
+# the class typed, C-x C-w squares.esp
+type class squares has
+key enter
+type :total(Class,0,0):- !;
+key enter
+type :total(Class,N,S):- M = N-1, :total(Class,M,R),
+key enter
+type         :square(Class,N,Q), S = R+Q;
+key enter
+type :square(Class,X,Y):- Y = X+X;
+key enter
+type end.
+key enter
+ctrlkey x
+ctrlkey w
+type squares.esp
+quiet
+key enter
+quiet
+# the system menu, librarian
+click r 640 560
+click r 640 560
+quiet
+click l 730 637
+quiet
+# Catalogue
+click l 350 163
+quiet
+type squares
+key enter
+quiet
+type squares.esp
+key enter
+quiet
+# the system menu, debugger
+click r 640 560
+click r 640 560
+quiet
+click l 730 589
+quiet
+# the wrong answer, then the trace
+type :total(#squares,3,S).
+key enter
+quiet
+type trace.
+key enter
+quiet
+type :total(#squares,1,T).
+key enter
+quiet
+type step
+key enter
+quiet
+type step
+key enter
+quiet
+type step
+key enter
+quiet
+type step
+key enter
+quiet
+type step
+key enter
+quiet
+type step
+key enter
+quiet
+# the trace off
+type notrace.
+key enter
+quiet
+# Pmacs again: X+X; to X*X; and C-x C-s (version 2)
+click l 100 850
+quiet
+ctrlkey p
+ctrlkey p
+ctrlkey e
+key bs
+key bs
+key bs
+type *X;
+ctrlkey x
+ctrlkey s
+quiet
+# the Librarian again: the first click on its menu only selects it
+click l 340 129
+quiet
+# Catalogue
+click l 350 163
+quiet
+type squares
+key enter
+quiet
+type squares.esp
+key enter
+quiet
+# Compile
+click l 350 179
+quiet
+type squares
+key enter
+quiet
+# the debugger again, then its variables
+click l 1000 200
+quiet
+type :total(#squares,3,U).
+key enter
+quiet
+click l 1100 350
+quiet
