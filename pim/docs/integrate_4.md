@@ -52,7 +52,7 @@ On a 4-core cloud machine. `J`: jobs side by side on `47329121`.
 
 | Check | On | Last line / result |
 |---|---|---|
-| `tools/quick_checks.sh`, the script itself | `ed41239a` | still running when this was committed: 96 checks done, none failed |
+| `tools/quick_checks.sh`, the script itself | `ed41239a` | `quick_checks: PASS (141 checks)` |
 | its checks and all 113 `psi/test_*.py`, with `run_everything.py --check`, `esp_census.py --check` and `test_fep_net.py`: 141 jobs | J | 140 pass; `test_psinative.py` failed on the pin above, and passes since `ed41239a` |
 | `test_euod.py` (6A), `test_gog_esp.py` (18), `test_cal_esp.py` (5B), `test_icotext_lax.py` (9B) | J | OK, each |
 | `test_fep_net.py` (23), `test_tcplogin.py` | `a9f69cc5` | OK; OK |
