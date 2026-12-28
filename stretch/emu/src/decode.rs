@@ -79,7 +79,7 @@ fn decode_full(w: u64) -> Instr {
             abc: f(w, 3, 1) as u8, idx: f(w, 0, 0) as u8 };
     }
     if f(w, 8, 4) == 0b10000 {
-        return Instr::Io { addr1: a.addr, i1: a.i1, addr2: f(w, 31, 14),
+        return Instr::Io { addr1: a.addr, i1: a.i1, addr2: f(w, 31, 13), // bits 32-50 are indexed (p.111)
             op: f(w, 12, 9) as u8, i2: a.i2 };
     }
     if matches!(f(w, 6, 4), 0b010 | 0b110) {

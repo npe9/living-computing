@@ -590,7 +590,7 @@ typedef struct { HWordAddr imm; Bit#(4) j; Bit#(4) code; } ImmInstr
 // The IoOp payload.  Its arm is the only one that reaches the I/O
 // interface, so it is the only one whose extracted function takes a
 // StretchIO as well as a StretchStorage.
-typedef struct { BitAddr addr1; Bit#(4) i1; WordAddr addr2; Bit#(4) op; Bit#(4) i2; } IoInstr
+typedef struct { BitAddr addr1; Bit#(4) i1; HWordAddr addr2; Bit#(4) op; Bit#(4) i2; } IoInstr
   deriving (Bits, Eq, FShow);
 
 typedef union tagged {

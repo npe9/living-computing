@@ -7411,7 +7411,7 @@ function ActionValue#(IoOutcome)
         endaction
       endfunction
 
-      WordAddr effA2 = effAddr18(st, io_.addr2, io_.i2);
+      WordAddr effA2 = (effAddr19(st, io_.addr2, io_.i2))[18:1];
       // "AN ATTEMPT IS MADE TO LOCATE TO OR PROCESS DATA TO OR FROM A DISK
       // ARC WITH AN ARC ADDRESS GREATER THAN 4095": Exchange Check Reject,
       // printed p.159 (PDF 162), cause 3.  LOCATE's whole right address is

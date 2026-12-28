@@ -1,0 +1,26 @@
+! THE RIGHT HALF OF AN INPUT-OUTPUT INSTRUCTION IS INDEXED OVER BITS 32-50.
+! docs/refman_ledger.md F9.  Reference Manual printed p.111 (PDF 114, read in the page
+! image): "In the second half-word, index arithmetic extends over bits 32 through 50 of
+! the instruction word and the whole value field of the index word, including its sign,
+! but only bits 32 through 49 are used."  So a one in bit 50 plus an index value of
+! half a word carries into the word address.
+! The instruction words are planted as data, bit 50 on: strap_asm.py, like STRAP,
+! gives an I/O instruction's right address no half-word.
+!   A  CCW 17.0, W+.32 indexed by 0.32: stored at W+1
+!   B  the same instruction with bit 50 off: stored at W
+!   C  bit 50 on and no index: only 32-49 are used, W+2 with .32 stores at W+2
+! OBSERVED.  Before the fix (2026-12-28), on the model: A was 0: the CCW stored at W.
+! The emulator gave the same.
+! INJECTION, OBSERVED on the model: bit 50 dropped before the addition -> A (0).
+        SLC, (8)4100.0
+START   BD, $+.32
+        LVI, $X1, 0.32
+        B, I1
+        CNOP
+I1      DD(BU,64), (16)4408002303101
+        DD(BU,64), (16)4408002301101
+        DD(BU,64), (16)440800230B100
+PASS    BEW, $
+        SLC, (8)4300.0
+W       DD(BU,64), 0, 0, 0, 0
+        END, START

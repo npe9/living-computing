@@ -253,7 +253,7 @@ impl Machine {
         // AD: the control word's own address is below 32 or past storage
         // (p.111, p.158); nothing else happens.  p.113's list of EPGK's causes
         // has the same case; docs/model_vs_manual.md.
-        let bad = self.ea18(addr2, i2);
+        let bad = self.ea19(addr2, i2) >> 1;
         if (base < 2 || base == 0b100) && !may(bad) {
             d.ind.put(AD, true);
             return;
@@ -289,7 +289,7 @@ impl Machine {
             }
             return;
         };
-        let a2 = self.ea18(addr2, i2);
+        let a2 = self.ea19(addr2, i2) >> 1;
         // An arc address past the last: EKJ (p.159, cause 3).
         let arcs = (self.io.disk.len() / 512) as u32;
         if dev == DISK && (base == 0b011 && a2 >= arcs || base < 2 && self.io.arc as u32 >= arcs) {

@@ -171,11 +171,14 @@ function DecodedInstr decodeFullWord(Word64 w);
 
   // INPUT-OUTPUT: literal 10000 at bits 55-59 (second half-word local
   // bits 23-27). SOURCE: pocket card "INPUT-OUTPUT OPERATIONS" row.
-  // addr2 = IBM bits 32-49 (18 bits) = w[31:14]; op = IBM bits 51-54
+  // addr2 = IBM bits 32-50 (19 bits) = w[31:13]: printed p.111, "In the
+  // second half-word, index arithmetic extends over bits 32 through 50 of the
+  // instruction word ... but only bits 32 through 49 are used"
+  // (decks/io_right_index_bit50.strap); op = IBM bits 51-54
   // (4 bits) = w[12:9]; i2 = IBM bits 60-63 = w[3:0]. See StretchTypes'
   // IoOp comment for the op-field bit layout.
   else if (w[8:4] == litIoOp)
-    return tagged IoOp IoInstr { addr1: a.addr, i1: a.i1, addr2: w[31:14],
+    return tagged IoOp IoInstr { addr1: a.addr, i1: a.i1, addr2: w[31:13],
                                  op: w[12:9], i2: w[3:0] };
 
   // TRANSMIT: 3-bit sub-op at bits 57-59 (second half-word local bits
