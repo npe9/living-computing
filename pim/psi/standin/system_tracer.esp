@@ -1,17 +1,20 @@
 % SCAFFOLDING stand-in for SIMPOS's system tracer, the KL0 tracer (REC-S15,
-% 2026-12-27), compiled by psi/espc.py into the package `simpos`.  It is NOT
-% SIMPOS: the program is lost, and no screen or manual of it is held
+% 2026-12-27; after its paper, 2026-12-28), compiled by psi/espc.py into the
+% package `simpos`.  It is NOT SIMPOS: the program is lost
 % (psi/readme/system_tracer.md).
 %
 % THE SOURCES
+%   - PRINTED: TM-078 PDF p46-47 (TM-078-23: Sato, Watanabe, Hori, Ueda,
+%     Chikayama, IPSJ 29th convention, 1984): the modes step, clause,
+%     procedure, spy, off, set per process; the trace line (Fig. 1); spy
+%     points by predicate, several; registers and memory shown; an atom's
+%     number and a number's atom; an object's slots, all or one named; the
+%     tracer an independent process that a trap wakes;
 %   - TR-087 PDF p11 §5.4 (PROSE): "a program also written in ESP.  It runs as
-%     a separate process and traces the execution of other processes in the
-%     mnemonic form", at the KL0 level;
-%   - the ESP manual, overview-e.tex 1168-1169 (PROSE): "Tool that debugs
-%     programs written in ESP at the KL0 machine instruction execution level".
-% BY INFERENCE from the ESP debugger: the ports and their lines (TM-181 PDF
-% p4), the words step, skip, leap, fail, no trace.  OURS: the windows, their
-% places, the pop-up of the processes, registers, instructions, ports, spy.
+%     a separate process and traces the execution of other processes".
+% OURS: the menu, the windows, their places, the pop-up of the processes, the
+% prompts, go / run / stop.  Not built: changing memory, the start by the
+% terminal interrupt (the system menu starts it).
 % The machine's side is psi/kl0_tracer.py (LABELS there).
 
 class system_tracer has
@@ -36,14 +39,18 @@ attribute menu := 0, text := 0;
         :create(#librarian_command_menu, [{position, 1060, 420}, {items_list, [[
                 {"process", string, process, ""},
                 {"step", string, step, ""},
-                {"skip", string, skip, ""},
-                {"leap", string, leap, ""},
-                {"fail", string, fail, ""},
-                {"registers", string, registers, ""},
-                {"instructions", string, instruction, ""},
-                {"ports", string, port, ""},
+                {"clause", string, clause, ""},
+                {"procedure", string, procedure, ""},
                 {"spy", string, spy, ""},
-                {"no trace", string, no_trace, ""},
+                {"off", string, off, ""},
+                {"go", string, go, ""},
+                {"run", string, run, ""},
+                {"stop", string, stop, ""},
+                {"spy point", string, spy_point, ""},
+                {"registers", string, registers, ""},
+                {"memory", string, memory, ""},
+                {"symbol", string, symbol, ""},
+                {"slots", string, slots, ""},
                 {"exit", string, exit, ""}]]}], M),
         :set_title(M, "trace"), :activate(M), T!menu := M,
         :select_window(#coordinator, M),
@@ -55,28 +62,37 @@ local
 loop(T) :- :read(T!menu, C), C \== exit, !, command(T, C), !, loop(T);
 loop(_);
 
-% `stopped` is the traced process's, not the user's
-command(T, stopped) :- !, shown(T), :select_window(#coordinator, T!menu);
+% `stopped` is the trap's word, not the user's; after `run` the process goes on
+command(T, stopped) :- !, shown(T), goes_on(T);
 command(T, process) :- :tracing(#system_tracer), !, said(T, ["a process is traced"]);
 command(T, process) :- !, :processes(#system_tracer, Is), chosen(T, Is);
 command(T, registers) :- :registers(#system_tracer, Ls), !, said(T, Ls);
-command(T, spy) :- :tracing(#system_tracer), !,
-        W = T!text, :putt(W, "spy predicate > "), :select_window(#coordinator, W), :getl(W, N),
-        spied(N), shown(T), :select_window(#coordinator, T!menu);
-command(T, no_trace) :- :tracing(#system_tracer), !, untraced(T);
+command(T, spy_point) :- :tracing(#system_tracer), !,
+        asked(T, "spy point > ", N), spied(N), shown(T);
+command(T, memory) :- !, asked(T, "memory > ", N), :memory(#system_tracer, N, Ls), said(T, Ls);
+command(T, symbol) :- !, asked(T, "symbol > ", N), :symbol(#system_tracer, N, Ls), said(T, Ls);
+command(T, slots) :- !, asked(T, "slots > ", N), :slots(#system_tracer, N, Ls), said(T, Ls);
+command(T, off) :- :tracing(#system_tracer), !, untraced(T);
 command(_, C) :- mode(C), :set_mode(#system_tracer, C), !;
 command(_, C) :- goes(C), :go(#system_tracer, C), !;
 command(T, abort) :- !;
 command(T, _) :- :tracing(#system_tracer), !, said(T, ["the process is not stopped"]);
 command(T, _) :- said(T, ["no process is traced"]);
 
-mode(instruction);
-mode(port);
+goes_on(_) :- :go(#system_tracer, flow), !;
+goes_on(T) :- :select_window(#coordinator, T!menu);
 
-goes(step);
-goes(skip);
-goes(leap);
-goes(fail);
+mode(step);
+mode(clause);
+mode(procedure);
+mode(spy);
+
+goes(go);
+goes(run);
+goes(stop);
+
+asked(T, Prompt, N) :- W = T!text, :putt(W, Prompt), :select_window(#coordinator, W), :getl(W, N),
+        :select_window(#coordinator, T!menu);
 
 spied(N) :- :spy(#system_tracer, N), !;
 spied(_);
@@ -89,7 +105,7 @@ chosen(T, Is) :-
 attached(T, P) :- :attach(#system_tracer, P, T!menu), !, said(T, ["traced"]);
 attached(T, _) :- said(T, ["the process cannot be traced"]);
 
-untraced(T) :- :tracing(#system_tracer), !, shown(T), :detach(#system_tracer), said(T, ["no trace"]);
+untraced(T) :- :tracing(#system_tracer), !, shown(T), :detach(#system_tracer), said(T, ["off"]);
 untraced(_);
 
 shown(T) :- :lines(#system_tracer, Ls), said(T, Ls);
