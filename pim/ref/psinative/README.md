@@ -175,6 +175,8 @@ Again 2026-12-27 (cloud/held-oracles): `esplex.jis_decode`'s user's own codes
 (EUODHILOS), in `src/compile.rs`; `espc.py`'s macro rule vectors as merged from
 apps-leftovers need no change here. `espc_check.py`: all 50 the same;
 `lockstep_all.py`: 370,849,628 instructions, no difference.
+On cloud/integrate-4 (2026-12-28), `espc.py` as merged: all 50 the same;
+`lockstep_all.py` 371,456,321 instructions, no difference.
 
 The kernel's `new` is `kl0.py`'s default since F6 seventeenth, and its two
 steps that are not KL0 instructions of a kind held here (the values, blt
