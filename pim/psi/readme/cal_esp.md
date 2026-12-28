@@ -149,6 +149,11 @@ context no2), then `retrieve.`, `context(no1).`, `save("ctx").`,
    methods are init, positive, negative, max, min, normalize, cprint and
    constr. The transcript also lacks the `? ` prompt and the slack form
    that the held 2.12 code writes. So the transcript is of an earlier CAL.
+   **Confirmed 2026-12-28** by the CAL 1.4 manual (TM-964, 1990): `smplx:clear`,
+   `smplx:interval` and `smplx:get_result` are there (PDF p65), and the same five goals
+   are its worked example (p67). Its last answer is `y = -1/2*'$SLACK'(2)+2`, `x =
+   1/2*'$SLACK'(2)+3`: the held 2.12 gives the same form with `'$VAR'` for `'$SLACK'`,
+   while the 2.12 manual prints `y = 5-x`. Read, not run: 1.4's program is not held.
 2. **One held call is a named-class send:** `standard_popup_menu:create(
    Class, [items_list(Items)], Menu)` (ccmenu.esp:37). context_control_menu
    overrides create/3 and calls its nature's create/3 on its own class.
