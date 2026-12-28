@@ -846,10 +846,16 @@ impl Dev {
     }
     /// windev Device.partner: the font to draw CODE with, asked for FONT
     unsafe fn partner(&self, fid: usize, code: usize) -> R<Option<usize>> {
-        if fid != 0 {
-            return Ok(Some(fid));
-        }
         let fonts = ras(self.r).fonts;
+        if fid != 0 {
+            // windev Device.tiny_partner (2026-12-27): a code the font lacks
+            // may be drawn from kanji_7 when the font is tiny_7; rare, so
+            // the whole operation goes to windev.py
+            return match font_of(fonts, fid)? {
+                Some(f) if record(f, code)?.is_none() => Ok(None),
+                _ => Ok(Some(fid)),
+            };
+        }
         let Some(t11) = font_of(fonts, 0)? else { return Ok(None) };
         if record(t11, code)?.is_some() {
             return Ok(Some(0));
