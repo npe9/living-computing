@@ -27,8 +27,8 @@ PORTED = {
     'librarian.py': 'd79becd833bed8a3164220361040b56afff11c58d2a5cac22246cbc19b927515',
     'held.py': '8a57f95e7afbc53d003218a657843038b4a8a081bed433a07e08925c028f8b56',
     'ptfdump.py': '09a7969f9d9c79d1007bedb4b55afa74ddf080aa67c265161d2ba08be99d9e8e',
-    'espc.py': '31bf25033053ea31cd6562edcb2ca94ca1a625460b5fa4106a20214e5ef4e773',
-    'esplex.py': '9ff21001fc47f2e92dd59b7c7b26cafe7405068fa884c534427f3c05f9e2f668',
+    'espc.py': '2a69762b0e2509608c163b6086203e18230054885914200ca9cf810056315b6b',
+    'esplex.py': '6173c678169e946f684f0a97b28cea9baf344575f574caea1d6287cc960720cb',
     'espscan.py': '380aef8e6bebe6f1c9082cfa6bdd6f9be81cb3fc8a49557be885e2bbf9e093aa',
 }
 CENSUS = os.path.join(PIM, 'asm', 'simpos_census')
