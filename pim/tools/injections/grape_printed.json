@@ -1,0 +1,71 @@
+{
+ "about": "psi/readme/fuzclust.md 'The printed examples' (GRAPE, 2026-12-28): fuzzy/4 against TR-795 Fig. 1 and 4 and TM-860 Appendix B; re-run by tools/inject_run.py; expect is the OBSERVED set",
+ "tests": [
+  "psi/test_grape_printed.py",
+  "psi/test_fuzclust.py::test_fuzzy_clustering"
+ ],
+ "injections": [
+  {
+   "name": "equivalents_parted",
+   "file": "psi/fuzclust.py",
+   "expect": [
+    "test_figure_1",
+    "test_fuzzy_clustering",
+    "test_merge"
+   ],
+   "old": "values(C, 0, [1.0], Alphas)",
+   "new": "values(C, 0, [2.0], Alphas)"
+  },
+  {
+   "name": "clusters_from_the_left",
+   "file": "psi/fuzclust.py",
+   "old": "named(G, Ns, H), named_all(Gs, Ns, [H | Hs], Lv);",
+   "new": "named(G, Ns, H), named_all(Gs, Ns, Hs, L1), Lv = [H | L1];",
+   "expect": [
+    "test_figure_1",
+    "test_figure_4",
+    "test_fuzzy_clustering"
+   ]
+  },
+  {
+   "name": "no_root_level",
+   "file": "psi/fuzclust.py",
+   "old": "    row_values([V | R], J, I, Vs0, Vs) :- J > I, !,\n",
+   "new": "    row_values([V | R], J, I, Vs0, Vs) :- J > I, V > 0.0, !,\n",
+   "expect": [
+    "test_figure_4",
+    "test_fuzzy_clustering",
+    "test_merge"
+   ]
+  },
+  {
+   "name": "last_level_missing",
+   "file": "psi/fuzclust.py",
+   "old": "values(C, 0, [1.0], Alphas)",
+   "new": "values(C, 0, [], Alphas)",
+   "expect": [
+    "test_figure_4",
+    "test_fuzzy_clustering",
+    "test_merge"
+   ]
+  },
+  {
+   "name": "help_mark_a_brace",
+   "file": "psi/fuzclust.py",
+   "old": "    return HELP_MARK.sub(r'\"\\1<237b>\\2\",common,help', s)\n",
+   "new": "    return s\n",
+   "expect": [
+    "test_help_mark"
+   ]
+  },
+  {
+   "name": "power_method_stops_early",
+   "file": "psi/fuzclust.py",
+   "old": "common,help', s)\n",
+   "new": "common,help', s).replace('Abs > 0.0001', 'Abs > 0.5')\n",
+   "expect": [
+    "test_ahp"
+   ]
+  }
+ ]
+}

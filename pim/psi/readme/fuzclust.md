@@ -20,7 +20,9 @@ Labels as in `tools/agent_rules.md`.
 
 ## Verdict
 
-**RUNS-NO-ORACLE from README 5's start ("GRAPE system" in the system
+**RUNS-MATCHES for the clustering, its trees and the AHP weights (since
+2026-12-28, the reports' figures: "The printed examples"); the session as a
+whole RUNS-NO-ORACLE.** **RUNS-NO-ORACLE from README 5's start ("GRAPE system" in the system
 menu) through the problem setting and the choice of participants. With
 the owner's OURS datagram loopback (2026-12-10, open item 1 option (b)):
 the 単数 (single) route STOPS at its first send, to an empty party; the
@@ -91,6 +93,47 @@ every GRAPE process has ended: "The later phases".**
   - README 5's notes say the TCP/IP port is occupied and that the network
     sometimes needs a reset. So the real system did use the network
     here, even for one participant.
+
+## The printed examples (2026-12-28)
+
+GRAPE's own reports are on disk since 2026-12-28 (all twelve; page images
+read). They print its method, its screens and numbers; `psi/test_grape_
+printed.py` runs the held code and our `fuzzy/4` on them.
+
+| printed | run | label |
+|---|---|---|
+| TR-795 Fig. 1 (PDF p.10, folio 9): a 5 x 5 matrix and its tree, levels 0.2, 0.6, 0.8, 1.0 | `fuzzy/4`, held sh_tree.clu | RUNS-MATCHES |
+| TR-795 Fig. 4 (p.13, folio 12), a screen: four machines, the user's, the other's and the average tree | held tree.tree, sh_tree.clu, sketch.graph, draw.graph on `fuzzy/4`: objects left to right, forks' levels, level marks | RUNS-MATCHES |
+| TM-860 Appendix B (p.11, folio 10): merging two matrices | held matrix.tree against the printed steps, 40 random pairs; Theorems 1 and 2 | RUNS-MATCHES |
+| TM-997 Fig. 13 (p.20, folio 19): weights 0.527, 0.139, 0.332, 整合値 0.026 | held matrix.comp | RUNS-MATCHES |
+| TM-997 Fig. 12 (p.19, folio 18): a pair filled by Harker's method, *0.85 and *1.16; 0.109, 0.763, 0.127 | held matrix.comp; harker.comp's change of the matrix is local, so written out in the test | RUNS-MATCHES |
+
+**What they corrected.**
+
+- `fuzzy/4`'s last level. It was always the objects one by one. The printed
+  last level is the 1.0 cut: objects alike 1.0 are "equivalent" (TR-795
+  p.9, folio 8) and stay in one cluster (1 and 3 in Fig. 1).
+- The order of a level's clusters. The first object is the tree's
+  **leftmost** (Fig. 4). Ours was mirrored: the held sketch lays a level out
+  from the right, so the list starts at the right. Every tree screen from
+  fuzclust_20 on is re-rendered. The route's clicks now give 4 to 1 for
+  noodles over rice, and for the fork over bread.
+- The help item of the tree windows' menus is the GRAPE mark, not `{` (TM-997
+  Figs. 12-14, TR-795 Figs. 4, 7). grape_16 holds it at 0x237b (HELD
+  glyph; that the archive's `{` is that code: DERIVED). Screens from
+  fuzclust_9 on.
+- Open decision 9 (the 0.0 level) is settled: Fig. 1 has a level at each
+  value, and Fig. 4's trees have one root where the empty cells are 0
+  ("supposing the undetermined elements as 0", TR-795 folio 8).
+
+**Seen in the figures, not changed.** Window titles are white on black (ours
+black on white, as `pmonitor.md` notes for every window); the menus centre
+their items; the tree window's menu reverses 木, 枝, 葉 one by one, with
+gaps (ours one black run). These are the shared window stand-ins'.
+
+**Confirmed.** The group's similarities are merged by the arithmetic mean
+and the AHP comparisons by the geometric one (TM-997 PDF p.3-4, folios 2-3),
+as the held matrix.tree and mat_ave.tree do.
 
 ## The loopback and the two routes (2026-12-10)
 
@@ -353,7 +396,8 @@ boxes.
 
 1. **The sources searched for the method.** GRAPE's twelve reports
    (TR-640, TR-795, TM-820, 860, 934, 935, 982, 983, 997, 1040, 1135,
-   1136; docs/named_not_held.md) are none on disk (docs/nonlocal/tr, tm,
+   1136; docs/named_not_held.md) were none on disk then (they are since
+   2026-12-28: "The printed examples"; docs/nonlocal/tr, tm,
    lit/trtm: 400 TR/TM files, none of these numbers). README.j, INSTALL.j
    and Manifest.j add nothing on the method beyond README 1. The FGCS
    proceedings have no text layer (pdftotext finds nothing in any of the
@@ -376,8 +420,8 @@ boxes.
    Zadeh 1971's method (known, not held): a similarity relation is
    reflexive, symmetric and max-min transitive; each alpha-level set is
    an equivalence relation, and the partitions are nested, a partition
-   tree. No printed GRAPE matrix or tree was found, so there is no
-   oracle for an output (RUNS-NO-ORACLE).
+   tree. (No printed GRAPE matrix or tree was found then; since
+   2026-12-28 TR-795 Figs. 1 and 4 are the oracle.)
 2. **The held code agrees.** The input itself keeps the matrix a
    similarity relation: matrix.clu data_check/8 ("new suiisei check",
    推移性) sets (X,Y) and (Y,X) and fills each implied entry with the
@@ -393,12 +437,13 @@ boxes.
    matrix symmetric (each pair's larger value) and closes it max-min
    transitively (a no-op on the held input), then gives one level per
    distinct value between two objects, 0.0 among them, from the smallest
-   up, each the alpha-cut's classes, then the objects one a cluster. The
+   up, each the alpha-cut's classes, the last 1.0's (since 2026-12-28; before,
+   the objects one a cluster). The
    first level is all the objects: the root (open decision 9). Objects
    keep Objlist's order with each cluster together, so no arcs cross
-   (OURS). Labels: the method RECONSTRUCTED-FROM-MANUAL, the level and
-   order rules INTERPOLATED, the body OURS. test_fuzzy_clustering pins
-   six cases, none from a printed source.
+   (OURS). Labels: the method, the levels and the
+   left-to-right order PRINTED (TR-795), the body OURS. test_fuzzy_
+   clustering pins seven cases; test_grape_printed.py the printed ones.
 4. **The tree** (fuzclust_20): rice and noodles under one fork, bread
    beside them under the root; the held sketch_graph lays it out.
    "noodles" is drawn "noodle": HELD behaviour, not a defect.
@@ -509,9 +554,10 @@ menus and drawings are the held code's.
    held comp, set_comp, hikaku, mat_table, compare and sub_tree run: the
    table, the bar (4 to 1), the weights 0.800 and 0.200, 整合値 0.000, the
    party's mean (geometric, README 1).
-7. **The objective decision tree** (grape_65_decision): bread 80, the fork
-   above rice and noodles 20, rice 16, noodles 4: the arithmetic of the
-   two values entered (0.8, 0.2 x 0.8, 0.2 x 0.2).
+7. **The objective decision tree** (grape_65_decision; since 2026-12-28, the
+   first object on the left): the fork above rice and noodles 80, bread 20,
+   noodles 64, rice 16: the arithmetic of the two values entered (0.8,
+   0.8 x 0.8, 0.8 x 0.2).
 8. **終了** (grape_66): control(end) to the party; no GRAPE process is left.
    The held code leaves its windows on the screen.
 9. **Stand-in rules the phases needed** (each labelled in its file; a rule
@@ -681,7 +727,8 @@ Methods and rules:
    owner checks its screens, since TM-125 prints the option for every
    window.
 
-9. **The root level** (open, 2026-12-12). fuzzy/4 gives a level at 0.0,
+9. **The root level** (settled 2026-12-28 by TR-795 Figs. 1 and 4: (a), keep
+   it). The question as it stood: fuzzy/4 gives a level at 0.0,
    so every tree has one root holding all the objects (fuzclust_20).
    Without it, objects with no similarity above 0.0 are separate trees
    (a forest). Zadeh's partition tree has a level at every value of the
@@ -689,7 +736,8 @@ Methods and rules:
    fork nodes, README's "Objective Decision Tree") compare siblings
    under one fork. Options: (a) keep the 0.0 level; (b) drop it.
    Recommended: (a).
-10. **The reading of `reset`** (TAKEN (b), owner, window clean-up
+10. **The reading of `reset`** (TR-795 Fig. 4 shows the matrix's names white
+    on black: PRINTED since 2026-12-28) (TAKEN (b), owner, window clean-up
     milestone 2026-12-13: reverse video for every run, the switch gone;
     window_pane.esp string_op/3). Decision 6 (a) drew
     it opaque (glyph set, its cell cleared). The held code also fits a
@@ -807,6 +855,14 @@ GRAPE device's fallback, not as boxes; the band itself (status_band.esp,
 test_11) is still the font sweep's.
 
 ## Injections
+
+The printed examples (2026-12-28): `tools/injections/grape_printed.json`, the
+table in `psi/test_grape_printed.py`'s header.
+Re-run after the change, as documented: fuzclust.json's average_tree_missing
+and the five fuzzy_* entries on the class, grape.json's eight on the tree
+(oyako_*, ko_index_missing, object_not_named, name_tree_levels_flat,
+same_att_contents_empty, forks_first_first, priority_not_composed). The rest of
+the two tables was not re-run.
 
 The later phases (2026-12-26): `tools/injections/grape.json`, 42, each
 caught; the table of the observed failures is `psi/test_grape.py`'s
