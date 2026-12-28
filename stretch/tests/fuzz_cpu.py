@@ -1,0 +1,478 @@
+#!/usr/bin/env python3
+"""fuzz_cpu.py -- the random differential tester (docs/random_testing.md;
+net 2 of phase 2 in docs/completion_plan.md).
+
+Random CPU-only programs (fuzz_gen.py) run on the Bluespec model and on the
+emulator following the manual, and at the halt all of storage, words 0-31, the
+instruction counter and the enabled state are compared.
+
+    python3 tests/fuzz_cpu.py --build                    # once, and after a change of bsv/ or emu/
+    python3 tests/fuzz_cpu.py --seed 1 --count 1000      # 1000 programs of every stage
+    python3 tests/fuzz_cpu.py --seed 1 --stage fp --count 20000
+    python3 tests/fuzz_cpu.py --show 1:fp:123            # one program: listing, both results
+    python3 tests/fuzz_cpu.py --reduce 1:fp:123 --deck out.strap
+
+It is NOT registered in run_tests.sh.  Exit status: 0 no unexplained
+difference, 1 some, 2 the harness is broken.
+
+ONE BUILD.  fuzz/StretchFuzzTb.bsv is compiled once, outside bsv/, into
+tests/build-fuzz/ (gitignored); fuzz/fuzz_model.cpp forks the simulator, once
+reset, for every program, so none inherits a state.  fuzz/emu/ is the
+emulator's own source driven in one process.
+
+WHAT IS NOT COMPARED: the time clock (word 1, right half), and all of word 1
+after 3,200 clocks, when the oscillator steps the interval timer.
+"""
+import argparse
+import collections
+import os
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import fuzz_gen as G                                    # noqa: E402
+
+STRETCH = os.path.dirname(HERE)
+BSC = "/opt/homebrew/Cellar/bsc/2026.01"                # as run_program.sh pins it
+HEAD = struct.Struct("<6I32Q")
+STATUS = {0: "halt", 1: "WATCHDOG", 2: "CRASH", 3: "WAITING", 9: "no result"}
+EMU_CAP = 3000                                          # instructions
+OSC = 3200                                              # clocks before the first pulse
+
+
+class Rec:
+    __slots__ = ("status", "pc", "irq", "count", "regs", "mem", "body")
+
+    def __init__(self, h, mem):
+        self.status, self.pc, self.irq, self.count = h[1], h[2], h[3], h[4]
+        self.regs, self.mem = h[6:], mem
+
+
+class Machines:
+    """The two programs built from a tree (default: this one)."""
+
+    def __init__(self, tree=STRETCH, out=None):
+        self.tree = tree
+        self.out = out or os.path.join(HERE, "build-fuzz")
+        self.model = os.path.join(self.out, "fuzz_model")
+        self.emu = os.path.join(self.out, "emu", "release", "fuzz_emu")
+
+    def build_emu(self):
+        r = subprocess.run(["cargo", "build", "--release", "--quiet"], capture_output=True, text=True,
+                           cwd=os.path.join(self.tree, "tests", "fuzz", "emu"),
+                           env=dict(os.environ, CARGO_TARGET_DIR=os.path.join(self.out, "emu")))
+        if r.returncode:
+            raise SystemExit("fuzz_cpu: cargo failed\n" + r.stderr[-3000:])
+
+    def build_model(self):
+        """bsc, then our own link: about ten minutes.  One at a time."""
+        lib = [d for d in (BSC + "/libexec/lib", BSC + "/lib") if os.path.isdir(d)][0]
+        env = dict(os.environ, BLUESPECDIR=lib)
+        for d in ("b", "s"):
+            os.makedirs(os.path.join(self.out, d), exist_ok=True)
+        fuzz = os.path.join(self.tree, "tests", "fuzz")
+        path = "b:%s:%%/Libraries" % os.path.join(self.tree, "bsv")
+        rts = ["+RTS", "-K512m", "-RTS"]
+        cmds = [
+            [BSC + "/bin/bsc", "-sim", "-simdir", "s", "-bdir", "b", "-info-dir", "b", "-p", path,
+             "-g", "mkStretchFuzzTb", "-u", os.path.join(fuzz, "StretchFuzzTb.bsv")] + rts,
+            [BSC + "/bin/bsc", "-sim", "-simdir", "s", "-bdir", "b", "-p", path, "-parallel-sim-link", "4",
+             "-e", "mkStretchFuzzTb", "-o", "fuzz_sim", os.path.join(fuzz, "fuzz_model.cpp")] + rts]
+        for c in cmds:
+            r = subprocess.run(c, cwd=self.out, env=env, capture_output=True, text=True)
+            if r.returncode:
+                raise SystemExit("fuzz_cpu: bsc failed\n" + (r.stdout + r.stderr)[-4000:])
+        # bsc made fuzz_sim.so, which only bluetcl can start; the same objects
+        # with our main() are an ordinary program.
+        s = os.path.join(self.out, "s")
+        objs = [os.path.join(s, f) for f in sorted(os.listdir(s))
+                if f.endswith(".o") and not f.startswith("fuzz_model")]
+        r = subprocess.run(["g++", "-O2", "-w", "-I", lib + "/Bluesim", "-I", s, "-o", self.model,
+                            os.path.join(fuzz, "fuzz_model.cpp")] + objs +
+                           ["-L", lib + "/Bluesim", "-lbskernel", "-lbsprim", "-lpthread"],
+                           capture_output=True, text=True)
+        if r.returncode:
+            raise SystemExit("fuzz_cpu: the link failed\n" + r.stderr[-4000:])
+
+    # -- a batch ---------------------------------------------------------
+    def run(self, images, jobs=4, emu_only=False, model_ref=None):
+        """[(start half-word, [(address, word)...])] -> three lists of Rec:
+        the model, the emulator following the manual, and following the
+        model."""
+        with tempfile.TemporaryDirectory(prefix="fuzz-") as td:
+            b, o = os.path.join(td, "b"), os.path.join(td, "o")
+            _write(b, images, [8000] * len(images))
+            res = []
+            for how in ([], ["model"]):
+                r = subprocess.run([self.emu, b, o] + how, capture_output=True, text=True)
+                if r.returncode:
+                    raise SystemExit("fuzz_cpu: the emulator's driver failed\n" + r.stderr[-2000:])
+                res.append(_read(o, len(images)))
+            if emu_only:
+                return model_ref, res[0], res[1]
+            _write(b, images, [8000 + 400 * e.count if e.status == 0 else 20000 for e in res[0]])
+            r = subprocess.run([self.model, b, o, str(jobs)], capture_output=True, text=True)
+            if r.returncode:
+                raise SystemExit("fuzz_cpu: the model's driver failed\n" + r.stderr[-2000:])
+            return _read(o, len(images)), res[0], res[1]
+
+
+def _write(path, images, caps):
+    out = []
+    for n, ((start, words), cap) in enumerate(zip(images, caps)):
+        out.append(struct.pack("<5I", n, len(words), start, cap, EMU_CAP))
+        out.append(b"".join(struct.pack("<IQ", a, v) for a, v in words))
+    with open(path, "wb") as f:
+        f.write(b"".join(out))
+
+
+def _read(path, n):
+    with open(path, "rb") as f:
+        d = f.read()
+    res, p = [None] * n, 0
+    while p < len(d):
+        h = HEAD.unpack_from(d, p)
+        p += HEAD.size
+        res[h[0]] = Rec(h, d[p:p + 12 * h[5]])
+        p += 12 * h[5]
+    for k in range(n):
+        if res[k] is None:
+            res[k] = Rec((k, 9, 0, 0, 0, 0) + (0,) * 32, b"")
+    return res
+
+
+def same(a, b):
+    if (a.status, a.pc, a.irq) != (b.status, b.pc, b.irq) and not a.status == b.status == 1:
+        return False
+    if a.status == b.status == 1:
+        return True                     # neither ended: no two states to compare
+    if a.regs != b.regs:
+        long = max(a.count, b.count) > OSC
+        if not long or a.regs[0] != b.regs[0] or a.regs[2:] != b.regs[2:]:
+            return False
+    return a.mem == b.mem
+
+
+def words(mem):
+    return dict(struct.iter_unpack("<IQ", mem))
+
+
+REGNAME = ["zero", "timer", "IA", "BOUND", "maint", "channel", "cpus", "counts", "accL", "accR",
+           "signbyte", "IND", "MASK", "RM", "FT", "TR"] + ["X%d" % k for k in range(16)]
+
+
+def diffs(m, e):
+    """What differs, for a person and for sorting: [(where, model, emulator)]."""
+    d = []
+    if m.status != e.status:
+        d.append(("end", STATUS[m.status], STATUS[e.status]))
+    if m.pc != e.pc:
+        d.append(("counter", "%d.%d" % (m.pc >> 1, 32 * (m.pc & 1)), "%d.%d" % (e.pc >> 1, 32 * (e.pc & 1))))
+    if m.irq != e.irq:
+        d.append(("enabled", str(m.irq), str(e.irq)))
+    for k in range(32):
+        a, b = m.regs[k], e.regs[k]
+        if a != b:
+            if k == 11:
+                on = [G.IND.get(i, str(i)) for i in range(64) if (a & ~b) >> 63 - i & 1]
+                off = [G.IND.get(i, str(i)) for i in range(64) if (b & ~a) >> 63 - i & 1]
+                d.append(("IND", "+".join(on) or "-", "+".join(off) or "-"))
+            else:
+                d.append((REGNAME[k], "%016x" % a, "%016x" % b))
+    if m.mem != e.mem:
+        a, b = words(m.mem), words(e.mem)
+        for w in sorted(set(a) | set(b)):
+            if a.get(w) != b.get(w):
+                d.append(("word %d" % w, "%016x" % a.get(w, 0xaaaaaaaaaaaaaaaa), "%016x" % b.get(w, 0xaaaaaaaaaaaaaaaa)))
+    return d
+
+
+# -- the reducer -------------------------------------------------------------
+def kinds(p):
+    """The instructions' names alone, without their operands."""
+    out = []
+    for hws in [i.hws for i in p.items] + [s[1] for s in p.subj]:
+        t = G.dis(hws)
+        out.append(t.split(",")[0].split("(")[0].split(" ")[0] if not t.startswith("SIC") else "SIC+" + t.split("; ")[1].split(",")[0])
+    return out
+
+
+def reduce(mach, p, jobs=4, wrong=None):
+    """Make the program small while the two machines still differ in it.
+    `wrong(m, e, k)`: whether that pair is still wrong."""
+    wrong = wrong or (lambda m, e, k: not same(m, e) and same(e, k))
+    imgs = 0
+
+    def trial(cands):
+        nonlocal imgs
+        imgs += len(cands)
+        m, e, k = mach.run([c.image() for c in cands], jobs)
+        return [i for i in range(len(cands)) if wrong(m[i], e[i], k[i])]
+
+    def shrink(make):
+        """make(p) -> candidates, each a smaller program; take one that
+        still differs until none does."""
+        nonlocal p
+        while True:
+            c = make(p)
+            if not c:
+                return
+            ok = trial(c)
+            if not ok:
+                return
+            p = c[ok[0]]
+
+    def without_items(q):
+        out = []
+        n = len(q.items)
+        for size in (n // 2, n // 4, 1):
+            if size < 1:
+                continue
+            for a in range(0, n, size):
+                c = q.copy()
+                del c.items[a:a + size]
+                out.append(c)
+        return out
+
+    def dropped(field_, value=None):
+        def f(q):
+            d = getattr(q, field_)
+            ks = [k for k in d if d[k] not in (0, value)] if field_ == "mem" else [k for k in d if d[k]]
+            out = []
+            for size in {max(1, len(ks) // 2), max(1, len(ks) // 4), 1}:
+                for a in range(0, len(ks), size):
+                    c = q.copy()
+                    t = getattr(c, field_)
+                    for k in ks[a:a + size]:
+                        t[k] = 0
+                    out.append(c)
+            return sorted(out, key=lambda c: -sum(v == 0 for v in getattr(c, field_).values()))
+        return f
+
+    def bits(q):
+        """Clear one group of bits of one word."""
+        out = []
+        for name in ("mem", "regs"):
+            for k, v in getattr(q, name).items():
+                if v and not (name == "mem" and G.TABLE <= k < G.SUBJ):
+                    for sh, w in ((32, 32), (0, 32), (0, 8), (8, 24), (32, 8), (40, 24), (52, 12), (4, 24), (28, 24), (18, 18), (0, 18), (0, 4)):
+                        m = ((1 << w) - 1) << sh
+                        if v & m and v & ~m:
+                            c = q.copy()
+                            getattr(c, name)[k] = v & ~m
+                            out.append(c)
+        return out
+
+    def noenable(q):
+        c = q.copy()
+        c.enable = False
+        return [c] if q.enable else []
+
+    def nosubj(q):
+        return []
+    for _ in range(3):
+        before = (len(p.items), sum(v != 0 for v in p.mem.values()), sum(v != 0 for v in p.regs.values()))
+        shrink(without_items)
+        shrink(noenable)
+        shrink(dropped("mem"))
+        shrink(dropped("regs"))
+        shrink(bits)
+        if before == (len(p.items), sum(v != 0 for v in p.mem.values()), sum(v != 0 for v in p.regs.values())):
+            break
+    # Words that are zero and could as well not be loaded.
+    c = p.copy()
+    c.mem = {k: v for k, v in c.mem.items() if v}
+    c.regs = {k: v for k, v in c.regs.items() if v}
+    if trial([c]):
+        p = c
+    return p
+
+
+def listing(p):
+    where, end = p.layout()
+    out = []
+
+    def loc(h):
+        return "%d.%-2d" % (h >> 1, 32 * (h & 1))
+    start, img = p.image()
+    mem = dict(img)
+
+    def hw(h):
+        w = mem[h >> 1]
+        return w & 0xffffffff if h & 1 else w >> 32
+    for k in sorted(p.regs):
+        if p.regs[k]:
+            t = ""
+            if k >= 16:
+                v = p.regs[k]
+                t = "  value %s%d.%d count %d refill %d%s" % ("-" if v >> 39 & 1 else "", v >> 46, v >> 40 & 63,
+                                                              v >> 18 & G.A18, v & G.A18, " flag" if v >> 38 & 1 else "")
+            elif k == 11:
+                t = "  " + "+".join(G.IND.get(i, str(i)) for i in range(64) if p.regs[k] >> 63 - i & 1)
+            out.append("  %-9s %016x%s" % (REGNAME[k], p.regs[k], t))
+    for k in sorted(p.mem):
+        if p.mem[k] and not G.TABLE <= k < G.SUBJ:
+            out.append("  word %-5d %016x" % (k, p.mem[k]))
+    if p.enable:
+        t = [k for k in sorted(p.mem) if G.TABLE <= k < G.HANDLER and p.mem[k]]
+        out.append("  interruption table at %d: %s" % (G.TABLE, ", ".join(
+            "%d %s" % (k - G.TABLE, G.dis([p.mem[k] >> 32, p.mem[k] & 0xffffffff])) for k in t[:6]) + (" ..." if len(t) > 6 else "")))
+        out.append("%s BE, the next half-word" % loc(start))
+    for i in p.items:
+        at = where[i.uid]
+        h = [hw(at + k) for k in range(len(i.hws))]
+        out.append("%s %-17s %s" % (loc(at), " ".join("%08x" % x for x in h), G.dis(h)))
+    for a, hws, _ in p.subj:
+        h = [hw(a * 2 + k) for k in range(len(hws))]
+        out.append("%s %-17s %s   (a subject)" % (loc(a * 2), " ".join("%08x" % x for x in h), G.dis(h)))
+    out.append("%s BD, $" % loc(end))
+    return out
+
+
+def deck(p, notes):
+    """The program as a STRAP deck: tests/run_program.sh and emu/run_deck.py
+    run it.  Words below 32 are loaded, not stored."""
+    start, img = p.image()
+    s = ["! " + n for n in notes]
+    first, last = True, None
+    for a, v in img:
+        if a != last:
+            s.append("        SLC, %d.0" % a)
+        lab = "START   " if a * 2 == start else "        "
+        s.append("%sDD(BU,64), (16)%016X" % (lab, v))
+        last = a + 1
+    s.append("        END, START")
+    return "\n".join(s) + "\n"
+
+
+def signature(p, m, e):
+    """What a reduced difference is called: the instructions, and what
+    differs."""
+    d = []
+    for w, a, b in diffs(m, e):
+        if w == "IND":
+            d.append("IND(model %s, emulator %s)" % (a, b))
+        elif w.startswith("word"):
+            d.append("storage")
+        else:
+            d.append(w if not w.startswith("X") else "index")
+    return " ".join(kinds(p)) + " => " + ",".join(dict.fromkeys(d))
+
+
+def parse(name):
+    s, stage, n = name.split(":")
+    return G.program(s, stage, int(n))
+
+
+def show(mach, p):
+    m, e, k = [x[0] for x in mach.run([p.image()])]
+    print("\n".join(listing(p)))
+    print("model: %s in %d clocks; emulator: %s in %d instructions" % (STATUS[m.status], m.count, STATUS[e.status], e.count))
+    if not same(e, k):
+        print("MEETS A KNOWN CASE: the emulator with and without --manual differ (docs/model_vs_manual.md)")
+    if same(m, e):
+        print("SAME")
+    else:
+        print("%-12s %-20s %s" % ("DIFFERS", "model", "emulator"))
+        for w, a, b in diffs(m, e):
+            print("%-12s %-20s %s" % (w, a, b))
+    return m, e, k
+
+
+def hunt(mach, seed, stage, first, count, jobs, batch=400, on=None):
+    """Run programs first..first+count-1 of a stage.  Returns the counts and
+    the list of differing programs."""
+    c = collections.Counter()
+    bad = []
+    for a in range(first, first + count, batch):
+        ps = [G.program(seed, stage, n) for n in range(a, min(a + batch, first + count))]
+        ms, es, ks = mach.run([p.image() for p in ps], jobs)
+        for p, m, e, k in zip(ps, ms, es, ks):
+            c["programs"] += 1
+            c["clocks"] += m.count
+            c["instructions"] += e.count
+            if m.status == 1 and e.status == 1:
+                c["neither ended"] += 1
+            if not same(e, k):
+                c["met a known case"] += 1
+                if not same(m, k):
+                    c["known case, but unlike the model's"] += 1
+                    if not same(m, e):
+                        bad.append((p, m, e, k))
+            elif not same(m, e):
+                c["DIFFERENT"] += 1
+                bad.append((p, m, e, k))
+            if on:
+                on(p, m, e)
+    return c, bad
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--build", action="store_true")
+    ap.add_argument("--build-emu", action="store_true")
+    ap.add_argument("--seed", default="1")
+    ap.add_argument("--stage", action="append", choices=G.STAGES)
+    ap.add_argument("--first", type=int, default=0)
+    ap.add_argument("--count", type=int, default=200, help="programs of each stage")
+    ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
+    ap.add_argument("--reductions", type=int, default=12, help="differing programs of a stage to reduce")
+    ap.add_argument("--show")
+    ap.add_argument("--reduce")
+    ap.add_argument("--deck", help="with --reduce: write the reduced program as a STRAP deck")
+    ap.add_argument("--save", help="directory for the reduced decks")
+    a = ap.parse_args()
+    mach = Machines()
+    if a.build or a.build_emu:
+        t = time.time()
+        mach.build_emu()
+        if a.build:
+            mach.build_model()
+        print("built in %.0f s" % (time.time() - t))
+        return 0
+    for f in (mach.model, mach.emu):
+        if not os.path.exists(f):
+            print("fuzz_cpu: %s is not built; run --build" % f, file=sys.stderr)
+            return 2
+    if a.show:
+        show(mach, parse(a.show))
+        return 0
+    if a.reduce:
+        p = parse(a.reduce)
+        p = reduce(mach, p, a.jobs)
+        m, e, k = show(mach, p)
+        if a.deck:
+            with open(a.deck, "w") as f:
+                f.write(deck(p, ["Reduced from %s by tests/fuzz_cpu.py." % a.reduce] + listing(p)
+                             + ["DIFFERS: %s: model %s, emulator %s" % d for d in diffs(m, e)]))
+        return 0
+    fail = 0
+    for stage in a.stage or G.STAGES:
+        t = time.time()
+        c, bad = hunt(mach, a.seed, stage, a.first, a.count, a.jobs)
+        dt = time.time() - t
+        print("%-7s seed %s %d-%d: %s; %.0f programs/s" % (stage, a.seed, a.first, a.first + a.count - 1,
+              ", ".join("%s %d" % x for x in c.items()), c["programs"] / dt), flush=True)
+        sigs = collections.defaultdict(list)
+        for p, m, e, k in bad[:a.reductions]:
+            q = reduce(mach, p, a.jobs)
+            m, e, k = [x[0] for x in mach.run([q.image()])]
+            sigs[signature(q, m, e)].append(q)
+        for s, qs in sorted(sigs.items(), key=lambda x: -len(x[1])):
+            print("   %3d  %s   [%s]" % (len(qs), s, qs[0].name), flush=True)
+            if a.save:
+                q = qs[0]
+                m, e, k = [x[0] for x in mach.run([q.image()])]
+                with open(os.path.join(a.save, q.name.replace(":", "_") + ".strap"), "w") as f:
+                    f.write(deck(q, ["Reduced from %s by tests/fuzz_cpu.py." % q.name] + listing(q)
+                                 + ["DIFFERS: %s: model %s, emulator %s" % d for d in diffs(m, e)]))
+        fail |= bool(bad)
+    return int(fail)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

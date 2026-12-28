@@ -1,0 +1,16 @@
+# The emulator of stretch/emu, its source files used in place, driven on a
+# batch of programs inside one process (fuzz_cpu.py).
+[package]
+name = "fuzz-emu"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "fuzz_emu"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+overflow-checks = true      # as emu/Cargo.toml: an overflow is a crash, not a result
+
+[workspace]
