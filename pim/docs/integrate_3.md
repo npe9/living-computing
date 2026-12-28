@@ -1,7 +1,7 @@
 # `cloud/integrate-3`: ten cloud branches on integrate-2 and master (2026-12-27)
 
-Base: `cloud/integrate-2` (`0948c0fa`) merged with master (`f76b6c7e`, which
-brought nothing in `pim/`).
+Base: `cloud/integrate-2` (`0948c0fa`) merged with master (`f76b6c7e`, later
+`d28ff999`; neither brought anything new in `pim/`).
 
 ## What it holds
 
@@ -62,6 +62,9 @@ written again by their tools. README and status lines keep both sides.
   It cannot trace on `ref/psinative`: attaching fails there, and the window
   says so.
 - **`string_buffer`** was made twice (tapes, floppies): one stand-in now.
+- **The Bluespec PSI-III** ran on past 682d, stsubVC's exception entry, where
+  `ref/psi3` stops since F6-47: `Psi3Pu.bsv` stops there too. Its lockstep's
+  counts are pinned again (reasons in `ref/psi3/kl0_bsv.py`).
 - PROTON failed on `ref/psinative` on integrate-2 already (its class catalogued
   twice ran the old code); the tutorial branch's fix mends it.
 
@@ -85,3 +88,59 @@ written again by their tools. README and status lines keep both sides.
 | six screens: three of the tracer, three of PAPYRUS | | | the same; PAPYRUS's pane shows the text round the point, as integrate-2's Pmacs windows do |
 
 Each census was dumped row by row before and after every merge that moved it.
+
+## Checks
+
+On `b2`: `d3f45c89`, the last commit that changes code; after it only this file and one
+injection table changed. On `9c`: `9c59f5f1`'s code, or the commit before it;
+between the two only `Psi3Pu.bsv`, `kl0_bsv.py` and tables changed.
+
+| Check | On | Result |
+|---|---|---|
+| every check of `quick_checks.sh`, `run_everything.py --check`, `esp_census.py --check`, all `psi/test_*.py` on `kl0.py`, a class a job (run as jobs, not by the script itself) | b2 | 219 of 219, and `ref/rcn/test_supinf.py` alone |
+| `state.py --check`, `gaps.py --check` | b2 | PASS (in the above) |
+| `bsv/run_psi3_lockstep.sh`, six jobs | b2 | PASS, every compared word equal |
+| `kl0_check.py --suite`; `kl0_count.py --check` | 9c | PASS (3,636 samples; no store refused) |
+| `kl0_check.py --injections --check` | 9c | 126, 115 caught, as pinned |
+| `kl0_count.py --inject` | b2 | 116, 103 caught (integrate-2's 13 are still not caught) |
+| `ref/native` `cargo test --release` | 9c | PASS |
+| `shell_check.py --n 4` | 9c | 36 of 36 |
+| `demo.py --n 16 --heap 10000000` | 9c | PASS, 26 steps, nq13 73712 |
+| `gc_crosscheck.py 2`; row 47's `crosscheck.py 2 rmonitor` | 9c | traces identical; exit 0 |
+| `record_fep.py --check`, `fep_multi.py` | 9c | PASS |
+| `lockstep_all.py` | 9c | 371,455,955 instructions, no difference; `papyrus` is reported DIFFERENT for the padding of a printed time only |
+| Bluesim, bsc 2026.01: pu_lockstep, pu_machine (bounded), pimm_lockstep, smoke, neg, kl1b, nu, link, nu_routed, mesh, sdram, fepemu, win | 9c | all PASS |
+| `tutorial_check.py`, all 15 sessions | b2 | PASS |
+| injections: held_stricter 11, papyrus_link 8, papyrus_edit 8, system_tracer 16, printer, clause_args_unshared | 9c | all caught, as documented |
+| injections: KWIC's 14 touched ones | b2 | all caught; two texts or sets corrected since |
+| injections: EUODHILOS 49 | 9c, b2 | all caught; 13 sets gained the print route's tests; `sheet_kick_missing` seen only as a timeout |
+| injections: interpreter 12 | 9c | 11 caught; `frozen_term_copied` changes nothing since F6-46 and was taken out |
+
+## For the local full suite
+
+`run_tests.sh` was not run. Not covered above, so for it to confirm:
+
+- F4: `f4_count.py --boot` and `--injections`; the F5 counted boot
+  (`run_pu_machine.sh --counted --check`, by hand) was run on f5-rs-split only.
+- `bsv/run_u4b_compare.sh` and what `run_tests.sh` runs around the benches.
+- Session time limits: here the PSI tests ran three or four at a time.
+- 29 test files are not named in `run_tests.sh` (`test_euod`, `test_sum`,
+  `test_gog_esp`, `test_printer`, `test_gc`, ...); `quick_checks.sh` runs them.
+- Two test files that build PDSS at the same moment (`ref/rcn`) disturb each
+  other: `test_supinf.py` failed so once and passes alone.
+
+Still to be run on f5-rs-split's own injection table: `split_r_any_answer`,
+`split_s_takes_late`.
+
+## Questions for the owner
+
+1. **A frozen list met by a list pattern.** F6-46 stops the run; F6-43 (the
+   later decision, not made yet) wants a silent failure, as the held words do.
+   Recommended: keep the stop; it found four faults in this round.
+2. **A stack vector stored in a slot** (F6-47's open half). The cut that made
+   CAL do it is settled since gap G1. Recommended: refuse it too, in a step of
+   its own.
+3. **The KL0 tracer on `ref/psinative`** cannot trace. Recommended: leave it to
+   `tools/simpos.sh` for now.
+4. **The 29 tests outside `run_tests.sh`.** Recommended: have it run
+   `quick_checks.sh`'s list.

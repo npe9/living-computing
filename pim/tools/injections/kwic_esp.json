@@ -312,6 +312,8 @@
     "psi/test_kwic_esp.py::Units,Install"
    ],
    "expect": [
+    "test_builtins_off",
+    "test_compile",
     "test_macro_bank_vectors"
    ]
   },
@@ -408,8 +410,8 @@
   {
    "name": "search_coordinator_missing",
    "file": "psi/standin/coordinator.esp",
-   "old": ":abort(_, H) :- #abort_handler!coordinators",
-   "new": ":abort_unused(_, H) :- #abort_handler!coordinators",
+   "old": ":get_instance(Class, C) :- Class!instance == 0, !,",
+   "new": ":get_instance(Class, C) :- Class!instance == nil, !,",
    "tests": [
     "psi/test_kwic_esp.py::Search"
    ],
