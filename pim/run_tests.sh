@@ -261,6 +261,10 @@ python3 -I psi/test_grape.py
 echo "=== PSI side: GRAPE's printed matrices, trees and weights (TR-795, TM-860, TM-997) and GOG's printed searches (TR-720) on the held code (docs/trtm_findings_2026-12-28.md) ==="
 python3 -I psi/test_grape_printed.py
 python3 -I psi/test_gog_search.py
+echo "=== PSI side: APRICOT/0 (in IFS No.21) on TM-676's printed examples (psi/readme/apricot.md) ==="
+python3 -I psi/test_apricot.py
+echo "=== KL1: the held multi-level load balancer on TR-796's N-queens programs, on PDSS (ref/pdss/README.md) ==="
+python3 -I ref/pdss/test_mllb.py
 echo "=== PSI side: SIMPOS's TCP/IP between two PSIs, over sockets on 127.0.0.1: net_spawn, FTP, talk, TELNET, mail, RPC, ROAM, files by NODE:: (docs/simpos/tcpip.md) ==="
 python3 -I psi/test_tcpip.py
 echo "=== PSI side: PAPYRUS (IFS No.23): the held .pak files, the PROOF EDITOR, Load, a theorem as goal 1 (psi/readme/papyrus.md) ==="
