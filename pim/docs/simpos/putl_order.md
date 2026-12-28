@@ -160,6 +160,26 @@ row 10, so this site is neutral. argus `if_window.esp:496, 723` go to its own
   buffer's start, then the string through written/2, which keeps `output_end`.
   So getl/2 after a putl/2 prompt reads only the user's text. putl/1 is putl/2
   of `""`.
+- OURS windows that keep the old order, because their printed look was
+  written for it: `debugger_window` (and so the coordinator demo's
+  `e_window`, the debugger's dialogue of TM-134 p68/p71: `> Success !!`,
+  then a blank line, then `:- `), and SAM's `sam_window` (the reconstructed
+  listener's layout). Each has its own putl/2 with a cut. Without the cut,
+  the inherited standard_io_window putl/2 is tried as an alternative on
+  backtracking and writes a second newline (OBSERVED: test_coordinator
+  test_kill_and_end lost the `exit` line).
+- Held programs that moved (re-pinned, each a legitimate change):
+  - CHAL: README layout matched (§1a).
+  - CAL: `msec` and ` yes` are on separate lines, as in users_manual.tex
+    ch. 7's printed session.
+  - colodex: `area := MAX` / `time := MAX`, no longer one step late.
+  - The pimfep login requester: `Enter FEP node name--------->local`, the
+    answer on the prompt's line, a blank line before the next prompt, as in
+    Fig. 10.
+  - papyrus, GRAPE, CONSORT, HELIC-II, KAPPA-P, MENDELS: cursor and
+    line-break positions.
+  - TXTSTRCT: str_dsp.esp's `putf` + `putl(Pmacs,"")` is the same in either
+    order; the window tests were rewritten to the held pattern.
 - Not changed: `virtual_printer` and `standard_output_text_buffer_accessor`
   (OURS, not windows: a spool file and a text buffer; open item), and the
   observer log in `psi/tcpip.py` (`wrote`, not a screen).

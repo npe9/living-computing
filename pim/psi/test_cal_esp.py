@@ -64,6 +64,10 @@ OBSERVED, 7 of 7 caught:
   debugger_not_compiled: test_stop_at_interpreter
 debugger_error and debugger_error_with_retry open the error window and
 wait for a choice; no route reaches them yet, so they have no test.
+
+Re-pinned 2026-12-28: putl/2 writes its newline first (docs/simpos/
+putl_order.md), so each answer starts one line lower and ` 0msec` and
+` yes` are on lines of their own, as users_manual.tex ch. 7 prints them.
 """
 import json
 import os

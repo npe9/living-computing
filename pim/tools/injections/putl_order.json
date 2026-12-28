@@ -1,0 +1,30 @@
+{
+ "about": "docs/simpos/putl_order.md (2026-12-28): putl/2 writes its newline first; each injection puts one stand-in back to newline-after. Re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_chal.py",
+  "psi/test_cal_esp.py",
+  "psi/test_txtstrct.py",
+  "psi/test_colodex.py",
+  "psi/test_boot_route.py"
+ ],
+ "injections": [
+  {
+   "name": "window_newline_after",
+   "file": "psi/standin/standard_io_window.esp",
+   "old": "drawn_line(W, Line) :- W!pane \\== 0, !, P = W!pane, line_broken(P), :put_string(P, Line);",
+   "new": "drawn_line(W, Line) :- W!pane \\== 0, !, P = W!pane, :put_string(P, Line), :new_line(P);"
+  },
+  {
+   "name": "pmacs_newline_after",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": "        line_broken(B),\n        written(Window, Line);",
+   "new": "        written(Window, Line), :insert_code(B, 10), :redisplay(B);"
+  },
+  {
+   "name": "window_newline_on_empty",
+   "file": "psi/standin/standard_io_window.esp",
+   "old": "line_broken(P) :- P!col == 0, P!row == 0, !;\nline_broken(P) :- :new_line(P);",
+   "new": "line_broken(P) :- :new_line(P);"
+  }
+ ]
+}
