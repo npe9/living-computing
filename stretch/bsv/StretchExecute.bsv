@@ -7422,7 +7422,27 @@ function ActionValue#(IoOutcome)
         && ((base == 3'b011 && effA2 >= diskArcs)
             || ((base == 3'b000 || base == 3'b001) && zeroExtend(io.arcAddr()) >= diskArcs));
 
-      if (!channelInstalled(chAddr) || arcReject) begin
+      // ADDRESS INVALID.  Printed p.111 (PDF 114): "In the case of
+      // input-output instructions, this indicator is turned on if the right
+      // effective address of a READ, WRITE or COPY CONTROL WORD is 0 through
+      // 31 or exceeds the largest address of main storage.  When an error
+      // causing the AD indication is found, the processing of the instruction
+      // is terminated.  The unit is never started and the contents of the
+      // channel's control word location in the exchange storage are not
+      // altered."  Printed p.158 has it for the disk.  So nothing below runs.
+      // THE OTHER READING: printed p.113, EPGK's cause 4, lists "specifying in
+      // a READ or WRITE a control word address that exceeds the available core
+      // storage", and p.113 right column has a unit that is then started.
+      // p.111 is taken: it states the test and what it leaves, and p.158 puts
+      // it in the CPU, before the exchange has the instruction.
+      // INFERENCE: tested before the rejects, which are the exchange's.
+      // decks/io_address_invalid.strap.
+      Bool cwAddrBad = (base == 3'b000 || base == 3'b001 || base == 3'b100)
+                       && (effA2 < 32 || !installed(effA2));
+
+      if (cwAddrBad) begin
+        ind = setBit(ind, ind_AD, 1);
+      end else if (!channelInstalled(chAddr) || arcReject) begin
         // EXCHANGE CHECK REJECT (printed p.112 and the fuller
         // statement in the indicator chapter): "an error was detected
         // by the exchange in the course of testing and setting up the
@@ -7473,11 +7493,6 @@ function ActionValue#(IoOutcome)
         ind = setBit(ind, ind_CBJ, 1);
         $display("StretchCore: channel busy reject, channel %0d", chAddr);
       end else begin
-        // Address Invalid (AD) for an out-of-range control-word
-        // address (p.111-112) is NOT checked here, consistent with
-        // this codebase's existing general non-enforcement of AD
-        // (see e.g. VflInt/Connective, which likewise don't check it)
-        // -- a documented gap, not a silent one.
         case (base)
           3'b010: begin // CTL (Control)
             if (consoleCh) begin
@@ -7583,7 +7598,7 @@ function ActionValue#(IoOutcome)
                     devIdx: io.tapePos(),
                     remaining: 1,
                     suppressEop: seop, skip: False, untilMark: False,
-                    zeroFill: True };
+                    zeroFill: True, fresh: True, badFill: False };
                 end
                 18'o176: begin // BACKSPACE BLOCK (p.132)
                   ControlWord cw = io.readChanCW(chAddr);
@@ -7634,7 +7649,7 @@ function ActionValue#(IoOutcome)
                     // rl_io, which also gives End Exception).
                     remaining: 19'h40000,
                     suppressEop: seop, skip: False, untilMark: True,
-                    zeroFill: False };
+                    zeroFill: False, fresh: True, badFill: False };
                 end
                 default: programCheck();          // SPACE BLOCK,
                                                      // BACKSPACE FILE,
@@ -7903,7 +7918,7 @@ function ActionValue#(IoOutcome)
                                      * fromInteger(arcWords))
                       : 0,
                 remaining: rem0, suppressEop: seop, untilMark: False,
-                zeroFill: False,
+                zeroFill: False, fresh: True, badFill: False,
                 // SKIP (p.107) only has meaning on READ -- "on writing,
                 // the flag is meaningless and is ignored" -- so it's
                 // only threaded through when this is an RD; a WRITE

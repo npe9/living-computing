@@ -5840,6 +5840,14 @@ run "EKJ vs UNRJ: which channels are installed, 32-63 and the disk (Ref. Man. pp
 run "COPY CONTROL WORD into protected storage: stored, no DS; READ through it too (Ref. Man. pp.112, 122)" ./run_program.sh ../decks/io_ccw_protected.strap StretchCcwProtTb \
     "CSW=0,0x1111" "CSW=1,0x2222" "A:0o4300=0x200000000000" "B:0o4301=0" "C:0o4302=0x1111" "D:0o4303=0x2222" \
     "E:0o4304=1" "F:0o4305=0xffffffffffffffff"
+run "AD for a control word, EPGK for a data word or refill, below 32 or past storage (Ref. Man. pp.111, 113, 159)" ./run_program.sh ../decks/io_address_invalid.strap StretchIoAddrTb \
+    "T=0x101,0x102,0x103,0x104,0x105,0x106,0x107,0x108,0x109,0x10a,0xaa,0xbb,0xcc,0xdd" "a1:0o4300=0x1" \
+    "a2:0o4301=0x1" "a3:0o4302=0x1" "a4:0o4303=0x1" "a5:0o4304=0x1" "a6:0o4305=0x200000000000" "a7:0o4306=0x0" \
+    "a8:0o4307=0x101" "b1:0o4310=0x6000700000080000" "b2:0o4311=0x7f000000c0000" "b3:0o4312=0x6000601000000000" \
+    "b4:0o4313=0x8301000040000" "b5:0o4314=0x260b04000000005" "b6:0o4315=0x6000700000080000" \
+    "b7:0o4316=0x8300000080000" "d1:0o4317=0x0" "d2:0o4320=0x102" "d3:0o4321=0x103" "d4:0o4322=0x109" \
+    "d5:0o4323=0x10a" "TC:w0:10=0x102" "TC:w1:11=0x103" "TC:w2:12=0" "TC:w3:13=0xdd" "E1:0o4324=1" "E2:0o4325=0x103" \
+    "E3:0o4326=0" "E4:0o4327=0"
 run "The end of the disk: LOCATE or a transfer past the last arc is EKJ, running past it EPGK (Ref. Man. p.159)" ./run_program.sh ../decks/io_disk_arc_end.strap StretchDiskArcEndTb \
     "E1:0o4300=1" "E2:0o4301=1" "E3:0o4302=0xd15c0001" "E4:0o4303=1" "E5:0o4304=0xffffffffffffffff" "P1:0o4305=1" \
     "P2:0o4306=0x480000000040000" "P3:0o4307=2" "P4:0o4310=2" "P5:0o4311=0" "P6:0o4312=1"

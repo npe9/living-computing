@@ -285,6 +285,13 @@ typedef struct {
                           // printed p.132): one word, nothing read
                           // from core, and the word written is
                           // tapeMarkWord rather than zero.
+  Bool fresh;            // no data word has been moved yet.  A WRITE whose
+                          // first data word cannot be fetched records "a
+                          // word consisting of zeros" (printed p.113).
+  Bool badFill;          // the zero fill of a disk WRITE that met an
+                          // address it has no access to: EPGK, and no EOP,
+                          // "delayed until the write zeros operation is
+                          // completed" (printed p.159).
 } IoXfer deriving (Bits, Eq, FShow);
 
 // A started-but-not-yet-drained MULTI-WORD TRANSMIT, threaded out of

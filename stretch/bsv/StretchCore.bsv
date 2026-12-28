@@ -629,10 +629,15 @@ module mkStretchCore(StretchCore);
   // control word.  Any other store, including a non-IPL READ aimed at
   // word 4 (printed p.34 item 4 forbids it; the model does not refuse
   // it), is an ordinary writeWord.
+  // A location "to which it does not have access (locations 0 through 31,
+  // or locations having addresses above the maximum available address in a
+  // particular installation)" (printed p.113) is not stored: rl_io's badData
+  // ends the operation with EPGK, and a skipping READ goes on.
+  function Bool exchangeMay(WordAddr a) = (a >= 32 && installed(a));
   function Action devStore(WordAddr a, Word64 v);
     action
-      if (iplActive && a == addrMaintenanceBits) st.loadWord4(v);
-      else st.writeWord(a, v);
+      if (iplFixed && a == addrMaintenanceBits) st.loadWord4(v);
+      else if (exchangeMay(a)) st.writeWord(a, v);
     endaction
   endfunction
 
@@ -2288,6 +2293,13 @@ module mkStretchCore(StretchCore);
       : (kind == DevConsole)
           ? '1
       : fromInteger(valueOf(DeviceWords));
+    // EXCHANGE PROGRAM CHECK, printed p.113 cause 4: the next data word's
+    // address is one the exchange has no access to.  Printed p.109: with the
+    // skip flag on "the program can specify any address above 31", existing
+    // or not.  The IPL's own first word is the one that goes below 32
+    // (location 4, printed p.126).  decks/io_address_invalid.strap.
+    Bool badData = !x.untilMark && !x.zeroFill && !iplFixed
+                   && (x.skip ? x.memAddr < 32 : !exchangeMay(x.memAddr));
     if (ioRefillIssued) begin
       // A CHAINED CONTROL WORD IS IN FLIGHT.  This arm is first in the
       // rule on purpose: the End Exception test below looks at devIdx
@@ -2326,7 +2338,7 @@ module mkStretchCore(StretchCore);
           memAddr: n.dataAddr, devIdx: x.devIdx,
           remaining: (n.count == 0) ? 19'h40000 : zeroExtend(n.count),
           suppressEop: x.suppressEop, skip: (n.skip == 1),
-          untilMark: x.untilMark, zeroFill: x.zeroFill };
+          untilMark: x.untilMark, zeroFill: x.zeroFill, fresh: False, badFill: x.badFill };
       end
     end else if (x.devIdx >= capacity) begin
       // "the unit runs out of material" (p.121): End Exception, not
@@ -2375,6 +2387,47 @@ module mkStretchCore(StretchCore);
       // store; the W-direction path is also held so the two
       // directions keep the same per-word pacing).
       noAction;
+    end else if (x.isWrite && badData && kind == DevDisk
+                 && (x.fresh || x.devIdx[8:0] != 0)) begin
+      // "In the case of a WRITE instruction to the disk unit with a data word
+      // address too high, the DS writes zeros in the arc specified in the
+      // locate register.  The EPGK indicator is delayed until the write zeros
+      // operation is completed" (printed p.159).  Words already moved stay:
+      // "The operation proceeds normally until the invalid address is
+      // detected."  An arc boundary reached with every arc whole owes nothing.
+      ControlWord cw = ioDev.readChanCW(x.ch);
+      cw.dataAddr = x.memAddr + 1;
+      ioDev.writeChanCW(x.ch, cw);
+      let f = x;
+      f.zeroFill = True; f.badFill = True;
+      f.remaining = 19'd512 - zeroExtend(x.devIdx[8:0]);
+      ioPending <= tagged Valid f;
+    end else if (x.isWrite && badData) begin
+      // The word before was the last.  "The control word at the time of
+      // termination refers to the core storage location following the one that
+      // is responsible"; the count is of the words not moved (the page does
+      // not give it for a WRITE).  "If the error is such that no data can be
+      // fetched for a WRITE, a word consisting of zeros is recorded at the
+      // unit" (printed p.113).
+      if (x.fresh) begin
+        if (kind == DevTape) begin
+          ioDev.writeTapeWord(truncate(x.devIdx), 0);
+          ioDev.setTapePos(truncate(x.devIdx + 1));
+        end else if (kind == DevConsole) begin
+          ioDev.writeConsoleWord(truncate(x.devIdx), 0);
+          ioDev.setConsolePos(truncate(x.devIdx + 1));
+          $display("CONSOLE_TYPED %016h", 64'd0);
+        end else if (kind == DevPrinter)
+          ioDev.writePrinterWord(truncate(x.devIdx), 0);
+      end
+      ControlWord cw = ioDev.readChanCW(x.ch);
+      cw.dataAddr = x.memAddr + 1;
+      cw.epgk = 1;   // and no EOP: "never on simultaneously" (printed p.114)
+      cw.seop = 0;
+      if (kind == DevDisk) ioDev.setArcAddr(truncate(x.devIdx >> 9));
+      conRestart <= False;
+      ioDev.writeChanCW(x.ch, cw);
+      ioPending <= tagged Invalid;
     end else if (x.isWrite && !x.zeroFill && !ioReadIssued) begin
       // W-direction (memory->device), first visit to this word:
       // issue the read request and wait. ioPending/x are left
@@ -2546,7 +2599,7 @@ module mkStretchCore(StretchCore);
           // sure a word is ready.  END and ERASE end the operation below.
           // DOES THIS WORD END THE READ?  Its count runs out with no
           // chain to follow, or (keyboard) it closed on END or ERASE.
-          Bool conLast = (x.remaining == 1)
+          Bool conLast = badData || (x.remaining == 1)
                          && (ioDev.readChanCW(x.ch).chain == 0);
           if (x.devIdx < 3) begin
             if (!x.skip)
@@ -2597,7 +2650,16 @@ module mkStretchCore(StretchCore);
         cw.dataAddr = x.memAddr + 1;
         cw.count = truncate(rem1);
       end
-      if (x.untilMark && markJustRead) begin
+      if (badData) begin
+        // A READ into a location it may not store (a WRITE went out above):
+        // the word is taken from the unit and lost, and the control word's
+        // address is the one after it (printed p.113).
+        cw.epgk = 1;   // and no EOP (printed p.114)
+        cw.seop = 0;
+        if (kind == DevDisk) ioDev.setArcAddr(truncate(nxtIdx >> 9));
+        ioDev.writeChanCW(x.ch, cw);
+        ioPending <= tagged Invalid;
+      end else if (x.untilMark && markJustRead) begin
         // SPACE FILE, p.132: "forward past a tape mark; EE and EOP
         // given".  The position is already one past the mark -- the
         // setTapePos above advances every cycle -- so all that is
@@ -2621,7 +2683,7 @@ module mkStretchCore(StretchCore);
           ch: x.ch, isWrite: x.isWrite, memAddr: x.memAddr,
           devIdx: x.devIdx + 1, remaining: 19'h40000,
           suppressEop: x.suppressEop, skip: x.skip, untilMark: True,
-          zeroFill: False };
+          zeroFill: False, fresh: False, badFill: False };
       end else if (kbdT != KbdTermNone) begin
         // THE OPERATOR ENDED THE MESSAGE (2026-11-30).  Printed p.150,
         // END: "In the single-block mode this causes the operation to be
@@ -2668,7 +2730,7 @@ module mkStretchCore(StretchCore);
           devIdx: nxtIdx,
           remaining: 19'd512 - zeroExtend(arcOff),
           suppressEop: x.suppressEop, skip: False,
-          untilMark: False, zeroFill: True };
+          untilMark: False, zeroFill: True, fresh: False, badFill: False };
       end else if (rem1 == 0 && cw.chain == 1
                    && !(kind == DevTape && x.zeroFill)) begin
         // (A WRITE TAPE MARK never chains: its control word is the
@@ -2691,19 +2753,33 @@ module mkStretchCore(StretchCore);
         // the next control word to be fetched from location 4" --
         // which is the word just read, MCP's own CW(CR).  With chain
         // ignored the machine read that one word and stopped.
-        st.readWordReq(zeroExtend(cw.refill));
-        ioRefillIssued <= True;
+        //
+        // A REFILL ADDRESS OUT OF REACH, printed p.113: "All data specified by
+        // the old control word are transferred normally, and the exchange at
+        // the time of program interruption contains the old control word with
+        // a count of zero."
+        Bool badRefill = !iplFixed && !exchangeMay(cw.refill);
+        if (badRefill) begin
+          cw.epgk = 1;   // and no EOP (printed p.114)
+          cw.seop = 0;
+          if (x.isWrite) cw.dataAddr = cw.dataAddr + writeEndLead;
+          conRestart <= False;
+        end else begin
+          st.readWordReq(cw.refill);
+          ioRefillIssued <= True;
+        end
         ioDev.writeChanCW(x.ch, cw);
         // ioPending stays valid so the refill arm above resumes; its
         // remaining/memAddr are placeholders, overwritten from the
         // new control word when it arrives.
-        ioPending <= tagged Valid IoXfer {
+        ioPending <= badRefill ? tagged Invalid : tagged Valid IoXfer {
           ch: x.ch, isWrite: x.isWrite, memAddr: x.memAddr + 1,
           devIdx: x.devIdx + 1, remaining: 0,
           suppressEop: x.suppressEop, skip: x.skip,
-          untilMark: x.untilMark, zeroFill: x.zeroFill };
+          untilMark: x.untilMark, zeroFill: x.zeroFill, fresh: False, badFill: x.badFill };
       end else if (rem1 == 0) begin
-        if (!x.suppressEop) cw.eop = 1;
+        if (x.badFill) cw.epgk = 1;
+        else if (!x.suppressEop) cw.eop = 1;
         if (x.isWrite && !x.zeroFill) cw.dataAddr = cw.dataAddr + writeEndLead;
         // THE ARC ADDRESS REGISTER, printed p.161: "Associated with
         // each disk is an arc address register.  As successive arcs
@@ -2766,7 +2842,7 @@ module mkStretchCore(StretchCore);
           ch: x.ch, isWrite: x.isWrite, memAddr: x.memAddr + 1,
           devIdx: x.devIdx + 1, remaining: rem1,
           suppressEop: x.suppressEop, skip: x.skip,
-          untilMark: x.untilMark, zeroFill: x.zeroFill };
+          untilMark: x.untilMark, zeroFill: x.zeroFill, fresh: False, badFill: x.badFill };
       end
     end
     eArm.send;
@@ -3595,7 +3671,7 @@ module mkStretchCore(StretchCore);
     ioPending <= tagged Valid IoXfer {
       ch: chanTape, isWrite: False, memAddr: 4, devIdx: 0,
       remaining: 1, suppressEop: True, skip: False, untilMark: False,
-      zeroFill: False };
+      zeroFill: False, fresh: False, badFill: False };
     iplActive <= True;
     iplFixed <= True;
   endmethod

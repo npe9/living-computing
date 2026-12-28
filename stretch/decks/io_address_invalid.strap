@@ -1,0 +1,186 @@
+! WHERE A CONTROL WORD AND A DATA WORD MAY BE.  docs/completion_plan.md 1b item 4.
+! Reference Manual, read in the page images.
+!
+! AD, printed p.111 (PDF 114): "In the case of input-output instructions, this
+! indicator is turned on if the right effective address of a READ, WRITE or COPY
+! CONTROL WORD is 0 through 31 or exceeds the largest address of main storage.
+! When an error causing the AD indication is found, the processing of the
+! instruction is terminated.  The unit is never started and the contents of the
+! channel's control word location in the exchange storage are not altered."
+!   THE OTHER READING: printed p.113, cause 4 of EPGK, has "specifying in a READ or
+!   WRITE a control word address that exceeds the available core storage", and p.114
+!   a unit that is started.  p.111 is taken: it names the case, and p.158 gives the
+!   place of the test, "terminated in the CPU", before the exchange has the
+!   instruction.
+!
+! EPGK, printed p.113, cause 4: "The exchange attempts to transfer a word to or
+! from a core storage location to which it does not have access (locations 0 through
+! 31, or locations having addresses above the maximum available address in a
+! particular installation) ... an invalid data word address, an invalid refill field
+! on chaining".  "All data specified by the old control word are transferred
+! normally, and the exchange ... contains the old control word with a count of zero.
+! If a data word address is invalid, the operation is terminated only after data
+! transfer up to the invalid address is completed.  The control word at the time of
+! termination refers to the core storage location following the one that is
+! responsible for the termination."  "If the error is such that no data can be
+! fetched for a WRITE, a word consisting of zeros is recorded at the unit."
+! Printed p.114: "exchange-program-check and end-of-operation bits are never on
+! simultaneously."  Printed p.109: "reference to non-existent core storage locations
+! cannot cause an exchange-program-check indication when reading with the skip flag
+! on ... the program can specify any address above 31 when reading with the skip
+! flag on."
+!
+! The machine has 98,304 words (0-98303).  Channel 34 is the tape; it holds the
+! words T01 to T10 and then zeros.  Every operation is SEOP or gives EPGK, and
+! RELEASE SEOP follows each.
+! Results, at (8)4300 on:
+!   A1  0x0000000000000001  RD(SEOP), 17.0, 31.0
+!   A2  0x0000000000000001  RD(SEOP), 17.0, 98304.0
+!   A3  0x0000000000000001  W(SEOP), 17.0, 20.0
+!   A4  0x0000000000000001  CCW, 17.0, 5.0
+!   A5  0x0000000000000001  CCW, 17.0, 98304.0
+!   A6  0x0000200000000000  the control word is as it was at power on
+!   A7  0x0000000000000000  word 32 is good, and the tape stood at its first word
+!   A8  0x0000000000000101  the word it read
+!   B1  0x6000700000080000  READ of 5 into the last two words: 2 stored, 1 read and lost
+!   B2  0x0007f000000c0000  READ into word 30
+!   B3  0x6000601000000000  the same past the end with the skip flag: no check
+!   B4  0x0008301000040000  but 0-31 is not allowed with it
+!   B5  0x0260b04000000005  a refill address of 5: data stored, the old control word, count 0
+!   B6  0x6000700000080000  WRITE of 4 from the last two words
+!   B7  0x0008300000080000  WRITE from word 31: a word of zeros (address 32; the count is not on the page)
+!   D1  0x0000000000000000  AD after all of part B
+!   D2  0x0000000000000102  
+!   D3  0x0000000000000103  
+!   D4  0x0000000000000109  
+!   D5  0x000000000000010a  
+!   the tape's words 10-13: T02 and T03 (B6), a word of zeros (B7), and the reel's own
+!   word 13 untouched
+! D2-D5: what the READs stored in 98302, 98303 (B1) and (8)4600, 4601 (B5).
+! THE DISK, printed p.159 (PDF 162), EPGK cause 2: "In the case of a WRITE
+! instruction to the disk unit with a data word address too high, the DS writes zeros
+! in the arc specified in the locate register.  The EPGK indicator is delayed until
+! the write zeros operation is completed", and "The operation proceeds normally until
+! the invalid address is detected."  Its copied control word has no status (p.158),
+! so the check is seen as the Channel Busy Reject of the READ behind it (p.118).
+!   E1  1: the status is there
+!   E2  the good word, 98303's; E3 and E4 zero, where 98302's and 98303's had been
+!       written before
+!
+! OBSERVED.  Before the fix (2026-12-28), on the model: 22 checks failed: a1 to a5 0,
+! a6, a8, b1 to b7 without EPGK, d2 to d5, E2 (nothing stored) and the tape's w0 to w2.
+! The emulator gave the same.  INJECTION, OBSERVED on the model: the control word
+! address tested for 0-31 only, not for the end of storage -> a2, a5, a6, a8.
+        SLC, 32.0
+C32     CW(CR), A8, 1, 0
+        SLC, (8)4100.0
+! -- AD: the control word's own address
+START   RD(SEOP), 17.0, 31.0
+        L(BU,1), $IND+.16
+        ST(BU,64), A1
+        BADZ, $+.32
+        RD(SEOP), 17.0, 98304.0
+        L(BU,1), $IND+.16
+        ST(BU,64), A2
+        BADZ, $+.32
+        W(SEOP), 17.0, 20.0
+        L(BU,1), $IND+.16
+        ST(BU,64), A3
+        BADZ, $+.32
+        CCW, 17.0, 5.0
+        L(BU,1), $IND+.16
+        ST(BU,64), A4
+        BADZ, $+.32
+        CCW, 17.0, 98304.0
+        L(BU,1), $IND+.16
+        ST(BU,64), A5
+        BADZ, $+.32
+        CCW, 17.0, A6
+        RD(SEOP), 17.0, 32.0
+        L(BU,1), $IND+.16
+        ST(BU,64), A7
+        REL(SEOP), 17.0
+! -- EPGK: a data word's address
+        RD(SEOP), 17.0, CB1           ! READ of 5 into the last two words: 2 stored, 1 read and lost
+        CCW, 17.0, B1
+        REL(SEOP), 17.0
+        RD(SEOP), 17.0, CB2           ! READ into word 30
+        CCW, 17.0, B2
+        REL(SEOP), 17.0
+        RD(SEOP), 17.0, CB3           ! the same past the end with the skip flag: no check
+        CCW, 17.0, B3
+        REL(SEOP), 17.0
+        RD(SEOP), 17.0, CB4           ! but 0-31 is not allowed with it
+        CCW, 17.0, B4
+        REL(SEOP), 17.0
+        RD, 17.0, CB5                 ! a refill address of 5: data stored, the old control word, count 0
+        CCW, 17.0, B5
+        REL(SEOP), 17.0
+        W(SEOP), 17.0, CB6            ! WRITE of 4 from the last two words
+        CCW, 17.0, B6
+        REL(SEOP), 17.0
+        W, 17.0, CB7                  ! WRITE from word 31: a word of zeros
+        CCW, 17.0, B7
+        REL(SEOP), 17.0
+        L(BU,1), $IND+.16
+        ST(BU,64), D1
+        L(BU,64), 98302.0
+        ST(BU,64), D2
+        L(BU,64), 98303.0
+        ST(BU,64), D3
+        L(BU,64), 2432.0
+        ST(BU,64), D4
+        L(BU,64), 2433.0
+        ST(BU,64), D5
+! -- the disk, channel 0
+        LOC(SEOP), 0.0, 0.0
+        W(SEOP), 0.0, CE0             ! arc 0: three words that must go
+        LOC(SEOP), 0.0, 0.0
+        W(SEOP), 0.0, CE1             ! one good word, then 98304
+        RD(SEOP), 0.0, CE2            ! arc 1, if it is accepted
+        L(BU,1), $IND+.8
+        ST(BU,64), E1
+        BCBJZ, $+.32
+        REL(SEOP), 0.0
+        LOC(SEOP), 0.0, 0.0
+        RD(SEOP), 0.0, CE2
+PASS    BEW, $
+
+        SLC, (8)4240.0
+CB1     DD(BU,64), (16)5FFF800000140000
+CB2     DD(BU,64), (16)0007800000100000
+CB3     DD(BU,64), (16)5FFFC01000080000
+CB4     DD(BU,64), (16)0007C01000080000
+CB5     DD(BU,64), (16)0260004000080005
+CB6     DD(BU,64), (16)5FFF800000100000
+CB7     DD(BU,64), (16)0007C00000080000
+CE0     CW(CR), 98301.0, 3, 0
+CE1     CW(CR), 98303.0, 3, 0
+CE2     CW(CR), E2, 3, 0
+
+        SLC, (8)4300.0
+A1      DD(BU,64,8), (8)1777777777777777777777
+A2      DD(BU,64,8), (8)1777777777777777777777
+A3      DD(BU,64,8), (8)1777777777777777777777
+A4      DD(BU,64,8), (8)1777777777777777777777
+A5      DD(BU,64,8), (8)1777777777777777777777
+A6      DD(BU,64,8), (8)1777777777777777777777
+A7      DD(BU,64,8), (8)1777777777777777777777
+A8      DD(BU,64,8), (8)1777777777777777777777
+B1      DD(BU,64,8), (8)1777777777777777777777
+B2      DD(BU,64,8), (8)1777777777777777777777
+B3      DD(BU,64,8), (8)1777777777777777777777
+B4      DD(BU,64,8), (8)1777777777777777777777
+B5      DD(BU,64,8), (8)1777777777777777777777
+B6      DD(BU,64,8), (8)1777777777777777777777
+B7      DD(BU,64,8), (8)1777777777777777777777
+D1      DD(BU,64,8), (8)1777777777777777777777
+D2      DD(BU,64,8), (8)1777777777777777777777
+D3      DD(BU,64,8), (8)1777777777777777777777
+D4      DD(BU,64,8), (8)1777777777777777777777
+D5      DD(BU,64,8), (8)1777777777777777777777
+E1      DD(BU,64,8), (8)1777777777777777777777
+E2      DD(BU,64,8), (8)1777777777777777777777
+E3      DD(BU,64,8), (8)1777777777777777777777
+E4      DD(BU,64,8), (8)1777777777777777777777
+        END, START

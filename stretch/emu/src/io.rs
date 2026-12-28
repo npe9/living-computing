@@ -31,6 +31,9 @@ pub struct Cw(pub u64);
 const READY: u32 = 45; const CW_EPGK: u32 = 44; const CW_UK: u32 = 43; const CW_EE: u32 = 42;
 const CW_EOP: u32 = 41; const CW_CS: u32 = 40; const CW_SEOP: u32 = 39; const CHAIN: u32 = 38;
 const MULTIPLE: u32 = 37; const SKIP: u32 = 36;
+/// The exchange may not touch locations 0-31 or past storage (p.112, p.113).
+fn may(a: u32) -> bool { (32..WORDS).contains(&a) }
+
 const STATUS: u64 = 0x1f << CW_CS;
 const STATUS_SEOP: u64 = STATUS | 1 << CW_SEOP;
 impl Cw {
@@ -235,6 +238,14 @@ impl Machine {
         let seop = op >> 2 & 1 == 1;
         let base = (op >> 3) << 2 | op & 3;
         let ch = self.ea24(addr1, i1) >> 5 & 0x7f;
+        // AD: the control word's own address is below 32 or past storage
+        // (p.111, p.158); nothing else happens.  p.113's list of EPGK's causes
+        // has the same case; docs/model_vs_manual.md.
+        let bad = self.ea18(addr2, i2);
+        if (base < 2 || base == 0b100) && !may(bad) {
+            d.ind.put(AD, true);
+            return;
+        }
         let Some(dev) = CHANNELS.iter().position(|c| *c == ch) else {
             // Channel not installed: EKJ; an exchange channel (32-63, p.111)
             // with no unit: UNRJ (p.112), but not for COPY CONTROL WORD, which
@@ -377,6 +388,7 @@ impl Machine {
             CONSOLE if x.write || self.io.con.enabled || self.io.con.active => usize::MAX,
             CONSOLE => 3, READER => self.io.reader.len(), _ => 32 };
         let first = x.at;
+        let mut bad_fill = false;
         loop {
             let mut cw = self.io.cw(x.dev);
             if x.at >= cap {
@@ -392,9 +404,36 @@ impl Machine {
                 self.io.cw[x.dev] = cw;
                 return Ok(());
             }
+            // EPGK, never with EOP: the next data word is where the exchange has
+            // no access (p.113, cause 4), or with the skip flag below 32 (p.109).
+            let bad = !x.until_mark && !x.fill && x.ipl != Some(0)
+                && if x.skip { x.mem < 32 } else { !may(x.mem) };
+            if x.write && bad {
+                cw.set_addr(x.mem + 1);
+                if x.dev == DISK && (x.at == first || x.at & 511 != 0) {
+                    // The rest of the arc is zeros, and then the check (p.159).
+                    x.left = 512 - (x.at as u32 & 511);
+                    (x.fill, bad_fill) = (true, true);
+                    self.io.cw[DISK] = cw;
+                    continue;
+                }
+                if x.at == first {
+                    // "a word consisting of zeros is recorded at the unit"
+                    match x.dev {
+                        TAPE => { let r = self.io.reel(); r.img[x.at] = 0; r.pos = x.at + 1; }
+                        CONSOLE => { self.io.typed.push(0); println!("CONSOLE_TYPED {:016x}", 0); }
+                        _ => self.io.printer[x.at] = 0,
+                    }
+                }
+                if x.dev == DISK { self.io.arc = x.at >> 9; }
+                cw.put(CW_EPGK, true);
+                cw.put(CW_SEOP, false);
+                self.io.cw[x.dev] = cw;
+                return Ok(());
+            }
             let (mut mark, mut key) = (false, 0);
             // This word ends a console READ: its count is out, no chain.
-            let last = x.left == 1 && !cw.get(CHAIN);
+            let last = bad || x.left == 1 && !cw.get(CHAIN);
             if x.write {
                 let v = if x.fill { 0 } else { self.read(x.mem) };
                 match x.dev {
@@ -464,13 +503,21 @@ impl Machine {
                 }
                 if (!x.skip || x.dev == DISK) && !x.until_mark {
                     // p.126, p.35: the load's own store into word 4 keeps its data.
-                    if x.ipl.is_some() { self.load(x.mem, v) } else { self.write(x.mem, v) }
+                    if x.ipl == Some(0) { self.load(x.mem, v) } else if may(x.mem) { self.write(x.mem, v) }
                 }
             }
             if !x.until_mark { x.left -= 1; }
             x.at += 1;
             if !x.until_mark && !x.fill { cw.set_addr(x.mem + 1); cw.set_count(x.left); }
             x.mem = x.mem + 1 & A18;
+            if bad {
+                // A READ takes the word from the unit and loses it (p.113).
+                if x.dev == DISK { self.io.arc = x.at >> 9; }
+                cw.put(CW_EPGK, true);
+                cw.put(CW_SEOP, false);
+                self.io.cw[x.dev] = cw;
+                return Ok(());
+            }
             // An END code past the first three words, which are the lights'.
             let con_end = x.write && x.dev == CONSOLE && self.io.con.out > 3
                 && self.io.typed.last().is_some_and(|w| w.to_be_bytes().contains(&KBD_END));
@@ -499,6 +546,14 @@ impl Machine {
                 x.fill = true;
                 continue;
             } else if cw.get(CHAIN) && !(x.dev == TAPE && x.fill) {
+                if x.ipl != Some(0) && !may(cw.0 as u32 & A18) {
+                    // "the old control word with a count of zero" (p.113)
+                    if x.write { cw.set_addr(cw.addr() + 2); }
+                    cw.put(CW_EPGK, true);
+                    cw.put(CW_SEOP, false);
+                    self.io.cw[x.dev] = cw;
+                    return Ok(());
+                }
                 let status = cw.0 & STATUS_SEOP;
                 cw = Cw(self.read(cw.0 as u32 & A18));
                 cw.0 = cw.0 & !STATUS_SEOP | status;
@@ -528,7 +583,7 @@ impl Machine {
                     self.io.arc = (x.at >> 9) + up as usize;
                 }
             }
-            if !x.seop { cw.put(CW_EOP, true); }
+            if bad_fill { cw.put(CW_EPGK, true); } else if !x.seop { cw.put(CW_EOP, true); }
             cw.put(CW_SEOP, false);
             self.io.cw[x.dev] = cw;
             if self.log && x.dev == TAPE && x.write && !x.fill {
