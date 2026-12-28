@@ -112,6 +112,13 @@ ALLOW_PARTNER = {
     ('cbcdss', 'window_pane<-retriever##browse_window'): FONT_13 + " (CAR's retriever, br_win.esp:70-72: the world's font type, font_13 unless set)",
     ('helic2', 'window_pane<-legal##legal_outputWindow'): 'held code names tiny_7.font (LWindows.esp:61-66, the English demo), '
         "which holds no kana or kanji: tiny_7's own partner, kanji_7.font (Misaki; psi/fonts/README.md 'kanji_7.font')",
+    # cloud/integrate-2 (2026-12-27): the sites its branches added
+    ('gog_esp', 'window_pane<-cgs##se_main'): FONT_LOST + " (GOG's sound editor's title 効果音編集: KE_WINDOW.ESP:165-168 label_font(K28) on a standard_io_window, which the stand-in drops)",
+    ('kl1graph', 'window_pane<-user##swindow'): NO_FONT + " (screen.esp: create(#swindow,[size(1280,944),title(\"Future Environment 92`\")]): the ` from b_8_14)",
+    ('disk_image', 'simpos##window_pane'): STANDIN + ' (psi/test_disk_image.py)',
+    ('tcpip', 'simpos##window_pane'): STANDIN + ' (the network stand-ins, docs/lia_net.md)',
+    ('tcpip', 'basic_window<-user##talk_output'): RECON_FONT + ' (Talk\'s output window, psi/standin/talk_output.esp: a debugger_window, TM-401)',
+    ('tcpip', 'basic_window<-user##my_superior_window'): STANDIN + ' (psi/standin/superior_window.esp\'s my_superior_window, no font named)',
     ('drawing', 'window_pane<-drawing##drawing_executive'): RECON_FONT + ' (the figure tool, TM-785; psi/readme/drawing.md)',
     ('semacs', 'menu_pane<-user##semacs_tree_window'): RECON_FONT + " (SEMACS's tree window's confirm menu, TM-784; psi/semacs/treewin.esp)",
     ('pmacs_followups', 'simpos##basic_window'): "psi/test_pmacs_followups.py inner_plain: the label 対話ウインドウ drawn with no set_label_font on purpose, against which test_label_font_inner_form proves kanji_16 (§9.6 (c))",

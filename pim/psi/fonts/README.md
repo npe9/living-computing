@@ -378,6 +378,7 @@ so a new one fails the suite:
 |---|---|---|---|
 | ICOTEXT | the window titles | kanji_16, set_label_font/2 (ki_window.esp:194-205) | pmacs_window.esp set_label_font/2 (kept, not passed to its pane) |
 | Utter | the Tour windows' labels | kanji_16 (WIN.esp:91-92, set_font and set_label_font on a pmacs_window) | pmacs_window.esp (as ICOTEXT) |
+| GOG | the sound editor's title (効果音編集) | kanji_28, as kanji_16 (KE_WINDOW.ESP:163-168, label_font(K28) on a standard_io_window) | the standard_io_window stand-in (label_font not passed to its pane; integrate-2, 2026-12-27) |
 
 Fixed in the window clean-up milestone (2026-12-13): KNOV's choice sheets
 (kvs_menu.esp:32-125, set_font/2 after create), TXTSTRCT's file and rule
