@@ -30,7 +30,11 @@ instance
 % FMP.ESP:978-985 activates the menu, reads and kills it, then "Hit any key !"
 % is read by the window under it.
 attribute before_it := 0;
+% INTERPOLATED (demons on activate/1 and show/1, TM-125 p16; body OURS, above)
+% LABEL: OURS
 before:activate(M) :- noted(M);
+% INTERPOLATED (as activate/1)
+% LABEL: OURS
 before:show(M) :- noted(M);
 
 % :read(M, ^Codes) -- INTERPOLATED (selector and answer USAGE, the head; body

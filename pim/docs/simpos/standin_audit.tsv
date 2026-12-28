@@ -1899,9 +1899,9 @@ psi/standin/temporary_menu.esp	273	temporary_menu:retrieve_item/3	INFERENCE	bloc
 psi/standin/temporary_menu.esp	279	temporary_menu:set_item_status/3	INFERENCE	block	-
 psi/standin/temporary_menu.esp	290	temporary_menu:assign_window/1	INFERENCE	block	-
 psi/standin/temporary_menu.esp	293	temporary_menu:resign_window/1	INFERENCE	block	-
-psi/standin/temporary_multiple_select_menu.esp	33	temporary_multiple_select_menu:activate/1 (before)	UNLABELLED	-	-
-psi/standin/temporary_multiple_select_menu.esp	34	temporary_multiple_select_menu:show/1 (before)	UNLABELLED	-	-
-psi/standin/temporary_multiple_select_menu.esp	39	temporary_multiple_select_menu:read/2	INFERENCE	block	-
+psi/standin/temporary_multiple_select_menu.esp	35	temporary_multiple_select_menu:activate/1 (before)	OURS	block	yes
+psi/standin/temporary_multiple_select_menu.esp	38	temporary_multiple_select_menu:show/1 (before)	OURS	block	-
+psi/standin/temporary_multiple_select_menu.esp	43	temporary_multiple_select_menu:read/2	INFERENCE	block	-
 psi/standin/temporary_scrolling_menu.esp	23	temporary_scrolling_menu:set_size/3	OURS	block	yes
 psi/standin/temporary_window.esp	40	temporary_window:show/1 (after)	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/temporary_window.esp	43	temporary_window:activate/1 (after)	RECONSTRUCTED-FROM-MANUAL	block	-

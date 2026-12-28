@@ -69,7 +69,7 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (255 files with methods) | 2061 | 106 | 191 | 3 | 99 | 865 | 399 | 0 | 4 | 0 | 392 | 2 | - 2, block 2027, group 31, header 1 |
+| ESP stand-ins (255 files with methods) | 2061 | 106 | 191 | 3 | 99 | 865 | 399 | 0 | 4 | 0 | 394 | 0 | block 2029, group 31, header 1 |
 | Python models | 317 | 5 | 1 | 3 | 42 | 123 | 49 | 0 | 0 | 0 | 94 | 0 | LABELS 249, docstring 47, module 21 |
 
 74 of the 329 stand-in files define no method of their own (natures and slots only).
@@ -779,7 +779,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-tape_multi_volume | tape_multi_volume: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/tape_multi_volume.esp` |
 | SI-tcpip_network_subsystem | tcpip_network_subsystem: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/tcpip_network_subsystem.esp` |
 | SI-temporary_menu | temporary_menu: 29 of 29 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 9, INTERPOLATED 1, INFERENCE 17, OURS 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/temporary_menu.esp` |
-| SI-temporary_multiple_select_menu | temporary_multiple_select_menu: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 1, UNLABELLED 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/temporary_multiple_select_menu.esp` |
+| SI-temporary_multiple_select_menu | temporary_multiple_select_menu: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 1, OURS 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/temporary_multiple_select_menu.esp` |
 | SI-temporary_scrolling_menu | temporary_scrolling_menu: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/temporary_scrolling_menu.esp` |
 | SI-temporary_window | temporary_window: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 2, INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/temporary_window.esp` |
 | SI-time | time: 7 of 8 methods not PRINTED/HELD | RECONSTRUCT | HELD 1, INTERPOLATED 7 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/time.esp` |
