@@ -2011,9 +2011,9 @@ psi/standin/with_border.esp	29	with_border:set_border_flag/2	INFERENCE	block	-
 psi/standin/with_border.esp	33	with_border:get_border_width/2	INFERENCE	block	yes
 psi/standin/with_cell_units.esp	28	with_cell_units:get_inside_size/3	INTERPOLATED	block	-
 psi/standin/with_cell_units.esp	33	with_cell_units:get_inside_units/3	INTERPOLATED	block	-
-psi/standin/with_cwi.esp	25	with_cwi:create_cwi/2	INFERENCE	block	-
-psi/standin/with_cwi.esp	28	with_cwi:update/3	INFERENCE	block	-
-psi/standin/with_cwi.esp	34	with_cwi:move_cursor/3	INFERENCE	block	yes
+psi/standin/with_cwi.esp	30	with_cwi:create_cwi/2	INFERENCE	block	-
+psi/standin/with_cwi.esp	33	with_cwi:update/3	INFERENCE	block	-
+psi/standin/with_cwi.esp	39	with_cwi:move_cursor/3	INFERENCE	block	yes
 psi/standin/with_icon.esp	35	with_icon:close/1	INFERENCE	block	-
 psi/standin/with_icon.esp	43	with_icon:open_icon/1	INFERENCE	block	-
 psi/standin/with_icon.esp	50	with_icon:set_icon/2	INFERENCE	block	-
