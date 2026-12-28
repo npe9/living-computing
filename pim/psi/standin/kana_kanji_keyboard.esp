@@ -33,8 +33,8 @@
 %     function key; the converted text then goes to the window system, "as if
 %     typed on a virtual kanji keyboard"; the last three lines of the screen
 %     are the system's, the first two of them this module's (line 1 the echo
-%     and the homonyms, line 2 the guidance); Fig. 2 `>TORU   0．取る；1．採る；
-%     2．執る ……` and `pf0=KANJI、pf1=TANGO、……`; the seven kinds of
+%     and the homonyms, line 2 the guidance); Fig. 2 `>TORU   0.取る;1.採る;
+%     2.執る ……` and `pf0=KANJI、pf1=TANGO、……`; the seven kinds of
 %     conversion and the learning, last in, first out
 %     (kana_kanji_dictionary.esp THE KINDS OF CONVERSION).  Here line 1 is as
 %     the later 2.x screens above have it (the reading in hiragana).

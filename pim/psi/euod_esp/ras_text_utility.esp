@@ -4,7 +4,7 @@
 % its `ras_` prefix, as every class of DB/, DEF/ and RULED/; census tier
 % D, docs/simpos/required/classes.tsv: 27 sends, class methods backup/2,
 % get_text_from_buffer/3, read/3, save/3, set_text_to_buffer/4).
-% No manual is held (euod_esp/euodhilos.esp's head).
+% The manual held (TR-886, euod_esp/euodhilos.esp) does not name it.
 % LABEL: INFERENCE (each method's meaning from its held callers, named
 % below); bodies OURS, on the SIMPOS stand-ins' file and buffer methods.
 %

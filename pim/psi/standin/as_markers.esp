@@ -26,8 +26,7 @@
 % TM-125 p17's list).  The bodies are OURS, as standard_io_window.esp's
 % markers (whose own methods come first in its inheritance order, so they
 % are not shadowed): a marker is drawn with exclusive_or, a box as its
-% 1-dot outline, a line from its top-left to its bottom-right corner (as
-% a 1-dot run of fills: OURS), both in the window's inside and cut at its
+% 1-dot outline, a line as the last row of its rectangle (shape/7), both in the window's inside and cut at its
 % right and bottom edges (basic_window.esp clip_inside/5), so drawing it
 % twice takes it off.  A window drawn again over a shown marker loses
 % the marker's dots (OURS: the marker is not part of the window's
@@ -66,8 +65,8 @@ attribute markers := [];
 % `(W, M, Width, Height)` USAGE marker.esp:108; body OURS): the marker's
 % size; a shown marker is taken off and drawn again.
 % LABEL: INFERENCE (the arguments from MENDELS; the body OURS)
-:set_marker_size(W, M, Wd, Ht) :- S = M!shown,
-        :erase_marker(W, M), M!w := Wd, M!h := Ht, again(W, M, S);
+:set_marker_size(W, M, Wd, Ht) :- S = M!shown, marker_units(W, UX, UY),
+        :erase_marker(W, M), M!w := Wd * UX, M!h := Ht * UY, again(W, M, S);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17,
 % `set_marker_type` "(box or line)", the census's `(W, M, box|line)`;
@@ -88,8 +87,8 @@ attribute markers := [];
 % marker's place; a shown marker is taken off and drawn again.
 % LABEL: INFERENCE (from MENDELS read_marker/4 and warp_marker/6; the
 % body OURS)
-:set_marker_position(W, M, X, Y) :- S = M!shown,
-        :erase_marker(W, M), M!x := X, M!y := Y, again(W, M, S);
+:set_marker_position(W, M, X, Y) :- S = M!shown, marker_units(W, UX, UY),
+        :erase_marker(W, M), M!x := X * UX, M!y := Y * UY, again(W, M, S);
 
 % :get_marker_type(W, M, ^Type), :reshape_marker(W, M, X, Y, Wd, Ht, Type)
 % -- EUODHILOS (IFS No.28, 2026-12-26): the sheet of thought's and the wff
@@ -151,6 +150,13 @@ local
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
 % list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
 % own classes freeze it first (kappa2, 97 places).  [] is an atom.
+% EUODHILOS (2026-12-28): under basic_window's switch font_cell_units the two
+% methods above count the window's inside units, as reshape_marker/7: the held
+% rule editor gives a line's number and a formula's length (RULED/ruled1.esp:
+% 776-790, `set_marker_size(Rule_window,Marker,Length1,1)`), and TR-886
+% Figures 11 and 16 (folios 13, 15) show the box a character large, not one dot
+marker_units(W, UX, UY) :- #basic_window!font_cell_units == on, !, :get_inside_units(W, UX, UY);
+marker_units(_, 1, 1);
 to_slot(X, F) :- list(X), !, freeze(X, F);
 to_slot(X, X);
 
@@ -168,19 +174,14 @@ shape(box, X, Y, Wd, Ht, X1, Y1) :- Wd > 2, Ht > 2, !,
         filled(X, Y + 1, 1, Ht - 2, X1, Y1),
         filled(X + Wd - 1, Y + 1, 1, Ht - 2, X1, Y1);
 shape(box, X, Y, Wd, Ht, X1, Y1) :- !, filled(X, Y, Wd, Ht, X1, Y1);
-shape(line, X, Y, Wd, Ht, X1, Y1) :- dots(X, Y, Wd, Ht, 0, X1, Y1);
+% a line marker underlines its rectangle: PRINTED TR-886 Figures 29, 66, 69 and
+% 84 (folios 21, 47, 48, 57), the held sheet's discharge marker, a `line` marker
+% (PROOF/proof1.esp:286-291): "We can see the underline just below the
+% assumption" (folio 47).  Until 2026-12-28 a diagonal (OURS)
+shape(line, X, Y, Wd, Ht, X1, Y1) :- filled(X, Y + Ht - 1, Wd, 1, X1, Y1);
 % reverse (EUODHILOS, 2026-12-10, see set_marker_type/3): the whole
 % rectangle inverted (INFERENCE from the name; OURS)
 shape(reverse, X, Y, Wd, Ht, X1, Y1) :- filled(X, Y, Wd, Ht, X1, Y1);
-
-% a line's dots: one per column of the longer side (OURS)
-dots(_, _, Wd, Ht, I, _, _) :- I >= Wd, I >= Ht, !;
-dots(X, Y, Wd, Ht, I, X1, Y1) :- Wd >= Ht, !,
-        filled(X + I, Y + (I * Ht) / Wd, 1, 1, X1, Y1),
-        dots(X, Y, Wd, Ht, I + 1, X1, Y1);
-dots(X, Y, Wd, Ht, I, X1, Y1) :-
-        filled(X + (I * Wd) / Ht, Y + I, 1, 1, X1, Y1),
-        dots(X, Y, Wd, Ht, I + 1, X1, Y1);
 
 filled(X, Y, Wd, Ht, X1, Y1) :-
         low(X + Wd, X1, R), low(Y + Ht, Y1, B),

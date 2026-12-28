@@ -18,4 +18,9 @@ class as_scrolling_menu has
 nature
         as_menu;
 
+instance
+
+% its text at the left, not centred (as_menu.esp text_x/7, 2026-12-28)
+attribute centred := no;
+
 end.

@@ -46,5 +46,14 @@ instance
 % LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE from
 % that caller; body OURS)
 :read_with_click(S, Source, Data, Click) :- :get(S!buffer, {Source, Data, Click, _, _});
+% :read_click_with_position(S, ^Source, Click, ^X, ^Y) -- EUODHILOS (2026-12-28):
+% the calculator reads the clicks on the windows in its frame so (CALC/calc.esp:
+% 541 `(Window,Source_window,'mouse#l',X,Y)`), as as_mouse_input.esp's; an input
+% that is no such click is dropped (OURS, as there).  Here for the reason above
+% LABEL: INTERPOLATED (selector USAGE euod; body OURS)
+:read_click_with_position(S, Source, Click, X, Y) :-
+        :get(S!buffer, {S1, _, C, X1, Y1}),
+        ( C == Click, integer(X1), !, Source = S1, X = X1, Y = Y1
+        ; !, :read_click_with_position(S, Source, Click, X, Y) );
 
 end.

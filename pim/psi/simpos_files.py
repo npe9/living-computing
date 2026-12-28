@@ -389,6 +389,15 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None, ops=None, q
         # #tt_window_manager,dialogue,Utter) (utter source/Tour/
         # tour_top.esp, putt/2 in MAN.esp print/3).  Before, a refusal.
         return '$' + t.cid.split('##', 1)[-1]
+    if isinstance(t, K.ClassRef):
+        # EUODHILOS (2026-12-28): a class object, `#symbolizer`, as it is read
+        # and as an object above is written.  HELD-SOURCE that it must read
+        # back: the parser generator writes, for a character range `"a"-"z"`,
+        # a clause with `:list_to_string(#symbolizer,[Z],StringZ)` by putt/2
+        # (BUP/bup.esp:1675, :1866) and catalogues the class; TR-886's first
+        # syntax (folio 9, Figure 6) has such ranges.  INFERENCE that the
+        # package is left out.  Before, a refusal
+        return '#' + t.cid.split('##', 1)[-1]
     raise K.Refusal('simpos', '%s putt/2 of %r' % (who, t))
 
 

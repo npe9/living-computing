@@ -7,18 +7,30 @@
   {
    "name": "top_level_new_unwired",
    "file": "psi/euod_esp/euodhilos.esp",
-   "old": "logic(new, Menu) :-\n    :ask_name(",
-   "new": "logic(new_unwired, Menu) :-\n    :ask_name(",
+   "old": "logic1(new, Menu, Obj) :-",
+   "new": "logic1(new_unwired, Menu, Obj) :-",
    "expect": [
     "test_backward",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_file_listed",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
     "test_syntax_printed",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -28,12 +40,27 @@
    "new": "    pass",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
+    "test_file_listed",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_syntax_printed",
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -43,14 +70,27 @@
    "new": "    pass\n",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_file_listed",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
     "test_syntax_printed",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -60,14 +100,27 @@
    "new": ":get_text_from_buffer_unused(Class, Buffer, Text) :-",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_file_listed",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
     "test_syntax_printed",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -77,14 +130,27 @@
    "new": ":initialize_input_unused(Obj, Theory_name) :-",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_file_listed",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
     "test_syntax_printed",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -94,14 +160,27 @@
    "new": ":receive_unused(Set, Message) :- :get(Set, Message);",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_file_listed",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
     "test_syntax_printed",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -111,15 +190,28 @@
    "new": ":show_unused(Class, Message) :- :show(Class, Message, []);",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_file_listed",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
     "test_messenger_show",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
     "test_syntax_printed",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -129,14 +221,27 @@
    "new": ":create_unused(Class, Message) :- :new(Class, Message);",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_file_listed",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
     "test_syntax_printed",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -146,30 +251,56 @@
    "new": ":remove_operator_unused(P, Op, Type) :-",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_file_listed",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
     "test_operator_pool_remove_operator_3",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
     "test_syntax_printed",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
    "name": "put_contents_with_key_missing",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_file_listed",
     "test_hash_put_contents_with_key",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
     "test_syntax_printed",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ],
    "patches": [
     {
@@ -191,13 +322,26 @@
    "new": ":put_contents_unused(Set, L) :- Set!elements := [], add_all(Set, L);",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_set_put_contents_in",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -207,13 +351,26 @@
    "new": ":in_unused(Set, X) :- melt(",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_set_put_contents_in",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -232,13 +389,23 @@
    "new": "",
    "expect": [
     "test_backward",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
     "test_standard_window_markers",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -248,14 +415,27 @@
    "new": ":command(Editor, meta#\"<\", goto_beginning_unused);",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_file_listed",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
     "test_syntax_printed",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -265,14 +445,27 @@
    "new": "",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_file_listed",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
     "test_syntax_printed",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -282,12 +475,25 @@
    "new": "",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -297,12 +503,25 @@
    "new": "",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -312,13 +531,26 @@
    "new": "            if False and len(el) == 2 and 'postfix' in d:",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_putt_postfix",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -328,13 +560,26 @@
    "new": "|'((?:[^']|'')+)'x)\\s+has",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_reader_quoted_class_head",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -345,15 +590,28 @@
    "expect": [
     "setUpClass",
     "test_backward",
+    "test_calculator",
     "test_compile",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_file_listed",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
     "test_syntax_printed",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -363,14 +621,27 @@
    "new": "    if c == '\\n' and False:\n",
    "expect": [
     "test_backward",
+    "test_calculator",
     "test_compile",
     "test_espc_meta_key_and_newline",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -380,15 +651,28 @@
    "new": "self.peek()[1] in (',',) \\\n",
    "expect": [
     "test_backward",
+    "test_calculator",
     "test_compile",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_file_listed",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
     "test_syntax_printed",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -398,12 +682,24 @@
    "new": ":read_with_code_x(S, Source, Data, Code) :- :get(S!buffer, {Source, Data, Code, _, _});",
    "expect": [
     "test_backward",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -413,12 +709,25 @@
    "new": "'font_cell_units', K.Atom('off')",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -428,11 +737,20 @@
    "new": ":right_click(W, X, Y) :- W!menu == never, !,",
    "expect": [
     "test_backward",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_proof",
     "test_route",
     "test_screens",
-    "test_sheet_of_thought"
+    "test_sheet_of_thought",
+    "test_theorem_saved",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -442,12 +760,24 @@
    "new": "('simpos##symbolizer', 'class', 'get_atom_x', 3)",
    "expect": [
     "test_backward",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -457,11 +787,24 @@
    "new": "('simpos##process', 'instance', 'get_package_x', 2)] = default_package",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
-    "test_sheet_of_thought"
+    "test_sheet_of_thought",
+    "test_theorem_saved",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -471,26 +814,46 @@
    "new": "    pass\n",
    "expect": [
     "test_backward",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
-    "test_sheet_of_thought"
+    "test_sheet_of_thought",
+    "test_theorem_saved",
+    "test_undischarged_is_starred"
    ]
   },
   {
    "name": "sheet_kick_missing",
    "file": "psi/euod_esp/euodhilos.esp",
-   "old": ":activate_proof_name_menu(E, 0),",
-   "new": "",
+   "old": "proof_menu(proof, activate_proof_name_menu) :- !;",
+   "new": "proof_menu(proof_unwired, activate_proof_name_menu) :- !;",
    "expect": [
     "test_backward",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_proof",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -500,12 +863,24 @@
    "new": ":add_after_x(List, X, N) :-",
    "expect": [
     "test_backward",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -515,12 +890,24 @@
    "new": ":get_except_void_x(Tap, X) :-",
    "expect": [
     "test_backward",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -530,11 +917,27 @@
    "new": ":retrieve_all_strings_x(W, Strings) :-",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
+    "test_file_listed",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
-    "test_sheet_of_thought"
+    "test_sheet_of_thought",
+    "test_syntax_printed",
+    "test_theorem_saved",
+    "test_theory_files",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -544,11 +947,23 @@
    "new": ":get_marker_type_x(W, M, T) :-",
    "expect": [
     "test_backward",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
-    "test_sheet_of_thought"
+    "test_sheet_of_thought",
+    "test_theorem_saved",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -558,11 +973,23 @@
    "new": ":reshape_marker_x(W, M, X, Y, Wd, Ht, T) :-",
    "expect": [
     "test_backward",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
-    "test_sheet_of_thought"
+    "test_sheet_of_thought",
+    "test_theorem_saved",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -572,11 +999,23 @@
    "new": ":get_title_x(W, T) :- T = W!title;",
    "expect": [
     "test_backward",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
-    "test_sheet_of_thought"
+    "test_sheet_of_thought",
+    "test_theorem_saved",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -586,11 +1025,20 @@
    "new": ":get_inside_size(W, Iw, Ih) :- #basic_window!font_cell_units == on_x, W!units == 0, !,",
    "expect": [
     "test_backward",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_proof",
     "test_route",
     "test_screens",
-    "test_sheet_of_thought"
+    "test_sheet_of_thought",
+    "test_theorem_saved",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -600,11 +1048,23 @@
    "new": "nature\n        as_inferior;",
    "expect": [
     "test_backward",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
     "test_interpolation",
     "test_join_and_separate",
+    "test_logic_copied",
+    "test_proof",
     "test_route",
+    "test_rules_drawn",
     "test_screens",
-    "test_sheet_of_thought"
+    "test_sheet_of_thought",
+    "test_theorem_saved",
+    "test_undischarged_is_starred"
    ]
   },
   {
@@ -680,8 +1140,8 @@
   {
    "name": "marker_in_dots",
    "file": "psi/standin/as_markers.esp",
-   "old": "M!x := X * UX, M!y := Y * UY,",
-   "new": "M!x := X, M!y := Y,",
+   "old": "M!x := X * UX, M!y := Y * UY,\n        M!w",
+   "new": "M!x := X, M!y := Y,\n        M!w",
    "expect": [
     "test_route",
     "test_screens",
@@ -691,8 +1151,8 @@
   {
    "name": "route_p107_copy_not_move",
    "file": "psi/euod.py",
-   "old": "_r((189, 715)) + _l(COPY_ICON)",
-   "new": "_r((189, 715))",
+   "old": "_r((189, 698)) + _l(COPY_ICON)",
+   "new": "_r((189, 698))",
    "expect": [
     "test_join_and_separate",
     "test_screens"
@@ -701,8 +1161,8 @@
   {
    "name": "route_p107_no_backward_arrow",
    "file": "psi/euod.py",
-   "old": "_l(MODE_ICON, 2) + _r((148, 715))",
-   "new": "_l(POS['sheet_text']) + _r((148, 715))",
+   "old": "_l(MODE_ICON, 2) + _r((148, 698))",
+   "new": "_l(POS['sheet_text']) + _r((148, 698))",
    "expect": [
     "test_backward",
     "test_interpolation",
@@ -720,6 +1180,234 @@
     "test_interpolation",
     "test_join_and_separate",
     "test_screens"
+   ]
+  },
+  {
+   "name": "line_first_off",
+   "file": "psi/euod.py",
+   "old": "'line_first', K.Atom('on')",
+   "new": "'line_first', K.Atom('off')",
+   "expect": [
+    "test_expression_edited",
+    "test_figure_45_test_window",
+    "test_figure_74_input"
+   ]
+  },
+  {
+   "name": "middle_button_off",
+   "file": "psi/euod.py",
+   "old": "'middle_button', K.Atom('on')",
+   "new": "'middle_button', K.Atom('off')",
+   "expect": [
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
+    "test_proof",
+    "test_rules_drawn",
+    "test_screens",
+    "test_theorem_saved",
+    "test_undischarged_is_starred"
+   ]
+  },
+  {
+   "name": "later_menus_off",
+   "file": "psi/euod.py",
+   "old": "'later_menus', K.Atom('on')",
+   "new": "'later_menus', K.Atom('off')",
+   "expect": [
+    "test_interpolation",
+    "test_join_and_separate",
+    "test_proof",
+    "test_route",
+    "test_screens",
+    "test_sheet_of_thought"
+   ]
+  },
+  {
+   "name": "keep_margins_off",
+   "file": "psi/euod.py",
+   "old": "'keep_margins', K.Atom('on')",
+   "new": "'keep_margins', K.Atom('off')",
+   "expect": [
+    "test_calculator",
+    "test_figure_31_drawn",
+    "test_figure_6_drawn",
+    "test_route",
+    "test_rules_drawn",
+    "test_screens",
+    "test_sheet_of_thought",
+    "test_theorem_saved",
+    "test_undischarged_is_starred"
+   ]
+  },
+  {
+   "name": "margins_not_answered",
+   "file": "psi/standin/basic_window.esp",
+   "old": ":get_margins(W, L, R, T, B) :- W!margins \\== 0, !,",
+   "new": ":get_margins(W, L, R, T, B) :- W!margins == none, !,",
+   "expect": [
+    "test_route",
+    "test_rules_drawn",
+    "test_screens"
+   ]
+  },
+  {
+   "name": "label_position_option_ignored",
+   "file": "psi/standin/basic_window.esp",
+   "old": "{label_position, P} | Os]) :- !, W!label_position := P, options(W, Os);",
+   "new": "{label_position, P} | Os]) :- !, options(W, Os);",
+   "expect": [
+    "test_backward",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
+    "test_interpolation",
+    "test_join_and_separate",
+    "test_proof",
+    "test_route",
+    "test_screens",
+    "test_sheet_of_thought",
+    "test_theorem_saved",
+    "test_undischarged_is_starred"
+   ]
+  },
+  {
+   "name": "popup_redrawn_at_the_mouse",
+   "file": "psi/standin/basic_window.esp",
+   "old": "A = W!at_mouse, W!at_mouse := no,",
+   "new": "A = W!at_mouse,",
+   "expect": [
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figures_22_to_31",
+    "test_logic_copied",
+    "test_rules_drawn",
+    "test_screens",
+    "test_theorem_saved"
+   ]
+  },
+  {
+   "name": "line_marker_on_top",
+   "file": "psi/standin/as_markers.esp",
+   "old": "shape(line, X, Y, Wd, Ht, X1, Y1) :- filled(X, Y + Ht - 1, Wd, 1, X1, Y1);",
+   "new": "shape(line, X, Y, Wd, Ht, X1, Y1) :- filled(X, Y, Wd, 1, X1, Y1);",
+   "expect": [
+    "test_screens"
+   ]
+  },
+  {
+   "name": "rule_marker_in_dots",
+   "file": "psi/standin/as_markers.esp",
+   "old": "marker_units(W, UX, UY) :- #basic_window!font_cell_units == on, !, :get_inside_units(W, UX, UY);\n",
+   "new": "",
+   "expect": [
+    "test_screens"
+   ]
+  },
+  {
+   "name": "item_status_asked_by_value",
+   "file": "psi/standin/as_menu.esp",
+   "old": "key_of(ItemStatus, Id, S0), !, S = S0;",
+   "new": "key_of(ItemStatus, Id, S), !;",
+   "expect": [
+    "test_logic_copied"
+   ]
+  },
+  {
+   "name": "class_object_not_written",
+   "file": "psi/simpos_files.py",
+   "old": "        return '#' + t.cid.split('##', 1)[-1]",
+   "new": "        raise K.Refusal('simpos', 'putt of a class')",
+   "expect": [
+    "test_calculator",
+    "test_expression_edited",
+    "test_figure_31_drawn",
+    "test_figure_45_test_window",
+    "test_figure_6_drawn",
+    "test_figure_74_input",
+    "test_figures",
+    "test_figures_22_to_31",
+    "test_logic_copied",
+    "test_proof",
+    "test_rules_drawn",
+    "test_screens",
+    "test_theorem_saved",
+    "test_undischarged_is_starred"
+   ]
+  },
+  {
+   "name": "user_font_row_refused",
+   "file": "psi/espc.py",
+   "old": "        return 0x0100 | (ord(c) - USER_ROW)",
+   "new": "        raise CompileRefusal('character', 'user row')",
+   "expect": [
+    "test_calculator",
+    "test_compile",
+    "test_screens"
+   ]
+  },
+  {
+   "name": "old_expression_not_shown",
+   "file": "psi/euod_esp/ras_with_input_window.esp",
+   "old": "old_text(D, Window) :- string(D, _, _), !,",
+   "new": "old_text(D, Window) :- D == none, !,",
+   "expect": [
+    "test_expression_edited"
+   ]
+  },
+  {
+   "name": "logic_copied_whole",
+   "file": "psi/euod.py",
+   "old": "        for name, f in _files_of(m, src, K.deref(t.args[0]).name):",
+   "new": "        for name, f in [x for i in COPY_ITEMS for x in _files_of(m, src, i)] if dst is not src and t is K.deref(m.x[2]) else []:",
+   "expect": [
+    "test_logic_copied"
+   ]
+  },
+  {
+   "name": "logic_exit_leaves_windows",
+   "file": "psi/euod_esp/euodhilos.esp",
+   "old": "    end_children(Ps), !;",
+   "new": "    !;",
+   "expect": [
+    "test_screens"
+   ]
+  },
+  {
+   "name": "calculator_clicks_not_read",
+   "file": "psi/standin/standard_superior_window.esp",
+   "old": ":read_click_with_position(S, Source, Click, X, Y) :-\n",
+   "new": ":read_click_with_place(S, Source, Click, X, Y) :-\n",
+   "expect": [
+    "test_calculator",
+    "test_screens"
+   ]
+  },
+  {
+   "name": "abort_key_selector_missing",
+   "file": "psi/standin/basic_window.esp",
+   "old": ":disable_abort_key(_);",
+   "new": ":disable_abort(_);",
+   "expect": [
+    "test_calculator",
+    "test_screens"
+   ]
+  },
+  {
+   "name": "types_operator_not_a_nonterminal",
+   "file": "psi/euod.py",
+   "old": "\"*\":left; bind_op; \":\";",
+   "new": "\"*\":left; \"^\"; \":\";",
+   "expect": [
+    "test_figure_6_drawn",
+    "test_proof",
+    "test_rules_drawn"
    ]
   }
  ]

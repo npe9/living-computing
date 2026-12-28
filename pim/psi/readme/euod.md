@@ -19,39 +19,85 @@ Labels as in `tools/agent_rules.md`.
 
 ## Verdict
 
-**RUNS-MATCHES on p107's operations on a sheet of thought (2026-12-27):
-the forward, backward and interpolated derivations and the joining and
-separating of proof fragments, each ending in the tree p107 prints.** The
-run goes from the system menu through defining a logic's syntax,
-generating its parser and testing it, and defining the inference rules.
-Two routes (`psi/euod.py run --route`):
-- `start` (2026-12-26): p105's syntax and ⊃E, and p107's forward
-  derivation, `A  A⊃B → 規則を指定 (⊃E) → A A⊃B / B`.
-- `p107` (2026-12-27): the rest of p107, below. The proofs are read from
-  the program's own objects (`euod.sheet_trees`), not off the screen.
-Not driven: p107's 仮定入力/定理入力 with quantifiers (the slides print no
-syntax for ∀), and its その他の支援ツール (the calculator, the wff editor,
-the soft keyboard). The
-screens' layout has no oracle (no 1989 screen of these windows is
-legible enough to compare dot for dot).
+**RUNS-MATCHES on the worked sessions of its manual (2026-12-28).** The manual
+is held since then: TR-886, "A Beginner's Guide to EUODHILOS" (Minami, Sawamura,
+Ohtani, August 1994; 73 page images; "folio" is the printed page, the PDF page
+less 2). Its menus of the held classes are the held program's item for item. The
+routes (`psi/euod.py run --route`), each ending in what the source prints:
+
+| route | source | what is compared |
+|---|---|---|
+| `guide` | TR-886 section 2, Figures 3-35, 38-40, 45 | a logic made, its syntax (Fig. 6, letter for letter), =>I and =>E, the proof of A=>(A=>B)=>(A=>B) step by step, the theorem `contraction`, the logic copied to `mylogic`, out |
+| `mylogic` | TR-886 section 9, Figures 62-77 | forward and backward derivation, an assumption discharged or left (`*`), instantiate, delete |
+| `types` | TR-748 section 4 (PDF pp.16-22), TM-673 Fig. 9 | Martin-Löf's type theory: syntax, four rules, the rewriting rule def, the proof of ~~(p\/~p) to its last line |
+| `p107`, `start` | the 1989 slides p105, p107 | as below |
+| `tools`, `print` | none | the calculator (valid, invalid), the formula tree, the software keyboard; the prints |
+
+The proofs are read from the program's own objects (`euod.sheet_trees`) and, for
+the figures named in `test_euod.py`, from the letters on the drawn sheet
+(`euod.cell_text`). The screens' dots have no oracle: the guide's figures are
+redrawn, not photographed.
+
+Not driven: quantifiers and side conditions (TR-886 sections 7, 9.4), DERIVED_RULE
+used in a proof, PROVER (its menu opens), the pattern editor (`** font_editor **`
+opens the held notice), the keyboard's `assign`.
 
 - Compiled from the held source by espc. The archive holds no compiled
   code: 162 classes, 0 failed, 42 refused predicates (36 since 2026-12-15: espc's set_slot/3 row, added for CIL, compiles kk_delete). The repairs are
   below.
-- No EUODHILOS manual is held. DOCUMENT says to ask IIAS, and
-  `named_not_held.md` lists 0 of 15 TR/TMs held. The only printed
-  procedure is T. Minami's slides for the 1989 R&D symposium
-  (`docs/nonlocal/lit/web/www.airc.aist.go.jp/Museum/SYMPO/R&D89jp-sld/89jSLD11.pdf`):
-  - p106: the menu hierarchy (LOGIC, then the process menu, then the
-    function menu);
-  - p105: an example syntax and the string `A&(A⊃B)`;
-  - p103, p107 and p109: screens.
-  The route follows them.
-- The held top-level class `euodhilos` is lost. Nothing held builds the
-  LOGIC menu or starts a theory. It is RECONSTRUCTED-FROM-MANUAL
-  (`euod_esp/euodhilos.esp`) from p106/p109 and from the held interfaces
-  it must call: ras_with_theory_manipulator, ras_with_portset,
-  ras_menu_process, and each editor's `initiate/2`.
+- Before 2026-12-28 the only printed procedure held was T. Minami's slides for
+  the 1989 R&D symposium
+  (`docs/nonlocal/lit/web/www.airc.aist.go.jp/Museum/SYMPO/R&D89jp-sld/89jSLD11.pdf`,
+  p103-p109), an older version of the menus: the LOGIC menu ended `** end **`
+  and the functions menu had SHEET_OF_THOUGHT and FONT where the guide has PROOF.
+- The held top-level class `euodhilos` is lost. Nothing held builds the LOGIC
+  menu or starts a theory. RECONSTRUCTED-FROM-MANUAL (`euod_esp/euodhilos.esp`)
+  from TR-886 Figures 2-5, 39, 40 and folios 7-8, 23, 26-27, and from the held
+  interfaces it must call. TR-642 (1991) shows the same functions menu without
+  PROVER, so PROVER is the later addition.
+
+## What the guide corrected (2026-12-28)
+
+| ours before | TR-886 |
+|---|---|
+| LOGIC menu `** new **`, `** end **`, names last | `** new **`, `** font_editor **`, `** calculator **`, `** exit **`, then the logics in order (Fig. 2) |
+| the name asked in a window of ours | `theory_name>` in the window INPUT (Fig. 3) |
+| ACTIVATE, DELETE, RENAME, COPY; three "not reconstructed" | information, activate, rename, copy, delete (Fig. 4), all wired; copy's menu ITEMS TO BE COPIED (Fig. 40) |
+| FONT, SOFT_KEYBOARD ... SHEET_OF_THOUGHT, exit | INFORMATION ... PROVER, DERIVED_RULE, THEOREM, PROOF, `** EXIT **` (Fig. 5) |
+| a proof editor per click | one editor, its three menus PROOF, THEOREM, DERIVED_RULE (the held activate_*_menu/2) |
+| windows stay after exit | all the logic's windows go (folio 23) |
+| INPUT titled with the logic; the default in brackets; the answer on the next line | INPUT; the old text put on the line to be edited (folio 37); the answer after its prompt (Figs. 45, 74) |
+| ask_which: a menu titled with the question | the window WHICH? (Fig. 34) |
+| menus one cell from the left | centred, or with room at both sides when they scroll (Figs. 2-5, 53, 60) |
+| the discharge marker a diagonal | an underline (Figs. 29, 66; folio 47) |
+| the sheet's name not shown | `sheet_1` in a strip at its foot (Figs. 19, 22) |
+| the icon windows' last icon missing; the rule's box one dot | both whole (Figs. 8, 11): the margins given are kept and answered |
+| the middle button always the window manipulator | a pane's own click (folios 18, 47) |
+
+The held generator needed one more thing for Fig. 6: a character range
+(`"a"-"z"`) writes the class object `#symbolizer` with putt/2, which was refused.
+The calculator's class did not compile: its logical signs are codes 0x01xx of the
+held font (`euod.text`, `espc.USER_ROW`); refused predicates 10 -> 0.
+
+The software keyboard's keypad was boxes (the font has no glyph for the keypad's
+codes, whose values are ours): now the keys' characters (`euod.SUBSTITUTES`,
+OURS-SUBSTITUTE). Its layout is TM-673 Fig. 2's (PDF p.23).
+
+FINDINGS from the papers:
+- **The syntax notation is the 1992 one.** TM-1156 (6G-4, PDF pp.1-2) describes
+  it: `:left` / `:right` after an operator in the constructor definition, the
+  rules left ambiguous, a number added to each nonterminal, and the
+  "priority lowering clause". The held generator is that one (BUP/bup.esp
+  :1829-1850 put_last_methods1/2 writes that clause; :901-930 reads `Op:Assoc`).
+  TR-416 (1988) is the first design, `yfx, 100` and the like: not the held one.
+- **`;` and `,` between operators.** Held: `;` goes to the next, weaker priority,
+  `,` stays (bup.esp:896-906), as TM-1156 and TR-642 use them.
+- **A binding operator is named by its nonterminal** in the operator line
+  (`bind_op`: TM-1156 Fig. 2, TR-642 folio 6). TR-748 Fig. 3 gives the
+  sign itself; with that the held generator fails here (OBSERVED; whether it did
+  on the PSI is not known).
+- The held unparser writes no brackets where => groups to the left; TR-748 Fig. 9
+  prints them.
 
 ## The run
 
@@ -61,9 +107,9 @@ legible enough to compare dot for dot).
 | # | stage | what happens (screens checked by eye) |
 |---|---|---|
 | 1 | menu | the system menu, with EUODHILOS (OURS item, INSTALL 2) |
-| 2 | euod | the LOGIC menu: `** new **`, `** end **` (p109) |
-| 3 | new | the name window "logic name>" (OURS form) |
-| 4 | name | `pred`; ras:THEORY>pred made; the function menu `pred`: FONT, SOFT_KEYBOARD, SYNTAX, INFERENCE_RULE, REWRITING_RULE, DERIVED_RULE, AXIOM, SHEET_OF_THOUGHT, exit (p106, p109) |
+| 2 | euod | the LOGIC menu (TR-886 Figure 2) |
+| 3 | new | `theory_name>` in the window INPUT (Figure 3) |
+| 4 | name | `pred`; ras:THEORY>pred made; the functions menu `pred` (Figure 5) |
 | 5 | syntax | "SYNTAX : pred" with save, make, test, structure, print, reshape, exit (held ras_syntax_pmacs_editor; p103/p109 show the same menu) |
 | 6 | type_syntax | the p105 syntax typed (below) |
 | 7 | save | `" saved "`; ras:THEORY>pred>syntax written |
@@ -79,7 +125,7 @@ legible enough to compare dot for dot).
 | 17 | premise2 | beside it, `A>B` |
 | 18 | conclusion | below the bar, `B`: `A A>B` over `B` (p105's ⊃E) |
 | 19 | rule_save | the save icon (the cylinder): `" saved "`; ras:THEORY>pred>inference_rule holds `>E` |
-| 20 | sheet | SHEET_OF_THOUGHT: the proof name menu "PROOF:pred" (`** new **`, `** exit **`, `** work **`) |
+| 20 | sheet | PROOF: the proof name menu "PROOF:pred" (`** new **`, `** exit **`, `** work **`) |
 | 21 | sheet_new | `** new **`: "SHEET_OF_THOUGHT:pred" with its icons and `sheet_1` |
 | 22 | assume_a | a click in the sheet (the to-click), RETURN: the COMMAND menu; `assumption`, `A` typed: `[A]` numbered 1 |
 | 23 | assume_ab | the same to the right: `[A>B]` numbered 2 |
@@ -198,14 +244,15 @@ rules the letters are constants: a metasymbol is a nonterminal named
 - `standin/standard_window.esp`: essential_window's nature list
   (INFERENCE, as standard_temporary_window).
 - `euod_esp/euodhilos.esp`: euodhilos, euodhilos_theory
-  (RECONSTRUCTED-FROM-MANUAL, p106/p109).
+  (RECONSTRUCTED-FROM-MANUAL, TR-886 since 2026-12-28).
 - `euod_esp/ras_text_utility.esp`, `euod_esp/ras_with_input_window.esp`
   (INFERENCE from the held callers).
 - `euod_esp/kk_qsort.esp`: an empty class. quick_sort/3 is the Python
   model `euod.quick_sort`: ascending by character codes, duplicates
   kept (INFERENCE; the order is OURS).
 - Python models in `euod.py`, OURS:
-  - `euodhilos_theory directory/2` and `make_theory_directory/2`;
+  - `euodhilos_theory directory/2`, `make_theory_directory/2`, and since
+    2026-12-28 `defined/3`, `copy_theory/4`, `rename_theory/3`, `delete_theory/2`;
   - `dotted_names`.
 - Python models in `simpos_files.py`:
   - `directory find_with_wildcard/3`;
@@ -297,9 +344,7 @@ rules the letters are constants: a metasymbol is a nonterminal named
 
 ## Open decisions (recommendation first)
 
-1. **The reconstructed top level.** No manual is held. Recommended:
-   keep it, labelled, as the only way in. The process menu's DELETE,
-   RENAME and COPY show " not reconstructed ".
+1. **The reconstructed top level.** Done 2026-12-28 from TR-886 (above).
 2. **`syntax..` in kl0.py fs_walk.** Recommended: move
    `euod.dotted_names` into kl0.py's fs_walk, as TR-524 p9 reads.
    kl0.py was another agent's file, so the wrapper is session-scoped.
@@ -313,6 +358,11 @@ rules the letters are constants: a metasymbol is a nonterminal named
    in kl0's module-wide SIMPOS_MODELS, so it also answers for any machine
    built later in the same Python process (the tests run euod.py in a
    child process; nothing else shares one with it today).
+7. **The four new session switches (2026-12-28)**: line_first (putl/2 begins a
+   line, pmacs_window.esp), later_menus (basic_window.esp), middle_button,
+   keep_margins. They follow a 1994 manual (SIMPOS II A20) and EUODHILOS's own
+   arithmetic; other programs' screens were pinned without them. Recommended:
+   per-session, as the two before.
 6. **The two class switches.** Owner decision 2026-12-27: they stay
    per-session as they are. font_cell_units and right_button are
    per-session because turning them on for every run moves other apps'
@@ -343,12 +393,13 @@ Also noted, not driven:
 
 ## Screens
 
-`docs/simpos/screens/euod_1_menu.png` … `euod_25_apply_rule.png` (the
-table above; euod_14 drawn again 2026-12-26, the panes a cell high;
-euod_24 2026-12-27, the markers on the formulas). The route p107:
-euod_26_back_menu, 27_backward, 28_inter_ask, 29_inter_back,
-30_inter_ask2, 31_interpolated, 32_join_marks, 33_joined,
-34_separate_marks, 35_separated.
+`docs/simpos/screens/`, all drawn again 2026-12-28 (the menus, INPUT, the
+sheet's foot): `euod_1_menu.png` ... `euod_25_apply_rule.png` (route `start`,
+the table above); `euod_26_back_menu` ... `35_separated` (route `p107`); new:
+`euod_guide_1_f15` ... `12_mylogic` (TR-886 Figures 15, 17, 25, 29, 31, 35, the
+theorem menu, WHICH?, 38, 40), `euod_mylogic_1_f67` ... `5_f75` (Figures 67, 69,
+73-75), `euod_types_1_def` ... `4_def3` (TR-748, TM-673), `euod_tools_1_structure`
+... `4_invalid` (the formula tree, the software keyboard, the calculator).
 
 ## Pins moved (2026-12-10, on this branch)
 
@@ -408,6 +459,10 @@ euod_26_back_menu, 27_backward, 28_inter_ask, 29_inter_back,
   APP-E:euod row and standin_audit.tsv (regenerated).
 
 ## Injections
+
+**2026-12-28: 67 injections, all caught** (the whole table re-run in a private
+copy; the observed sets are in the JSON): 18 new for TR-886, 5 of the old ones rewritten
+for the new top level and places. What follows is the table of 2026-12-27.
 
 `python3 tools/inject_run.py tools/injections/euod.json`: **46
 injections, all caught** (OBSERVED 2026-12-27, the whole table re-run on

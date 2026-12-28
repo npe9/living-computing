@@ -254,6 +254,10 @@ def key_constant(family, b):
 MODIFIED_BASE = {'keypad': 0x8200, 'meta': 0x8300, 'control_meta': 0x8400}
 
 
+# private-use characters for the codes 0x01xx (jis_code)
+USER_ROW = 0xF000
+
+
 def jis_code(c):
     """The 16-bit JIS code of one character, as ptfdump.ch decodes it:
     0x23xx for ASCII letters and digits, 0x21xx for the punctuation table,
@@ -270,6 +274,11 @@ def jis_code(c):
         return 10
     if c in _PUNCT_INV:
         return 0x2100 | _PUNCT_INV[c]
+    if USER_ROW <= ord(c) < USER_ROW + 0x100:
+        # a code of a program's own font, row 0x01 (EUODHILOS, 2026-12-28:
+        # CALC/calc.esp's signs, `ESC $ B 01 04 ESC ( B`, codes the held
+        # Font/font.font has glyphs for; psi/euod.py text())
+        return 0x0100 | (ord(c) - USER_ROW)
     if esplex.PUA_7E + 0x21 <= ord(c) < esplex.PUA_7E + 0x7f:
         # JIS row 0x7E, read by esplex.jis_decode from 0xFE + a byte (GOG
         # DISPPBMS.esp, 2026-12-10; INFERENCE, see there)
