@@ -789,6 +789,8 @@ function Bool iboxHazard(StretchStorage st, Bool guessPending, DecodedInstr d, V
     tagged DirIndex .*: setsIndexInd = True;
     tagged ImmIndex .*: setsIndexInd = True;
     tagged CountBranch .*: setsIndexInd = True;
+    // REFILL and REFILL ON COUNT ZERO set them too (printed p.26).
+    tagged BranchOrMisc .x: setsIndexInd = x.misc && x.code[2:1] == 2'b00;
     default: setsIndexInd = False;
   endcase
   if (setsIndexInd && anyProgressive(lv)) h = True;

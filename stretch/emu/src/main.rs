@@ -12,7 +12,6 @@
 //!   stopat HW[,HW...] NTH / pclog FIRST LAST / pctrail / optrail
 //!   rewindcs: accepted, no effect (a REWIND always ends with the unit's channel signal)
 //!   tapemarks: a tape mark ends a READ, and SPACE BLOCK (the manual; not the model)
-//!   arcused: the disk's arc register goes on after a READ inside an arc (MCP; not the model)
 //!   opsig HW CHANNEL [UNIT [NTH]] / tapeready MASK / reader I HEX
 //!   readerdeck PATH FIRST_N / refill HW NTH FIRST N [quiet: no channel signal] / hopper PATH
 //!   key HW NTH NAME / type HW NTH HEX,HEX.. / setswitch HW NTH I HEX
@@ -78,7 +77,6 @@ fn main() {
             "manual" => m.manual = true,
             "rewindcs" => {}   // the default since 2026-12-26
             "tapemarks" => m.io.tape_marks = true,
-            "arcused" => m.io.arc_used = true,
             "waitio" => m.wait_io = true,
             "log" => { m.log = true; m.io.log = true; }
             "host" => m.io.mount_host(),

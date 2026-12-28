@@ -7417,7 +7417,7 @@ function ActionValue#(IoOutcome)
       // (p.160), is such an address too.  The last arc is the source's: 4095
       // on the host build's 353, 1 on the two-arc disk of the unit tests.
       // decks/io_disk_arc_end.strap.
-      WordAddr diskArcs = zeroExtend(io.diskCapacity() >> 9);
+      WordAddr diskArcs = truncate(io.diskCapacity() >> 9);
       Bool arcReject = diskCh
         && ((base == 3'b011 && effA2 >= diskArcs)
             || ((base == 3'b000 || base == 3'b001) && zeroExtend(io.arcAddr()) >= diskArcs));
@@ -8362,6 +8362,16 @@ function ActionValue#(ExecDispatch)
               // would pass 2H and fail 2G. Zero refills; only 1-15 are
               // gated. Both cases are in ibox4_refill_nop, together,
               // for exactly that reason.
+              //
+              // THE INDEX INDICATORS (2026-12-28).  Printed p.26 (PDF 29):
+              // "The index flag and index result indicators are set according
+              // to the original contents of the word at the effective
+              // address"; for RCZ, the index-count-zero indicator "may be used
+              // to find out whether the refill operation took place", so they
+              // are set when it did not, too.  Printed p.23 says the same.
+              // MCP reads a chain of card buffers by it: "R,VT1", "BXF,VREQ4"
+              // (listing p.221 ll.31-32).  Not under AD (no operation), nor
+              // when DF suppresses.  decks/refill_index_indicators.strap.
               function Bool refillLegal(Bit#(18) rf) =
                 (rf == 0) || (rf >= 16);
               WordAddr rw = baWord(effAddr24(st, {bm.addr, 5'b0}, bm.idx));
@@ -8392,11 +8402,12 @@ function ActionValue#(ExecDispatch)
                   if (dfSuppresses(st, zeroExtend(x.refill))) begin
                     // suppressed: deliberately nothing at all
                   end else if (prefetchCount >= 1) begin
+                    ind = setIndexResultIndicatorsF(ind, x);
                     idxWriteReg = j; doIdxWrite = True;
                     idxWriteVal = unpackIndexWord(prefetch[0]);
                   end else
                     needsRead = tagged Valid zeroExtend(x.refill);
-                end
+                end else ind = setIndexResultIndicatorsF(ind, x);
               end else begin
                 // ANYWHERE ELSE the index word is an ordinary storage
                 // word, so it takes TWO SEQUENTIAL reads -- the same
@@ -8449,12 +8460,13 @@ function ActionValue#(ExecDispatch)
                     // rule.  Stated here, and in docs/NEXT.md.
                     if (dfSuppresses(st, zeroExtend(x.refill))) begin
                       // suppressed: deliberately nothing at all
-                    end else if (prefetchCount >= 2)
+                    end else if (prefetchCount >= 2) begin
+                      ind = setIndexResultIndicatorsF(ind, x);
                       if (protViolates(st, rw)) ind = setBit(ind, ind_DS, 1);
                       else st.writeWord(rw, prefetch[1]);
-                    else
+                    end else
                       needsRead = tagged Valid zeroExtend(x.refill);
-                  end
+                  end else ind = setIndexResultIndicatorsF(ind, x);
                 end
               end
             end

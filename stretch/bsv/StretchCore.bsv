@@ -2656,7 +2656,7 @@ module mkStretchCore(StretchCore);
         // address is the one after it (printed p.113).
         cw.epgk = 1;   // and no EOP (printed p.114)
         cw.seop = 0;
-        if (kind == DevDisk) ioDev.setArcAddr(truncate(nxtIdx >> 9));
+        if (kind == DevDisk) ioDev.setArcAddr(truncate((nxtIdx + 511) >> 9));
         ioDev.writeChanCW(x.ch, cw);
         ioPending <= tagged Invalid;
       end else if (x.untilMark && markJustRead) begin
@@ -2784,17 +2784,15 @@ module mkStretchCore(StretchCore);
         // THE ARC ADDRESS REGISTER, printed p.161: "Associated with
         // each disk is an arc address register.  As successive arcs
         // are used, this register is increased by one for each arc."
-        // Parking it at nxtIdx >> 9 gives both halves of that in one
-        // expression: an arc that was completed leaves the register
-        // on the NEXT arc, and an arc only partly used leaves it on
-        // ITSELF -- which is also what p.161's RELEASE rule describes
-        // ("left at the address of the last arc used unless
-        // transmission of that arc has been completed").  After a
-        // zero-filled WRITE the index is arc-aligned by construction,
-        // so a short write still advances a whole arc, which is what
-        // "the remainder of the last arc will be automatically filled"
-        // means for the arc after it.
-        if (kind == DevDisk) ioDev.setArcAddr(truncate(nxtIdx >> 9));
+        // AN ARC ONLY PARTLY READ IS USED UP TOO (2026-12-28; until then the
+        // register stayed on it).  The page's RELEASE rule ("left at the
+        // address of the last arc used unless transmission of that arc has
+        // been completed") is for a transfer a RELEASE cut short.  IBM's MCP
+        // decides the rest: it counts a request's arcs, "IF NOT, ROUND UP BY
+        // ONE" (listing p.129 ll.14-24), and gives the next READ no LOCATE.
+        // decks/io_disk_partial_read.strap.  After a zero-filled WRITE the
+        // index is arc-aligned already.
+        if (kind == DevDisk) ioDev.setArcAddr(truncate((nxtIdx + 511) >> 9));
         // THE SEOP STATUS BIT IS CLEARED AT COMPLETION, and this half
         // of the rule is NOT a quotation.  Reference Manual p.121 was
         // read whole: it says the bit is set when an SEOP instruction

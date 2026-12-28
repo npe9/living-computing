@@ -110,7 +110,7 @@ def emulate(text, env=(), trace=False):
     variables of the caller's environment are not passed on."""
     e = {k: v for k, v in os.environ.items() if not k.startswith(("STRETCH_TAPE", "STRETCH_DISK"))}
     e.update(env)
-    text = "tapemarks\narcused\n" + text         # what MCP needs and the model has not (README)
+    text = "tapemarks\n" + text         # what MCP needs and the model has not (README)
     if trace:
         text = "trace\n" + text
     r = subprocess.run([BINARY], input=text, env=e, stdout=subprocess.PIPE,

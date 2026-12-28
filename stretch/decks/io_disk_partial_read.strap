@@ -1,0 +1,45 @@
+! A READ THAT ENDS INSIDE AN ARC HAS USED THE ARC UP.  docs/completion_plan.md 1b
+! item 6, docs/update30.md.  Reference Manual printed p.161 (PDF 164, read in the page
+! image): "Associated with each disk is an arc address register.  As successive arcs
+! are used, this register is increased by one for each arc."  "When a disk unit is
+! released, the arc address register is left at the address of the last arc used
+! unless transmission of that arc has been completed": the exception made for a
+! RELEASE.  The page does not say in so many words what a READ whose count ends inside
+! an arc does.  IBM's MCP DECIDES IT: having read, it counts the arcs of the request,
+! "IF NOT [an integer], ROUND UP BY ONE" (listing p.129 ll.14-24), takes the disk to
+! be there, and gives the next READ no LOCATE.
+!   A  arc 0's first words, a READ of 3 from LOCATE 0
+!   B  a READ with no LOCATE after it: arc 1's first word (not arc 0's again)
+!   C  the control: a READ of the whole of arc 0, then one with no LOCATE: arc 1's
+! OBSERVED.  Before the fix (2026-12-28), on the model: B was 0xd15c0001, arc 0's own
+! word again; A and C passed.  The emulator's default did the same; it had the rule as
+! an option.
+! INJECTION, OBSERVED on the model: the arc register rounded down, not up -> B
+! (0xd15c0001).
+        SLC, (8)4100.0
+START   LOC(SEOP), 0.0, 0.0
+        W(SEOP), 0.0, CW0
+        W(SEOP), 0.0, CW1
+        LOC(SEOP), 0.0, 0.0
+        RD(SEOP), 0.0, CWA
+        RD(SEOP), 0.0, CWB
+        LOC(SEOP), 0.0, 0.0
+        RD(SEOP), 0.0, CWF
+        RD(SEOP), 0.0, CWC
+PASS    BEW, $
+
+        SLC, (8)4200.0
+CW0     CW(CR), D0, 1, 0
+CW1     CW(CR), D1, 1, 0
+CWA     CW(CR), A, 3, 0
+CWB     CW(CR), B, 1, 0
+CWC     CW(CR), C, 1, 0
+CWF     CW(CR), 4096.0, 512, 0
+D0      DD(BU,64), (16)D15C0001
+D1      DD(BU,64), (16)D15C1001
+
+        SLC, (8)4300.0
+A       DD(BU,64), 0, 0, 0
+B       DD(BU,64), 0
+C       DD(BU,64), 0
+        END, START

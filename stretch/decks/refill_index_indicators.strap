@@ -1,0 +1,85 @@
+! REFILL AND REFILL ON COUNT ZERO SET THE INDEX INDICATORS, from the index word as
+! it was BEFORE the refill.  docs/completion_plan.md 1b item 6, docs/update30.md.
+! Reference Manual printed p.26 (PDF 29, read in the page image), REFILL: "The index
+! flag and index result indicators are set according to the original contents of the
+! word at the effective address."  REFILL ON COUNT ZERO "is the same as REFILL,
+! except that the refill will occur only if the count field ... is zero", and "the
+! index-count-zero indicator may be used to find out whether the refill operation
+! took place".  Printed p.23 says the same of XF and of the result indicators.
+! IBM's code uses it: MCP walks a chain of card buffers with R and BXF (listing
+! p.221 ll.31-32).
+!
+! Results in pairs: 1 is XF (indicator 38), 2 is XCZ XVLZ XVZ XVGZ (48-51) as four
+! bits.  Before each operation an LX of another word sets them otherwise.
+!   A  R,$X5     flag 1, count 0, value -8      1, 1100 = 12
+!   B  what $X5 then holds: the refill word's value, so the refill was made
+!   C  RCZ,$X5   flag 0, count 3, value +8      0, 0001 = 1   not refilled
+!   D  $X5 after C: unchanged
+!   E  R of a storage word, flag 1, count 2, value 0   1, 0010 = 2
+!   F  RCZ of a storage word, count 0, value +8, flag 0   0, 1001 = 9
+!   G  the branch right behind an R sees its indicators: 1
+! OBSERVED.  Before the fix (2026-12-28), on the model: A1 0, A2 1, C1 1, C2 12, E1 0,
+! E2 1, F1 1, F2 12 (each the indicators the LX had left) and G 0; B and D passed.  The
+! emulator had the rule already.
+! INJECTION, OBSERVED on the model: R and RCZ left out of the index-indicator hazard in
+! StretchIBox.bsv -> NOTHING FAILS, G included: no check here needs that line.  The
+! indicators themselves are proven by the run before the fix.
+        SLC, (8)4100.0
+START   LX, $X5, WN
+        LX, $X6, WP
+        R, $X5
+        L(BU,1), $IND+.38
+        ST(BU,64), A1
+        L(BU,4), $IND+.48
+        ST(BU,64), A2
+        SX, $X5, B
+        LX, $X5, WC
+        LX, $X6, WN
+        RCZ, $X5
+        L(BU,1), $IND+.38
+        ST(BU,64), C1
+        L(BU,4), $IND+.48
+        ST(BU,64), C2
+        SX, $X5, D
+        LX, $X6, WP
+        R, SZ
+        L(BU,1), $IND+.38
+        ST(BU,64), E1
+        L(BU,4), $IND+.48
+        ST(BU,64), E2
+        LX, $X6, WN
+        RCZ, SP
+        L(BU,1), $IND+.38
+        ST(BU,64), F1
+        L(BU,4), $IND+.48
+        ST(BU,64), F2
+        LX, $X5, WN
+        LX, $X6, WP
+        R, $X5
+        BXF, GOOD
+        B, PASS
+GOOD    LVI, $X7, 1.0
+        SX, $X7, G
+PASS    BEW, $
+
+        SLC, (8)4200.0
+WN      XW, -8.0, 0, WR, 4
+WP      XW, 8.0, 5, WR, 0
+WC      XW, 8.0, 3, WR, 0
+SZ      XW, 0.0, 2, WR, 4
+SP      XW, 8.0, 0, WR, 0
+WR      XW, 77.0, 9, 0, 0
+
+        SLC, (8)4300.0
+A1      DD(BU,64), 0
+A2      DD(BU,64), 0
+B       DD(BU,64), 0
+C1      DD(BU,64), 0
+C2      DD(BU,64), 0
+D       DD(BU,64), 0
+E1      DD(BU,64), 0
+E2      DD(BU,64), 0
+F1      DD(BU,64), 0
+F2      DD(BU,64), 0
+G       DD(BU,64), 0
+        END, START

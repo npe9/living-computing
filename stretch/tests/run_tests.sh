@@ -5851,6 +5851,11 @@ run "AD for a control word, EPGK for a data word or refill, below 32 or past sto
 run "The end of the disk: LOCATE or a transfer past the last arc is EKJ, running past it EPGK (Ref. Man. p.159)" ./run_program.sh ../decks/io_disk_arc_end.strap StretchDiskArcEndTb \
     "E1:0o4300=1" "E2:0o4301=1" "E3:0o4302=0xd15c0001" "E4:0o4303=1" "E5:0o4304=0xffffffffffffffff" "P1:0o4305=1" \
     "P2:0o4306=0x480000000040000" "P3:0o4307=2" "P4:0o4310=2" "P5:0o4311=0" "P6:0o4312=1"
+run "A READ that ends inside a disk arc has used the arc (MCP p.129; Ref. Man. p.161)" ./run_program.sh ../decks/io_disk_partial_read.strap StretchDiskPartialTb \
+    "A:0o4300=0xd15c0001" "B:0o4303=0xd15c1001" "C:0o4304=0xd15c1001"
+run "REFILL and REFILL ON COUNT ZERO set the index indicators (Ref. Man. p.26)" ./run_program.sh ../decks/refill_index_indicators.strap StretchRefillIndTb \
+    "A1:0o4300=1" "A2:0o4301=12" "B:0o4302=0x13400000240000" "C1:0o4303=0" "C2:0o4304=1" "D:0o4305=0x20000000c0885" \
+    "E1:0o4306=1" "E2:0o4307=2" "F1:0o4310=0" "F2:0o4311=9" "G:0o4312=0x400000000000"
 run "The same at arc 4095 of a whole 353 (host build)" ./run_disk_arc_end_test.sh StretchDiskArc4095Tb \
     "E1:0o4300=1" "E2:0o4301=1" "E3:0o4302=0xd15c0001" "E4:0o4303=1" "E5:0o4304=0xffffffffffffffff" "P1:0o4305=1" \
     "P2:0o4306=0x480000000040000" "P3:0o4307=2" "P4:0o4310=2" "P5:0o4311=0" "P6:0o4312=1"
