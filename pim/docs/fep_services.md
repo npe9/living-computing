@@ -266,7 +266,8 @@ so (§6.4).
 ### 2.7 Socket (`bios/fep_module/soc_dvc.kl1`)
 
 Served since 2026-12-27 by `ref/pimm/fep_socket.py` (OURS): the other end is
-in the same process, never a real network. Run: `psi/readme/quixote.md`.
+in the same process (`psi/readme/quixote.md`), or, with `ref/pimm/fep_net.py`,
+a real socket of the host, on 127.0.0.1 (`demo.py --net`, `network.md`).
 
 | Code | Name | Line | Args | Normal reply |
 |---|---|---|---|---|

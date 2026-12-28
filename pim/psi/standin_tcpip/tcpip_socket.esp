@@ -21,7 +21,7 @@ class tcpip_socket has
 
 instance
 
-attribute id := 0, receive_seconds := 0, send_seconds := 0;
+attribute id := 0, receive_seconds := 0, send_seconds := 0, completion_seconds := 0, request := 0;
 
 % INTERPOLATED from xrmonitor.esp `:connect(Socket, Address, Stat2, _)`
 % LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
@@ -45,12 +45,14 @@ attribute id := 0, receive_seconds := 0, send_seconds := 0;
 
 % INTERPOLATED from xrmonitor.esp `:send(O!socket, Code, Stat, _)`
 % LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
-:send(S, String, Status, nil) :- string(String, N, _), :send(S, String, N, Status, nil);
+:send(S, String, Status, nil) :- string(String, N, _), sending(S, String, 0, N, Status);
 
 % INTERPOLATED from pimfep##pimos_tcpip_socket send/3 @49c: the first Size
-% elements
+% bytes.  In bytes, not elements: as_pimos_login_requester send_message/4 @360
+% and pimos_remote_login_server send_reply/4 give 1024 (`a7 01 04 00`) for a
+% buffer of 512 elements of 16 bits (buffer/2 @67-68, `a7 01 02 00`)
 % LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
-:send(S, String, Size, Status, nil) :- sending(S, String, 0, Size, Status);
+:send(S, String, Size, Status, nil) :- string(String, _, T), sending(S, String, 0, Size >> (T >> 4), Status);
 
 % INTERPOLATED from pimfep##pimos_socket_receiver receive/5 @a3: the bytes put
 % at the start of Buffer (1024 of 8 bits there), their number (0 at the end
@@ -65,10 +67,38 @@ attribute id := 0, receive_seconds := 0, send_seconds := 0;
 % LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
 :set_send_timeout(S, T) :- seconds(T, N), S!send_seconds := N;
 
+% INTERPOLATED from pimfep##pimos_remote_login_server $or$1/3 @8e4 and
+% as_pimos_login_requester @5a3: a receive asked for, its end sensed later by
+% sense_receive_completion/4.  Here the bytes are taken when that is asked
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:receive_request(S, Buffer) :- S!request := Buffer;
+% INTERPOLATED from the two sense_receive_completion/5 @42e, @491: gives the
+% size, the status and one more value, and fails when the time is up (their
+% second clause answers `receve_timeout`, `receive_timeout`)
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:sense_receive_completion(S, Size, Status, nil) :- Id = S!id, Buffer = S!request,
+        :do(#tcpip_driver, {receive, Id, Buffer}, Id, read, S!completion_seconds, Status, V),
+        Status \== etimedout, size(Status, V, Size);
+% INTERPOLATED from pimos_remote_login_server set_receive_timer/3 @32f, @33c:
+% `nil` for no limit, else seconds (INFERENCE)
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:set_receive_completion_timeout(S, T) :- seconds(T, N), S!completion_seconds := N;
+
 % INTERPOLATED from pimfep##remote_pimfep_executor open/1 @11e-120
 % (`so_reuseaddr`): taken and not used (OURS)
 % LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
 :set_socket_option(_, _, normal, nil);
+
+% INTERPOLATED from pimfep##pimos_remote_login_server grant_socket/4 @753 and
+% pimos_tcpip_socket do_accept/3 @418: the socket given to another process.
+% Here a socket is the PSI's, not a process's (OURS): nothing to do
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:grant(_, _);
+
+% INTERPOLATED from pimfep##network_process_name get_process_name/3 @76: the
+% socket's own address
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:get_socket_name(S, Address, Status, nil) :- :do(#tcpip_driver, {socket_name, S!id}, {Status, Address});
 
 % INTERPOLATED from pimfep##pimos_tcpip_socket close/3 @110: nothing more is
 % sent

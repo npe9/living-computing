@@ -33,6 +33,16 @@ class nline has
 % LABEL: OURS
 :made(Class, S, Line) :- :new(Class, Line), Line!socket := S;
 
+% INTERPOLATED from pimfep##remote_stream $or$0/2 @326: a line with an address
+% of its own (`new`), that waits for its caller, who is taken at the first
+% receive.  The slot `accept` is HELD: pimfep##network_process_name @70-76
+% takes the socket from it and asks its name, which the FEP then gives to the
+% program it spawns at the user's PSI
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:listen(Class, Line, new, tcpip) :- :get_my_node(#network_node_name, Node),
+        :get_address(#tcpip_host_table, Node, _, A), :create(#tcpip_socket, S, normal, _),
+        :bind(S, A, normal, _), :listen(S, 1, normal, _), :new(Class, Line), Line!accept := S;
+
 local
 
 address(Name, A) :- string_element(Name, 0, #"@"), !, new_string(A, 16, 8), bytes(0, Name, A);
@@ -50,7 +60,7 @@ connected(_, S) :- :close_socket(S, _, _), fail;
 
 instance
 
-attribute socket := 0, seconds := 0, process_id := 0, server_node := 0, open := yes;
+attribute socket := 0, accept := 0, seconds := 0, process_id := 0, server_node := 0, open := yes;
 
 % INTERPOLATED: input.talk `:send(NLINE,BUFFER)`; COMMU.ESP: fails when the
 % line is lost
@@ -61,7 +71,7 @@ attribute socket := 0, seconds := 0, process_id := 0, server_node := 0, open := 
 % INTERPOLATED: output.talk `:receive(Line,Buffer)`; COMMU.ESP: fails when the
 % line is lost; the time limit is set_receive_timer/2's
 % LABEL: INFERENCE (selector and arguments HELD-SOURCE callers; body OURS)
-:receive(Line, Buffer) :- Line!socket = K, seconds(Line!seconds, T), :set_receive_timeout(K, T),
+:receive(Line, Buffer) :- taken(Line), Line!socket = K, seconds(Line!seconds, T), :set_receive_timeout(K, T),
         got(K, 4, H), length(H, N), got(K, N, D), :set_received_bytes(Buffer, D, N);
 
 % INTERPOLATED (selectors and bodies OURS): a message of any length, 8-bit
@@ -73,7 +83,7 @@ attribute socket := 0, seconds := 0, process_id := 0, server_node := 0, open := 
 
 % INTERPOLATED: every caller's `:free(Line)`
 % LABEL: INFERENCE (selector and arguments HELD-SOURCE callers; body OURS)
-:free(Line) :- Line!open == yes, !, Line!open := no, :close_socket(Line!socket, _, _);
+:free(Line) :- Line!open == yes, !, Line!open := no, closed(Line!accept), closed(Line!socket);
 :free(_);
 
 % INTERPOLATED: kappa2 REMUSR.ESP `:set_waiting_time(Line,off,success)`
@@ -86,6 +96,10 @@ attribute socket := 0, seconds := 0, process_id := 0, server_node := 0, open := 
 % LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
 :set_receive_timer(Line, N) :- Line!seconds := N;
 
+% INTERPOLATED from pimfep##network_process_name get/3 @1e
+% LABEL: INFERENCE (selector and value HELD-CALLER; body OURS)
+:network_type(_, tcpip);
+
 % INTERPOLATED from pimfep##net_spawn_user $or$2/6 @317, @31b: kept
 % LABEL: INFERENCE (selectors HELD-CALLER; body OURS)
 :set_process_id(Line, N) :- Line!process_id := N;
@@ -97,6 +111,14 @@ attribute socket := 0, seconds := 0, process_id := 0, server_node := 0, open := 
 :get_socket(Line, Line!socket);
 
 local
+
+% the caller of a line that listens
+taken(Line) :- Line!socket \== 0, !;
+taken(Line) :- S = Line!accept, seconds(Line!seconds, T), :set_receive_timeout(S, T),
+        :accept(S, K, _, normal, _), Line!socket := K;
+
+closed(0) :- !;
+closed(S) :- :close_socket(S, _, _);
 
 seconds(0, nil) :- !;
 seconds(N, N);

@@ -8,10 +8,10 @@ psi/standin/alarm_watch.esp	23	alarm_watch:class create/2	INTERPOLATED	block	-
 psi/standin/alarm_watch.esp	33	alarm_watch:on_after/2	INTERPOLATED	block	-
 psi/standin/alarm_watch.esp	41	alarm_watch:on_at/2	INTERPOLATED	block	-
 psi/standin/alarm_watch.esp	51	alarm_watch:wait/1	INFERENCE	block	-
-psi/standin/alarm_watch.esp	75	alarm_watch:on_after/5	INTERPOLATED	block	-
-psi/standin/alarm_watch.esp	82	alarm_watch:on_after/4	INFERENCE	block	-
-psi/standin/alarm_watch.esp	85	alarm_watch:wait_and_return/2	INTERPOLATED	block	-
-psi/standin/alarm_watch.esp	88	alarm_watch:cancel/1	INTERPOLATED	block	-
+psi/standin/alarm_watch.esp	78	alarm_watch:on_after/5	INTERPOLATED	block	-
+psi/standin/alarm_watch.esp	85	alarm_watch:on_after/4	INFERENCE	block	-
+psi/standin/alarm_watch.esp	88	alarm_watch:wait_and_return/2	INTERPOLATED	block	-
+psi/standin/alarm_watch.esp	91	alarm_watch:cancel/1	INTERPOLATED	block	-
 psi/standin/array.esp	34	array:class create/3	INFERENCE	block	-
 psi/standin/array.esp	54	array:put_at/3	INFERENCE	block	-
 psi/standin/array.esp	61	array:get_at/3	INFERENCE	block	-

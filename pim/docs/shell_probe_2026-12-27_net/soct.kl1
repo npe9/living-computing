@@ -1,0 +1,62 @@
+% soct.kl1 (2026-12-27, stage N1 of docs/gaps_plan_2026-12-27.md, OURS): a
+% KL1 program on PIMOS's sockets (server/fep/socket/, bios/fep_module/
+% soc_dvc.kl1: the messages HELD).
+:- module soct.
+:- with_macro pimos.
+:- public serve/2, call/3, late/1, taken/2.
+
+sockets(S) :- true |
+    shoen:raise(pimos_tag#task, general_request, [socket(R)]), sockets(R, S).
+sockets(normal(S, _, _), S0) :- true | S0 = S.
+
+% serve(Port, R): listens, takes one caller, sends back what it gets, one
+% more to every element's case bit, until the caller goes; R = [its address,
+% the bytes of each part received, disconnected]
+serve(Port, R) :- true |
+    sockets(S), S = [listen({Port}, 5, L)], serve1(L, R).
+serve1(normal(D, _, _), R) :- true |
+    D = [set_option([reuseaddr, keepalive], O), receive_timeout(0, T), accept(C)],
+    serve2(O, T, C, R).
+otherwise.
+serve1(X, R) :- true | R = [X].
+serve2(normal, normal, normal({A, _}, C, _, _), R) :- true |
+    R = [A|R1], C = [receive(64, X)|C1], echo(X, C1, R1).
+echo(normal(X), C, R) :- string(X, N, 8), N > 0 |
+    R = [N|R1], string_element(X, 0, E, X1), E1 := E xor 32,
+    set_string_element(X1, 0, E1, X2),
+    C = [send(X2, St)|C1], echo1(St, C1, R1).
+otherwise.
+echo(X, C, R) :- true | C = [], R = [X].
+echo1(normal, C, R) :- true | C = [receive(64, X)|C1], echo(X, C1, R).
+otherwise.
+echo1(X, C, R) :- true | C = [], R = [X].
+
+% call(Host, Port, R): connects (a name, or {A,B,C,D}), sends "ping", R = what
+% comes back, element by element, or the refusal
+call(H, Port, R) :- true | sockets(S), S = [connect({H, Port}, C)], call1(C, R).
+call1(normal(D, _, _), R) :- true |
+    new_string(P, 4, 8), set_string_element(P, 0, 16#"70", P1),
+    set_string_element(P1, 1, 16#"69", P2), set_string_element(P2, 2, 16#"6e", P3),
+    set_string_element(P3, 3, 16#"67", P4),
+    D = [send_timeout(5, _), send(P4, St), receive(64, X)], call2(St, X, R).
+otherwise.
+call1(X, R) :- true | R = X.
+call2(normal, normal(X), R) :- string(X, N, 8) | elements(0, N, X, R).
+otherwise.
+call2(St, X, R) :- true | R = {St, X}.
+elements(N, N, _, R) :- true | R = [].
+elements(K, N, X, R) :- K < N, K1 := K + 1 |
+    string_element(X, K, E, X1), R = [E|R1], elements(K1, N, X1, R1).
+
+% late(R): an accept nobody comes for, with a second to wait
+late(R) :- true | sockets(S), S = [listen({7777}, 5, L)], late1(L, R).
+late1(normal(D, _, _), R) :- true |
+    D = [receive_timeout(1, _), accept(C)], late2(C, R).
+late2(C, R) :- wait(C) | R = C.
+
+% taken(Port, R): a second listener on a port
+taken(Port, R) :- true |
+    sockets(S), S = [listen({Port}, 5, A)|S1], taken1(A, Port, S1, R).
+taken1(normal(D, _, _), Port, S, R) :- true |
+    S = [listen({Port}, 5, B)], taken2(B, D, R).
+taken2(B, D, R) :- wait(B) | D = [], R = B.

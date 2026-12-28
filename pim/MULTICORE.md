@@ -886,13 +886,15 @@ OBSERVED sy1, sy2, sys1, tune_*:
 - ParaGraph (`paragraph`) runs with its own viewer, ICOT's, on the PSI:
   `python3 psi/paragraph.py live node 16 --shots PREFIX`
   (`psi/readme/paragraph.md`). `demo.py` itself has no PSI.
-- No network: PIMOS writes `CANNOT MAKE A TCPIP LOGIN SERVICE!!` at
+- No network unless started with `--net`, which gives PIMOS's own TELNET on
+  127.0.0.1 port 5023 and its tcpip logins ([`docs/network.md`](docs/network.md)).
+  Without it PIMOS writes `CANNOT MAKE A TCPIP LOGIN SERVICE!!` at
   every boot because the stand-in has no TCP/IP login service (HELD
   message, row 52).
 
 ## Checking that it works, without typing
 
-`ref/native/shell_check.py` types twenty-nine sessions as a person would,
+`ref/native/shell_check.py` types thirty-six sessions as a person would,
 Control-C included, and checks PIMOS's answers: the Listener's
 exception reports and ` ?? Interruption`, a shell job's error and
 stop, undefined modules and merger inputs, jobs and goals on other

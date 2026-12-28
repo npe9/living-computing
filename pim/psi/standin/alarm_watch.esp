@@ -49,6 +49,9 @@ attribute alarm := 0;
 % it waits.  Without a network as before
 % LABEL: INFERENCE (selector HELD-CALLER; body OURS)
 :wait(Watch) :- :is_installed(#network_subsystem), !, :sleep(#network_timer, Watch!alarm);
+% and on a PSI with TCP/IP, whose sockets' waits have the host's clock
+% (psi/standin_tcpip/, OURS), for the same caller
+:wait(Watch) :- :is_installed(#tcpip_network_subsystem), !, :sleep(#tcpip_network_subsystem, Watch!alarm);
 :wait(Watch);
 
 % Step 3m (docs/simpos/boot_route.md §6): the local login's receive.  Two
