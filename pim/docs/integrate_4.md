@@ -123,3 +123,38 @@ From f5-rs-split:
    boot included. Recommended: a small directed test before F5 goes on.
 10. **The next F5 step.** Recommended: D keeping its second cell for the next
     instruction (`f5_pipeline.md` "Open"), as the branch says, after 9.
+
+## Landed locally (2026-12-28, worktree agent-a3f11b0176339475c)
+
+On master `9ca15264c`: `cloud/integrate-4` at `ed41239a` (merge `c71daefd`), then `cloud/trtm-read`'s three commits
+(`2e26df1e`, `05b7c687`, `71f0aa95`: TXTSTRCT TR-806 Fig. 8 oracle, DISC
+TM-657's worked example, KWIC's shade from TM-644; merge `d7cff50b`). No
+conflicts. One regeneration: `standin_audit.tsv` (`337d0954`), since
+trtm-read moved `with_cwi.esp`'s methods five lines down and left the tsv
+stale (`gaps.py --check` and `test_gaps.py` failed on the merge alone).
+Then integrate-4's later commits (`9a092102` .. `b844f35f`: this document
+and four injection tables, no code; merge `794a933f`). No pin moved.
+
+`standard_superior_window` losing its one method (gaps 759 -> 758) is
+intended (`aea4c51d`): `read_with_click/4` now comes from `as_mouse_input`.
+
+| Check | On | Result |
+|---|---|---|
+| `run_tests.sh`, detached (410 min under load ~45-60) | `337d0954` | `suite_verdict.py`: `PASS (21 expected FAIL lines)`; log `~/pim-suites/integrate4/suite.log` (stripped: `suite_stripped.log`) |
+| `ref/pimm/record_fep.py --check` | `337d0954` | `record_fep: PASS` (six parts) |
+| `record_fep.py --kernel ~/pim-checkpoints/LINK.pkl --type shutdown --type yes --check` | `337d0954` | `record_fep: PASS`, 217 calls (154 answered), to PIMOS END |
+| `f5_inject.py split_r_any_answer split_s_takes_late none`, `F5_INJECT_LIFE=1200`, on the suite's checkpoint set | `337d0954` | `3 of 3 as expected`: `split_s_takes_late` caught by the pins, stretch 0 (Bluesim 419,420 -> 419,787); `split_r_any_answer` caught, stretch 200,100,000; `none` 52 equal. As `f5_pipeline.md`'s table |
+| `quick_checks.sh`; `state.py --check` | the final commit | below the commit message |
+
+Not merged: `cloud/trtm-read` moved on during the suite (`c08b16fa`..
+`4ddf39cc`, about ten commits: APRICOT/0 on TM-676, the TR-796 load
+balancer in `run_tests.sh`, EUODHILOS TR-886, PAPYRUS TR-809, COGITO,
+TM-078, a ref/psinative lexer change, labels and a step pin). It holds
+code and suite changes, so it goes in the next round with its own suite.
+`docs/trtm_findings_2026-12-28.md`, which the handoff expected, is not on
+either branch as merged here (trtm-read's later `b8ae112d` "what the 73
+new TR/TM reports change" may be it).
+
+11. **Delete the merged cloud/* branches** (integrate-4, the three it
+    holds, and trtm-read once its rest lands)? Recommended: yes, after the
+    lead's merge, with the other 50 (needs the owner's OK: branch deletion).
