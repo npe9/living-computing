@@ -1,0 +1,13 @@
+! Decimal M+1 to a signed field with a sign byte and no digit.
+! 
+! 768.0  01040080 040006b0 M+1(D,8,8), 1040.0, offset 0
+! 769.0  BD, $
+! 
+! model LC, emulator -: IND
+! Verdict of tests/fuzz_cpu.py: known.
+        SLC, 768.0
+START   DD(BU,64), (16)01040080040006B0
+        DD(BU,64), (16)00C0440000000000
+        SLC, 1040.0
+        DD(BU,64), (16)0000000000000000
+        END, START

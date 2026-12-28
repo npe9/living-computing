@@ -1,0 +1,16 @@
+! An order-of-magnitude zero of exponent minus zero, plus an XFN number: the result is the operand in the N range (p.87).
+! 
+!   accL      0010000000000000
+!   word 1040  8138000000000000
+! 768.0  01040020          +(N), 1040.0
+! 768.32 BD, $
+! 
+! model 0000000000000000, emulator 0010000000000000: accL
+! Verdict of tests/fuzz_cpu.py: minus zero exponent.
+        SLC, 8.0
+        DD(BU,64), (16)0010000000000000
+        SLC, 768.0
+START   DD(BU,64), (16)0104002000C02400
+        SLC, 1040.0
+        DD(BU,64), (16)8138000000000000
+        END, START

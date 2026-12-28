@@ -1,0 +1,21 @@
+! L of word 11 must give the indicators as they are at its own start (p.37), not the XCZ..XVGZ of the V+I after it.
+! 
+!   X3        0000000000140000  value 0.0 count 5 refill 0
+! 768.0  01040080 00001010 +(BU,64,8), 1040.0, offset 0
+! 769.0  0002c080 00001050 L(BU,64,8), 11.0, offset 0
+! 770.0  0000a705          V+I, $X3, 2.32
+! 770.32 00001800          NOP, 0.0
+! 771.0  BD, $
+! 
+! model 0000000000001040, emulator 0000000000000040: accR
+! Verdict of tests/fuzz_cpu.py: word 11 fetched after a later instruction's index indicators.
+        SLC, 19.0
+        DD(BU,64), (16)0000000000140000
+        SLC, 768.0
+START   DD(BU,64), (16)0104008000001010
+        DD(BU,64), (16)0002C08000001050
+        DD(BU,64), (16)0000A70500001800
+        DD(BU,64), (16)00C0C40000000000
+        SLC, 1040.0
+        DD(BU,64), (16)0000000000000000
+        END, START

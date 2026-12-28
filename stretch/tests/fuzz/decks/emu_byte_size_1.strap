@@ -1,0 +1,14 @@
+! Decimal M+1, byte size 1: 64 digits of one bit.  THE EMULATOR is wrong.
+! 
+!   word 1040  f000000000000000
+! 768.0  01040080 001016b0 M+1(DU,64,1), 1040.0, offset 0
+! 769.0  BD, $
+! 
+! model f000000000000001, emulator 0000000000000001: word 1040
+! Verdict of tests/fuzz_cpu.py: known.
+        SLC, 768.0
+START   DD(BU,64), (16)01040080001016B0
+        DD(BU,64), (16)00C0440000000000
+        SLC, 1040.0
+        DD(BU,64), (16)F000000000000000
+        END, START

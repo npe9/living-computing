@@ -1,0 +1,13 @@
+! R sets the index indicators from the index before the refill (p.23).
+! 
+!   word 1040  0000070000000000
+! 768.0  01040200          R, 1040.0
+! 768.32 BD, $
+! 
+! model -, emulator XCZ+XVGZ: IND
+! Verdict of tests/fuzz_cpu.py: known.
+        SLC, 768.0
+START   DD(BU,64), (16)0104020000C02400
+        SLC, 1040.0
+        DD(BU,64), (16)0000070000000000
+        END, START

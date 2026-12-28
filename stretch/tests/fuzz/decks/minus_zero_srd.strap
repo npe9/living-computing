@@ -1,0 +1,15 @@
+! SRD(U) of a number whose exponent is minus zero.
+! 
+!   accL      0018000000000000
+! 768.0  010422e0          SRD(U), 1040.0
+! 768.32 BD, $
+! 
+! model 0008000000000000, emulator 0018000000000000: word 1040
+! Verdict of tests/fuzz_cpu.py: minus zero exponent.
+        SLC, 8.0
+        DD(BU,64), (16)0018000000000000
+        SLC, 768.0
+START   DD(BU,64), (16)010422E000C02400
+        SLC, 1040.0
+        DD(BU,64), (16)0000000000000000
+        END, START

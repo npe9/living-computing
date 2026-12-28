@@ -1,0 +1,14 @@
+! The interruption table is not in storage.  THE EMULATOR is wrong: it executes a word of zeros, BE,0.
+! 
+!   IA        927c000000000000
+! 768.0  67840a00          EX, 106000.0
+! 768.32 BD, $
+! 
+! model halt, emulator WATCHDOG: end
+! model 0, emulator 1: enabled
+! Verdict of tests/fuzz_cpu.py: known.
+        SLC, 2.0
+        DD(BU,64), (16)927C000000000000
+        SLC, 768.0
+START   DD(BU,64), (16)67840A0000C02400
+        END, START

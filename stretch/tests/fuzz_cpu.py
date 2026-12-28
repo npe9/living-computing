@@ -50,7 +50,7 @@ OSC = 3200                                              # clocks before the firs
 # What the model itself reported (fuzz_model.cpp's REPORTS), and the KNOWN
 # emulator's one remark, in the flags of a record.
 NOT_RECOVERED_STORE, NOT_RECOVERED_FOREIGN, LOST, NOT_HELD, ECC = 1, 2, 4, 8, 16
-NOT_A_DIGIT, LONG_TRANSMIT, FETCH_11, READS_TIMER = 1, 2, 4, 8
+NOT_A_DIGIT, LONG_TRANSMIT, FETCH_11, READS_TIMER, T_31_32 = 1, 2, 4, 8, 16
 ONE_LEVEL = 7 << 28               # in a cap: three of the four look-ahead levels disabled
 
 # THE KNOWN FAULTS OF THE MODEL, each as a change to a COPY of the emulator that makes
@@ -97,6 +97,7 @@ KNOWN = [
     # Not a fault either: hundreds of thousands of clocks in one instruction.
     ("machine.rs", "        let mut first = true;\n        while x.n > 0 {",
      "        if x.n > 1000 { self.note(\"LONG TRANSMIT\".into()); }\n"
+     "        if x.src == 31 && x.dst == 32 && x.n > 1 && !x.back && !x.swap && self.enabled { self.note(\"T 31 32\".into()); }\n"
      "        if (0..x.n).any(|i| (x.src as u64 + d as u64 * i as u64) as u32 & A18 == 1 || x.swap && (x.dst as u64 + d as u64 * i as u64) as u32 & A18 == 1) { self.note(\"READS 1\".into()); }\n"
      "        let mut first = true;\n        while x.n > 0 {"),
 ]
@@ -280,6 +281,8 @@ def verdict(m, e, k):
         return "not a decimal digit"
     if (m.status, m.pc, m.irq) == (k.status, k.pc, k.irq) and without_minus_zero(m) == without_minus_zero(k):
         return "minus zero exponent"
+    if m.status == 1 and k.status == 0 and k.flags & T_31_32:
+        return "HANGS in a TRANSMIT from 31 to 32"
     if m.count > OSC and k.flags & READS_TIMER:
         return "the time was read"
     return "NEW"
@@ -312,7 +315,10 @@ def verdicts(mach, ps, ms, es, ks, jobs=4):
             if verdict(m, es[i], ks[i]) in ("", "known"):
                 ex = any(t.startswith("EX") for t in kinds(ps[i]))
                 if not (ps[i].enable or ex):
-                    vs[i] = INDICATORS if ks[i].flags & FETCH_11 else "NEW, only with look-ahead"
+                    alerts = {"AD", "DS", "DF", "IF", "OP", "AD+DS", "AD+DF"}
+                    vs[i] = (INDICATORS if ks[i].flags & FETCH_11 else
+                             WRONG_PATH if [(d[0], d[1] in alerts, d[2]) for d in diffs(ms[i], ks[i])] == [("IND", True, "-")]
+                             else "NEW, only with look-ahead")
                 elif ms[i].flags & NOT_RECOVERED_STORE:
                     vs[i] = "late interruption, a store ran ahead"
                 elif ms[i].flags & NOT_RECOVERED_FOREIGN:
@@ -322,6 +328,7 @@ def verdicts(mach, ps, ms, es, ks, jobs=4):
     return vs
 
 
+WRONG_PATH = "an alert kept from the wrong side of a guessed branch"
 INDICATORS = "word 11 fetched after a later instruction's index indicators"
 LATE = ("late interruption", "late interruption, a store ran ahead",
         "late interruption, an indicator rose ahead (reported)")

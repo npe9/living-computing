@@ -1,0 +1,16 @@
+! BZRN is taken over the LX, whose address is not installed.  AD stays on.
+! 
+! 768.0  01028080 18781970 CT1100(BU,48,7), 1034.0, offset 64
+! 769.0  00c09dc0          BZRN, 770.0
+! 769.32 67840610          LX, $X3, 106000.0
+! 770.0  BD, $
+! 
+! model AD, emulator -: IND
+! Verdict of tests/fuzz_cpu.py: an alert kept from the wrong side of a guessed branch.
+        SLC, 768.0
+START   DD(BU,64), (16)0102808018781970
+        DD(BU,64), (16)00C09DC067840610
+        DD(BU,64), (16)00C0840000000000
+        SLC, 1034.0
+        DD(BU,64), (16)0000000000000000
+        END, START

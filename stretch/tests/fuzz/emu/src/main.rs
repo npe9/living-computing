@@ -43,7 +43,7 @@ fn main() {
         let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| m.run(cap as u64)));
         let status: u32 = match r { Ok(Stop::Halt) => 0, Ok(Stop::Waiting(_)) => 3, Ok(_) => 1, Err(_) => 2 };
         // Only fuzz_cpu.py's KNOWN copy says these.
-        let flags = m.notes.iter().map(|n| match n.as_str() { "NOT A DIGIT" => 1, "LONG TRANSMIT" => 2, "FETCH 11" => 4, "READS 1" => 8, _ => 0 }).fold(0u32, |a, b| a | b);
+        let flags = m.notes.iter().map(|n| match n.as_str() { "NOT A DIGIT" => 1, "LONG TRANSMIT" => 2, "FETCH 11" => 4, "READS 1" => 8, "T 31 32" => 16, _ => 0 }).fold(0u32, |a, b| a | b);
         let ch: Vec<(u32, u64)> = m.mem.iter().enumerate().filter(|x| *x.1 != UNWRITTEN).map(|x| (x.0 as u32, *x.1)).collect();
         for v in [id, status, m.pc, m.enabled as u32 | flags << 8, m.steps as u32, ch.len() as u32] { out.extend(v.to_le_bytes()); }
         for (i, v) in m.r.iter().enumerate() { out.extend((if i == 1 { v & !0xf_ffff_ffff } else { *v }).to_le_bytes()); }

@@ -1,0 +1,14 @@
+! Decimal K with a digit above nine: no page says.
+! 
+!   word 1055  00000000f0000000
+! 768.0  0107c080 184d9510 K(DU,48,4), 1055.0, offset 108
+! 769.0  BD, $
+! 
+! model AH, emulator AL: IND
+! Verdict of tests/fuzz_cpu.py: not a decimal digit.
+        SLC, 768.0
+START   DD(BU,64), (16)0107C080184D9510
+        DD(BU,64), (16)00C0440000000000
+        SLC, 1055.0
+        DD(BU,64), (16)00000000F0000000
+        END, START

@@ -1,0 +1,23 @@
+! The model never ends: the second word moved, 32, is the first word stored.
+! 
+!   X15       000000000000004d  value 0.0 count 0 refill 77
+! 768.0  BE, the next half-word
+! 768.32 0100c060          L(N), 1027.0
+! 769.0  0007c080 000804a0 TI, J=2, 31.0, 32.0
+! 770.0  BD, $
+! 
+! model WATCHDOG, emulator halt: end
+! model 1, emulator 0: enabled
+! model fffee00000000000, emulator 0000000000000000: timer
+! model aaaaaaaaaaaaaaaa, emulator 000000000000004d: word 32
+! model aaaaaaaaaaaaaaaa, emulator 000000000000004d: word 33
+! Verdict of tests/fuzz_cpu.py: HANGS in a TRANSMIT from 31 to 32.
+        SLC, 31.0
+        DD(BU,64), (16)000000000000004D
+        SLC, 768.0
+START   DD(BU,64), (16)00C020000100C060
+        DD(BU,64), (16)0007C080000804A0
+        DD(BU,64), (16)00C0840000000000
+        SLC, 1027.0
+        DD(BU,64), (16)0000000000000000
+        END, START
