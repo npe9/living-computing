@@ -121,8 +121,8 @@
   {
    "name": "accept_not_claimed",
    "file": "ref/pimm/fep_socket.py",
-   "old": "new.peer, new.claimed = calls.pop(0), False",
-   "new": "new.peer, new.claimed = calls.pop(0), True"
+   "old": "new.peer, new.claimed = peer, False",
+   "new": "new.peer, new.claimed = peer, True"
   }
  ]
 }

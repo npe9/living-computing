@@ -257,8 +257,8 @@
   {
    "name": "catalogue_missing",
    "file": "psi/standin/library_utility.esp",
-   "old": ":catalogue(UT, Sources, Ids) :-",
-   "new": ":catalogue_none(UT, Sources, Ids) :-",
+   "old": ":catalogue(UT, Sources, Ids) :- handed(UT, Sources, Ids);",
+   "new": ":catalogue_none(UT, Sources, Ids) :- handed(UT, Sources, Ids);",
    "tests": [
     "psi/test_cal_esp.py::Fgcs88"
    ],

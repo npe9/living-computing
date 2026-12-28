@@ -60,7 +60,8 @@
     "ref/pimm/test_fep_net.py"
    ],
    "expect": [
-    "test_bytes"
+    "test_bytes",
+    "test_quiet"
    ]
   },
   {
@@ -102,6 +103,7 @@
     "test_node_lost",
     "test_node_off",
     "test_not_a_login",
+    "test_other_feps",
     "test_port_taken",
     "test_record",
     "test_refused_creation",
@@ -143,6 +145,7 @@
     "psi/test_tcplogin.py"
    ],
    "expect": [
+    "test_other_feps",
     "test_record",
     "test_replier",
     "test_user"
