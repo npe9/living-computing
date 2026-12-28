@@ -27,6 +27,12 @@ answers printed; one command, the System kept in the server.
         image files on the host, made if absent, for PIMOS's scsi_request
         (ref/pimm/scsi_targets.py; each may be given more than once);
         --user logs in as another user of pimos.logins (default pimos)
+        --net: PIMOS on the network, 127.0.0.1 only: its TELNET on port
+        5023, its tcpip login service on 2010 of the node icpsi108
+        (python3 ref/pimm/fep_remote.py DIR logs in; ref/pimm/fep_net.py,
+        docs/network.md); --net-port P=H puts PIMOS's port P on the host's
+        port H (0: any free one; it is printed); --net-dir DIR: the
+        directory where the nodes find each other's ports (psi/tcpnet.py)
         (the machine's clock is the wall clock, so PIMOS shows today's
         date and time: src/clock.rs; --sim-clock keeps the
         instruction-counted clock, the same on every run)
@@ -158,14 +164,17 @@ its FAIL lines come back prefixed `far(no_consume)`): S5's guard.
 Temp files: one run-scoped directory (PE_NATIVE_TMP, under the one given
 or the system's), removed at the end, a SIGTERM too.
 """
+import collections
 import json
 import os
 import re
+import select
 import shutil
 import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -228,8 +237,75 @@ def scsi_units(argv):
     return units
 
 
+def net_ports(argv):
+    """--net's {PIMOS's port: the host's}, None without it"""
+    ports = {}
+    for spec in [argv[i + 1] for i, a in enumerate(argv[:-1]) if a == '--net-port']:
+        try:
+            p, h = (int(x) for x in spec.split('='))
+        except ValueError:
+            raise SystemExit('--net-port %s: PIMOS\'s port = the host\'s, two numbers' % spec)
+        ports[p] = h
+    where = opt(argv, '--net-dir', None)
+    return dict(ports, dir=where) if '--net' in argv or ports or where else None
+
+
+class NetLines:
+    """--shell with --net (OURS): the person's next line, PIMOS served
+    meanwhile for those who come by the network.  While PIMOS is quiet the
+    main thread sleeps on the FEP's sockets and on stdin; while it runs (a GO,
+    or a job in the background, pe_native.py's pump), a thread of its own
+    watches the sockets and has PE 0 ask the FEP, by the attention key's file
+    (src/threads.rs attention_check: a poll, nothing more)"""
+
+    def __init__(self, d, turn):
+        self.d, self.turn, self.lines = d, turn, collections.deque()
+        self.r, self.w = os.pipe()
+        self.busy, self.over = False, False
+        for f in (self.read, self.poke):
+            threading.Thread(target=f, daemon=True).start()
+
+    def read(self):
+        for x in iter(sys.stdin.readline, ''):
+            self.lines.append(x.rstrip('\n'))
+            os.write(self.w, b'.')
+        self.lines.append(None)
+        os.write(self.w, b'.')
+
+    def running(self):
+        p = self.d.srv.pump
+        return self.busy or (p is not None and p.is_alive())
+
+    def poke(self):
+        while not self.over and self.d.srv.attn:
+            if not self.running():
+                time.sleep(0.02)
+            elif self.d.dev.wait(0.1)[0]:
+                try:
+                    open(self.d.srv.attn, 'w').close()
+                except OSError:         # the server has ended
+                    return
+                time.sleep(0.03)
+
+    def next(self):
+        while not self.lines:
+            if self.running():
+                got, mine = False, select.select([self.r], [], [], 0.1)[0]
+            else:
+                got, mine = self.d.dev.wait(1, self.r)
+            if mine:
+                os.read(self.r, 4096)
+            if got:
+                self.turn()
+        x = self.lines.popleft()
+        if x is None:
+            raise EOFError
+        return x
+
+
 class Demo:
-    def __init__(self, blob, loaded, n, quota, heap, home=None, heap_insurance=None, targets=None, feps=None):
+    def __init__(self, blob, loaded, n, quota, heap, home=None, heap_insurance=None, targets=None, feps=None,
+                 ports=None):
         import longrun_ipl as lr
         import fep_fs
         import pe_native
@@ -262,7 +338,7 @@ class Demo:
         # other FEPs (--fep, --node; ref/pimm/fep_multi.py), {name: Node}:
         # without them the FEP is as before, alone and without a name
         self.feps = {}
-        kind, kw = fepm.Fep, {}
+        kind, kw, open_file = fepm.Fep, {}, lr.kernel_file
         slaves, nodes, homes = feps or ((), (), {})
         if slaves or nodes:
             import fep_multi as fm
@@ -279,12 +355,23 @@ class Demo:
                     raise SystemExit('--fep: unit %d is taken' % unit)
                 targets[unit] = fm.Unit(other(fm.Node, name), unit)
             kind, kw = fm.Node, dict(name='PSI', nodes=reach)
-        self.dev = b.fep = kind(lr.kernel_file, getb_unit=2, lines=[], list_dir=lr.home_listing,
+        if ports is not None:
+            # --net (ref/pimm/fep_net.py): the FEP's sockets are the host's,
+            # and pimos.conf asks for PIMOS's TELNET too
+            import fep_net
+            kind, open_file = type('Fep', (fep_net.NetFep, kind), {}), fep_net.files(open_file)
+        self.dev = b.fep = kind(open_file, getb_unit=2, lines=[], list_dir=lr.home_listing,
                                 fs=self.fs, targets=targets, **kw)
         if slaves:
             # the FEPs of one bus: any of them may have an answer ready
             idle0, units = self.dev.idle, [self.feps[n] for n, _u in slaves]
             self.dev.idle = lambda: idle0() or any(k.idle() for k in units)
+        if ports is not None:
+            import fep_remote
+            ports = dict(ports)
+            self.net_dir = ports.pop('dir', None) or os.path.join(os.environ['PE_NATIVE_TMP'], 'net')
+            self.dev.net = fep_net.HostNet(ports)
+            self.dev.logins = fep_remote.Logins(self.dev, self.net_dir)
         self.s = s
         t = time.time()
         self.srv, self.sid = pe_native.put(s)       # the one put
@@ -488,7 +575,7 @@ def run(argv):
     if '--shell' in argv:
         return shell(blob, loaded, n, quota, heap, det, opt(argv, '--home', None),
                      opt(argv, '--user', None), opt(argv, '--password', ''), scsi_units(argv),
-                     fep_specs(argv))
+                     fep_specs(argv), net_ports(argv))
     if 'far' in goals:
         # the far goals' module, served only when they run (so --shell's
         # home directory and `ls` are unchanged)
@@ -744,7 +831,7 @@ HOMES = os.path.join(os.path.expanduser('~'), 'pim-checkpoints', 'home')
 
 
 def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password='', targets=None,
-          feps=None):
+          feps=None, ports=None):
     """--shell: boot PIMOS on n PE threads, then type each line read from
     the terminal at it and print what PIMOS writes, until end of input
     (Ctrl-D) or `quit` typed on a line of its own (never passed to PIMOS).
@@ -768,7 +855,7 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password='', 
     fresh = home is None
     if fresh:
         home = os.path.join(HOMES, 'session-%s-%d' % (time.strftime('%Y%m%d-%H%M%S'), os.getpid()))
-    d = Demo(blob, loaded, n, quota, heap, home=home, targets=targets, feps=feps)
+    d = Demo(blob, loaded, n, quota, heap, home=home, targets=targets, feps=feps, ports=ports)
     for unit, t in sorted((targets or {}).items()):
         say('SCSI unit %d: %s %s' % (unit, type(t).__name__.lower(), t.path))
     for name, unit in feps[0] if feps else ():
@@ -863,8 +950,17 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password='', 
         return r
     d.dev.command = command
 
-    def show(lines):
-        text, r = d.go(lines)
+    net, told = None, set()
+
+    def show(lines, quiet=False):
+        """quiet: a turn for the network, no line of statistics"""
+        if net is not None:
+            net.busy = True
+        try:
+            text, r = d.go(lines)
+        finally:
+            if net is not None:
+                net.busy = False
         st = stop_of(r)
         flush_out()
         cl = console_lines(r, d.s.pes[0].im)
@@ -887,9 +983,19 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password='', 
             put(('' if last[0] == '\n' else '\n') + '\n'.join(cl) + '\n')
         others(final=True)
         flush_out(final=True)
+        if ports is not None:
+            for p in sorted(set(d.dev.net.bound) - told):
+                told.add(p)
+                put('%s[network: PIMOS\'s port %d is 127.0.0.1:%d]\n' % (
+                    '' if last[0] == '\n' else '\n', p, d.dev.net.at(p)))
+            if d.dev.logins.n is not None and 'dir' not in told:
+                told.add('dir')
+                put('[network: tcpip logins at %s: python3 ref/pimm/fep_remote.py %s]\n' % (
+                    d.dev.logins.node, d.net_dir))
         red = sum(r['d_reductions'])
-        sys.stderr.write('\n    [%.3f s on %d PE threads, %d reductions%s]\n' % (
-            r['secs'], n, red, '' if st.startswith('nothing left') else '; stop: %s' % st))
+        if not quiet:
+            sys.stderr.write('\n    [%.3f s on %d PE threads, %d reductions%s]\n' % (
+                r['secs'], n, red, '' if st.startswith('nothing left') else '; stop: %s' % st))
         if r['d_anomalies']:
             sys.stderr.write('    [anomaly: %r]\n' % (r['anomalies_first'],))
         sys.stderr.flush()
@@ -913,6 +1019,9 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password='', 
     class AttentionKey(Exception):
         pass
 
+    class NetEnded(Exception):
+        """PIMOS ended, or stopped, in a turn for the network"""
+
     def on_int(_sig, _frm):
         now = time.time()
         if now - last_int[0] < 1.5 or not d.srv.attn:
@@ -928,6 +1037,16 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password='', 
         sys.stderr.flush()
     signal.signal(signal.SIGINT, on_int)
 
+    if ports is not None:
+        net = NetLines(d, lambda: net_turn())
+
+    def net_turn():
+        at_prompt[0] = False
+        ok = show([], quiet=True)
+        if ended[0] or not ok:
+            raise NetEnded()
+        at_prompt[0] = True
+
     show([])
     # a refused login (row 49): PIMOS's login server writes `Login
     # incorrect` through the replier (HELD, server/login/login/login.kl1 1088)
@@ -940,9 +1059,13 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password='', 
         try:
             at_prompt[0] = True
             try:
-                line = input()
+                line = input() if net is None else net.next()
             finally:
                 at_prompt[0] = False
+        except NetEnded:
+            sys.stderr.write('    [%s]\n' % ('PIMOS has ended (shutdown); the session ends' if ended[0]
+                                            else 'the run stopped; quitting'))
+            return 0 if ended[0] else 1
         except AttentionKey:
             sys.stderr.write('\n    [Control-C: the attention key sent to PIMOS]\n')
             try:

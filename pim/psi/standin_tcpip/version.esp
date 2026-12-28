@@ -1,0 +1,15 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `version`: SIMPOS's.
+
+class version has
+
+% INTERPOLATED from pimfep##pimos_scsi_front_end @7aa: the answer to PIMOS's
+% 240 from a user's PSI, "SIMPOS " and this
+% LABEL: INFERENCE (selector HELD-CALLER; the value OURS, ref/pimm/fep.py
+% ATTRIBUTES')
+:version(_, "V7");
+
+end.

@@ -242,6 +242,50 @@ class Contexts(unittest.TestCase):
 
 
 @unittest.skipUnless(have_archive(), 'the CAL archive is not on disk')
+class Fgcs88(unittest.TestCase):
+    """--route fgcs88: FGCS'88 demonstration 5B's four sessions of CAL 0.1
+    (88jDEMO05b.pdf, folios 5B-2 to 5B-4, PRINTED there), the page's programs
+    in 2.12's language (cal_esp.fgcs88_program)"""
+
+    def lines(self, i):
+        import cal_esp
+        name, _solver, goal, want = (cal_esp.FGCS88_GOALS + [
+            ('countp.cal', None, cal_esp.FGCS88_GOALS[3][2].replace('count:', 'countp:'), None)])[i]
+        stop, rep = session('fgcs88')
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> has ended')
+        t = rep['texts']['goal_%d_%s' % (i + 1, name[:-4])]['cal']
+        self.assertIn('"me:cal>cal_src>%s" is generated.\n yes\n' % name, t)
+        a = answer(t, goal)
+        self.assertTrue(a.endswith('\n? \n\n 0msec yes\n\n'), a)
+        return [x.strip() for x in a.split('\n?')[0].split('\n') if x.strip()], want
+
+    def test_answers(self):
+        # RUNS-MATCHES, line for line and in the page's order: horse and
+        # man (m = 3, h = 1), the extremum (y = x = 1/2*a), the ones-counter
+        # on 1,0,1,1,0 (0, 1, 1) and backwards from 1,0,1 (all ones)
+        for i in (0, 1, 3, 4):
+            got, want = self.lines(i)
+            self.assertEqual(got, want)
+
+    def test_cross(self):
+        # `y = a`, `x = b` is printed; 2.12's bool answers with one new
+        # variable for y and a and another for x and b: the same equations
+        got, want = self.lines(2)
+        value = dict(x.split(' = ') for x in got)
+        self.assertEqual(sorted(value), ['a', 'b', 'x', 'y'])
+        for eq in want:
+            left, right = eq.split(' = ')
+            self.assertEqual(value[left], value[right])
+        self.assertNotEqual(value['a'], value['b'])
+
+    def test_printed_misprint(self):
+        # FINDING: 5B-4's listing as printed (I27=I26\\/I23\\/I2) contradicts
+        # the page's own answer: y2 = 0, not 1
+        got, _none = self.lines(5)
+        self.assertEqual(got, ['y1 = 0', 'y2 = 0', 'y3 = 1'])
+
+
+@unittest.skipUnless(have_archive(), 'the CAL archive is not on disk')
 class Install(unittest.TestCase):
     def test_compile(self):
         import cal_esp

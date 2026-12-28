@@ -164,6 +164,30 @@ class Oracles(unittest.TestCase):
         frame = dict(x for x in syn[2] if len(x) == 2)['frame']
         self.assertEqual([[c[2][2][2] for c in f] for f in frame], [[1, None], [1, 2]])
 
+    def test_fgcs88_9b2(self):
+        # FGCS'88 demonstration 9B, folio 9B-2 (88jDEMO09b.pdf, PRINTED): one
+        # sentence's LAX result, 13 morphemes [word/category].  ICOTEXT's
+        # dictionary (IFS 46) lacks 会合: 未登録語 there and no phrase list
+        # (bun).  With 会議 in its place, LAX cuts the sentence as printed.
+        # COMPARED only: our SAX stand-in then finds no parse of it, where
+        # the page prints a tree (FINDING, psi/readme/icotext.md)
+        printed = [('会議', '名詞'), ('、', '読点'), ('会合', '名詞'), ('の', '助詞'), ('直前', '名詞'), ('、', '読点'),
+                   ('直後', '名詞'), ('の', '助詞'), ('面会', '名詞'), ('は', '助詞'), ('避け', '用言語幹'),
+                   ('る', '用言語尾'), ('。', '句点')]
+        # IFS 46's names for the page's categories (INFERENCE from this one
+        # sentence; 記号 says 読点 or 句点 after it)
+        names = {'名詞': ('名詞', 'サ変名'), '助詞': ('rnn', '副助'), '用言語幹': ('動詞語幹',), '用言語尾': ('活用語尾',),
+                 '読点': ('読点',), '句点': ('句点',)}
+        r = analysed(''.join(w for w, _ in printed))
+        self.assertNotIn('bun', r)
+        self.assertIn(('会合', '会合', '未登録語', 'end', '未接続'), r['lexr'][4][0][0])
+        r = analysed(''.join(w for w, _ in printed).replace('会合', '会議'))
+        got = [x for phrase in r['bun'] for x in phrase]
+        self.assertEqual([x[0] for x in got], [w.replace('会合', '会議') for w, _ in printed])
+        for x, (w, c) in zip(got, printed):
+            self.assertIn(x[2] if x[1] == '記号' else x[1], names[c], w)
+        self.assertNotIn('sax_out', r)
+
 
 TOY = """
 use_package(ict4).

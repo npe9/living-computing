@@ -87,6 +87,28 @@ Differences from the printed pages, all listed:
 - the context tree window draws its nodes as short dashes, without their
   names (FINDING 3).
 
+## FGCS'88 demonstration 5B (2026-12-27)
+
+The oracle is `88jDEMO05b.pdf`, folios 5B-2 to 5B-4 (CAL 0.1; the held
+program is 2.12). `psi/cal_esp.py run --route fgcs88` types the printed
+programs' goals. **RUNS-MATCHES on all five printed goals.**
+
+| goal | printed | this run |
+|---|---|---|
+| horse and man | m = 3, h = 1 | m = 3, h = 1 |
+| constrained extremum | x = y = a/2 | y = 1/2*a, x = 1/2*a |
+| crossing circuit | y = a, x = b | x and b one variable, y and a another |
+| ones-counter, forward | y1, y2, y3 = 0, 1, 1 | 0, 1, 1 |
+| ones-counter, backward | x1 .. x5 = 1 | 1, 1, 1, 1, 1 |
+
+0.1 to 2.12: `[-'ham.cal'].` is `["ham.cal"].`; `L=R:alg` is `alg:L=R`; a bare
+`=` needs `alg:`; `solver(bool).` comes before a Boolean goal.
+
+FINDINGS, both on the page: 5B-4's listing has `I2` where the circuit needs
+`I12` (the CESP CAL's count.cal has `I12`; as printed the program answers
+y2 = 0, against the page's own y2 = 1). 5B-2 lists `horseandman` and calls
+`horse_and_man`.
+
 ## The run
 
 `python3 -I psi/cal_esp.py run [--png DIR] [--report]`, about 8 s.
@@ -256,6 +278,8 @@ run is unchanged.
    (shared coordinator change).
 
 ## Screens
+
+FGCS'88 demonstration 5B: cal_esp_13_fgcs88_cross, 14_fgcs88_count.
 
 `docs/simpos/screens/cal_esp_N_STAGE.png`, from `run --png`:
 

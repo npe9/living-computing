@@ -57,6 +57,18 @@ with the 601 undelivered. psi/kl1dev.py inherits that order, so
 `rmonitor &` in the interactive session is expected to stop there (open
 item 2).
 
+## FGCS'88 demonstration 1 (folio 1-7-1, compared 2026-12-27)
+
+The page prints the 64-PE display: PE00 at the bottom left to PE63 at the
+top right, a dashed box with its percentage for each, lines between
+neighbours, FEP#1 below PE01, #2 below PE05, #3 above PE62, #4 above PE58, and a
+default interval of 2 s. The held `pmeter` with 8 x 8 PEs draws 64 plain
+boxes, gray by ratio, and six discs: no numbers, percentages, lines or FEP
+boxes. FINDING: it is another program (the page's is of 1988; the held one is
+PIMOS 3's `src_util/pmeter`), so the page is no oracle for it. Only the interval
+agrees (2,000 ms). The page's program is not in the held PIMOS archives (no
+`FEP#` label in any member).
+
 ## The samples (OURS)
 
 `--samples idle` gives every PE run 0,

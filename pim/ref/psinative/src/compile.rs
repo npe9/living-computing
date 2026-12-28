@@ -780,6 +780,10 @@ unsafe extern "C" fn m_jis_decode(_o: O, a: O) -> O {
             // the code's last cell: layout, a full-width blank
             out.push('\u{3000}');
             i += 1
+        } else if mode == b'k' && (b == 1 || b == 2) && i < n {
+            // a user's own code 0x01xx, 0x02xx (esplex.PUA_USER)
+            out.push(char::from_u32(0xe800 + ((b as u32) << 8) + r[i] as u32).unwrap());
+            i += 1
         } else if let (b'k', 0x21..=0x7e, Some(c)) = (mode, b, second(i - 1)) {
             let c = pair(b, c);
             bad += c.is_none() as i64;

@@ -27,6 +27,11 @@ attribute path := ">sys>tcpip>host.dat", entries := 0;
         string_element(A, 7, E), number(E, S), number(D, T), number(C, U), number(B, V),
         :append(#string, [S, ".", T, ".", U, ".", V], Name);
 
+% INTERPOLATED from pimfep##pimos_remote_login_server remote_node_name/5
+% @6d1-6d7: the caller's address, its node's name, a value it does not read
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:get_name(Class, Address, Name, nil) :- :get_name(Class, Address, Name);
+
 % INTERPOLATED (selector and body OURS)
 % LABEL: OURS
 :names(Class, Ns) :- hosts(Class, L), names(L, Ns);

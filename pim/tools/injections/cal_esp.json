@@ -229,6 +229,44 @@
    "expect": [
     "test_stop_at_interpreter"
    ]
+  },
+  {
+   "name": "solver_not_written",
+   "file": "psi/cal_esp.py",
+   "old": "'    alg:', t)",
+   "new": "'    ', t)",
+   "tests": [
+    "psi/test_cal_esp.py::Fgcs88"
+   ],
+   "expect": [
+    "test_answers", "test_cross", "test_printed_misprint"
+   ]
+  },
+  {
+   "name": "misprint_not_corrected",
+   "file": "psi/cal_esp.py",
+   "old": "'count.cal': (r'\\/I2:', r'\\/I12:')",
+   "new": "'count.cal': (r'\\/I2:', r'\\/I2:')",
+   "tests": [
+    "psi/test_cal_esp.py::Fgcs88"
+   ],
+   "expect": [
+    "test_answers"
+   ]
+  },
+  {
+   "name": "catalogue_missing",
+   "file": "psi/standin/library_utility.esp",
+   "old": ":catalogue(UT, Sources, Ids) :-",
+   "new": ":catalogue_none(UT, Sources, Ids) :-",
+   "tests": [
+    "psi/test_cal_esp.py::Fgcs88"
+   ],
+   "expect": [
+    "test_answers",
+    "test_cross",
+    "test_printed_misprint"
+   ]
   }
  ]
 }

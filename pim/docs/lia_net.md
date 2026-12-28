@@ -288,4 +288,5 @@ a time, so a run is repeatable. The clock moves only when nothing else can.
 - Priority data (TM-401 PDF p6), named with no interface.
 - The system menu has no TALK entry: `login.com` as held has none. The demo
   starts the class `talk` at the boot.
-- The Bluespec FEP emulator (gaps plan, networking) is untouched.
+- The Bluespec FEP emulator has the sockets of TCP/IP (`network.md` §2), not a
+  login service, lia's or tcpip's.

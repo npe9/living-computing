@@ -259,6 +259,8 @@ echo "=== PSI side: GRAPE (fuzclust, IFS No.29): the problem and participants, t
 python3 -I psi/test_fuzclust.py
 echo "=== PSI side: SIMPOS's TCP/IP between two PSIs, over sockets on 127.0.0.1: net_spawn, FTP, talk, TELNET, mail, RPC, ROAM, files by NODE:: (docs/simpos/tcpip.md) ==="
 python3 -I psi/test_tcpip.py
+echo "=== PSI side: SIMPOS's Login PIMOS over TCP/IP: the held ends with PIMOS from its tape, and the held user's end with fep_remote.py's service (docs/network.md) ==="
+python3 -I psi/test_tcplogin.py
 echo "=== PSI side: PAPYRUS (IFS No.23): the held .pak files, the PROOF EDITOR, Load, a theorem as goal 1 (psi/readme/papyrus.md) ==="
 python3 -I psi/test_papyrus.py
 python3 -I psi/test_papyrus_link.py
@@ -334,6 +336,8 @@ python3 -I ref/pimm/test_uncovered_ops.py
 echo "=== The FEP stand-in alone: the window device (titles, sizes, places, fonts, text buffers, who gets a typed line) and how ref/native/windows.py shows several windows ==="
 python3 ref/pimm/test_fep_windows.py
 python3 ref/pimm/test_fep_strio.py
+echo "=== The FEP stand-in alone: sockets on the host's 127.0.0.1, the tcpip login service and its terminal (docs/network.md) ==="
+python3 ref/pimm/test_fep_net.py
 echo "=== The SCSI disk and tape over image files (ref/pimm/scsi_targets.py), command by command ==="
 python3 ref/pimm/test_scsi_targets.py
 echo "=== Several FEPs and a remote one (ref/pimm/fep_multi.py): the bus scan, 900-903 between FEPs ==="

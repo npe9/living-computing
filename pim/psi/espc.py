@@ -274,6 +274,9 @@ def jis_code(c):
         # JIS row 0x7E, read by esplex.jis_decode from 0xFE + a byte (GOG
         # DISPPBMS.esp, 2026-12-10; INFERENCE, see there)
         return 0x7e00 | (ord(c) - esplex.PUA_7E)
+    if 0x100 <= ord(c) - esplex.PUA_USER < 0x300:
+        # a user's own character (EUODHILOS, 2026-12-27; esplex.jis_decode)
+        return ord(c) - esplex.PUA_USER
     if esplex.PUA_ROWS <= ord(c) < esplex.PUA_ROWS + 0x80 * len(esplex.ROWS):
         # the PSI's own rows 0x29-0x2f (sme, 2026-12-27; esplex.euc_rows)
         row, low = divmod(ord(c) - esplex.PUA_ROWS, 0x80)

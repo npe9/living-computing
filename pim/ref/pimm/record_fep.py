@@ -95,6 +95,12 @@ and the FepErrors next to them (221 and 222 on a held pimos: file,
 which has neither; each with an argument; on another device; after the
 close).
 
+"direct socket" (2026-12-27, docs/network.md): OURS, no machine: the socket
+device, 801 to 812, as PIMOS's TELNET server sends it (tel_sv.kl1,
+tel_ses.kl1: listen, options, accept, the new socket claimed, a getb aborted
+for a putb, the caller's going), the far side by the script's events `call`,
+`data`, `gone`; two sockets, a port in use, the refusals, and each FepError.
+
 "kernel": recorded from the real PIMOS start, `longrun_ipl.go` on a
 machine `longrun_ipl.py --reference --save PKL` wrote, with
 fepm.Fep replaced as above (go() makes its device as fepm.Fep at call
@@ -153,11 +159,18 @@ TAPES = os.path.join(HERE, 'fep_tapes')
 
 import ref_scsi as rs  # noqa: E402
 import fep as fepm  # noqa: E402
+import fep_socket  # noqa: E402
 
 ORIGINAL = fepm.Fep
 SLUG = {'one file': 'one_file', 'two files': 'two_files', 'characters': 'characters',
         'late': 'late', 'odd': 'odd', 'small buffer': 'small_buffer', 'direct': 'direct',
-        'direct kernel': 'direct_kernel', 'kernel': 'kernel'}
+        'direct kernel': 'direct_kernel', 'direct socket': 'direct_socket', 'kernel': 'kernel'}
+
+
+class Replayed(fep_socket.ScriptedSockets, ORIGINAL):
+    """what a tape is replayed into: fep.py with the socket service, whose
+    far side is the tape's script (2026-12-27); without a socket device
+    fep.py's answers and nothing else"""
 
 
 class Recording(ORIGINAL):
@@ -273,7 +286,7 @@ def replay(sections, files, script=None):
     `script` line), or None."""
     out = []
     for opts, cmds in sections:
-        f = ORIGINAL(open_file_for(files), list_dir=list_dir_for(files), **device_kwargs(opts))
+        f = Replayed(open_file_for(files), list_dir=list_dir_for(files), **device_kwargs(opts))
         if script is not None:
             f.script = list(script)
         dead = None
@@ -285,7 +298,11 @@ def replay(sections, files, script=None):
                 out.append(('E', 'after: ' + dead))
                 continue
             if c == IDLE:
-                out.append(('I', bool(f.idle())))
+                try:
+                    out.append(('I', bool(f.idle())))
+                except fepm.FepError as e:
+                    dead = str(e)
+                    out.append(('E', dead))
                 continue
             unit, lun, cdb, length, direction, data = c
             try:
@@ -863,6 +880,59 @@ def sizes(opts, items, files):
           % (largest_request([c for c in items if is_command(c)]), most, sorted(args.items())))
 
 
+# ---- the direct socket section, OURS ---------------------------------
+# a new section starts the script anew
+DIRECT_SOCKET_SCRIPT = [('call', ((127, 0, 0, 1), 1025)), ('data', b'cn\r\n'), ('data', b'x'),
+                        ('getl', 'cn'), ('gone', None)]
+
+
+def direct_socket_sections():
+    std = dict(getb_unit=2, getb_bytes=0, lag=0, max_buffer=ORIGINAL.MAX_BUFFER)
+    adr, rx, nil = fep_socket.address, receive(16000), b''
+
+    def msg(dev, *args):
+        return [send(pkt(dev, 0, fepm.pack_message(list(args)))), rx]
+    anyhost = (0, 0, 0, 0)
+    listening = (msg(5, 801, nil, nil, nil) + msg(5, 802, adr(anyhost, 5023)) + msg(5, 803, 5)
+                 + msg(5, 806, 808, 809) + msg(5, 811, 0))
+    taken = listening + msg(5, 804, 9) + [IDLE, rx] + msg(9, 801, nil, 0, 0)
+    good = taken + (
+        # the new socket's options and the TELNET greeting; a getb, aborted
+        # for a putb, asked again
+        msg(9, 70) + msg(9, 806, 809) + msg(9, 810, 0) + msg(9, 811, 0)
+        + msg(9, 111, b'\xff\xf9\xff\xfb\1\xff\xfb\3', 8) + msg(9, 210, 1024) + msg(5, 804, 12)
+        + msg(9, 70) + msg(9, 111, b'login: \0', 7) + msg(9, 210, 1024)
+        # what comes: an even string, an odd one cut by a small RECEIVE
+        + [IDLE, rx] + msg(9, 210, 4)[:1] + [IDLE, receive(20), receive(20), rx]
+        # a window's line meanwhile: it waits for a getl, and the caller's
+        # going waits behind it
+        + msg(9, 210, 1024) + [IDLE, rx] + msg(6, 104, nil, nil, nil) + msg(6, 110)
+        + [IDLE, rx, IDLE, rx, IDLE]
+        # gone: every request [10]; closed, and the id free again
+        + msg(9, 210, 1024) + msg(9, 111, b'x\0', 1) + msg(9, 112) + msg(9, 60)
+        + msg(9, 801, nil, nil, nil) + msg(9, 802, adr(anyhost, 5023)) + msg(9, 802, adr(anyhost, 7))
+        + msg(9, 806, 807, 808, 809) + msg(9, 805, adr((127, 0, 0, 1), 7)) + msg(9, 812, 7, jis('host'))
+        # the listener closed with its accept held: the port is free
+        + msg(5, 60) + msg(9, 802, adr(anyhost, 5023)) + msg(9, 60))
+    wrong = [
+        msg(5, 802, adr(anyhost, 1)), msg(5, 801, nil, nil), msg(5, 801, nil, nil, nil) + msg(5, 801, nil, nil, nil),
+        msg(5, 310, nil, nil, nil) + msg(5, 801, nil, nil, nil), msg(5, 801, nil, nil, nil) + msg(5, 803, 5),
+        msg(5, 801, nil, nil, nil) + msg(5, 804, 9), msg(5, 801, nil, nil, nil) + msg(5, 802, adr(anyhost, 1)[:15]),
+        msg(5, 801, nil, nil, nil) + msg(5, 802, b'\1' + adr(anyhost, 1)[1:]), msg(5, 801, nil, nil, nil) + msg(5, 802, 7),
+        listening + msg(5, 806, 806), listening + msg(5, 806), listening + msg(5, 806, 807, 808, 809, 807),
+        listening + msg(5, 811), listening + msg(5, 210, 4), listening + msg(5, 111, b'ab', 2),
+        listening + msg(5, 804, 9) + msg(5, 811, 0), listening + msg(5, 60, 1), listening + msg(5, 805, adr(anyhost, 1)[:4]),
+        taken + msg(9, 801, nil, nil, nil), taken + msg(9, 210, 0), taken + msg(9, 210, nil),
+        taken + msg(9, 111, b'ab'), taken + msg(9, 111, 5, 2), taken + msg(9, 111, b'ab', nil),
+        taken + msg(9, 805, adr(anyhost, 1)), taken + msg(9, 220), taken + msg(9, 210, 3) + [IDLE],
+    ]
+    # two accepts at once, the higher id's made first: the lower takes the caller
+    two = (msg(8, 801, nil, nil, nil) + msg(8, 802, adr(anyhost, 24)) + msg(8, 803, 5) + msg(8, 804, 11)
+           + listening + msg(5, 804, 9) + [IDLE, rx])
+    lagged = taken + msg(9, 210, 1024) + [IDLE, rx, rx]
+    return [(std, good), (std, two), (dict(std, lag=1), lagged)] + [(std, w) for w in wrong]
+
+
 # ---- tapes -----------------------------------------------------------
 def script_words(script):
     """A script as a tape's `script` line has it: `login` (fep.LOGIN),
@@ -873,6 +943,12 @@ def script_words(script):
             out.append('login')
         elif kind == 'getl' and ' ' not in what:
             out.append('getl=' + what)
+        elif kind == 'call':
+            out.append('call=%d.%d.%d.%d:%d' % (*what[0], what[1]))
+        elif kind == 'data':
+            out.append('data=' + what.hex())
+        elif kind == 'gone':
+            out.append('gone')
         else:
             raise ValueError('a script event a tape cannot hold: %r' % ((kind, what),))
     return out
@@ -931,6 +1007,17 @@ def write_tape(path, label, files, sections, script=None):
     return text
 
 
+def script_event(x):
+    """script_words' inverse, one word"""
+    kind, _, what = x.partition('=')
+    if kind == 'login':
+        return kind, fepm.LOGIN
+    if kind == 'call':
+        host, port = what.split(':')
+        return kind, (tuple(int(n) for n in host.split('.')), int(port))
+    return kind, bytes.fromhex(what) if kind == 'data' else what if kind == 'getl' else None
+
+
 def read_tape(path):
     """-> (part, files, [(options, [command, ...]), ...], script), the
     script None for fep.py's own"""
@@ -944,8 +1031,7 @@ def read_tape(path):
         elif w[0] == 'files':
             files = w[1:]
         elif w[0] == 'script':
-            script = [('login', fepm.LOGIN) if x == 'login' else ('getl', x[len('getl='):])
-                      for x in w[1:]]
+            script = [script_event(x) for x in w[1:]]
         elif w[0] == 'config':
             sections.append(({k: int(v) for k, v in (x.split('=') for x in w[1:])}, []))
         elif w[0] == 'cmd':
@@ -1013,7 +1099,8 @@ def most_queued(opts, cmds, files):
 
 
 def main(argv):
-    parts = list(rs.PARTS) + [('direct', [rs.HASH], {}), ('direct kernel', [OBJECTS], {})]
+    parts = list(rs.PARTS) + [('direct', [rs.HASH], {}), ('direct kernel', [OBJECTS], {}),
+                              ('direct socket', [OBJECTS], {})]
     if '--kernel' in argv:
         parts = [('kernel', [OBJECTS], {})]
     elif '--part' in argv:
@@ -1028,6 +1115,8 @@ def main(argv):
         elif label == 'direct kernel':
             sections = direct_kernel_sections()
             script = DIRECT_KERNEL_SCRIPT
+        elif label == 'direct socket':
+            sections, script = direct_socket_sections(), DIRECT_SOCKET_SCRIPT
         elif label == 'kernel':
             # --type LINE ...: the lines typed (longrun_ipl.py's --type),
             # the tape's script then fep.py's for them

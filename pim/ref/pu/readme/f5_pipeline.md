@@ -401,6 +401,37 @@ caught, stretch 0 (instruction 4).
 | `pipe_endpc_unfolded` | P3: the pc not folded into pc at E's start | NOT caught (52 stretches; timing pins equal), UNCAUGHT: not observable |
 | `npc_end_word_off` | re-anchored on `pcB` (the end's pc) and the run rule | caught, stretch 0 (instruction 1914) |
 
+**The split (2026-12-27 / 28, on ef95d356's Bluespec, the bounded check
+re-pinned): the whole table, 107 rows** (106 injections and the control
+`none`, equal on the 52), run with `F5_INJECT_LIFE=1200` (a cloud machine
+needs 120-150 s for a 1M stretch; the default limit of 180 s would risk
+reading a slow one as caught). None lost: every row caught before is caught.
+Changed or corrected:
+
+- `pipe_eop_idle_offered` (rule 21 (f)) was NOT caught and now is, stretch
+  200,100,000: S can hold the idle cell's bundle by the eop now, so the idle
+  test is needed there. No longer in UNCAUGHT.
+- Eleven rows edit the split's text in place of the old; `pipe_rs_after_e`
+  now stops the overlap at D -> R.
+- `split_r_any_answer`'s first form and `split_s_takes_late`'s (it did not
+  build) were corrected and run again alone.
+
+| Injection | What | Observed |
+|---|---|---|
+| `split_s_any_answer` | S takes an answer whatever its tag | caught, stretch 200,100,000 (stops at 200,157,523) |
+| `split_r_any_answer` | R takes one, and `dropAnswer` leaves it to R | caught, stretch 200,100,000 (alone, without the second edit: 52 equal, the wrong answer is thrown away first) |
+| `split_no_drop_answer` | an answer no stage waits for not thrown away | caught, stretch 0 (a hang at instruction 73) |
+| `split_r_hazard_lost` | E's write to what R read forgotten in R | caught, stretch 0 (instruction 51) |
+| `split_watch_not_moved` | the watch left behind as the bundle goes to S | caught, stretch 0 (instruction 8) |
+| `split_first_read_unwatched` | R's first read not in the watch | caught, stretch 200,100,000 (45 words fewer) |
+| `split_stale_not_moved` | the mark that E wrote the bundle's cells lost on the way | NOT caught, UNCAUGHT (as `pipe_rs_cells_off`: no E write meets such a cell) |
+| `split_redo_orphan` | S's bundle dropped while R reads it again, R not told | NOT caught, UNCAUGHT: not observable, the re-read is over before S can wait for another |
+| `split_second_lost` | S not told that R's first read was the second operand's | NOT caught, UNCAUGHT: the whole boot in pieces is equal too (230 stretches, 200,226,415 instructions, 2026-12-28), so the boot never needs it (two operands to dereference, only the second a reference): that path of R is NOT verified by any run, only by reading it against the code before the split (open, below) |
+| `split_one_bundle` | timing: R takes a bundle only when S is empty | caught by the pins, the first stretch (Bluesim 419,420 -> 423,769) |
+| `split_redo_late` | timing: S's bundle read again only after E's end | caught by the pins, the first stretch (419,420 -> 420,756) |
+| `split_s_takes_late` | timing: S takes R's bundle the cycle after E took the one before | caught by the pins, the first stretch (419,420 -> 419,787) |
+| `split_r_not_kept` | timing: R's bundle dropped with S's though it is the next address's | caught by the pins, the first stretch (419,420 -> 421,371) |
+
 The F5 and CU tables on the pipeline (step 1's run): the 44 F5 injections and
 the CU's 9 caught as before; `fama3_row_off`, `cu_timing_only`,
 `cu_i_stale_kept`, `cu_i_stale`, `cu_stack_part_off` and the control `none`
@@ -441,5 +472,8 @@ replaced 2026-12-25 by the owner's "yes" to I beside D, `f5_cu.md`
   second cell (dpt_ir) is most often the next instruction's first. Keeping it
   would halve D's reads; the hardware fetches one word or two by LNF (thesis
   p. 125, CITED), and LNF is not decoded.
+- R's first read for the second operand (`second`, forms FXy and FBn with a
+  first operand that is no reference) is in no run (`split_second_lost`, whole
+  boot equal): it wants a small directed test.
 - rf_lock's state is not part of a checkpoint (a run started from one
   begins unlocked): timing only, no value.

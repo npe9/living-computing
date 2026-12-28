@@ -419,9 +419,15 @@ def install(models, K):
                 # set_io_window/4 "...\\i<件>\\n" with a count: radix 10
                 # (INFERENCE: window.md's `\\N.M.Ri`, its default)
                 a = arg(d)
-                if not isinstance(a, int) or isinstance(a, bool):
+                # a floating-point number, GOG's analysis (IFS No.52,
+                # 2026-12-27): DISPB3.ESP display_cvs/4 `\\s(\\s\\d)` of a
+                # candidate's kinkyuudo, 0.0 from CANDIDATE.ESP
+                # set_attribute/5 on: the number as putt/2 writes it,
+                # INFERENCE (kwic's put_number/6 hands any number to
+                # get_number_token/4)
+                if isinstance(a, bool) or not isinstance(a, (int, K.Flt)):
                     raise K.Refusal('simpos', 'putf/3: \\%s of %r' % (d, a))
-                s = str(int(a))
+                s = str(int(a)) if isinstance(a, int) else simpos_files.unparse(K, a, who='standard_io_buffer')
                 out.append(s if n is None else (s.ljust(n) if left else s.rjust(n)))
             elif d == 's' and n is None and k >= len(args):
                 # GOG (IFS No.52, 2026-12-10): a `\s` past the end of the

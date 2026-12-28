@@ -153,6 +153,23 @@ window; for this session only, symbolizer get_atom_token/3 as character
 codes (HELD: IFS 37 macro.esp), get_atom/3, and enter_atom/3 of a list
 with an open end.
 
+### FGCS'88 demonstrations 9B and 3 (compared 2026-12-27, no new code)
+
+- **LAX, folio 9B-2.** 会議、会合の直前、直後の面会は避ける。 is printed as 13
+  morphemes. ICOTEXT's held dictionary has no 会合: LAX marks it 未登録語 and
+  no phrase list comes. With 会議 in its place the cut is the printed one, 13 of
+  13, and the categories agree one to one (the page's 助詞 are rnn and 副助
+  here, 用言語幹 is 動詞語幹, 用言語尾 is 活用語尾). Pinned: test_fgcs88_9b2.
+- **SAX, folio 9B-2: FINDING.** The page prints a tree; our stand-in finds no
+  parse of that sentence. Left until TM-756 and TR-362 are read (owner).
+- **CIL, folio 9B-2:** not reached, for want of the parse.
+- **LAX trace, folio 3-2 (DUALS-III).** 人間がこの地球の上で…: the page's
+  dictionary cuts inflections letter by letter (生・き・続・け・て・い・く); ICOTEXT's
+  gives 生き, 続け・て, and み・に for the page's 恵み・に. Different dictionaries.
+- **LTB shell, folio 3-2:** a window 汎用日本語処理系ＬＴＢ with two rows of
+  five icons: LAX, SAX, LDB, CIL, GEN; DUALS III, PS, PLN, IN, OUT. ICOTEXT has no
+  such screen, so nothing here to compare.
+
 ## The held-data route (2026-12-10)
 
 The analysis needs LAX and SAX, which the owner parked on 2026-12-10
