@@ -94,7 +94,9 @@ About 28 to 36 batches. Phases 4 and 6 carry the most risk.
 
 **1b, input-output, decided by a page and needing no overlap (one batch).**
 - The installed channels. Page 111: the exchange is 32 through 63. The model installs 16-47 and 0
-  (`StretchIO.bsv:417`), so an unused channel 48-63 gives EKJ for UNRJ. The disk has up to 32 units
+  (`StretchIO.bsv:417`), so an unused channel 48-63 gives EKJ for UNRJ. MCP agrees with the page: its walk
+  starts at WORD address (8)20.0 = 16.0 (p.5 line 21), and bits 12-18 count half-words, so that is channel 32.
+  The model's 16 read the word address as a channel number. The disk has up to 32 units
   with a channel each (p.157), and one without a unit is EKJ (p.159). That these are 0-31 is an
   INFERENCE from the 7-bit address. `io_exchange_reject.strap` expects the wrong range,
   and the emulator shares it. Exit includes every MCP boot section: MCP walks these channels. [page]
@@ -204,6 +206,9 @@ Refresh the atlas, ledger, §1a and tutorial, then follow `lessons_learned.md`, 
 - **Then:** phases 5, 6, 8, 9.
 
 ## Decisions for the owner
+
+**1 to 3 are accepted as recommended** (owner, 2026-12-28, "Do recommended"). 4 is still open: only the
+owner can write to the museum.
 
 1. Is "done" as defined above? In particular, may a gap with no source be closed as a documented limit?
    *Recommended: yes.*
