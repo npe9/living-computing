@@ -62,8 +62,12 @@ RECONSTRUCTED-FROM-MANUAL, KNOWN-PLAINTEXT, INFERENCE, INTERPOLATED, OURS.
   (RUNS-MATCHES on the intermediate oracle). Pinned by `test_make_wmdata`.
 - **構造解析実行 (rule_interpreter)** reads the held .init, runs phases
   12, 13, 14, 5 and 6 (the compiled rules `out_ph*.esp`) and keeps the
-  working memory: 31 groups (gr0-gr30) and 27 arcs (the highest arc133). No held result exists
-  (RUNS-NO-ORACLE). Headless only (`stage rule_interpreter`): about
+  working memory: 31 groups (gr0-gr30) and 27 arcs (the highest arc133).
+  **RUNS-MATCHES, PRINTED (2026-12-28):** TR-806 (Oki, the program's authors) Figure 8,
+  PDF p.24 (folio 23), is this example's result. All 31 groups with their numbers and
+  members, the 8 連続 groups, the 25 arcs drawn, the 13 sentences marked 主 and the four
+  parts are ours, one for one (`test_txtstrct.py` PrintedStructure). The two 転換 arcs to the
+  text's ends are not in the figure. (Until then: no oracle.) Headless only (`stage rule_interpreter`): about
   450 s, the phases about 59, 102, 227, 22 and 51 s. `TXTSTRCT_FULL=1`
   runs it in `test_rule_interpreter`.
 
@@ -117,8 +121,9 @@ Stand-ins (each method labelled in its file):
 **表示 (display) and the display after 構造解析実行** end: `str_dsp.esp`
 draws the whole structure of the example (38 sentences, 31 groups, 27
 arcs, the four text parts 序論, 本論1, 本論2, 結論 and 文章), waits for
-its EXIT, and goes back to CTX's window. No held picture of it exists
-(RUNS-NO-ORACLE); every line meets its partner over 77 text lines.
+its EXIT, and goes back to CTX's window. TR-806 Figure 8 prints the same
+drawing: the content matches (above), the look (`g7` for our name's form, the arrows) is
+not compared line by line; every line meets its partner over 77 text lines.
 
 **Why it did not end.** Two causes in our stand-ins, none in the held
 code:
