@@ -5834,6 +5834,12 @@ run "EKJ vs UNRJ: which channels are installed, 32-63 and the disk (Ref. Man. pp
 run "COPY CONTROL WORD into protected storage: stored, no DS; READ through it too (Ref. Man. pp.112, 122)" ./run_program.sh ../decks/io_ccw_protected.strap StretchCcwProtTb \
     "CSW=0,0x1111" "CSW=1,0x2222" "A:0o4300=0x200000000000" "B:0o4301=0" "C:0o4302=0x1111" "D:0o4303=0x2222" \
     "E:0o4304=1" "F:0o4305=0xffffffffffffffff"
+run "The end of the disk: LOCATE or a transfer past the last arc is EKJ, running past it EPGK (Ref. Man. p.159)" ./run_program.sh ../decks/io_disk_arc_end.strap StretchDiskArcEndTb \
+    "E1:0o4300=1" "E2:0o4301=1" "E3:0o4302=0xd15c0001" "E4:0o4303=1" "E5:0o4304=0xffffffffffffffff" "P1:0o4305=1" \
+    "P2:0o4306=0x480000000040000" "P3:0o4307=2" "P4:0o4310=2" "P5:0o4311=0" "P6:0o4312=1"
+run "The same at arc 4095 of a whole 353 (host build)" ./run_disk_arc_end_test.sh StretchDiskArc4095Tb \
+    "E1:0o4300=1" "E2:0o4301=1" "E3:0o4302=0xd15c0001" "E4:0o4303=1" "E5:0o4304=0xffffffffffffffff" "P1:0o4305=1" \
+    "P2:0o4306=0x480000000040000" "P3:0o4307=2" "P4:0o4310=2" "P5:0o4311=0" "P6:0o4312=1"
 # EXCHANGE CHECK REJECT, which was declared in StretchTypes.bsv and
 # raised nowhere.  The Reference Manual's rule is exact: "an
 # unavailable channel is one that is NOT INSTALLED in the particular

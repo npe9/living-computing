@@ -246,6 +246,12 @@ impl Machine {
             return;
         };
         let a2 = self.ea18(addr2, i2);
+        // An arc address past the last: EKJ (p.159, cause 3).
+        let arcs = (self.io.disk.len() / 512) as u32;
+        if dev == DISK && (base == 0b011 && a2 >= arcs || base < 2 && self.io.arc as u32 >= arcs) {
+            d.ind.put(EKJ, true);
+            return;
+        }
         let mut cw = self.io.cw(dev);
         // Channel busy reject (p.118; Figure 40, p.123): READ, WRITE, CONTROL
         // and LOCATE while status bits wait in the control word.
@@ -303,7 +309,7 @@ impl Machine {
             },
             0b011 => {
                 match dev {
-                    DISK => self.io.arc = (a2 & 0xfff) as usize,
+                    DISK => self.io.arc = a2 as usize,
                     TAPE => { self.io.tape_unit = a2 & 7; }
                     _ => cw.put(CW_EPGK, true),
                 }
@@ -319,6 +325,8 @@ impl Machine {
                 if !cw.get(READY) && dev != TAPE && self.differs("COPY CONTROL WORD gives Unit Ready as the unit is (p.107); the model gives what the last control word from storage had") {
                     cw.put(READY, true);
                 }
+                // The disk gives the data word address and the count only (p.158).
+                if dev == DISK { cw.0 &= !(0x3ff << 36) & !(A18 as u64); }
                 self.wr.push((a2, cw.0)); // address monitoring is not for I/O (p.112)
                 return;
             }
@@ -381,8 +389,12 @@ impl Machine {
             if x.at >= cap {
                 // End of the medium: EE.
                 if x.write && !(x.dev == TAPE && x.fill) { cw.set_addr(cw.addr() + 2); }
-                cw.put(CW_EE, true);
-                if !x.seop { cw.put(CW_EOP, true); }
+                // The disk: EPGK, and no End Exception (p.159, pp.160-161).
+                if x.dev == DISK { cw.put(CW_EPGK, true); self.io.arc = x.at >> 9; }
+                else {
+                    cw.put(CW_EE, true);
+                    if !x.seop { cw.put(CW_EOP, true); }
+                }
                 cw.put(CW_SEOP, false);
                 self.io.cw[x.dev] = cw;
                 return Ok(());
@@ -517,7 +529,7 @@ impl Machine {
                 if x.dev == DISK {
                     let up = x.at & 511 != 0 && (self.io.arc_used
                         || self.differs("a READ that ends inside an arc leaves the disk's arc address register on the next (IBM's MCP, listing p.129); the model leaves it on that arc"));
-                    self.io.arc = (x.at >> 9) + up as usize & 0xfff;
+                    self.io.arc = (x.at >> 9) + up as usize;
                 }
             }
             if !x.seop { cw.put(CW_EOP, true); }

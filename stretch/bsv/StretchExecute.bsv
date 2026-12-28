@@ -7409,7 +7409,20 @@ function ActionValue#(IoOutcome)
         endaction
       endfunction
 
-      if (!channelInstalled(chAddr)) begin
+      WordAddr effA2 = effAddr18(st, io_.addr2, io_.i2);
+      // "AN ATTEMPT IS MADE TO LOCATE TO OR PROCESS DATA TO OR FROM A DISK
+      // ARC WITH AN ARC ADDRESS GREATER THAN 4095": Exchange Check Reject,
+      // printed p.159 (PDF 162), cause 3.  LOCATE's whole right address is
+      // compared, so a one in positions 32-37, which "must be 0 bits"
+      // (p.160), is such an address too.  The last arc is the source's: 4095
+      // on the host build's 353, 1 on the two-arc disk of the unit tests.
+      // decks/io_disk_arc_end.strap.
+      WordAddr diskArcs = zeroExtend(io.diskCapacity() >> 9);
+      Bool arcReject = diskCh
+        && ((base == 3'b011 && effA2 >= diskArcs)
+            || ((base == 3'b000 || base == 3'b001) && zeroExtend(io.arcAddr()) >= diskArcs));
+
+      if (!channelInstalled(chAddr) || arcReject) begin
         // EXCHANGE CHECK REJECT (printed p.112 and the fuller
         // statement in the indicator chapter): "an error was detected
         // by the exchange in the course of testing and setting up the
@@ -7465,7 +7478,6 @@ function ActionValue#(IoOutcome)
         // this codebase's existing general non-enforcement of AD
         // (see e.g. VflInt/Connective, which likewise don't check it)
         // -- a documented gap, not a silent one.
-        WordAddr effA2 = effAddr18(st, io_.addr2, io_.i2);
         case (base)
           3'b010: begin // CTL (Control)
             if (consoleCh) begin
@@ -7683,13 +7695,8 @@ function ActionValue#(IoOutcome)
               // 32-49, so bits 38-49 -- the arc -- are its low twelve
               // and bits 32-37 are its high six.
               //
-              // "MUST BE 0" IS NOT ENFORCED, and that is a documented
-              // non-enforcement rather than an oversight.  The manual
-              // states the requirement and NOWHERE states the
-              // consequence of violating it; inventing an indicator
-              // here would be putting words in its mouth.  This is the
-              // same stance the arm above takes on Address Invalid for
-              // an out-of-range control-word address.
+              // A one in bits 32-37 never gets here: it is an arc address
+              // greater than 4095, EKJ (arcReject above).
               io.setArcAddr(truncate(effA2));
               // "the operation is completed" -> EOP, unless SEOP.
               // printed p.160 gives LOCATE the ordinary EOP/SEOP
@@ -7718,7 +7725,20 @@ function ActionValue#(IoOutcome)
             // Address monitoring is not effective on input-output
             // operations"; p.122's own list for this instruction has no DS.
             // decks/io_ccw_protected.strap.
-            st.writeWord(effA2, packControlWord(io.readChanCW(chAddr)));
+            begin
+              ControlWord cc = io.readChanCW(chAddr);
+              // THE DISK GIVES TWO FIELDS ONLY: printed p.158, "In executing
+              // COPY CONTROL WORD, only the data word address and word count
+              // fields will be returned to core storage"; p.161, "The disk
+              // synchronizer does not have control word storage".  Its status
+              // is seen through the report (p.118) alone.
+              if (diskCh) begin
+                ControlWord two = unpack(0);
+                two.dataAddr = cc.dataAddr; two.count = cc.count;
+                cc = two;
+              end
+              st.writeWord(effA2, packControlWord(cc));
+            end
           3'b000, 3'b001: begin // RD, W
             // THE CONSOLE IS WRITE-ONLY HERE, AND THAT IS A KNOWN
             // DEVIATION rather than a modelling choice.  Reference

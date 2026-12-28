@@ -43,7 +43,7 @@
 !      field of the control word are retained."  CTLW1 below is
 !      deliberately patched by tests/gen_disk_tb.py with the CHAIN,
 !      MULTIPLE and SKIP flags set and a nonzero REFILL, and CCWA must
-!      come back with all four of them ZERO -- and with the transfer
+!      come back with all four of them ZERO, and the status bits too -- and with the transfer
 !      having happened exactly once, not chained.  On the Exchange that
 !      same control word would chain.
 !
@@ -80,8 +80,8 @@ START   LVI, $1, 0         !X1 = disk channel 0.  LVI puts 0 in the value
         W,   0($1), CTLW1      !3 words from SRC1 -> arc 0 words 0-2;
                                 !the remaining 509 words of arc 0 are
                                 !zero-filled by the hardware
-        CCW, 0($1), CCWA       !expect dataAddr=SRC1+3, count=0, eop=1,
-                                !and chain/multiple/skip/refill ZEROED
+        CCW, 0($1), CCWA       !expect dataAddr=SRC1+5, count=0 and
+                                !every other bit off
 
 !   3. No LOCATE: the arc register advanced to 1 when arc 0 completed.
         REL(SEOP), 0($1), 0
@@ -105,44 +105,38 @@ START   LVI, $1, 0         !X1 = disk channel 0.  LVI puts 0 in the value
 !   6-7. THE SEOP RULE HAS A COPY IN THE LOCATE ARM TOO, and
 !      io_tape.strap's lesson -- "one rule, six copies, and a test of
 !      one says nothing about the others" -- applies here unchanged.
-!      Step 6 leaves the control word with eop = 0 (an RD(SEOP) whose
-!      control word came out of memory with eop clear) and then
-!      LOCATEs with SEOP: eop must STAY 0.  Step 7 LOCATEs without it
-!      and eop must come on, with nothing else in the word moving.
+!      The disk's copied control word has no status in it (printed p.158;
+!      until 2026-12-28 the model gave it and CCWE and CCWF read it), so the
+!      EOP is seen by what it does: a waiting EOP rejects the next LOCATE
+!      with Channel Busy (p.118; this deck runs disabled).  Step 6: after
+!      RD(SEOP) and LOC(SEOP) there is none, 0.  Step 7: after a plain
+!      LOCATE there is, 1.
         REL(SEOP), 0($1), 0
+        LOC(SEOP), 0($1), 1    !step 5's READ of 4 words used arc 1 up
         RD(SEOP), 0($1), CTLW5 !1 word -> DEST3, EOP suppressed
         LOC(SEOP), 0($1), 0
-        CCW, 0($1), CCWE       !expect eop = 0
-        LOC, 0($1), 1          !plain LOCATE
-        CCW, 0($1), CCWF       !expect eop = 1, everything else identical
+        CCW, 0($1), CCWE       !address and count only
+        LOC, 0($1), 1          !plain LOCATE: accepted, no CBJ
+        L(BU,1), $IND+.8
+        ST(BU,64), CBJE        !expect 0
+        LOC(SEOP), 0($1), 1    !and this one is rejected
+        L(BU,1), $IND+.8
+        ST(BU,64), CBJF        !expect 1
+        BCBJZ, $+.32
+        CCW, 0($1), CCWF       !as CCWE
 
-!   8. END EXCEPTION: "the unit runs out of material" (printed p.121).
-!      The small source is two arcs, so arc 2 does not exist.  The
-!      READ must transfer NOTHING, leave DEST4's all-ones alone, and
-!      come back with EE and EOP on and the count exactly as issued.
-!      decks/io_tape.strap step 10 is the same test for the reel, and
-!      it is here for the same reason: the arm had no witness.
-        REL(SEOP), 0($1), 0
-        LOC(SEOP), 0($1), 2    !an arc past the end of this disk
-        RD,  0($1), CTLW6      !3 words -> DEST4, none of which arrive
-        CCW, 0($1), CCWG       !expect ee=1, eop=1, count unchanged
+!   8. (THE END OF THE DISK is decks/io_disk_arc_end.strap since
+!      2026-12-28.  This step read End Exception there, which p.159
+!      gives as EKJ and EPGK.)
 
         BEW, $
-                            !NO PADDING NOP HERE, deliberately, and the
-                            !arithmetic is worth writing down because
-                            !io_reader_printer.strap and io_tape.strap
-                            !both need one: the run above is
-                            !1 + 2*21 + 1 = 44 half-words, which is
-                            !even, so the first DD already lands on a
-                            !word boundary.  A NOP would MIS-align it.
-
+        NOP, 0                 !to a word boundary
 CTLW1   DD(BU,64), 0        !patched: dataAddr=SRC1, count=3, and
                              !chain/multiple/skip/refill set -- see step 4
 CTLW2   DD(BU,64), 0        !patched: dataAddr=SRC2, count=2
 CTLW3   DD(BU,64), 0        !patched: dataAddr=DEST1, count=5
 CTLW4   DD(BU,64), 0        !patched: dataAddr=DEST2, count=4
 CTLW5   DD(BU,64), 0        !patched: dataAddr=DEST3, count=1
-CTLW6   DD(BU,64), 0        !patched: dataAddr=DEST4, count=3
 CTLW0   DD(BU,64), 0        !patched: dataAddr=SRC0, count=5
 
 CCWA    DD(BU,64), 0
@@ -151,7 +145,8 @@ CCWC    DD(BU,64), 0
 CCWD    DD(BU,64), 0
 CCWE    DD(BU,64), 0
 CCWF    DD(BU,64), 0
-CCWG    DD(BU,64), 0
+CBJE    DD(BU,64), 9
+CBJF    DD(BU,64), 9
 
 SRC0    DD(BU,64), (16)BAD00001
         DD(BU,64), (16)BAD00002
@@ -174,7 +169,4 @@ DEST2   DD(BU,64), (16)FFFFFFFFFFFFFFFF
         DD(BU,64), (16)FFFFFFFFFFFFFFFF
         DD(BU,64), (16)FFFFFFFFFFFFFFFF
 DEST3   DD(BU,64), (16)FFFFFFFFFFFFFFFF
-DEST4   DD(BU,64), (16)FFFFFFFFFFFFFFFF
-        DD(BU,64), (16)FFFFFFFFFFFFFFFF
-        DD(BU,64), (16)FFFFFFFFFFFFFFFF
         END, START

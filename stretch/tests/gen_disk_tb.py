@@ -62,14 +62,13 @@ def main():
         print(f"error: {e}", file=sys.stderr)
         sys.exit(1)
 
-    ctlw = {n: word_addr(prog, f"CTLW{n}") for n in range(0, 7)}
-    ccw = {c: word_addr(prog, f"CCW{c}") for c in "ABCDEFG"}
+    ctlw = {n: word_addr(prog, f"CTLW{n}") for n in range(0, 6)}
+    ccw = {c: word_addr(prog, f"CCW{c}") for c in "ABCDEF"}
     src1 = word_addr(prog, "SRC1")
     src2 = word_addr(prog, "SRC2")
     dest1 = word_addr(prog, "DEST1")
     dest2 = word_addr(prog, "DEST2")
     dest3 = word_addr(prog, "DEST3")
-    dest4 = word_addr(prog, "DEST4")
     src0 = word_addr(prog, "SRC0")
 
     # CTLW1 CARRIES FLAGS THE DISK MUST THROW AWAY.  Reference Manual
@@ -88,37 +87,25 @@ def main():
     prog.words[ctlw[3]] = pack_cw(dataAddr=dest1, count=5)
     prog.words[ctlw[4]] = pack_cw(dataAddr=dest2, count=4)
     prog.words[ctlw[5]] = pack_cw(dataAddr=dest3, count=1)
-    prog.words[ctlw[6]] = pack_cw(dataAddr=dest4, count=3)
     prog.words[ctlw[0]] = pack_cw(dataAddr=src0, count=5)
 
     # ---- expected control words -----------------------------------
     # A disk transfer runs until the count reaches zero, full stop
     # (p.158: no chaining, no multiple, no skip), so each of these is
-    # dataAddr advanced by the count and the count at zero.  eop is 1
-    # because none of the four is a SEOP form; unitReady carries
-    # through from the control word the program supplied.
-    exp_ccwA = pack_cw(dataAddr=src1 + 3 + 2,   # WRITE: printed p.124, A_n + 2
-                        eop=1, count=0)
-    exp_ccwB = pack_cw(dataAddr=src2 + 2 + 2, eop=1, count=0)
-    exp_ccwC = pack_cw(dataAddr=dest1 + 5, eop=1, count=0)
-    exp_ccwD = pack_cw(dataAddr=dest2 + 4, eop=1, count=0)
-    # ---- steps 6-7: the LOCATE arm's own copy of the SEOP rule ----
-    # The RD(SEOP) adopts a control word whose eop is 0 and suppresses
-    # the one it would otherwise set, so the word ends with eop 0 and
-    # seop cleared at completion.  A LOC(SEOP) then must leave it
-    # alone, and a plain LOC must turn eop on and change nothing else
-    # -- LOCATE's right effective address is an arc, not a
-    # control-word address (p.160), so dataAddr and count carry
-    # forward exactly as they do across a tape CTL.
-    exp_ccwE = pack_cw(dataAddr=dest3 + 1, eop=0, count=0)
-    exp_ccwF = pack_cw(dataAddr=dest3 + 1, eop=1, count=0)
-    # ---- step 8: End Exception, nothing transferred ---------------
-    # "the unit runs out of material" (printed p.121).  The arc is
-    # past the end of the source, so the FIRST word already fails the
-    # capacity test and the control word is whatever the program
-    # supplied, with ee and eop added: dataAddr not advanced, count
-    # not decremented.
-    exp_ccwG = pack_cw(dataAddr=dest4, count=3, ee=1, eop=1)
+    # dataAddr advanced by the count and the count at zero -- and NOTHING
+    # ELSE: printed p.158, "In executing COPY CONTROL WORD, only the data
+    # word address and word count fields will be returned to core storage."
+    # (Until 2026-12-28 these expected Unit Ready and EOP too.)
+    def two(dataAddr, count=0):
+        return pack_cw(dataAddr=dataAddr, unitReady=0, count=count)
+    exp_ccwA = two(src1 + 3 + 2)     # WRITE: printed p.124, A_n + 2
+    exp_ccwB = two(src2 + 2 + 2)
+    exp_ccwC = two(dest1 + 5)
+    exp_ccwD = two(dest2 + 4)
+    # LOCATE's right effective address is an arc, not a control-word
+    # address (p.160), so dataAddr and count carry forward across it.
+    exp_ccwE = two(dest3 + 1)
+    exp_ccwF = two(dest3 + 1)
 
     D = [0xD15C0001, 0xD15C0002, 0xD15C0003]
     E = [0xD15C1001, 0xD15C1002]
@@ -154,17 +141,12 @@ def main():
         ("DISK_CCWC", str(ccw["C"]), exp_ccwC),
         ("DISK_CCWD", str(ccw["D"]), exp_ccwD),
         # ---- the LOCATE arm's SEOP rule, both ways ----
-        # DEST3 reads arc 1 word 0 again: step 5's four-word READ left
-        # the arc register on arc 1, because reading four words of a
-        # 512-word arc does not complete it (p.161).
+        # DEST3 reads arc 1 word 0 again, after a LOCATE.
         ("DISK_seop_reread", str(dest3), E[0]),
-        ("DISK_CCWE_locseop_leaves_eop", str(ccw["E"]), exp_ccwE),
-        ("DISK_CCWF_plain_loc_sets_eop", str(ccw["F"]), exp_ccwF),
-        # ---- step 8: End Exception ----
-        # DEST4 keeps the all-ones the deck loaded it with: the
-        # transfer never moved a word.
-        ("DISK_EE_dest_untouched", str(dest4), 0xFFFFFFFFFFFFFFFF),
-        ("DISK_CCWG_end_exception", str(ccw["G"]), exp_ccwG),
+        ("DISK_CCWE", str(ccw["E"]), exp_ccwE),
+        ("DISK_locseop_leaves_no_eop", str(word_addr(prog, "CBJE")), 0),
+        ("DISK_plain_loc_sets_eop", str(word_addr(prog, "CBJF")), 1),
+        ("DISK_CCWF", str(ccw["F"]), exp_ccwF),
     ]
 
     # A WRITE costs its count plus the zero-filled remainder of its

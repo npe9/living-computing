@@ -102,8 +102,10 @@ typedef Bit#(21) DiskIndex;
 // IoXfer.devIdx against DeviceIndex and TapePos against TapeIndex.
 typedef Bit#(22) DiskPos;
 
-// The arc address register's width: 4096 arcs, printed p.157.
-typedef Bit#(12) ArcAddr;
+// The arc address register: 4096 arcs, printed p.157, and one bit more for
+// "past arc 4095", where a transfer through the last arc leaves it.  A READ or
+// WRITE that starts there is EKJ (p.159, cause 3).
+typedef Bit#(13) ArcAddr;
 
 // Words per arc, printed p.157.  Architectural; see the header.
 Integer arcWords = 512;

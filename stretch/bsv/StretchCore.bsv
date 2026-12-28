@@ -2250,7 +2250,7 @@ module mkStretchCore(StretchCore);
       // same reason the tape's does: a 353 is 2^21 words (Reference
       // Manual printed p.157) and the small source in
       // StretchDiskSource.bsv is two arcs.  Running off the end is
-      // End Exception, exactly as running off the end of a reel is.
+      // Exchange Program Check (printed p.159; the arm below).
       : (kind == DevDisk) ? zeroExtend(ioDev.diskCapacity())
       // THE CONSOLE HAS TWO CAPACITIES, one per direction.  A WRITE
       // walks the paper, DeviceWords of it; a READ scans the switch
@@ -2319,19 +2319,9 @@ module mkStretchCore(StretchCore);
       // that (dataAddr/count as of the last word actually
       // transferred, since this cycle transfers nothing).
       //
-      // THE ARC ADDRESS REGISTER IS DELIBERATELY NOT TOUCHED HERE,
-      // and this is a judgment rather than a quotation.  Reference
-      // Manual printed p.161 says where the register is left after a
-      // RELEASE ("at the address of the last arc used unless
-      // transmission of that arc has been completed") and says
-      // NOTHING about where it is left when a transfer runs off the
-      // end of the volume -- which on a real 353 means an arc address
-      // beyond 4095, a state the manual does not describe because the
-      // twelve-bit field cannot hold one.  Leaving the register alone
-      // is the behaviour that makes a following LOCATE the only way
-      // to continue, which is what a program would have to do anyway.
-      // What would settle it: a disk diagnostic deck, and
-      // docs/disk_subsystem.md §6 records that none exists.
+      // THE ARC ADDRESS REGISTER is left past the last arc, since that arc
+      // was used up ("increased by one for each arc", printed p.161); a READ
+      // or WRITE with no LOCATE is then EKJ (StretchExecute's arcReject).
       //
       // ioDiskReqIssued needs no clearing on this path.  The arm sits
       // ABOVE the request arms, so the flag is False whenever a word
@@ -2341,9 +2331,18 @@ module mkStretchCore(StretchCore);
       // own and it moves no data, so there is no lead to add.)
       if (x.isWrite && !(kind == DevTape && x.zeroFill))
         cw.dataAddr = cw.dataAddr + writeEndLead;
-      cw.ee = 1;
-      if (!x.suppressEop) cw.eop = 1;
+      // THE DISK: "A nonexistent disk address is encountered by attempting
+      // to read or write beyond arc 4095" is EPGK (printed p.159, cause 3),
+      // and there is no End Exception on a disk (its lists on pp.160-161).
+      // Without EOP, as p.114 has it for the exchange ("never on
+      // simultaneously"); the disk's own pages do not say.
+      if (kind == DevDisk) cw.epgk = 1;
+      else begin
+        cw.ee = 1;
+        if (!x.suppressEop) cw.eop = 1;
+      end
       cw.seop = 0;   // completion: see rl_io's other terminal arm
+      if (kind == DevDisk) ioDev.setArcAddr(truncate(x.devIdx >> 9));
       ioDev.writeChanCW(x.ch, cw);
       ioPending <= tagged Invalid;
     end else if (kind == DevConsole && !x.isWrite && x.devIdx >= 3

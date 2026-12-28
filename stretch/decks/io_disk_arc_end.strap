@@ -1,0 +1,130 @@
+! THE END OF THE DISK, AND WHAT ITS COPY CONTROL WORD GIVES.  docs/completion_plan.md
+! 1b item 3.  Reference Manual, read in the page images.
+!
+! EKJ, printed p.159 (PDF 162), cause 3: "An attempt is made to locate to or process
+! data to or from a disk arc with an arc address greater than 4095."  Printed p.160,
+! LOCATE: "Positions 32-37 must be 0 bits while positions 38-49 specify the arc
+! address."  A reject: the instruction is not executed (p.112).
+! EPGK, printed p.159, cause 3: "A nonexistent disk address is encountered by
+! attempting to read or write beyond arc 4095."  So an operation that BEGINS past
+! the end is EKJ and one that RUNS past it is EPGK.  The disk has no End Exception:
+! it is in none of the lists of indicators on pp.160-161.
+! Printed p.158, "Data Transmission", item 3: "In executing COPY CONTROL WORD, only
+! the data word address and word count fields will be returned to core storage."
+! So the status is seen here by the report (p.118), with the system enabled.
+!
+! THE DISK HERE HAS TWO ARCS (StretchDiskSource.bsv), and its last arc is number 1:
+! OURS, a small disk that ends as a large one does.  tests/run_disk_arc_end_test.sh
+! runs this deck at arcs 4095 and 4096 on the host build's whole 353, where the numbers are
+! the manual's own.
+!   E1  LOCATE of the arc after the last                      EKJ  1
+!   E2  LOCATE with a one in positions 32-37                  EKJ  1
+!   E3  and the arc address register was left alone: the READ behind gives the last
+!       arc's first word
+!   E4  a WRITE of the last arc, then a READ with no LOCATE   EKJ  1
+!   E5  and it stored nothing: -1
+!   P1  READ of 513 words from the last arc                   EPGK 1
+!   P2  its control word: address BUF+512 and count 1, and no other bit on
+!   P3  WRITE of 514 words from the last arc                  EPGK 1 (2 in all)
+!   P4  its count, 2
+!   P5  End Exceptions seen: 0
+!   P6  Ends of Operation: only LOCATE's own, given without SEOP: 1
+! OBSERVED.  Before the fix (2026-12-28), on the model: E1 0, E2 0, E3 0, E4 0, P1 0, P3
+! 0, P5 2. The emulator gave the same.  INJECTION, OBSERVED on the model: arcReject
+! without its LOCATE half -> E1, E2, E3.
+        SLC, (8)4100.0
+START   LVI, $X3, 1.0                   ! THE LAST ARC
+        LVI, $X4, 2.0                   ! one past it
+        BD, $+.32
+        LVI, $X13, TBL
+        SV,  $X13, $IA
+        LOC(SEOP), 0.0, 0.0($X3)
+        W(SEOP), 0.0, CW2               ! the last arc is D1, D2 and zeros
+        LOC(SEOP), 0.0, 0.0($X3)
+        LOC(SEOP), 0.0, 0.0($X4)        ! one past the last
+        L(BU,1), $IND+.6
+        ST(BU,64), E1
+        BEKJZ, $+.32
+        LOC(SEOP), 0.0, 65536.0         ! a one in position 33
+        L(BU,1), $IND+.6
+        ST(BU,64), E2
+        BEKJZ, $+.32
+        RD(SEOP), 0.0, CWE3
+        LOC(SEOP), 0.0, 0.0($X3)
+        W(SEOP), 0.0, CW2
+        RD(SEOP), 0.0, CWE5
+        L(BU,1), $IND+.6
+        ST(BU,64), E4
+        BEKJZ, $+.32
+        REL(SEOP), 0.0
+        LOC, 0.0, 0.0($X3)
+        BE, $+.32                       ! its EOP is reported
+        NOP
+        NOP
+        NOP
+        RD(SEOP), 0.0, CWP1
+        NOP
+        NOP
+        NOP
+        NOP
+        L(BU,64), NEPGK
+        ST(BU,64), P1
+        CCW, 0.0, P2
+        REL(SEOP), 0.0
+        LOC(SEOP), 0.0, 0.0($X3)
+        W(SEOP), 0.0, CWP3
+        NOP
+        NOP
+        NOP
+        NOP
+        BD, $+.32
+        L(BU,64), NEPGK
+        ST(BU,64), P3
+        CCW, 0.0, W1
+        L(BU,18), W1+.28
+        ST(BU,64), P4
+        L(BU,64), NEE
+        ST(BU,64), P5
+        L(BU,64), NEOP
+        ST(BU,64), P6
+PASS    B, $
+
+        SLC, (8)4240.0
+CW2     CW(CR), D1, 2, 0
+CWE3    CW(CR), E3, 1, 0
+CWE5    CW(CR), E5, 1, 0
+CWP1    CW(CR), 4096.0, 513, 0
+CWP3    CW(CR), 4096.0, 514, 0
+D1      DD(BU,64), (16)D15C0001
+        DD(BU,64), (16)D15C0002
+NEPGK   DD(BU,64), 0
+NEE     DD(BU,64), 0
+NEOP    DD(BU,64), 0
+W1      DD(BU,64), 0
+
+        SLC, (8)4300.0
+E1      DD(BU,64), 0
+E2      DD(BU,64), 0
+E3      DD(BU,64), 0
+E4      DD(BU,64), 0
+E5      DD(BU,64,8), (8)1777777777777777777777
+P1      DD(BU,64), 0
+P2      DD(BU,64), 0
+P3      DD(BU,64), 0
+P4      DD(BU,64), 0
+P5      DD(BU,64), 0
+P6      DD(BU,64), 0
+
+        SLC, (8)4400.0
+TBL     NOP; NOP; NOP; NOP; NOP; NOP; NOP; NOP
+        NOP; NOP; NOP; NOP; NOP; NOP; NOP; NOP
+        NOP; NOP
+        SLC, (8)4411.0
+        M+1(BU,64), NEPGK               ! entry 9
+        SLC, (8)4412.0
+        NOP; NOP
+        SLC, (8)4413.0
+        M+1(BU,64), NEE                 ! entry 11
+        SLC, (8)4414.0
+        M+1(BU,64), NEOP                ! entry 12
+        END, START
