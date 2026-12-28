@@ -1000,7 +1000,7 @@ module mkStretchCore(StretchCore);
   endfunction
   Bool statusWaiting = cwHasStatus(chanDisk) || cwHasStatus(chanReader)
                     || cwHasStatus(chanPrinter) || cwHasStatus(chanTape)
-                    || cwHasStatus(chanConsole);
+                    || cwHasStatus(chanConsole) || isValid(ioDev.unitlessStatus());
 
   // >>> THE GATE IS `running` ALONE, AND `!haltedReg` IS DELIBERATELY
   // NOT IN IT. <<<  The first version of this gate was
@@ -3222,7 +3222,7 @@ module mkStretchCore(StretchCore);
   // priorities are assigned in the order of ascending channel addresses,
   // looping around to the lowest address once the highest address of the
   // installation is reached".  The installation is the five channels
-  // StretchIO has.  NOT MODELLED: "when an input-output instruction is
+  // StretchIO has, and after them the unitless channels together.  NOT MODELLED: "when an input-output instruction is
   // issued, the scanner is set to the channel to which the instruction
   // is addressed" -- it orders reports only when two channels wait at
   // once -- and p.119's few-cycle delay behind data transfers.
@@ -3242,7 +3242,9 @@ module mkStretchCore(StretchCore);
                     1: chanReader;
                     2: chanPrinter;
                     3: chanTape;
-                    default: chanConsole;
+                    4: chanConsole;
+                    // a channel with no unit, whose RELEASE gave an EOP
+                    default: fromMaybe(chanConsole, ioDev.unitlessStatus());
                   endcase;
     ControlWord cw = ioDev.readChanCW(ch);
     Bit#(5) s = {cw.epgk, cw.uk, cw.ee, cw.eop, cw.cs};
@@ -3259,7 +3261,7 @@ module mkStretchCore(StretchCore);
       $display("StretchCore: I/O status report, channel %0d, EPGK UK EE EOP CS = %b", ch, s);
     end else begin
       st.ioStatus(tagged Invalid);   // p.119: ready, so CA reads zero
-      ioScan <= (ioScan == 4) ? 0 : ioScan + 1;
+      ioScan <= (ioScan == 4 && !isValid(ioDev.unitlessStatus()) || ioScan == 5) ? 0 : ioScan + 1;
     end
   endrule
 

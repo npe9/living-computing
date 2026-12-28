@@ -82,6 +82,11 @@ pub struct Io {
     pub arc: usize,
     pub tape_unit: u32,
     pub tape_ready: u32,
+    /// Exchange channels with no unit (bit n is channel 32+n): an EOP a RELEASE
+    /// gave, a LOCATE's SEOP bit, a LOCATE nothing will end.
+    pub nu_eop: u32,
+    pub nu_seop: u32,
+    pub nu_busy: u32,
     /// `tapemarks`: a READ ends at a tape mark, and there is SPACE BLOCK, as
     /// with --manual but without a note.
     pub tape_marks: bool,
@@ -107,7 +112,7 @@ impl Io {
         Io { cw: [Cw(1 << READY); 5], scan: 0, reader: vec![0; 32], printer: vec![0; 32],
              reels: vec![Reel { img: vec![0; TAPE_WORDS], pos: 0 }], unit_reel: [0; 8], host: false, trace: false,
              disk: vec![0; DISK_WORDS], reader_pos: 0,
-             arc: 0, tape_unit: 0, tape_ready: 0xff, tape_marks: false, rewinding: 0, switches: [0; 3], typed: Vec::new(),
+             arc: 0, tape_unit: 0, tape_ready: 0xff, nu_eop: 0, nu_seop: 0, nu_busy: 0, tape_marks: false, rewinding: 0, switches: [0; 3], typed: Vec::new(),
              con: Console::default(), log: false }
     }
     /// A -D HOST_TAPE build: reels and a full-size disk (host_tape.c).
@@ -186,7 +191,7 @@ impl Io {
         self.con.queue.drain(..n);
         Some((w, 0))
     }
-    pub fn status_waiting(&self) -> bool { self.cw.iter().any(|c| c.0 & STATUS != 0) }
+    pub fn status_waiting(&self) -> bool { self.nu_eop != 0 || self.cw.iter().any(|c| c.0 & STATUS != 0) }
     /// "When the operation is completed, the unit automatically becomes ready
     /// and sends a channel-signal indication" (Reference Manual, REWIND): at
     /// the next pulse of the oscillator, whatever other status waits (p.116).
@@ -229,6 +234,15 @@ impl Machine {
             }
             self.io.scan = (k + 1) % 5;
             self.r[5] = 0;
+            // After the five, a channel with no unit whose RELEASE gave an EOP.
+            if k == 4 && self.io.nu_eop != 0 {
+                let ch = 32 + self.io.nu_eop.trailing_zeros();
+                self.io.nu_eop &= self.io.nu_eop - 1;
+                self.r[5] = (ch as u64) << 45;
+                self.r[11] |= 1 << (63 - 12);
+                if self.io.log { println!("StretchCore: I/O status report, channel {ch}, EPGK UK EE EOP CS = 00010"); }
+                return;
+            }
         }
     }
 
@@ -246,13 +260,33 @@ impl Machine {
         }
         let Some(dev) = CHANNELS.iter().position(|c| *c == ch) else {
             // Channel not installed: EKJ; an exchange channel (32-63, p.111)
-            // with no unit: UNRJ (p.112), but not for COPY CONTROL WORD, which
-            // copies a control word with Unit Ready off, nor RELEASE SEOP (p.123).
+            // with no unit: UNRJ (p.112) for READ, WRITE and CONTROL only (Figure
+            // 40, p.123); a copied control word has Unit Ready off.
             if !(32..=63).contains(&ch) { d.ind.put(EKJ, true); return; }
-            if base == 0b101 && seop { return; }
-            if base != 0b100 { d.ind.put(UNRJ, true); return; }
-            let a2 = self.ea18(addr2, i2);
-            self.wr.push((a2, 0));
+            let b = 1u32 << (ch - 32);
+            match base {
+                0b000..=0b010 => d.ind.put(UNRJ, true),
+                // LOCATE: accepted, and nothing will ever end it (p.121).
+                0b011 if (self.io.nu_busy | self.io.nu_eop) & b != 0 => {
+                    d.ind.put(CBJ, true);
+                    if self.io.log { println!("StretchCore: channel busy reject, channel {ch}"); }
+                }
+                0b011 => {
+                    self.io.nu_busy |= b;
+                    if seop { self.io.nu_seop |= b } else { self.io.nu_seop &= !b }
+                }
+                0b101 => {
+                    self.io.nu_seop &= !b;
+                    if seop { self.io.nu_eop &= !b } else { self.io.nu_eop |= b }
+                }
+                0b100 => {
+                    let mut c = Cw(0);
+                    c.put(CW_EOP, self.io.nu_eop & b != 0);
+                    c.put(CW_SEOP, self.io.nu_seop & b != 0);
+                    self.wr.push((bad, c.0));
+                }
+                _ => {}
+            }
             return;
         };
         let a2 = self.ea18(addr2, i2);
@@ -395,6 +429,7 @@ impl Machine {
         self.enabled = false;
         self.exec_op_ended = false;
         for (d, c) in CHANNELS.iter().enumerate() { if *c != CHANNELS[DISK] { self.io.cw[d] = Cw(1 << READY); } }
+        (self.io.nu_eop, self.io.nu_seop, self.io.nu_busy) = (0, 0, 0);
         self.io.tape_unit = 0;
         (self.io.con.enabled, self.io.con.active) = (false, false);
         (self.io.con.reserved, self.io.con.check) = (false, false); // p.130

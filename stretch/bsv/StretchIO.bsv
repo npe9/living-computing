@@ -712,6 +712,11 @@ interface StretchIO;
   // method because the report is made by a rule of its own
   // (StretchCore's rl_io_report), which must not conflict with the
   // instruction that may write a control word in the same clock.
+  // Exchange channels with no unit: a LOCATE nothing will end, and the lowest
+  // one with an EOP to report.
+  method Bool unitlessBusy(WordAddr ch);
+  method Action unitlessLocate(WordAddr ch);
+  method Maybe#(WordAddr) unitlessStatus();
   method Action clearStatus(WordAddr ch);
   // THE OPERATOR AT A UNIT (testbench only, never called by
   // StretchExecute).  Reference Manual printed p.116 (PDF 119, read in
@@ -1034,6 +1039,12 @@ module mkStretchIO(StretchIO);
     dataAddr: 0, unitReady: 1, epgk: 0, uk: 0, ee: 0, eop: 0, cs: 0,
     seop: 0, chain: 0, multiple: 0, skip: 0, count: 0, refill: 0
   };
+  // The 28 exchange channels with no unit: the only bits of a control word
+  // that anything can turn on there (readChanCW), and a LOCATE outstanding.
+  Reg#(Bit#(32)) nuEop  <- mkReg(0);
+  Reg#(Bit#(32)) nuSeop <- mkReg(0);
+  Reg#(Bit#(32)) nuBusy <- mkReg(0);
+  RWire#(WordAddr) nuLocW <- mkRWire;
   Reg#(ControlWord) readerCW  <- mkReg(cwReset);
   Reg#(ControlWord) printerCW <- mkReg(cwReset);
   Reg#(ControlWord) tapeCW    <- mkReg(cwReset);
@@ -1116,6 +1127,15 @@ module mkStretchIO(StretchIO);
     tapeCW    <= next(DevTape,    tapeCW);
     diskCW    <= next(DevDisk,    diskCW);
     consoleCW <= next(DevConsole, consoleCW);
+    Bit#(32) ne = nuEop; Bit#(32) ns = nuSeop; Bit#(32) nb = nuBusy;
+    if (cwW.wget matches tagged Valid {.ch, .cw} &&& kindOf(ch) == DevNone) begin
+      ne[ch[4:0]] = cw.eop;
+      ns[ch[4:0]] = cw.seop;
+    end
+    if (nuLocW.wget matches tagged Valid .ch) nb[ch[4:0]] = 1;
+    if (clrW.wget matches tagged Valid .ch &&& kindOf(ch) == DevNone) ne[ch[4:0]] = 0;
+    if (iplResetW) begin ne = 0; ns = 0; nb = 0; end
+    nuEop <= ne; nuSeop <= ns; nuBusy <= nb;
   endrule
 
   method Bool isReader(WordAddr ch) = (kindOf(ch) == DevReader);
@@ -1274,14 +1294,28 @@ module mkStretchIO(StretchIO);
                   end
       DevDisk:    return diskCW;
       DevConsole: return cwReady(consoleCW);
-      // An exchange channel with no unit: only COPY CONTROL WORD and
-      // RELEASE SEOP get here (StretchExecute).  Unit Ready is off (p.107); nothing has
-      // ever been accepted for it, so the rest is as at power on.
-      default:    return unpack(0);
+      // An exchange channel with no unit: LOCATE, RELEASE and COPY CONTROL
+      // WORD get here (StretchExecute).  Unit Ready is off (p.107), no data
+      // transfer was ever accepted, and what is left is the EOP a RELEASE
+      // gave and the SEOP of a LOCATE that nothing will end.
+      default: begin
+                 ControlWord c = unpack(0);
+                 c.eop  = nuEop[ch[4:0]];
+                 c.seop = nuSeop[ch[4:0]];
+                 return c;
+               end
     endcase
   endmethod
   method Action writeChanCW(WordAddr ch, ControlWord cw);
     cwW.wset(tuple2(ch, cw));
+  endmethod
+  method Bool unitlessBusy(WordAddr ch) = nuBusy[ch[4:0]] == 1;
+  method Action unitlessLocate(WordAddr ch);
+    nuLocW.wset(ch);
+  endmethod
+  method Maybe#(WordAddr) unitlessStatus();
+    if (nuEop == 0) return tagged Invalid;
+    else return tagged Valid (32 + zeroExtend(pack(countZerosLSB(nuEop))));
   endmethod
   method Action clearStatus(WordAddr ch);
     clrW.wset(ch);

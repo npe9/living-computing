@@ -7466,21 +7466,19 @@ function ActionValue#(IoOutcome)
         // See channelInstalled in StretchIO.bsv for the range and its
         // two sources.
         ind = setBit(ind, ind_EKJ, 1);
-      end else if (kind == DevNone && base != 3'b100 && !(base == 3'b101 && seop)) begin
+      end else if (kind == DevNone && (base == 3'b000 || base == 3'b001 || base == 3'b010)) begin
         // Unit Not Ready Reject (p.112): the channel IS installed --
         // so this is not an exchange check -- but no unit is provided
         // for it, which leaves the unit-ready status bit zero.  "An
         // instruction was given for a unit which was not ready to be
         // operated ... The instruction is not executed."  No control
         // word anywhere is touched.
-        // COPY CONTROL WORD and RELEASE are not subject to it (pp.121-122;
-        // Figure 40, p.123): the first copies the channel's control word,
-        // Unit Ready off, the second, as RELEASE SEOP, has nothing to turn
-        // off.  IBM's Diagnostic Control Program finds the units a machine
-        // has by just these two, on every channel from 32 up (KA UA1 PDF
-        // p.28, "NOT AVAILABLE, DELETE FROM TABLE").  LOCATE and a RELEASE
-        // that owes an EOP still reject here: the EOP needs a control word
-        // per channel (completion_plan.md phase 4 step 1).  NOT MODELLED.
+        // READ, WRITE AND CONTROL ONLY: Figure 40 (printed p.123) has "No"
+        // for LOCATE, RELEASE and COPY CONTROL WORD, and pp.120-122 say so of
+        // each.  IBM's Diagnostic Control Program finds the units a machine
+        // has by the last two, on every channel from 32 up (KA UA1 PDF p.28,
+        // "NOT AVAILABLE, DELETE FROM TABLE").
+        // decks/io_unitless_channel.strap.
         ind = setBit(ind, ind_UNRJ, 1);
       end else if (tapeNotReadyReject && tapeCh && (base == 3'b000 || base == 3'b001 || base == 3'b010)
                    && io.readChanCW(chAddr).unitReady == 0) begin
@@ -7489,7 +7487,8 @@ function ActionValue#(IoOutcome)
         // CONTROL only; printed p.112: before CBJ in priority.
         ind = setBit(ind, ind_UNRJ, 1);
         $display("StretchCore: unit not ready reject, channel %0d", chAddr);
-      end else if (channelBusyReject && busyRejects(base, io.readChanCW(chAddr))) begin
+      end else if (channelBusyReject && (busyRejects(base, io.readChanCW(chAddr))
+                    || (base == 3'b011 && kind == DevNone && io.unitlessBusy(chAddr)))) begin
         // CHANNEL BUSY REJECT: see busyRejects.  After UNRJ, because only
         // the reject of highest priority is given (printed p.112).
         ind = setBit(ind, ind_CBJ, 1);
@@ -7690,7 +7689,17 @@ function ActionValue#(IoOutcome)
               endcase
             end
           end
-          3'b011: begin // LOC (Locate)
+          3'b011: if (kind == DevNone) begin
+            // LOCATE to a channel with no control unit to answer it: accepted,
+            // and nothing ever ends it ("If ... a LOCATE has been issued to a
+            // channel with an inoperative control unit ... the RELEASE cannot
+            // free the channel", printed p.121).  So the next LOCATE is a
+            // Channel Busy Reject until an IPL resets the exchange.
+            ControlWord cw = io.readChanCW(chAddr);
+            cw.seop = seop ? 1 : 0;
+            io.writeChanCW(chAddr, cw);
+            io.unitlessLocate(chAddr);
+          end else begin // LOC (Locate)
             if (!diskCh) begin
               // ON THE EXCHANGE, LOCATE IS SELECT UNIT -- C22-6531
               // Appendix A printed p.57 lists them as one operation,

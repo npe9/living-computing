@@ -1,0 +1,84 @@
+! LOCATE, RELEASE AND COPY CONTROL WORD ON AN EXCHANGE CHANNEL WITH NO UNIT.
+! docs/refman_ledger.md F7.  Reference Manual, read in the page images.  Figure 40
+! (printed p.123, PDF 126): Unit Not Ready Reject, "No" for LOCATE, RELEASE and COPY
+! CONTROL WORD.  Printed p.121 (PDF 124), RELEASE: "accepted regardless of the status of
+! the unit-ready bit ... If there is no operation currently in progress at the unit ...
+! The pertinent status bits in the control word are reset to zero, and the EOP
+! indication is immediately turned on.  If, however, a LOCATE has been issued to a
+! channel with an inoperative control unit ... the RELEASE cannot free the channel.  The
+! RELEASE instruction is executed immediately."
+!   (Printed p.112's UNRJ names "no unit attached" in general words; the figure and the
+!   instructions' own pages are the narrower statement.  THE DISK IS OTHERWISE, printed
+!   p.161, and its unitless channels are EKJ, p.159.)
+! Channel 40 is 20.0, channel 41 is 20.32.  Rejects are $IND bits 6-8: EKJ 4, UNRJ 2,
+! CBJ 1.
+!   A  CCW on 40: 0, and no reject
+!   B  RELEASE, then CCW: EOP alone, bit 22
+!   C  RELEASE SEOP, then CCW: 0
+!   D  no reject for any of those: 0
+!   F  LOCATE on 41: no reject, 0
+!   G  and again: Channel Busy Reject, 1: nothing ever answered the first (INFERENCE,
+!      from the sentence on the inoperative control unit)
+!   H  READ on 41: UNRJ, 2, before CBJ (p.112)
+!   I  with the system enabled RELEASE on 40 interrupts with EOP: 1
+!   J  and the channel address register has 40
+! OBSERVED.  Before the fix (2026-12-28), on the model: A, B and C kept their -1, D 2, F
+! 2, G 2, J 0; H and I passed.  INJECTION, OBSERVED on the model: no Channel Busy Reject
+! for the second LOCATE -> G (0).
+        SLC, (8)4100.0
+START   BD, $+.32
+        LVI, $X13, TBL
+        SV,  $X13, $IA
+        CCW, 20.0, A
+        REL, 20.0
+        CCW, 20.0, B
+        REL(SEOP), 20.0
+        CCW, 20.0, C
+        L(BU,3), $IND+.6
+        ST(BU,64), D
+        BUNRJZ, $+.32
+        LOC(SEOP), 20.32, 0.0
+        L(BU,3), $IND+.6
+        ST(BU,64), F
+        BUNRJZ, $+.32
+        LOC(SEOP), 20.32, 1.0
+        L(BU,3), $IND+.6
+        ST(BU,64), G
+        BUNRJZ, $+.32
+        BCBJZ, $+.32
+        RD(SEOP), 20.32, CW1
+        L(BU,3), $IND+.6
+        ST(BU,64), H
+        BUNRJZ, $+.32
+        BE, $+.32
+        REL, 20.0
+        NOP
+        NOP
+        NOP
+        NOP
+        NOP
+        NOP
+PASS    B, $
+        SLC, (8)4240.0
+CW1     CW(CR), 4096.0, 1, 0
+        SLC, (8)4300.0
+A       DD(BU,64,8), (8)1777777777777777777777
+B       DD(BU,64,8), (8)1777777777777777777777
+C       DD(BU,64,8), (8)1777777777777777777777
+D       DD(BU,64,8), (8)1777777777777777777777
+F       DD(BU,64,8), (8)1777777777777777777777
+G       DD(BU,64,8), (8)1777777777777777777777
+H       DD(BU,64,8), (8)1777777777777777777777
+I       DD(BU,64), 0
+J       DD(BU,64), 0
+        SLC, (8)4400.0
+TBL     NOP; NOP
+        SLC, (8)4414.0
+        SIC, SAVE; BD, EOPR             ! entry 12
+        SLC, (8)4420.0
+EOPR    M+1(BU,64), I
+        L(BU,64), 5.0
+        ST(BU,64), J
+        BE, PASS
+SAVE    NOP
+        END, START
