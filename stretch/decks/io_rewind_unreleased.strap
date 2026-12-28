@@ -1,0 +1,63 @@
+! THE CHANNEL SIGNAL AT THE END OF A REWIND WAITS FOR NOBODY, AND AT THE LOAD POINT IT
+! COMES WITH THE EOP.  docs/refman_ledger.md F6.  Reference Manual, read in the page
+! images.  Printed p.116 (PDF 119), CHANNEL SIGNAL: "It can originate at any time"; if it
+! comes while the channel is busy "the CS status bit in the control word is turned on
+! immediately".  Printed p.137 (PDF 140): "When a REWIND or REWIND AND UNLOAD instruction
+! is issued with the tape already at the load point, the EOP indication is initiated at
+! the unit 28 microseconds after the acceptance of the instruction with the channel
+! signal preceding the end-of-operation by eight microseconds."  Figure 41 (p.138): a
+! rewind at the load point, "CS & EOP"; REWIND SEOP, "CS"; "The CS is generated when load
+! point is reached.  This can be immediately, if the tape is already at the load point".
+! Results: bits 18-24 of the copied control word.  Unit Ready 64, EOP 4, CS 2.
+!   A  REWIND at the load point                     64+4+2 = 70
+!   B  REWIND(SEOP) there                           64+2 = 66
+!   C  after a READ, REWIND: not ready, EOP         4
+!   D  and copied again and again with NO RELEASE, until bit 23 comes: 70
+!   E  0: the loop ended before its count of 20000
+!  (For REWIND AND UNLOAD, 137, the page's sentence and printed p.132's "No channel
+!  signal is given" disagree at the load point; p.132 is kept, as it was.)
+! OBSERVED.  Before the fix (2026-12-28), on the model: A 4, B 0, C 0 (the CONTROL
+! rejected, the unit never ready again), D 66; E passed. The emulator gave the same.
+! INJECTION, OBSERVED on the model: no arm for the load point -> A (4), B, C (0:
+! rejected, the unit still rewinding) and D (66).
+        SLC, (8)4100.0
+START   BD, $+.32
+        CTL, 17.0, 94
+        CCW, 17.0, WA
+        REL(SEOP), 17.0
+        CTL(SEOP), 17.0, 94
+        CCW, 17.0, WB
+        REL(SEOP), 17.0
+        RD(SEOP), 17.0, CW1
+        CTL, 17.0, 94
+        CCW, 17.0, WC
+        LVI, $X1, 20000.0
+LOOP    CCW, 17.0, WD
+        BB, WD+.23, OUT
+        V-I, $X1, 1.0
+        BZXVZ, LOOP
+        L(BU,1), ONE
+        ST(BU,64), E
+OUT     L(BU,7), WA+.18
+        ST(BU,64), A
+        L(BU,7), WB+.18
+        ST(BU,64), B
+        L(BU,7), WC+.18
+        ST(BU,64), C
+        L(BU,7), WD+.18
+        ST(BU,64), D
+PASS    BEW, $
+        SLC, (8)4240.0
+CW1     CW(CR), 4096.0, 2, 0
+ONE     DD(BU,64,8), (8)1777777777777777777777
+        SLC, (8)4300.0
+A       DD(BU,64), 0
+B       DD(BU,64), 0
+C       DD(BU,64), 0
+D       DD(BU,64), 0
+E       DD(BU,64), 0
+WA      DD(BU,64), 0
+WB      DD(BU,64), 0
+WC      DD(BU,64), 0
+WD      DD(BU,64), 0
+        END, START

@@ -7562,8 +7562,16 @@ function ActionValue#(IoOutcome)
                                           // (p.132) -- see StretchIO.bsv
                                           // for what differs after it.
                   io.setTapePos(0);
-                  io.tapeRewind(ctlCode == 8'o137);   // not ready; 136: then ready, with CS
                   ControlWord cw = io.readChanCW(chAddr);
+                  // AT THE LOAD POINT there is nothing to rewind: Figure 41
+                  // (printed p.138), "CS & EOP", and "CS" for REWIND SEOP;
+                  // printed p.137, the signal comes 8 microseconds before the
+                  // EOP.  The unit is ready again by then.
+                  // decks/io_rewind_unreleased.strap.  (137 there: p.137 says
+                  // the same of it and p.132 "No channel signal is given";
+                  // p.132 is kept.)
+                  if (ctlCode == 8'o136 && io.tapePos() == 0) cw.cs = 1;
+                  else io.tapeRewind(ctlCode == 8'o137);   // not ready; 136: then ready, with CS
                   if (!seop) cw.eop = 1;
                   io.writeChanCW(chAddr, cw);
                 end

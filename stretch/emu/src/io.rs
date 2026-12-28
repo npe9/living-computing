@@ -189,10 +189,10 @@ impl Io {
     pub fn status_waiting(&self) -> bool { self.cw.iter().any(|c| c.0 & STATUS != 0) }
     /// "When the operation is completed, the unit automatically becomes ready
     /// and sends a channel-signal indication" (Reference Manual, REWIND): at
-    /// the first pulse of the oscillator that finds the tape channel's other
-    /// status reported.  REWIND AND UNLOAD never signals.
+    /// the next pulse of the oscillator, whatever other status waits (p.116).
+    /// REWIND AND UNLOAD never signals.
     pub fn rewound(&mut self) {
-        if self.rewinding == 0 || self.cw[TAPE].0 & STATUS != 0 { return; }
+        if self.rewinding == 0 { return; }
         let u = self.rewinding.trailing_zeros();
         self.rewinding &= !(1 << u);
         self.operator_signal(CHANNELS[TAPE], Some(u));
@@ -294,6 +294,8 @@ impl Machine {
                     match a2 { 0o16 => c.reserved = false, 0o17 => c.reserved = true, 0o116 => c.check = true,
                                _ => c.gongs = c.gongs.wrapping_add(1) }
                 }
+                // At the load point: CS with the EOP at once (Figure 41, p.138).
+                (TAPE, 0o136) if pos == 0 => { cw.put(CW_CS, true); cw.put(CW_EOP, cw.get(CW_EOP) || !seop); }
                 (TAPE, 0o136 | 0o137) => {
                     self.io.reel().pos = 0;
                     self.io.tape_ready &= !(1 << self.io.tape_unit);

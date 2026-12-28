@@ -783,9 +783,13 @@ interface StretchIO;
   //   tapeClock    -- one oscillator pulse with no transfer in progress
   //                   (Figure 40: CS comes "at any time except when channel is
   //                   in operation").  THE TIME IS A MODEL CHOICE: a rewind
-  //                   ends at the first pulse (1/1024 s) that finds the
-  //                   channel's earlier status bits reported or released, not
-  //                   after the seconds a reel takes; one unit a pulse.
+  //                   ends at the next pulse (1/1024 s), not after the
+  //                   seconds a reel takes; one unit a pulse.  It does not
+  //                   wait for the program to clear the channel's status
+  //                   (until 2026-12-28 it did): printed p.116, the signal
+  //                   "can originate at any time".  A REWIND at the load
+  //                   point does not come here (StretchExecute): its CS and
+  //                   EOP come together (Figure 41, printed p.138).
   method Action selectTapeUnit(Bit#(3) unit);
   method Action setTapeUnitsReady(Bit#(8) mask);
   method Action operatorReadyTape(WordAddr ch, Bit#(3) unit);
@@ -1061,14 +1065,13 @@ module mkStretchIO(StretchIO);
   Reg#(Bit#(8))   tapeRewinding <- mkReg(0);   // 136 given, CS still to come
   RWire#(Tuple2#(Bool, Bit#(3))) rewindW <- mkRWire;   // tapeRewind: unload, the selected unit
   PulseWire       tapeClkW   <- mkPulseWire;
-  Bool tapeStatusOff = (tapeCW.epgk | tapeCW.uk | tapeCW.ee | tapeCW.eop | tapeCW.cs) == 0;
-  // Decided in a rule of its own, which writes only this wire: it reads tapeCW
-  // and tapeRewinding, and if the two commit rules below read them, each would
-  // have to go before the other (G0005, 2026-12-27).
+  // Decided in a rule of its own, which writes only this wire (G0005,
+  // 2026-12-27: the two commit rules below must not both read what the other
+  // writes).
   PulseWire       rewindEnds <- mkPulseWire;
 
   (* fire_when_enabled, no_implicit_conditions *)
-  rule rewindDone (tapeClkW && tapeRewinding != 0 && tapeStatusOff
+  rule rewindDone (tapeClkW && tapeRewinding != 0
                    && !isValid(cwW.wget) && !isValid(rewindW.wget)
                    && !isValid(readyMaskW.wget) && !isValid(readyUnitW.wget));
     rewindEnds.send;
