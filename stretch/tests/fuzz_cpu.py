@@ -50,7 +50,7 @@ OSC = 3200                                              # clocks before the firs
 # What the model itself reported (fuzz_model.cpp's REPORTS), and the KNOWN
 # emulator's one remark, in the flags of a record.
 NOT_RECOVERED_STORE, NOT_RECOVERED_FOREIGN, LOST, NOT_HELD, ECC = 1, 2, 4, 8, 16
-NOT_A_DIGIT, LONG_TRANSMIT = 1, 2
+NOT_A_DIGIT, LONG_TRANSMIT, FETCH_11, READS_TIMER = 1, 2, 4, 8
 ONE_LEVEL = 7 << 28               # in a cap: three of the four look-ahead levels disabled
 
 # THE KNOWN FAULTS OF THE MODEL, each as a change to a COPY of the emulator that makes
@@ -67,6 +67,16 @@ KNOWN = [
     # so LC and RN may come on.  The page does not decide.
     ("exec.rs", "sign: inv ^ (acc.sign && !one && !mg), mag: full & m };",
      "sign: inv ^ (acc.sign && !one && !mg), mag: if one && dec { full } else { full & m } };"),
+    # THE EMULATOR'S FAULTS, put right.  A decimal M+, M+MG, M+1 at byte size 1 loses
+    # the digits past the accumulator's 32 (p.62).
+    ("exec.rs", "                    vfl::spread(r.mag, b, |i, _| old >> i & 1 == 1) as u128",
+     "                    (if b == 1 { r.mag as u64; vfl::spread(r.mag, b, |_, _| false) | old >> 32 << 32 }\n"
+     "                     else { vfl::spread(r.mag, b, |i, _| old >> i & 1 == 1) }) as u128"),
+    # An interruption instruction in uninstalled storage is executed as BE,0 (a word
+    # of zeros), not as NO OPERATION with AD (p.45 item 16).
+    ("machine.rs", "        if int_ic.is_none() {\n",
+     "        if int_ic.is_some() && at >> 1 >= WORDS { ind.on(AD, true); self.commit(at, ind); return Ok(false); }\n"
+     "        if int_ic.is_none() {\n"),
     # Not a fault: a decimal operation met a digit above nine.
     ("exec.rs", "        let ind = &mut d.ind;\n        if !store && !none { put_flags(ind, fl); }\n",
      """        if dec {
@@ -78,9 +88,17 @@ KNOWN = [
         let ind = &mut d.ind;
         if !store && !none { put_flags(ind, fl); }
 """),
+    # For the verdict INDICATORS: an E-box operation fetched word 11.
+    ("exec.rs", "        let ad = !imm && uses_storage && ea >> 6 >= WORDS;",
+     "        if fetch && !imm && (ea >> 6 == 11 || ea >> 6 == 10 && (ea & 63) + len > 64) { self.note(\"FETCH 11\".into()); }\n"
+     "        let ad = !imm && uses_storage && ea >> 6 >= WORDS;"),
+    ("exec.rs", "        let norm = !unnorm;\n",
+     "        if !imm && ea == 11 { self.notes.push(\"FETCH 11\".into()); }\n        let norm = !unnorm;\n"),
     # Not a fault either: hundreds of thousands of clocks in one instruction.
     ("machine.rs", "        let mut first = true;\n        while x.n > 0 {",
-     "        if x.n > 1000 { self.note(\"LONG TRANSMIT\".into()); }\n        let mut first = true;\n        while x.n > 0 {"),
+     "        if x.n > 1000 { self.note(\"LONG TRANSMIT\".into()); }\n"
+     "        if (0..x.n).any(|i| (x.src as u64 + d as u64 * i as u64) as u32 & A18 == 1 || x.swap && (x.dst as u64 + d as u64 * i as u64) as u32 & A18 == 1) { self.note(\"READS 1\".into()); }\n"
+     "        let mut first = true;\n        while x.n > 0 {"),
 ]
 
 
@@ -137,7 +155,8 @@ class Machines:
         rts = ["+RTS", "-K512m", "-RTS"]
         cxx = os.path.join(self.out, "no-cxx")
         with open(cxx, "w") as f:
-            f.write("#!/bin/sh\n# bsc writes the C++; link() below compiles it, once.\n")
+            f.write("#!/bin/sh\n# bsc writes the C++; link() below compiles it, once.  bsc strips its library.\n"
+                    'while [ $# -gt 1 ]; do [ "$1" = -o ] && case "$2" in *.so) cp /bin/true "$2";; esac; shift; done\n')
         os.chmod(cxx, 0o755)
         for c in (["-info-dir", "b", "-g", "mkStretchFuzzTb", "-u", os.path.join(fuzz, "StretchFuzzTb.bsv")],
                   ["-e", "mkStretchFuzzTb", "-o", "fuzz_sim"]):
@@ -195,7 +214,7 @@ class Machines:
                 return None, res[0], res[1]
             # A TRANSMIT of 2^18 words is half a million clocks and more: not run
             # here (docs/random_testing.md, "Not covered").
-            caps = [100 if k.flags & LONG_TRANSMIT else (8000 + 400 * e.count if e.status == 0 else 20000) | lookahead
+            caps = [100 if k.flags & LONG_TRANSMIT else (30000 + 400 * e.count if e.status == 0 else 20000) | lookahead
                     for e, k in zip(res[0], res[1])]
             _write(b, images, caps)
             r = subprocess.run([self.model, b, o, str(jobs)], capture_output=True, text=True)
@@ -241,6 +260,14 @@ def same(a, b):
     return a.mem == b.mem
 
 
+def without_minus_zero(r):
+    """The record's words with a minus zero exponent (EF and EXP zero, ES one)
+    made plus: the model drops that sign where nothing on the page does."""
+    def f(v):
+        return v & ~(1 << 52) if v >> 53 == 0 else v
+    return [f(v) for v in r.regs[2:]], {a: f(v) for a, v in words(r.mem).items()}
+
+
 def verdict(m, e, k):
     """"" (the same), or why the difference is no news, or "NEW"."""
     if k.flags & LONG_TRANSMIT:
@@ -251,6 +278,10 @@ def verdict(m, e, k):
         return "known"
     if k.flags & NOT_A_DIGIT:
         return "not a decimal digit"
+    if (m.status, m.pc, m.irq) == (k.status, k.pc, k.irq) and without_minus_zero(m) == without_minus_zero(k):
+        return "minus zero exponent"
+    if m.count > OSC and k.flags & READS_TIMER:
+        return "the time was read"
     return "NEW"
 
 
@@ -281,7 +312,7 @@ def verdicts(mach, ps, ms, es, ks, jobs=4):
             if verdict(m, es[i], ks[i]) in ("", "known"):
                 ex = any(t.startswith("EX") for t in kinds(ps[i]))
                 if not (ps[i].enable or ex):
-                    vs[i] = "NEW, only with look-ahead"
+                    vs[i] = INDICATORS if ks[i].flags & FETCH_11 else "NEW, only with look-ahead"
                 elif ms[i].flags & NOT_RECOVERED_STORE:
                     vs[i] = "late interruption, a store ran ahead"
                 elif ms[i].flags & NOT_RECOVERED_FOREIGN:
@@ -291,6 +322,7 @@ def verdicts(mach, ps, ms, es, ks, jobs=4):
     return vs
 
 
+INDICATORS = "word 11 fetched after a later instruction's index indicators"
 LATE = ("late interruption", "late interruption, a store ran ahead",
         "late interruption, an indicator rose ahead (reported)")
 

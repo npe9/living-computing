@@ -207,8 +207,14 @@ class Gen:
             return self.fpword()
         if kind == "dec" and k < .8:
             return self.bcd(r.choice([4, 4, 5, 6, 8, 8]))
-        if kind == "ix" and k < .7:
+        if kind == "ix" and k < .6:
             return self.ixword()
+        if kind == "ix" and k < .75:
+            # Two half-words that are LVEs or other instructions with an address:
+            # chains for LVE, and formats for SVA to store into.
+            def h():
+                return (self.dirx("LVE") if r.random() < .6 else self.dirx() if r.random() < .5 else self.fp())[0]
+            return h() << 32 | h()
         if k < .3:
             return r.getrandbits(64)
         if k < .4:
@@ -221,12 +227,12 @@ class Gen:
 
     def setup(self, kinds):
         r, p = self.r, self.p
-        for a in range(DATA, DATA + NDATA):
-            p.mem[a] = self.word(r.choice(kinds))
         for j in range(16):
             w = self.ixword()
             p.regs[16 + j] = w
             self.x[j] = (w >> 40, w >> 39 & 1)
+        for a in range(DATA, DATA + NDATA):
+            p.mem[a] = self.word(r.choice(kinds))
         k = r.choice(kinds)
         p.regs[8], p.regs[9] = self.word(k), self.word(k)
         if k != "fp" and r.random() < .5:
@@ -543,6 +549,35 @@ class Gen:
 
 def program(seed, stage, n):
     return Gen(seed, stage, n).make()
+
+
+def coverage(seed, stages, count):
+    """What the generator makes: how often each operation, and for the variable
+    field length operations each byte size, length and offset, stands in the
+    programs 0..count-1 of the stages (the EX subjects included)."""
+    import collections
+    ops, shape = collections.Counter(), collections.Counter()
+    for s in stages:
+        for n in range(count):
+            p = program(seed, s, n)
+            for hws in [i.hws for i in p.items] + [x[1] for x in p.subj]:
+                t = dis(hws)
+                name = t.split(",")[0].split(" ")[0]
+                cls = "half" if len(hws) == 1 else "full"
+                if t.startswith("SIC"):
+                    name = "SIC;" + t.split("; ")[1].split(",")[0].split(" ")[0]
+                if cls == "full" and "(" in name and "offset" in t:
+                    op, rest = name.split("(", 1)
+                    k = "conn" if op[-4:].strip("01") == "" and op[0] == "C" and op not in ("CV",) else "D" if rest[0] == "D" else "B"
+                    w = hws[0] << 32 | hws[1]
+                    shape[k, "byte size", w >> 20 & 7 or 8] += 1
+                    shape[k, "length", w >> 23 & 63 or 64] += 1
+                    shape[k, "offset", w >> 13 & 127] += 1
+                    p3 = w >> 29 & 7
+                    name = (op.rstrip("01") + "cccc" if k == "conn" else op + ("(D)" if k == "D" else "(B)")) + (
+                        "" if not p3 else " immediate" if p3 == 4 else " progressive")
+                ops[name] += 1
+    return ops, shape
 
 
 # -- a disassembly, for people ----------------------------------------------
