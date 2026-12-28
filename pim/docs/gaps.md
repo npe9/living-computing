@@ -23,12 +23,12 @@ the source file has the detail.
 | census classes | 1 | 69 | 0 | 70 |
 | census built-ins | 95 | 0 | 0 | 95 |
 | SIMPOS programs | 0 | 37 | 1 | 38 |
-| SIMPOS stand-ins | 0 | 267 | 0 | 267 |
+| SIMPOS stand-ins | 0 | 266 | 0 | 266 |
 | fonts | 0 | 2 | 1 | 3 |
 | reconstruction | 4 | 51 | 0 | 55 |
 | not held | 0 | 0 | 10 | 10 |
 | infrastructure | 2 | 0 | 0 | 2 |
-| **all** | **249** | **439** | **71** | **759** |
+| **all** | **249** | **438** | **71** | **758** |
 
 ## What next, in order (across tracks)
 
@@ -69,10 +69,10 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (254 files with methods) | 2048 | 104 | 191 | 3 | 99 | 861 | 396 | 0 | 4 | 0 | 390 | 0 | block 2016, group 31, header 1 |
+| ESP stand-ins (253 files with methods) | 2047 | 104 | 191 | 3 | 99 | 860 | 396 | 0 | 4 | 0 | 390 | 0 | block 2015, group 31, header 1 |
 | Python models | 314 | 5 | 1 | 3 | 37 | 123 | 51 | 0 | 0 | 0 | 94 | 0 | LABELS 246, docstring 47, module 21 |
 
-75 of the 329 stand-in files define no method of their own (natures and slots only).
+76 of the 329 stand-in files define no method of their own (natures and slots only).
 
 Spot check of the cited pages (`docs/simpos/standin_spotcheck_2026-12-09.tsv`; a sample of
 45 methods whose label cites a manual page, chosen by `standin_audit.py --sample`): PASS 45.
@@ -557,7 +557,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | REC-A6 | A6 The FGCS'92 PIM/m benchmarks | RECONSTRUCT | verdict partial; today: - | search the TRs for printed text before calling any of them lost. | `docs/recreation_plan.md` |
 | REC-A7 | A7 helic2's missing files (about 390 of 590) and rodin's modules (4 of 111 recovered) | RECONSTRUCT | verdict unknown; today: - | check new HELIC-II (IFS No.100) for helic2's files first (`apps_plan.md` §2). This is a check inside held archives, not recreation. | `docs/recreation_plan.md` |
 
-### SIMPOS stand-ins (267)
+### SIMPOS stand-ins (266)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -761,7 +761,6 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-standard_output_text_buffer_accessor | standard_output_text_buffer_accessor: 13 of 13 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 8, INFERENCE 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_output_text_buffer_accessor.esp` |
 | SI-standard_popup_multi_column_menu | standard_popup_multi_column_menu: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_popup_multi_column_menu.esp` |
 | SI-standard_popup_scrolling_menu | standard_popup_scrolling_menu: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_popup_scrolling_menu.esp` |
-| SI-standard_superior_window | standard_superior_window: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/standard_superior_window.esp` |
 | SI-status_band | status_band: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | OURS 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/status_band.esp` |
 | SI-stop_watch | stop_watch: 1 of 5 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 4, INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/stop_watch.esp` |
 | SI-stream | stream: 4 of 7 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 3, INTERPOLATED 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/stream.esp` |

@@ -43,7 +43,8 @@ two strings of one text are one key -- INFERENCE, the variable trees look
 a name up with a string made anew, es_wks.esp:534).  CIL's second tree
 (es_wks.esp:901 `add_at(#two_three_tree,[],String,V,ST)`) is keyed by the
 variable's value, any term: such a key is compared with `==` (kl0
-same_term) and kept after the ordered keys in the order added (OURS).
+same_term; its strings by their text, _one_key) and kept after the ordered
+keys in the order added (OURS).
 The order of atoms and strings is OURS: their names.  OURS representation:
 the list [{Key, Object}, ...] in key order (not a balanced tree; log n not
 modelled).  HELD: CIL es_wks.esp:924 writes a one-entry tree itself,
@@ -67,12 +68,27 @@ def _key(k):
     return (3, 0, '')                  # any other term: by ==, in the order added
 
 
+def _one_key(a, b):
+    """two structures are one key: `==`, but a string in them by its text, as
+    a string alone is (EUODHILOS, 2026-12-27): a rule's `F(X)` is the key
+    {"F", "X"}, put in from the premise and looked up from the conclusion,
+    each parsed on its own (PROOF/proof2.esp add_sub/5, get_substed/3).
+    INFERENCE from that use"""
+    import kl0 as K
+    a, b = K.deref(a), K.deref(b)
+    if isinstance(a, K.Str) and isinstance(b, K.Str):
+        return a.text == b.text
+    if type(a) is type(b) and isinstance(a, (K.Vec, K.Cons)) and len(a.args) == len(b.args):
+        return all(_one_key(x, y) for x, y in zip(a.args, b.args))
+    return K.same_term(a, b)
+
+
 def _same(a, b):
     import kl0 as K
     if a[0] != b[0]:
         return False
     if a[0] == 3:
-        return K.same_term(a[1], b[1])
+        return _one_key(a[1], b[1])
     return a[2] == b[2] and a[1] == b[1]
 
 

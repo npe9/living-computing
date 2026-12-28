@@ -53,22 +53,22 @@ psi/standin/as_graphics.esp	315	as_graphics:draw_graph/5	INFERENCE	group	-
 psi/standin/as_graphics.esp	326	as_graphics:paint/5	INFERENCE	block	-
 psi/standin/as_graphics.esp	339	as_graphics:draw_font/6	INFERENCE	block	yes
 psi/standin/as_graphics.esp	354	as_graphics:draw_string/6	INFERENCE	block	-
-psi/standin/as_graphics.esp	368	as_graphics:draw_string/4	INFERENCE	block	-
-psi/standin/as_graphics.esp	369	as_graphics:draw_string/5	INFERENCE	group	-
-psi/standin/as_graphics.esp	380	as_graphics:transfer/8	INFERENCE	block	-
-psi/standin/as_graphics.esp	388	as_graphics:drawings_again/1	OURS	block	-
-psi/standin/as_graphics.esp	411	as_graphics:clear/1	INFERENCE	block	-
-psi/standin/as_graphics.esp	419	as_graphics:draw_filled_ellipse/8	INFERENCE	block	yes
-psi/standin/as_graphics.esp	444	as_graphics:copy/9	INFERENCE	block	-
-psi/standin/as_graphics.esp	484	as_graphics:view_of/8	OURS	block	-
-psi/standin/as_graphics.esp	505	as_graphics:draw_filled_polygon/5	INFERENCE	block	-
-psi/standin/as_graphics.esp	517	as_graphics:execute_graphics_command/2	INFERENCE	block	-
-psi/standin/as_graphics.esp	541	as_graphics:save_full_color_image/6	INFERENCE	block	-
-psi/standin/as_graphics.esp	553	as_graphics:restore_full_color_image/6	INTERPOLATED	block	-
-psi/standin/as_graphics.esp	564	as_graphics:hardcopy/1	INTERPOLATED	block	-
-psi/standin/as_graphics.esp	566	as_graphics:hardcopy/2	INTERPOLATED	block	-
-psi/standin/as_graphics.esp	570	as_graphics:hardcopy/5	INTERPOLATED	block	-
-psi/standin/as_graphics.esp	580	as_graphics:expand/9	INFERENCE	block	-
+psi/standin/as_graphics.esp	373	as_graphics:draw_string/4	INFERENCE	block	-
+psi/standin/as_graphics.esp	374	as_graphics:draw_string/5	INFERENCE	group	-
+psi/standin/as_graphics.esp	385	as_graphics:transfer/8	INFERENCE	block	-
+psi/standin/as_graphics.esp	393	as_graphics:drawings_again/1	OURS	block	-
+psi/standin/as_graphics.esp	416	as_graphics:clear/1	INFERENCE	block	-
+psi/standin/as_graphics.esp	424	as_graphics:draw_filled_ellipse/8	INFERENCE	block	yes
+psi/standin/as_graphics.esp	449	as_graphics:copy/9	INFERENCE	block	-
+psi/standin/as_graphics.esp	489	as_graphics:view_of/8	OURS	block	-
+psi/standin/as_graphics.esp	510	as_graphics:draw_filled_polygon/5	INFERENCE	block	-
+psi/standin/as_graphics.esp	522	as_graphics:execute_graphics_command/2	INFERENCE	block	-
+psi/standin/as_graphics.esp	546	as_graphics:save_full_color_image/6	INFERENCE	block	-
+psi/standin/as_graphics.esp	558	as_graphics:restore_full_color_image/6	INTERPOLATED	block	-
+psi/standin/as_graphics.esp	569	as_graphics:hardcopy/1	INTERPOLATED	block	-
+psi/standin/as_graphics.esp	571	as_graphics:hardcopy/2	INTERPOLATED	block	-
+psi/standin/as_graphics.esp	575	as_graphics:hardcopy/5	INTERPOLATED	block	-
+psi/standin/as_graphics.esp	585	as_graphics:expand/9	INFERENCE	block	-
 psi/standin/as_input.esp	33	as_input:read/2	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/as_input.esp	40	as_input:clear_buffer/1	INFERENCE	block	-
 psi/standin/as_input_buffer.esp	25	as_input_buffer:read/2	INTERPOLATED	block	yes
@@ -1811,7 +1811,6 @@ psi/standin/standard_output_text_buffer_accessor.esp	90	standard_output_text_buf
 psi/standin/standard_output_text_buffer_accessor.esp	94	standard_output_text_buffer_accessor:unquote_atom/1	INTERPOLATED	block	-
 psi/standin/standard_popup_multi_column_menu.esp	29	standard_popup_multi_column_menu:read/2	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/standard_popup_scrolling_menu.esp	30	standard_popup_scrolling_menu:read/2	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/standard_superior_window.esp	48	standard_superior_window:read_with_click/4	INTERPOLATED	block	-
 psi/standin/status_band.esp	74	status_band:class draw/1	OURS	block	-
 psi/standin/status_band.esp	88	status_band:class show_label/2	OURS	block	-
 psi/standin/status_band.esp	102	status_band:class show_selected/3	OURS	block	-

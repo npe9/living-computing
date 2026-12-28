@@ -365,8 +365,13 @@ attribute background := white;
 % draw_string/4 and /5 (the window's font, exclusive_or), OURS): the
 % string drawn as draw_string/6 draws it.
 % LABEL: INFERENCE (the forms USAGE; the defaults and the drawing OURS)
-:draw_string(W, X, Y, S) :- :draw_string(W, X, Y, S, 0, exclusive_or);
-:draw_string(W, X, Y, S, Op) :- op_name(Op), !, :draw_string(W, X, Y, S, 0, Op);
+% EUODHILOS (IFS No.28, 2026-12-27): the 0 is the frame's font, the label's;
+% its sheet of thought and rule windows have font(F), the theory's own font
+% with the logical symbols (PROOF/proof1.esp:152), which came out as boxes.
+% Under its switch font_cell_units the window's font is taken; not for every
+% program, whose windows with a font of their own are pinned as drawn (OURS)
+:draw_string(W, X, Y, S) :- text_font(W, F), :draw_string(W, X, Y, S, F, exclusive_or);
+:draw_string(W, X, Y, S, Op) :- op_name(Op), !, text_font(W, F), :draw_string(W, X, Y, S, F, Op);
 :draw_string(W, X, Y, S, Font) :- :draw_string(W, X, Y, S, Font, exclusive_or);
 
 % utter (IFS No.48, 2026-12-09).  INTERPOLATED (selector and arguments
@@ -971,6 +976,9 @@ style_runs(P, I, N, [{On, Off} | Rs], All, X, Y, LX, LY, Op) :-
         style_runs(P, I + On + Off, N, Rs, All, X, Y, LX, LY, Op);
 along(0, 1) :- !;
 along(N, N);
+
+text_font(W, F) :- #basic_window!font_cell_units == on, !, F = W!window_font;
+text_font(_, 0);
 
 shape(P, DX, DY, [line, X1, Y1, X2, Y2, Wd, Op]) :-
         leaves(P, X1 + DX, Y1 + DY, X2 + DX, Y2 + DY, Op), !,

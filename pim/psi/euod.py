@@ -60,6 +60,10 @@ def text(member):
             assert lines[line - 1] == old, (member, line, lines[line - 1])
             lines[line - 1] = new
             t = '\n'.join(lines)
+    for m, old, new in ADDITIONS:
+        if m == member:
+            assert t.count(old) == 1, (member, old)
+            t = t.replace(old, old + new)
     return t
 
 
@@ -76,6 +80,35 @@ REPAIRS = (
     ('DEF/def.esp', 887, '            ( R = 0,!', '            ( R = 0,!,'),
     ('WFFED/wffed2.esp', 1652, '            ; vector_element(L,0,E1),string(E1,L1,8)),!',
      '            ; vector_element(L,0,E1),string(E1,L1,8)),!,'),
+)
+# The ten-key pad (2026-12-27).  The held window has its keys' command,
+# `:command(Window,Code,insert_tenkey,1)` (DEF/def.esp:434-448: the code the
+# theory's key assignment gives the key), and the held editor the method,
+# insert_tenkey/1 (:463-470).  What asked the window is SIMPOS's, not held;
+# the stand-in's getl/2 runs an editor command for a key only when
+# set_key_assign/4 bound it (pmacs_window.esp line_key/5).  So the window
+# binds the ten-key's keys when it is given its assignment, and the editor's
+# tenkey/1 asks the window, then inserts.  INFERENCE from the held pair; the
+# wiring OURS, in this package only
+ADDITIONS = (
+    ('DEF/def.esp', ':set_key_assign(Window,Key_assign):-\n    Window!key_assign:=Key_assign, !;\n\nend.\n\n'
+     'class ras_pmacs_editor has\n\nnature  standard_editor;\n\ninstance\n',
+     '\n:tenkey(Editor):-\n    Window = Editor!window,\n'
+     '    :command(Window,Window!insert_code,insert_tenkey,1),\n    :insert_tenkey(Editor), !;\n'),
+    # the sheet of thought binds the middle button itself (mouse#m the
+    # discharge click, mouse#mm a menu: PROOF/proof1.esp:1121-1122, HELD), so
+    # its window owns it, as KWIC's output window does (OURS place)
+    ('PROOF/proof1.esp', '    Obj!window:=Swindow,\n    :move_to_activate(#ras_window_utility,Swindow),\n',
+     '    :own_middle(#coordinator,Swindow,m), :own_middle(#coordinator,Swindow,mm),\n'),
+    # the calculator's icon is read with read/2 (read_icon/2, :58-63, HELD) and
+    # its natures (with_margin, with_border, as_output, as_mouse_input,
+    # inferior_window) have none here: as as_input's (INFERENCE; body OURS, in
+    # this class: a second primary in the shared mixin would read twice)
+    ('CALC/calc.esp', 'attribute   icon_list,\n            icon_image;\n',
+     '\n:read(Obj,Code):-\n    :get(Obj!buffer,{_,Code,_,_,_}), !;\n'),
+    ('DEF/def.esp', 'class ras_pmacs_window has\n\nnature  pmacs_window;\n\ninstance\n',
+     '\nafter:set_key_assign(Window,_):-\n    ' + ',\n    '.join(
+         ':set_key_assign(Window,keypad#"%s",tenkey,[])' % k for k in '0123456789') + ', !;\n'),
 )
 # The classes the archive lacks, RECONSTRUCTED (labelled in each file's
 # head), compiled into the package with the held ones, after them
@@ -132,7 +165,7 @@ MENU_ITEM = '{"EUODHILOS", euodhilos}'              # INSTALL 2 (HELD item and c
 FONTS = ('font.font', 'icon.font', 'ifr_icon.font', 'key_font.font')
 
 
-def login_com_text(held):
+def login_com_text(held, calculator=False):
     """this session's login.com (INSTALL 2): the define after the held last
     one, `package :- euodhilos.` for the held `package :- user.`, the item
     after the second column's last (OURS places)"""
@@ -144,7 +177,8 @@ def login_com_text(held):
     assert held.count(pkg) == 1, 'login.com: the package line moved'
     held = held.replace(last, last + ',\n        ' + DEFINE)
     held = held.replace(pkg, 'package :- %s .' % PACKAGE)
-    return held.replace(anchor, anchor + ',\n           ' + MENU_ITEM)
+    items = MENU_ITEM + (',\n           ' + CALC_ITEM if calculator else '')
+    return held.replace(anchor, anchor + ',\n           ' + items)
 
 
 def place_file(m, path, name, data):
@@ -208,8 +242,8 @@ def f822_of(data):
     return struct.pack('>%dH' % len(words), *words)
 
 
-def install(m):
-    """INSTALL 1-4 on machine M"""
+def install(m, calculator=False):
+    """INSTALL 1-4 on machine M; CALCULATOR: with its menu item"""
     import chal
     import mendels
     import simpos_fs as FS
@@ -221,7 +255,7 @@ def install(m):
         m.lib.add(t)
         m.catalogue[t.id] = dict(text=None, file=None, version=None, object=True)
     f = chal.file_entry(m, 'login.com')             # 2
-    chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
+    chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes()), calculator))
     mendels.install_fonts(m)
     for name in FONTS:                              # README: the Font directory
         place_file(m, HOME + '>Font', name, f822_of(archive()['Font/' + name]))
@@ -234,6 +268,12 @@ def install(m):
     import simpos_tools as ST
     me, theory = (ST.directory(m, d) for d in (FS.ME, HOME + '>THEORY'))
     m.set_slot(me, 'entries', K.Cons(K.Vec([K.Str('THEORY'), theory]), m.get_slot(me, 'entries')))
+    # `:disable_abort_key(W)`, `:disable_help_key(W)` (ras_with_soft_keyboard_
+    # input process/2, DEF/def.esp:2253-2255 "added by kyoko", HELD USAGE):
+    # the two keys come as codes, not as SIMPOS's abort and help.  INFERENCE;
+    # nothing here takes them away from a program, so no body (OURS)
+    for n in ('disable_abort_key', 'disable_help_key'):
+        m.models[('simpos##superior_window', 'instance', n, 1)] = lambda m: m.proceed()
     dotted_names(m)
     # the inside unit default of EUODHILOS's SIMPOS: the font's cell
     # (basic_window.esp font_cell_units, INFERENCE from the held code)
@@ -679,13 +719,260 @@ P107 = [(n, x) for n, x in SESSION if n in ('new', 'name', 'syntax')] + [
     ('separate_marks', _l((112, 715), 1) + _r((189, 659))),
     ('separated', ['key enter', 'quiet']),
 ]
-ROUTES = {'start': SESSION, 'print': SESSION[:5] + PRINT + LISTING, 'p107': P107}
+# ---- FGCS'88 demonstration 6A (2026-12-27): the finished desktops, PRINTED in
+# docs/nonlocal/lit/fgcs/1988/FGCS88jp-demo/88jDEMO06a.pdf, folios 6A-3 and
+# 6A-4.  The symbols are the held font's own (Font/font.font, codes 0x100
+# on, read off its glyphs); a file or a string of a theory holds the codes.
+from fgcs88_demo6a import (  # noqa: E402
+    SYMBOLS, KEYPAD, KEYPAD_DYNAMIC, INTU_TYPE_PRINTED, INTU_TYPE_REST, INTU_TYPE_RULES,
+    INTU_TYPE_REWRITING, HOARE_PRINTED, HOARE_REST, HOARE_RULES, HOARE_REWRITING, HOARE_AXIOMS,
+    HOARE_SCHEMA, HOARE_PROOF, DYNAMIC_PROOF, INTU_TYPE_PROOF, DYNAMIC_PRINTED, DYNAMIC_REST, DYNAMIC_AXIOMS, DYNAMIC_LEAF, DYNAMIC_RULES,
+    DYNAMIC_REWRITING, CALC_PRINTED, INTU_TYPE_TREE)
+
+
+def keypad_code(key):
+    import espc
+    return espc.MODIFIED_BASE['keypad'] + ord(key)
+
+
+def typed(text):
+    """script lines that type TEXT: a symbol by its ten-key"""
+    out = []
+    for ch in text:
+        if ch in KEYPAD or ch in KEYPAD_DYNAMIC:
+            out.append(('pad', KEYPAD.get(ch) or KEYPAD_DYNAMIC[ch]))
+        elif out and out[-1][0] != 'pad':
+            out[-1] = ('text', out[-1][1] + ch)
+        else:
+            out.append(('text', ch))
+    return out
+
+
+def symbol_codes(text):
+    """TEXT's codes, a symbol the held font's, a line's end 0x000a"""
+    import espc
+    return [SYMBOLS[c] if c in SYMBOLS else 0x0a if c == '\n' else espc.jis_code(c) for c in text]
+
+
+def symbol_text(codes):
+    """the codes back as text"""
+    import knov
+    back = {v: k for k, v in SYMBOLS.items()}
+    return ''.join(back[c] if c in back else knov.jis_text([c]) for c in codes)
+
+
+def theory_texts(rules, rewriting, axioms=(), keypad=None, **files):
+    """{file name: text} of a theory, in the held programs' file formats
+    (DB/db1.esp read_data/4 :452, :1520; read_side_condition/2,
+    DB/db3.esp:980, an empty line for none)"""
+    # save_key_assign/1, DB/db3.esp:382: [{code, key}..] by putt/2, then `.`
+    # The page's pad has `-`, `,`, `.` and Π (its enter) too; the backquote's
+    # key, which the font has no glyph for, the font's own left quote (OURS)
+    import espc
+    keys = [(symbol_codes(c)[0], keypad_code(k)) for c, k in (keypad or KEYPAD).items()] + \
+        [(espc.jis_code(c), keypad_code(c)) for c in '-,.'] + \
+        [(0x20a, espc.KEY_CODES['enter']), (0x2146, espc.jis_code('`'))]
+    files['key_as'] = '[%s].' % ','.join('{%d,%d}' % k for k in keys)
+    if rules:
+        files['inference_rule'] = ''.join(
+            '%s\n%s\n\n%s***\n' % (n, c, ''.join('%s\n%s\n' % p for p in ps)) for n, (c, ps) in rules.items())
+    if rewriting:
+        files['rewriting_rule'] = ''.join('%s\n%s\n%s\n' % (n, c, p) for n, (c, p) in rewriting.items())
+    # put_axiom/2 (DB/db1.esp:68): a name (empty: the axiom itself), the axiom
+    if axioms:
+        files['axiom'] = ''.join('\n%s\n' % a for a in axioms)
+    return files
+
+# the page's sheet of thought is as wide as the screen: the held
+# parameters file (DB/db1.esp read_customize/2; the numbers OURS)
+WIDE_SHEET = '[{sheet_width,"1270"},{sheet_height,"440"},{sheet_x_position,"2"},{sheet_y_position,"480"}].\n'
+
+HOARE_FILES = dict(customize=WIDE_SHEET, syntax=HOARE_PRINTED + HOARE_REST)
+THEORIES = {'intu_type': theory_texts(INTU_TYPE_RULES, INTU_TYPE_REWRITING,
+                                      syntax=INTU_TYPE_PRINTED + INTU_TYPE_REST),
+            'hoare': theory_texts(HOARE_RULES, HOARE_REWRITING, HOARE_AXIOMS[:3] + (HOARE_SCHEMA,), **HOARE_FILES),
+            # the fourth axiom as printed, which the held matcher refuses
+            'hoare_printed': theory_texts(HOARE_RULES, HOARE_REWRITING, HOARE_AXIOMS, **HOARE_FILES),
+            'dynamic': theory_texts(DYNAMIC_RULES, DYNAMIC_REWRITING, DYNAMIC_AXIOMS + (DYNAMIC_LEAF,),
+                                    KEYPAD_DYNAMIC, customize=WIDE_SHEET, syntax=DYNAMIC_PRINTED + DYNAMIC_REST)}
+
+
+def install_theories(m, names):
+    """the theories NAMES entered in ras:THEORY as saved ones"""
+    import kl0 as K
+    import txtstrct
+    for n in names:
+        d = txtstrct.directory(m, HOME + '>THEORY>' + n)
+        for name, text in THEORIES[n].items():
+            txtstrct.put_file(m, HOME + '>THEORY>' + n, name, '')
+            f = K.deref(K.deref(K.deref(m.get_slot(d, 'entries')).args[0]).args[1])
+            c = K.Str('')
+            c.set_codes(symbol_codes(text))
+            m.set_slot(f, 'contents', c)
+            m.set_slot(f, 'size', 2 * len(symbol_codes(text)))
+
+
+def _assume6a(x, y, text, select=1):
+    """_assume with TEXT's symbols"""
+    return _l((x, y), 1 + select) + ['key enter', 'quiet'] + _l((x + 115, y + 28)) + \
+        _l(POS['input_text']) + typed(text) + ['key enter', 'quiet']
+
+
+INTU_ROWS = ('⊃E', 'λI', 'inlI', 'inrI')       # the rule menu's order, by code
+THEORY_OF = {'intu_type': ('intu_type',), 'keyboard': ('intu_type',), 'hoare': ('hoare',), 'hoare_printed': ('hoare_printed',), 'dynamic': ('dynamic',)}         # {route: the theories it finds}
+INTU_TYPE = [('intu_type', ['click l 60 28', 'quiet']),
+             ('activate', ['click l 120 55', 'quiet', 'quiet']),
+             ('syntax', _l(POS['syntax'], 2)),
+             ('make', _l(POS['make'], 2)),
+             ('sheet', _l(POS['sheet'], 2)),
+             ('sheet_new', _l(POS['proof_new'])),
+             ('assume_x', _assume6a(300, 500, 'x∈P', select=0)),
+             ('assume_f', _assume6a(112, 715, 'f∈(P∨(P⊃⊥))⊃⊥')),
+             ('inlI', _l(POS['sheet_text']) + _r((342, 715)) + ['key enter', 'quiet'] +
+              _pick(342, INTU_ROWS.index('inlI')) + _l(POS['input_text']) + typed('P⊃⊥') + ['key enter', 'quiet']),
+             ('imp_e', _l(POS['sheet_text']) + _r((200, 715)) + _r((400, 715)) + ['key enter', 'quiet'] +
+              _pick(400, INTU_ROWS.index('⊃E'))),
+             ('lam_x_marks', _l(POS['sheet_text']) + ['click m 342 658', 'quiet'] + _r((293, 715))),
+             ('lam_x', ['key enter', 'quiet'] + _pick(293, INTU_ROWS.index('λI')) + _l((385, 816))),
+             ('inrI', _l(POS['sheet_text']) + _r((293, 715)) + ['key enter', 'quiet'] +
+              _pick(293, INTU_ROWS.index('inrI')) + _l(POS['input_text']) + typed('P') + ['key enter', 'quiet']),
+             # the page's second [f..] has the first one's number: a copy of it
+             # (the to-click, the from-click, RETURN: execute_copy)
+             ('copy_f', _l((560, 715), 2) + _r((200, 631)) + ['key enter', 'quiet']),
+             ('imp_e2', _l(POS['sheet_text']) + _r((560, 715)) + _r((280, 715)) + ['key enter', 'quiet'] +
+              _pick(280, INTU_ROWS.index('⊃E'))),
+             # both [f..]2 discharged
+             ('lam_f_marks', _l(POS['sheet_text']) + ['click m 200 603', 'quiet', 'click m 560 687', 'quiet'] +
+              _r((330, 715))),
+             ('lam_f', ['key enter', 'quiet'] + _pick(330, INTU_ROWS.index('λI')) + _l((485, 816))),
+             ('def1', _l(POS['sheet_text']) + _r((330, 715)) + ['key enter', 'quiet'] + _l((600, 741)) + _l((700, 801))),
+             ('def2', _l(POS['sheet_text']) + _r((330, 715)) + ['key enter', 'quiet'] + _l((600, 741)) + _l((700, 817))),
+             ('def3', _l(POS['sheet_text']) + _r((330, 715)) + ['key enter', 'quiet'] + _l((600, 741))),
+             # the to-click on the last judgement, RETURN: the COMMAND menu
+             ('command', _l(POS['sheet_text']) + _l((330, 715)) + ['key enter', 'quiet']),
+             ('structure', _l((495, 791)))]
+# 6A-3's other two input tools: SOFT_KEYBOARD, and logic_desk_calculator,
+# a program of its own (CALC/calc.esp lc_logic_calculator, HELD) that no held
+# menu starts: a system menu item below EUODHILOS (OURS)
+KEYBOARD = INTU_TYPE[:2] + [('keyboard', _l((80, 293), 2))]
+CALC_ITEM = '{"logic_desk_calculator", lc_logic_calculator}'
+
+
+# The calculator's keys as its key window draws them (CALC/calc.esp's code
+# table), read off the screen
+CALC_KEYS = ('abcdefg', 'hijklmn', 'opqrstu', 'vwxyz', '¬∧∨⊃≡', '~•+⇒=', '()[].')
+
+
+def calc_click(ch):
+    for r, row in enumerate(CALC_KEYS):
+        if ch in row:
+            return _l((31 + 26 * row.index(ch), 149 + 27 * r))
+    raise ValueError(ch)
+
+
+CALC_OURS = ('~(p∨~p).', 'invalid')
+CALCULATOR = [
+    ('calc', ['click l 977 653', 'quiet', 'quiet']),
+    ('calc_open', _l((345, 40))),
+    ('calc_printed', [x for c in CALC_PRINTED[0] for x in calc_click(c)] + ['quiet']),
+    ('calc_ours', [x for c in CALC_OURS[0] for x in calc_click(c)] + ['quiet']),
+]
+
+
+def _is_axiom(x, y=875):
+    """is_axiom/theorem of the COMMAND menu on the assumption at (X, Y), a
+    leaf of the wide sheet's bottom row"""
+    return _l(TITLE) + _l((x, y)) + ['key enter', 'quiet'] + _l((x + 111, 867))
+
+
+TITLE = (700, 489)              # the wide sheet's title bar: a click there only selects it
+
+
+def _leaf(x, text):
+    """TEXT assumed at X of the wide sheet's bottom row"""
+    return _l(TITLE) + _assume6a(x, 870, text, select=0)
+
+
+HOARE_ROWS = ('comp', 'conseq1', 'conseq2', 'repeti')
+DYNAMIC_ROWS = ('comp2', 'invar')      # the rule menu's columns, by code
+
+
+def _apply(xs, rule, y=875):
+    """the from-clicks on the judgements at XS of the bottom row, RETURN,
+    and RULE of the rule menu, which opens at the last one, moved left to
+    stay on the screen (940 dots wide)"""
+    x = min(xs[-1], 340)
+    column, rows = [t for t in ((30, HOARE_ROWS), (30, DYNAMIC_ROWS), (250, ('arith', 'dn'))) if rule in t[1]][0]
+    return _l(TITLE) + [e for x0 in xs for e in _r((x0, y))] + ['key enter', 'quiet'] + \
+        _l((x + column, 787 + 16 * rows.index(rule)))
+
+
+HOARE = [('hoare', INTU_TYPE[0][1])] + INTU_TYPE[1:6] + [
+    ('h1', _leaf(300, HOARE_AXIOMS[1])),
+    ('h1a', _is_axiom(150)),
+    ('arith_menu', _apply((150,), 'arith')),
+    ('arith', _l((500, 863))),
+    ('h2', _leaf(420, 'z*(y+1)=(y+1)!{y:=y+1}z*y=y!')),
+    ('h2a', _is_axiom(500)),
+    ('h2t', _l((675, 884))),
+    ('conseq_y', _apply((500, 150), 'conseq1')),
+    ('h3', _leaf(620, 'z*y=y!{z:=z*y}z=y!')),
+    ('h3a', _is_axiom(700)),
+    ('h3t', _l((850, 916))),
+    ('comp_body', _apply((700, 330), 'comp')),
+    ('repeti', _apply((500,), 'repeti')),
+    ('dn', _apply((500,), 'dn')),
+    ('h4', _leaf(100, HOARE_AXIOMS[0])),
+    ('h4a', _is_axiom(80)),
+    ('h5', _leaf(190, '1=0!{z:=1}z=0!')),
+    ('h5a', _is_axiom(260)),
+    ('h5t', _l((410, 916))),
+    ('conseq_z', _apply((260, 80), 'conseq1')),
+    ('h6', _leaf(320, 'z=0!{y:=0}z=y!')),
+    ('h6a', _is_axiom(400)),
+    ('h6t', _l((550, 916))),
+    ('comp_init', _apply((400, 150), 'comp')),
+    ('comp_all', _apply((1000, 250), 'comp')),
+    # the last premise is past the window's edge, as the page's: four times
+    # the sheet's right arrow, and four times the left one at the end
+    ('scrolled', _l(TITLE) + _l((99, 521), 4)),
+    ('h7', _leaf(960, HOARE_AXIOMS[2])),
+    ('h7a', _is_axiom(960)),
+    ('conseq_x', _apply((960, 420), 'conseq2')),
+    ('hoare_proof', _l(TITLE) + _l((133, 521), 4)),
+]
+DYNAMIC = [('dynamic', INTU_TYPE[0][1])] + INTU_TYPE[1:6] + [
+    ('d1', _leaf(300, DYNAMIC_LEAF)),
+    ('d1a', _is_axiom(150)),
+    ('d2', _leaf(520, DYNAMIC_AXIOMS[10])),
+    ('d2a', _is_axiom(600)),
+    ('comp_1', _apply((600, 150), 'comp2')),
+    ('d3', _leaf(760, DYNAMIC_AXIOMS[11])),
+    ('d3a', _is_axiom(860)),
+    ('comp_2', _apply((860, 400), 'comp2')),
+    ('invar', _apply((600,), 'invar')),
+    ('d4', _leaf(1100, DYNAMIC_AXIOMS[12])),
+    ('d4a', _is_axiom(1150)),
+    ('comp_3', _apply((1150, 600), 'comp2')),
+    ('d_scrolled', _l(TITLE) + _l((99, 521), 4)),
+    ('d5', _leaf(1000, DYNAMIC_AXIOMS[13])),
+    ('d5a', _is_axiom(1060)),
+    ('comp_4', _apply((1000, 400), 'comp2')),
+    ('dynamic_proof', _l(TITLE) + _l((133, 521), 4)),
+]
+ROUTES = {'start': SESSION, 'print': SESSION[:5] + PRINT + LISTING, 'p107': P107,
+          'intu_type': INTU_TYPE, 'hoare': HOARE,
+          'hoare_printed': [x for x in HOARE if x[0] in ('hoare', 'activate', 'syntax', 'make', 'sheet', 'sheet_new', 'h1', 'h1a',
+                                                         'arith_menu', 'arith', 'h2', 'h2a', 'h2t')],
+          'dynamic': DYNAMIC, 'keyboard': KEYBOARD, 'calculator': CALCULATOR}
 
 
 def script(upto=None, route='start'):
     """[(stage, lines)] of the session ROUTE (simpos_live script lines)"""
     out = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet']),
            ('euod', ['click l %d %d' % POS['euod_item'], 'quiet'])] + ROUTES[route]
+    if route == 'calculator':
+        del out[1]                  # EUODHILOS itself is not started
     if upto:
         names = [n for n, _ in out]
         if upto in names:
@@ -700,13 +987,19 @@ def run(upto=None, route='start'):
     import tutorial
     events, t, pos, marks = [], 0, None, []
     for name, lines in script(upto, route):
-        ev, t, pos = tutorial.compile_lines(lines, t, pos)
-        events += ev
+        for ln in lines:
+            if ln[0] == 'pad':              # a ten-key's code, as the coordinator's key event
+                t += 1
+                events.append((t, 'pad', keypad_code(ln[1])))
+                continue
+            ev, t, pos = tutorial.compile_lines([ln], t, pos)
+            events += ev
         marks.append((len(events), name))
     inp = SL.Input()
     sess = SL.Session(SL.Screen(None))
     sess.trees = {}
-    install(sess.m)
+    install(sess.m, route == 'calculator')
+    install_theories(sess.m, THEORY_OF.get(route, ()))
     frames = {}
     pending = list(marks)
     state = {'i': 0}
@@ -723,6 +1016,9 @@ def run(upto=None, route='start'):
             state['i'] += 1
             if ev[1] == 'Q':
                 return inp.quiet(ev[0])
+            if ev[1] == 'pad':
+                inp.ad.record(1, ev[2], 0, 0, 0, ev[0])
+                continue
             inp.take(ev)
         while pending:
             frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
@@ -760,7 +1056,9 @@ SHEET_STAGES = ('sheet_new', 'assume_a', 'assume_ab', 'forward', 'apply_rule')
 
 # the stages after which the newest sheet's proofs are read (sheet_trees)
 TREE_STAGES = ('apply_rule', 'backward', 'inter_goal', 'inter_back', 'inter_premises', 'interpolated',
-               'join_right', 'joined', 'separated')
+               'join_right', 'joined', 'separated', 'inlI', 'imp_e', 'lam_x', 'inrI', 'copy_f', 'imp_e2', 'lam_f',
+               'def1', 'def2', 'def3', 'arith', 'h2t', 'conseq_y', 'comp_body', 'repeti', 'dn', 'conseq_z', 'comp_init',
+               'comp_all', 'hoare_proof', 'comp_1', 'comp_2', 'invar', 'comp_3', 'dynamic_proof')
 
 
 def _slots(m, obj):
@@ -794,11 +1092,11 @@ def sheet_trees(m):
     def tree(o):
         d = _slots(m, o)
         dep, kids = d['dependency'], d['children']
-        wff = d['wff'].text
+        wff = symbol_text(d['wff'].codes())
         if not isinstance(kids, K.Instance) or not _elements(m, kids):
             return '[%s]%s' % (wff, dep)
         deps = ','.join(map(str, _elements(m, dep))) if isinstance(dep, K.Instance) else str(dep)
-        rule = d['rule_name'].text if isinstance(d['rule_name'], K.Str) else str(d['rule_name'])
+        rule = symbol_text(d['rule_name'].codes()) if isinstance(d['rule_name'], K.Str) else str(d['rule_name'])
         return '(%s) /%s{%s}/ %s' % (' '.join(map(tree, _elements(m, kids))), rule, deps, wff)
     if not sheets:
         return None
@@ -811,6 +1109,66 @@ def region_dots(rows, x0, y0, x1, y1):
     x the bit 1279 - x, as tutorial.frame_sha writes them big-endian)"""
     mask = ((1 << (x1 - x0)) - 1) << (1280 - x1)
     return sum(bin(rows[y] & mask).count('1') for y in range(y0, y1))
+
+
+def drawn(rows, text, box=(0, 0, 1280, 944), trim=True):
+    """[x, y of its first row with ink] of TEXT drawn in the held font.font
+    inside BOX, dot for dot, or None (the test's reader of the screen; OURS)"""
+    import winfb
+    font = winfb.Font(f822_of(archive()['Font/font.font']))
+    glyphs = []
+    for c in symbol_codes(text):
+        x, y, w, h, _ = font.records[c]
+        glyphs.append((w, [font.bits(x, y, w, j) for j in range(h)]))
+    width, lines = sum(w for w, _ in glyphs), []
+    for j in range(len(glyphs[0][1])):
+        v = 0
+        for w, g in glyphs:
+            v = v << w | g[j]
+        lines.append(v)
+    # TRIM: the rows with ink only (a tree's branch touches its label's cell)
+    while trim and lines and not lines[0]:
+        del lines[0]
+    while trim and lines and not lines[-1]:
+        lines.pop()
+    x0, y0, x1, y1 = box
+    mask = (1 << width) - 1
+    for y in range(y0, y1 - len(lines)):
+        for x in range(x0, x1 - width):
+            if all(rows[y + j] >> (1280 - x - width) & mask == v for j, v in enumerate(lines)):
+                return [x, y]
+    return None
+
+
+def screen(route, frames):
+    """what the 6A routes' last frames show, read with drawn/3 (OURS, for
+    the test)"""
+    if route == 'calculator':
+        # the display's formula, and the result window's word
+        return {k: [drawn(frames[k], wff, (0, 44, 222, 92)) is not None,
+                    [w for w in ('invalid', 'valid') if drawn(frames[k], w, (126, 98, 214, 128))][:1]]
+                for k, (wff, _) in (('calc_printed', CALC_PRINTED), ('calc_ours', CALC_OURS))}
+    if route == 'keyboard':
+        # the ten-key's titles as a grid: {title: [column, row]}
+        at = {c: drawn(frames['keyboard'], c, (635, 545, 760, 675), False) for c in tuple(KEYPAD) + tuple('-,.')}
+        return {c: p and [(p[0] - 646) // 32, (p[1] - 558) // 32] for c, p in at.items()}
+    if route == 'intu_type':
+        # {the tree's row: {label: its place in the text line below}}
+        rows, wff = frames['structure'], INTU_TYPE_PROOF['def3'][2].replace('~(~(P∨~P))', '~~(P∨')
+        x0 = drawn(rows, wff, (252, 460, 609, 500))
+        out = {'text': x0 is not None}
+        for i, labels in INTU_TYPE_TREE.items():
+            for t in labels:
+                p = x0 and drawn(rows, t, (252, 170 + 42 * i, 609, 200 + 42 * i))
+                out['%d %s' % (i, t)] = p and (p[0] - x0[0]) / 11
+        return out
+    last = {'hoare': HOARE_PROOF, 'dynamic': DYNAMIC_PROOF}.get(route)
+    if last:
+        # where the finished sheet has each printed judgement (the held
+        # unparser's `~~`: the finding of INTU_TYPE_PROOF's last step)
+        return {k: drawn(frames[route + '_proof'], w.replace('~(~y=x)', '~~y=x'), (6, 560, 1268, 916))
+                for k, (_, w) in last.items()}
+    return None
 
 
 def printed(m):
@@ -844,7 +1202,7 @@ def main(argv):
             r = dict(stages=list(frames), where=where(sess), dots=dots, theory=theory_files(sess.m),
                      sheet={k: region_dots(rows, *SHEET_PROOF) for k, rows in frames.items()
                             if k in SHEET_STAGES},
-                     printed=printed(sess.m), trees=sess.trees)
+                     printed=printed(sess.m), trees=sess.trees, screen=screen(route, frames))
             print('report: ' + json.dumps(r, ensure_ascii=False))
             return 0
         for w in where(sess)[:8]:

@@ -78,9 +78,22 @@ def archive():
     return _FILES
 
 
+# The analysis mode's expert menu, a cgs_temporary_menu_with_click, is read by
+# DISPEXP.ESP read_expert_analysis/3 with read/2 (HELD USAGE); none of its natures
+# here has one.  As as_input's (INFERENCE; body OURS).  In this class: in the
+# shared with_click_information it shadowed the read/2 of Kappa-II's menus,
+# which have the mixin too (2026-12-27).
+MENU_READ = ('TMPMENU.ESP', re.compile(r'(class cgs_temporary_menu_with_click has.*?temporary_window;)', re.S),
+             '\ninstance\n:read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});\n')
+
+
 def text(member):
     import espc
-    return espc.esplex.decode(archive()[member])[0].replace('\x00', '')
+    t = espc.esplex.decode(archive()[member])[0].replace('\x00', '')
+    if member == MENU_READ[0]:
+        t, n = MENU_READ[1].subn(lambda x: x[1] + MENU_READ[2], t)
+        assert n == 1, 'TMPMENU.ESP: the class moved'
+    return t
 
 
 def sources():
@@ -232,6 +245,13 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'yes': (827, 605),              # Really?'s yes (gog_esp_9_end.png)
     'etc': (959, 664),              # the Menu window's etc (gog_esp_4_start.png)
     'undo': (995, 724),             # etc's menu: undo (gog_esp_11_etc.png)
+    'analyze': (995, 692),          # etc's menu: analyze
+    'a_data': (570, 554),           # the analysis window's menu: data
+    'a_candidate': (597, 570),      #   candidate
+    'a_kessen': (620, 678),         # data's menu: linkage (gog_esp_25_data.png)
+    'a_shicho': (616, 552),         # expert's menu: shicho (gog_esp_27_expert.png)
+    'a_hokaku': (616, 568),         #   hokaku
+    'a_expert': (570, 634),         #   expert
     'setup': (970, 648),            # the setup Menu's setup (gog_esp_3_demo.png)
     'quit': (65, 120),              # the GOG menu's QUIT (gog_esp_2_cgs.png)
     'exit': (965, 680),             # the setup Menu's exit (gog_esp_9_yes.png)
@@ -303,8 +323,99 @@ SOUND = [('sound', ['click l %d %d' % POS['sound_item'], 'quiet']),
          ('s_play', ['click r %d %d' % POS['s_free'], 'quiet']),
          ('s_store', ['click l %d %d' % POS['s_store'], 'quiet']),
          ('s_file', ['click l %d %d' % POS['s_file'], 'quiet'])]
+# FGCS'88 demonstration 18 (2026-12-27): the analysis window 解析(3.0).
+# PRINTED: docs/nonlocal/lit/fgcs/1988/FGCS88jp-demo/88jDEMO18.pdf, folios
+# 18-2 (the data structure's lines), 18-3 (a ladder read, the next move of
+# five captures) and 18-4 (every candidate with its value).  Each position
+# is (black, white), read off the page image.
+FGCS88_POSITIONS = {
+    'links': ('P18 Q18 H17 Q17 R16 S16 C15 D15 G15 J15 Q15 F14 K14 O14 K13 C12 S9 H7 O7 P7 S7 B6 C6 Q6 R6 T6 '
+              'D5 H5 S5 C4 D4 R4 D3 H3 R3',
+              'O18 D17 F17 K17 M17 P17 C16 P16 F15 K15 S15 L14 P13 R13 D10 R10 C8 D6 E6 N6 O6 P6 B5 C5 E5 K5 '
+              'Q5 R5 Q4 S4 K3 Q3 S3'),
+    'capture': ('E17 F17 G17 P17 D16 L16 D15 G15 Q15 D14 Q14 E13 P13 D8 E8 C7 F7 C6 L6 C5 M5 N5 Q5 C4 M4 O4 O3 O2',
+                'N19 Q19 R19 T19 J18 O18 C17 D17 T17 E16 F16 T16 B15 E15 H15 E14 G14 P14 H13 S13 D10 C9 C8 D7 '
+                'E7 R6 R5 O5 D5 E4 L4 N4 R4 E3 H3 L3 N3 Q3 C2 N2'),
+    'values': ('B18 C17 C16 D16 F16 R16 C15 E15 F15 H15 J15 K14 B13 G13 G11 E10 C4 E4',
+               'C18 D17 E17 F17 H17 P17 E16 K16 D15 K15 D14 J14 J13 D12 C10 C7 R3')}
+# 18-4: the values drawn on the board; Q15's, explained: 包囲点評価値 16.30,
+# 地模様評価値 15.00, 合計 31.30; 局面進行度 0
+FGCS88_VALUES = dict(B19=9, C19=10, D18=36, R18=20, G17=25, L17=2, N17=2, G16=13, J16=8, N16=12, L15=5, M15=5,
+                     P15=7, Q15=31, C14=44, E14=9, H14=8, L14=40, M14=7, K13=20, M13=2, L12=2, B11=15, C11=15,
+                     J11=5, D10=53, E7=15, B5=6, Q5=18, P4=18)
+# 18-3's second figure 捕獲/逃亡: the target's chain (△), the next move (1)
+FGCS88_CAPTURES = dict(E14='F14', P14='O14', D7='E5', O5='P6')
+# 18-3's first figure シチョウ: the ladder read from black O14, {point:
+# number}, odd black, even white.  M18 is printed black with no number, and
+# 13, 23 and 29 are nowhere on the page (23 and 29 are stones the read takes
+# off again, their points printed 26 and 32)
+FGCS88_LADDER = dict(O14=1, P15=2, P16=3, O15=4, N15=5, O16=6, O17=7, N16=8, N17=9, M16=10, M15=11, M17=12,
+                     L17=14, K17=15, L18=16, K18=17, L19=18, K19=19, M19=20, N18=21, O19=22, P18=24, Q18=25,
+                     P19=26, R18=27, S19=28, S18=30, S17=31, T18=32, S16=33, T15=34, T14=35, S15=36, S14=37,
+                     R15=38, R16=39, R14=40)
+# 18-2's データ構造結線: the links of stones and edges, `-` a full line
+# (strong), `~` a dashed one (weak; DATA_S_A.ESP display_kessen/2)
+FGCS88_LINKS = '''D17~D19 F17-F19 D17-F17 C16-D17 D17-F15 F15-F17 C16~A16 C16~F15 C15~A15 C15-D15 D15-F14 F14-G15
+G15-H17 H17-H19 H17-J15 G15-J15 J15-K14 C15-C12 C12-A12 D10~A10 C8-D10 C8-A8 C8-D6 D6-E6 E5-E6 B6-A6 B6-C6 C6-D5
+D5-D4 D4-D3 C4-D4 C4-A4 D3-D1 H7-H5 H5-H3 H3-H1 B5-C5 K17-K19 K15-K17 K17-M17 M17-M19 M17-L14 K15~L14 K14-K13
+M17-O18 O18~O19 O18-P17 P18~P19 P18-Q18 Q18-Q19 Q17-Q18 Q17-R16 Q15-Q17 Q15-R16 R16-S16 S16~T16 O14~Q15 P17-P16
+P16~P13 P13-R13 R13-T13 R13~S15 S15~T15 R13-R10 R10~T10 S9-T9 S9-S7 S7-R6 S7-T6 S5-R6 S5-T6 O7-P7 P7-Q6 Q6-R6
+N6-O6 O6-P6 P6-Q5 Q5-R5 R5-S4 S4~T4 S4-S3 S3-T3 R4-R3 K5-N6 K5-K3 K3-K1 Q5-Q4 Q4-Q3 Q3-Q1'''
+COLUMNS = 'ABCDEFGHJKLMNOPQRST'
+
+
+def point(name):
+    """the board's dot of a point `Q15` (the pitch from POS tengen, hoshi)"""
+    return (385 + 34 * (COLUMNS.index(name[0]) - 9), 478 - 34 * (int(name[1:]) - 10))
+
+
+def play(which):
+    """a printed position played by the two men in turn, the shorter side
+    passing when it has no more (OURS: the page does not say how the
+    position was entered; no stone of a part of a position lacks a
+    liberty, so none is taken).  Black begins"""
+    b, w = (x.split() for x in FGCS88_POSITIONS[which])
+    out = []
+    for i in range(max(len(b), len(w))):
+        for side in (b, w):
+            if i < len(side):
+                out += ['click l %d %d' % point(side[i]), 'quiet']
+            elif i < max(len(b), len(w)) - 1 or side is b:
+                out += ['click l %d %d' % POS['pass'], 'quiet']
+    return out
+
+
+def analysis(which, *stages):
+    return (SESSION[:2] + [('play', play(which)), ('etc', ['click l %d %d' % POS['etc'], 'quiet']),
+                           ('analyze', ['click l %d %d' % POS['analyze'], 'quiet'])] + list(stages))
+
+
+def apoint(name):
+    """a point's dot on the analysis window's board (gog_esp_24_analyze.png)"""
+    return (586 + 23 * COLUMNS.index(name[0]), 458 - 23 * (int(name[1:]) - 1))
+
+
+def _at(stage, *dots):
+    return (stage, [x for d in dots for x in ('click l %d %d' % d, 'quiet')])
+
+
+VALUES = analysis('values', _at('candidate', POS['a_candidate']), _at('q15', apoint('Q15')))
+LINKS = analysis('links', _at('data', POS['a_data']), _at('kessen', POS['a_kessen']))
+
+
+def expert(item, target, tag='', show=0):
+    """expert, its menu's ITEM, the target chain's dot on the analysis board,
+    then the two questions' answers: the side to move (black :1 / white :2)
+    and `show the search? (Yes:1/No:0)`"""
+    return [_at('expert' + tag, POS['a_expert']), _at('item' + tag, POS[item]), _at('target' + tag, apoint(target), apoint(target)),   # the first click selects the window
+            ('teban' + tag, ['type 1', 'key enter', 'quiet']),
+            ('result' + tag, ['type %d' % show, 'key enter', 'quiet', 'quiet'])]
+
+
+SHICHO = analysis('capture', *expert('a_shicho', 'P14', show=1))
+HOKAKU = analysis('capture', *[x for i, t in enumerate(FGCS88_CAPTURES, 1) for x in expert('a_hokaku', t, str(i))])
 ROUTES = {'end': SESSION, 'score': SCORE, 'operation': OPERATION, 'setup': SETUP,
-          'line': LINE, 'sound': SOUND}
+          'line': LINE, 'sound': SOUND, 'values': VALUES, 'links': LINKS, 'shicho': SHICHO, 'hokaku': HOKAKU}
 
 
 def script(upto=None, route='end'):
@@ -318,6 +429,73 @@ def script(upto=None, route='end'):
         if upto in names:
             out = out[:names.index(upto) + 1]
     return out
+
+
+# what the held display draws on a board (DISPB2.ESP), kept as it is sent
+DRAWN = {'draw_number': 4, 'draw_number_stone': 5, 'put_stone': 4, 'draw_line': 7}
+
+
+def draw_log(m):
+    """-> the list of the board drawings of machine M, [selector, args..]
+    in order.  OURS, an observer: each held method runs as it is"""
+    import kl0 as K
+    log, c = [], 'cgs##display_board2'
+
+    def value(x):
+        x = K.deref(x)
+        return x if isinstance(x, (int, str)) else x.value if isinstance(x, K.Flt) else getattr(x, 'name', None)
+
+    def watched(name, n):
+        def model(m):
+            log.append([name] + [value(m.x[i]) for i in range(n - 1)])
+            co = m.lib.build(K.deref(m.x[n - 1]).cid)
+            meth = m.lib.send(co, 'instance', name, n)
+            return m.run_combined(co, meth, None)
+        return model
+    for name, n in DRAWN.items():
+        m.models[(c, 'instance', name, n)] = watched(name, n)
+    return log
+
+
+def board_name(x, y):
+    """the held board's (x, y), y from the top, as the page's `Q15`"""
+    return COLUMNS[x - 1] + str(20 - y)
+
+
+def drawn_values(rep):
+    """{point: value} of the candidate display (`candidate`)"""
+    a, b = rep['marks']['analyze'], rep['marks']['candidate']
+    return {board_name(x, y): v for k, x, y, v in (e for e in rep['drawn'][a:b] if e[0] == 'draw_number')}
+
+
+def drawn_links(rep):
+    """{{point, point}: '-' or '~'} of the linkage display"""
+    a, b = rep['marks']['data'], rep['marks']['kessen']
+    return {frozenset((board_name(*e[1:3]), board_name(*e[3:5]))): '-' if e[6] == 'solid' else '~'
+            for e in rep['drawn'][a:b] if e[0] == 'draw_line'}
+
+
+def printed_links():
+    out = {}
+    for x in FGCS88_LINKS.split():
+        k = '~' if '~' in x else '-'
+        out[frozenset(x.split(k))] = k
+    return out
+
+
+def drawn_reads(rep, tag=''):
+    """the stones a search draws, [(number, point, colour)] in order"""
+    a, b = rep['marks']['teban' + tag], rep['marks']['result' + tag]
+    return [(e[4], board_name(*e[1:3]), e[3]) for e in rep['drawn'][a:b] if e[0] == 'draw_number_stone']
+
+
+def deepest_read(rep):
+    """the longest line of the search: [(number, point, colour)]"""
+    line, best = [], []
+    for r in drawn_reads(rep):
+        line = line[:r[0] - 1] + [r]
+        best = list(line) if len(line) >= len(best) else best
+    return best
 
 
 def run(upto=None, route='end'):
@@ -345,6 +523,8 @@ def run(upto=None, route='end'):
             t.standin = True
             sess.m.lib.add(t)
     clock_model(sess.m)
+    if route in ('values', 'links', 'shicho', 'hokaku'):
+        sess.drawn, sess.drawn_at = draw_log(sess.m), {}
     if route == 'line' and not os.environ.get('SIMPOS_RS232C'):
         import serial_line
         sess.m.serial, sess.far = serial_line.gog_line(LINE_MOVES)
@@ -356,6 +536,8 @@ def run(upto=None, route='end'):
         while pending and pending[0][0] <= state['i']:
             name = pending.pop(0)[1]
             frames[name] = list(sess.dev.frame.rows)
+            if hasattr(sess, 'drawn'):
+                sess.drawn_at[name] = len(sess.drawn)
             say('stage %s' % name)
         while state['i'] < len(events):
             ev = events[state['i']]
@@ -509,6 +691,8 @@ def main(argv):
                      clock=sess.m.get_slot(__import__('kl0').ClassRef('simpos##time'), 'clock'),
                      info=info_text(sess), waits=waits(sess),
                      sounds=[p['data'].hex() for p in sess.m.sound.plays] if hasattr(sess.m, 'sound') else [])
+            if hasattr(sess, 'drawn'):
+                r['drawn'], r['marks'] = sess.drawn, sess.drawn_at
             if hasattr(sess, 'far'):
                 r['line'] = dict(sent=sess.m.serial.log, got=sess.far.got, bad=sess.far.bad,
                                  mode=sess.m.serial.mode, open=sess.m.serial.is_open)
