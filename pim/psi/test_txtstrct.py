@@ -230,8 +230,9 @@ class Session(unittest.TestCase):
     def test_display(self):
         # 表示 (ctx_system.esp display/1): str_dsp.esp draws phase 6's
         # working memory and waits; its EXIT goes back to CTX's window,
-        # where the compile command after it is taken.  No held picture of
-        # it exists: DISPLAY pins ours (RUNS-NO-ORACLE); the layout is the
+        # where the compile command after it is taken.  DISPLAY pins
+        # the text; its content is TR-806's Figure 8 (PrintedStructure), the
+        # layout the
         # held code's: sentence k on line 2k - 1 (print_one_snode/7)
         stop, r = session()
         self.assertIn('suspended', stop)
@@ -281,6 +282,75 @@ class Session(unittest.TestCase):
         self.assertEqual(highest(out['wm_phase6']), PHASE6)
         with open(WM6, encoding='utf-8') as f:
             self.assertEqual(txtstrct.wm_reduced(out['wm_phase6']), json.load(f)['wm'])
+
+
+class PrintedStructure(unittest.TestCase):
+    """TR-806 PDF p.24 (folio 23), Figure 8 「文章構造解析結果」: the Oki
+    authors' own result for the example the archive holds (the editorial of
+    1987-10-02, 1002_2; its sentences 1-1 to 1-3 are Figure 2, PDF p.18).
+    The working memory psi/txtstrct_wm6.json, which TXTSTRCT_FULL=1 derives
+    again with the held rules, is compared with it: RUNS-MATCHES (2026-12-28).
+    Injections, OBSERVED 2026-12-28 on a copy of the file, one change each:
+    a group's member lost: test_groups; an arc renamed, an arc turned round:
+    test_arcs; a sentence no longer 主張文: test_main_sentences; a part lost:
+    test_parts; a 連続 group made another kind: test_continuous_groups."""
+    PARAGRAPHS = (3, 5, 4, 4, 2, 3, 1, 1, 3, 1, 3, 3, 3, 2)
+    # a bracket the figure gives no group name (g23 to g18, g24 to g30) is in
+    # the next group named, g26 and g28
+    GROUPS = {0: '3_1 3_2', 1: '6_1 6_2', 2: '12_1 12_2', 3: '2_1 2_2', 4: '5_1 5_2', 5: '3_3 3_4',
+              6: 'g3 2_3', 7: '1_1 1_2 1_3', 8: '2_4 2_5', 9: '11_2 11_3', 10: '4_3 4_4', 11: '14_1 14_2',
+              12: '9_1 9_2', 13: '4_1 4_2', 14: '13_2 13_3', 15: 'g1 6_3', 16: 'g12 9_3', 17: 'g2 12_3',
+              18: 'g0 g5', 19: 'g6 g8', 20: 'g13 g10', 21: '11_1 g9', 22: '13_1 g14', 23: 'g7 g19',
+              24: '7_1 8_1', 25: 'g16 10_1', 26: 'g23 g18 g20', 27: 'g4 g15', 28: 'g24 g30 g22', 29: 'g21 g17',
+              30: 'g25 g29'}
+    # name, from, to (the arrow's head)
+    ARCS = """例示 2_2 2_1 / 逆接 g3 2_3 / 例示 g8 g6 / 展開 g23 g18 / 前提 g0 g5 / 補足 3_4 3_3 / 背景 4_1 4_2 /
+        前提 4_3 4_4 / 根拠 g13 g10 / 逆接 g18 g20 / 補足 5_2 5_1 / 背景 g1 6_3 / 連係 g4 g15 / 前提 9_1 9_2 /
+        補足 9_3 g12 / 前提 g16 10_1 / 逆接 g24 g30 / 補足 g9 11_1 / 背景 g21 g17 / 前提 g2 12_3 /
+        補足 g29 g25 / 連係 13_1 g14 / 背景 13_2 13_3 / 累加 g30 g22 / 前提 14_1 14_2"""
+    MAIN = '3_3 4_2 4_3 4_4 6_3 9_2 10_1 11_1 12_3 13_1 13_3 14_1 14_2'           # 主
+
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(HERE, 'txtstrct_wm6.json'), encoding='utf-8') as f:
+            nodes, cls.arcs = json.load(f)['wm']
+        cls.nodes = {n[0]: n for n in nodes}
+        # b0 and b99 stand for the text's two ends; b1.. are the sentences
+        cls.names = ['0_0'] + ['%d_%d' % (p + 1, k + 1) for p, n in enumerate(cls.PARAGRAPHS) for k in range(n)]
+
+    def name(self, node):
+        if node.startswith('gr'):
+            return 'g' + node[2:]
+        return self.names[int(node[1:])] if int(node[1:]) < len(self.names) else 'end'
+
+    def test_groups(self):
+        got = {int(k[2:]): ' '.join(map(self.name, n[2])) for k, n in self.nodes.items() if k.startswith('gr')}
+        self.assertEqual(got, self.GROUPS)
+
+    def test_continuous_groups(self):
+        # 連続, named under the group in the figure
+        got = {int(k[2:]) for k, n in self.nodes.items() if dict(n[1]).get('grp_type') == 'continuous'}
+        self.assertEqual(got, {0, 1, 2, 7, 8, 9, 23, 24})
+
+    def test_arcs(self):
+        got = set()
+        for _, p, x, y in self.arcs:
+            p = dict(p)
+            x, y = self.name(x), self.name(y)
+            if x != '0_0' and y != 'end':               # 転換 from and to the ends: not in the figure
+                got.add((p['name'],) + ((y, x) if p['direction'] == 'yx' else (x, y)))
+        self.assertEqual(got, {tuple(a.split()) for a in self.ARCS.split('/')})
+
+    def test_main_sentences(self):
+        got = [self.name(k) for k, n in sorted(self.nodes.items(), key=lambda kn: (kn[0][0], int(kn[0][1:])
+                                               if kn[0][1:].isdigit() else 0))
+               if k[0] == 'b' and dict(n[1]).get('stype0') == '主張文']
+        self.assertEqual(' '.join(got), self.MAIN)
+
+    def test_parts(self):
+        # 序論 g26, 本論1 g27, 本論2 g28, 結論 g11 make 文章
+        self.assertEqual([self.name(x) for x in self.nodes['all_sentences'][2]],
+                         ['0_0', 'g26', 'g27', 'g28', 'g11', 'end'])
 
 
 def highest(wm):

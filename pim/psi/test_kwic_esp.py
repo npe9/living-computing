@@ -427,12 +427,15 @@ class Search(unittest.TestCase):
         self.assertEqual(self.rep['dots']['results_end'], self.rep['dots']['page_right'])
 
     def test_results_drawn(self):
-        # the drawing: the words reversed, the bars and the centring mark.
-        # OBSERVED 2026-12-27 (docs/simpos/screens/kwic_esp_20-24)
+        # the drawing: the words reversed, the bars, the centring mark and,
+        # since 2026-12-28, the shade behind the headings (PRINTED, TM-644
+        # PDF p.8 fig. 3.5).  Without the shade the five were 180465, 180607,
+        # 176459, 157829, 159210 (OBSERVED; injection cwi_shade_not_drawn).
+        # OBSERVED (docs/simpos/screens/kwic_esp_20-24)
         self.assertEqual({k: self.rep['dots'][k] for k in ('search', 'next_line', 'next_page', 'page_right',
                                                            'exit_asked')},
-                         {'search': 180465, 'next_line': 180607, 'next_page': 176459, 'page_right': 157829,
-                          'exit_asked': 159210})
+                         {'search': 186088, 'next_line': 186253, 'next_page': 182329, 'page_right': 163731,
+                          'exit_asked': 165112})
 
 
 @unittest.skipUnless(have_archive(), 'the KWIC archive is not on disk')

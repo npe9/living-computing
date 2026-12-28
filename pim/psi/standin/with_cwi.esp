@@ -11,8 +11,13 @@
 % many rows and columns as the window's inside has, blanks at first.
 % OURS: the third argument of update/3 is not bound (no held use reads it);
 % the bodies; the looks drawn are reverse (bit 16), underline (17) and
-% overline (18); amikake (19-20, a shade), marker (21-22) and half size (23)
-% are NOT DRAWN: no source shows them.
+% overline (18), and since 2026-12-28 amikake (19-20, a shade).  PRINTED,
+% TM-644 PDF p.8 (folio 7) fig. 3.5: dots spread evenly behind a result's
+% heading, over its cells from the first character to the last, blanks
+% between them too, and no further.  The dots are OURS: `rough_dotted`, one
+% in eight, staggered, as the scan's blanks there are 5 to 9 in 100 dark
+% (MEASURED; solid black 89) and one in four would be too dense; and that flags 2 and 3, which no held use sets, look as 1 does.  Marker (21-22) and half size
+% (23) are NOT DRAWN: no source shows them.
 
 class with_cwi has
 
@@ -48,10 +53,11 @@ plain(S, T, I, N) :- string_element(S, I, C), and(C, 16#"ffff", D), set_string_e
 looks(_, _, N, N, _, _, _) :- !;
 looks(W, S, I, N, Y, Cw, Ch) :- string_element(S, I, C), look(C, W, I * Cw, Y, Cw, Ch),
         looks(W, S, I + 1, N, Y, Cw, Ch);
-look(C, _, _, _, _, _) :- and(C, 16#"70000", 0), !;
+look(C, _, _, _, _, _) :- and(C, 16#"1F0000", 0), !;
 look(C, W, X, Y, Cw, Ch) :-
         ( and(C, 16#"10000", 0), ! ; :draw_filled_rectangle(W, X, Y, Cw, Ch, exclusive_or) ),
         ( and(C, 16#"20000", 0), ! ; :draw_filled_rectangle(W, X, Y + Ch - 1, Cw, 1, set) ),
-        ( and(C, 16#"40000", 0), ! ; :draw_filled_rectangle(W, X, Y, Cw, 1, set) );
+        ( and(C, 16#"40000", 0), ! ; :draw_filled_rectangle(W, X, Y, Cw, 1, set) ),
+        ( and(C, 16#"180000", 0), ! ; :draw_filled_rectangle(W, X, Y, Cw, Ch, 0, rough_dotted, set) );
 
 end.
