@@ -611,8 +611,8 @@ def build():
             # 2026-12-10; the documented session's end 2026-12-26 (psi/readme/euod.md, psi/test_euod.py)
             cls = 'DONE'
             st = ('compiles whole but one held defect (3 items of wffed1.esp), held fonts converted to '
-                  'f822; no manual held: from "EUODHILOS" (OURS item) the RECONSTRUCTED top level (LOGIC '
-                  'menu, 1989 slides p106/p109), ** new ** pred, SYNTAX, the slide p105 syntax typed, save, '
+                  'f822; its manual TR-886 (read 2026-12-28) gives the RECONSTRUCTED top level, and its sessions '
+                  'match (routes guide, mylogic, types): from "EUODHILOS" (OURS item) the LOGIC menu, ** new ** pred, SYNTAX, the slide p105 syntax typed, save, '
                   'make: the held generator writes the parser, unparser and fb classes and the held '
                   'Librarian copy catalogues them (" Generated "); test parses A&(A>B) as formula, '
                   'formula1, formula2 ... success. (p105); INFERENCE_RULE, ** new **: the rule >E '
