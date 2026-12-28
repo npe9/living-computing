@@ -16,7 +16,8 @@ Labels as in `tools/agent_rules.md`.
 
 ## Verdict
 
-**RUNS-NO-ORACLE: the whole of OPERATION.e, on the default route
+**RUNS-MATCHES for the local searches (TR-720's problems, 2026-12-28, below).
+RUNS-NO-ORACLE: the whole of OPERATION.e, on the default route
 (2026-12-27).** From "CGS" in the system menu: DEMO, setup (4), start (5),
 moves (6.1), undo (6.2), both players passing and the judgement (6.3), [end]
 and [yes] (6.4), [exit] (7) and [QUIT] (8); and a game against GOG. The
@@ -62,6 +63,41 @@ routes are `end`, `score`, `operation` and `setup`.
   180.5 / 186, "white 5.5 ahead". Then "5th move black", and the demo
   waits for a click on the board (RUNS-NO-ORACLE: OPERATION.e says the
   game is over). Screen `gog_esp_10_score_pass2.png`.
+
+### The printed problems (2026-12-28)
+
+**RUNS-MATCHES: GOG's ladder search on all four printed problems, and its
+capture search on three of four, move for move.** ICOT TR-720, "The
+Specifications of GO Generation" (1991; TR-719 is the Japanese text), prints
+test positions with the number of moves each search takes. `psi/test_gog_
+search.py` puts them on the program's own look-ahead board (LABRD.ESP) and
+runs the held searches.
+
+| TR-720 | printed moves | the held code here |
+|---|---|---|
+| Fig. 5.12, Dia. 5.14 (PDF p.33, folio 32), ladders 1-4 | 30, 12, 28, 66, all captured | 30, 12, 28, 66, all captured |
+| Fig. 5.15, Dia. 5.17 (p.38, folio 37), captures 1-3 | 5, 9, 15, captured | 5, 9, 15, captured |
+| the same, capture 4 | 39, captured | captured, but in 189 to 215 moves by place and depth limit |
+| Fig. 5.16, Dia. 5.19 (p.41-42, folios 40-41), connections 1-4 | 19, 143, 6, 12 | 3, 210 (its limit, "unknown"), 6, 4: only 3 agrees |
+
+The last two rows are not pinned: the figures do not say where on the board
+the fragments lie, and this release is later than the report (below). TR-720
+itself says the connection search "is not used" (folio 40).
+
+- **FINDING: the multi-target capture (MCAPTURE.ESP) cannot work in this
+  release.** It asks `:shicho(#shicho,Obj,Ko,Tbn,Nso,[M,V])`; SHICHO.ESP:13
+  answers a list of three, `[M,V,Sf]`. All three problems of Fig. 5.19 fail
+  here (OBSERVED). A held defect, left as it is.
+- **Which release the report describes.** The parallel archive's ESP half
+  (IFS No.53): its potential patterns are TR-720's Appendix A (five pinned by
+  the test, the other ten compared by eye), and its size function and edge
+  base points Appendix D's. This archive's (No.52) are later, "Modified by
+  Sei" (POT_P_D.ESP, PLAYSLOT.ESP, which keeps the old size function as a
+  comment). Both archives differ from Appendix D in: capture limit 100 moves
+  (printed 200), family and interior boundary 1 (printed 7), the dame bonus
+  4.0 (printed 8.0) and dame base points.
+- The eye tables (SHIKATSU.ESP:1020-1036) are TR-837's Table 3.4-2 (1993,
+  PDF p.55, folio 50), row for row (read side by side, not run).
 
 ### OPERATION.e 4, 6.2, 7 and 8
 
@@ -406,6 +442,9 @@ Re-rendered 2026-12-27: the standard board's window no longer shows behind
 the big one ("The cut of a primary").
 
 ## Injections
+
+The printed problems (2026-12-28): `tools/injections/gog_search.json`, the
+table in `psi/test_gog_search.py`'s header.
 
 Gap G1 (2026-12-27), OBSERVED, `tools/injections/gog_esp.json`: the 33 entries
 of the table below re-run, all caught; four of them now fail test_score_route

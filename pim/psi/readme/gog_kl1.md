@@ -34,6 +34,14 @@ step, with GOG thinking on 4 PIMOS PEs.** One sentence of it is matched
 | 7 | [exit]: back to the GOG menu |
 | 8 | the menu's bottom left item: GOG closes its device, and PIMOS prints `End of take` and the Listener's prompt |
 
+**The printed specification** (2026-12-28): TR-837 (1993) PDF p.103 (folio 98)
+says the parallel version is built on the sequential one of fiscal 1990,
+which TR-719/720 specify. This archive's ESP half holds TR-720's own
+potential patterns and parameters (`psi/test_gog_search.py`
+`test_specification_release`; `gog_esp.md` "The printed problems").
+TR-837 Fig. 4.4-2 (PDF p.109, folio 104) and TR-718 Fig. 2 give PE 1 the managers
+and the other PEs the workers, so "at least 2 PEs" below is the design.
+
 GOG's moves in the pinned game: (16,17), (4,4), and after the undo (4,17),
 (4,4), all from its joseki book with value 230.
 
