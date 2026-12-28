@@ -12,19 +12,37 @@
    "name": "window_newline_after",
    "file": "psi/standin/standard_io_window.esp",
    "old": "drawn_line(W, Line) :- W!pane \\== 0, !, P = W!pane, line_broken(P), :put_string(P, Line);",
-   "new": "drawn_line(W, Line) :- W!pane \\== 0, !, P = W!pane, :put_string(P, Line), :new_line(P);"
+   "new": "drawn_line(W, Line) :- W!pane \\== 0, !, P = W!pane, :put_string(P, Line), :new_line(P);",
+   "expect": [
+    "test_step3o_dialogue"
+   ]
   },
   {
    "name": "pmacs_newline_after",
    "file": "psi/standin/pmacs_window.esp",
    "old": "        line_broken(B),\n        written(Window, Line);",
-   "new": "        written(Window, Line), :insert_code(B, 10), :redisplay(B);"
+   "new": "        written(Window, Line), :insert_code(B, 10), :redisplay(B);",
+   "expect": [
+    "test_alg2",
+    "test_commands",
+    "test_fig_1_goal",
+    "test_fig_2_prompt",
+    "test_frames_as_before",
+    "test_listed_differences",
+    "test_output_goes_to_the_point",
+    "test_retrieve_answers_no",
+    "test_screens",
+    "test_solver_smplx"
+   ]
   },
   {
    "name": "window_newline_on_empty",
    "file": "psi/standin/standard_io_window.esp",
    "old": "line_broken(P) :- P!col == 0, P!row == 0, !;\nline_broken(P) :- :new_line(P);",
-   "new": "line_broken(P) :- :new_line(P);"
+   "new": "line_broken(P) :- :new_line(P);",
+   "expect": [
+    "test_step3o_dialogue"
+   ]
   }
  ]
 }

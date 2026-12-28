@@ -183,3 +183,21 @@ row 10, so this site is neutral. argus `if_window.esp:496, 723` go to its own
 - Not changed: `virtual_printer` and `standard_output_text_buffer_accessor`
   (OURS, not windows: a spool file and a text buffer; open item), and the
   observer log in `psi/tcpip.py` (`wrote`, not a screen).
+
+## 4. Injections, OBSERVED (2026-12-28, tools/inject_run.py tools/injections/putl_order.json, 3/3 caught)
+
+The tests run: test_chal, test_cal_esp, test_txtstrct, test_colodex, test_boot_route.
+
+- **window_newline_after** (standard_io_window putl/2 back to the line, then
+  the newline) fails test_step3o_dialogue (the pimfep requester's frame).
+- **window_newline_on_empty** (a newline even on an empty window) fails
+  test_step3o_dialogue.
+- **pmacs_newline_after** (pmacs_window putl/2 back to newline-after) fails
+  test_alg2, test_commands, test_fig_1_goal, test_fig_2_prompt,
+  test_retrieve_answers_no, test_solver_smplx (CAL); test_listed_differences
+  (CHAL, its README's layout); test_frames_as_before and
+  test_output_goes_to_the_point (TXTSTRCT); test_screens (colodex).
+
+CAL's and CHAL's windows are pmacs windows. The full suite's screen pins
+(test_espc Window, test_mendels*, test_live) also cover the
+standard_io_window order. They were not part of this run.
