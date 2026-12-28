@@ -2286,14 +2286,9 @@ module mkStretchCore(StretchCore);
       // register, and Reference Manual printed p.150 says how many
       // there are -- "a word weight of 3", and a READ "is
       // automatically terminated when the three words scanned from
-      // the switches have been sent to the exchange".  A read asking
-      // for more than three therefore ends on the End Exception arm
-      // below, which is this model's "the unit runs out of material"
-      // (p.121) and the nearest thing the manual gives to
-      // "automatically terminated".  MCP asks for exactly three
-      // (printed p.21 line 31's "X DCW 2  CW,X LR IN,3,0"), so
-      // nothing on the boot path depends on that choice -- but
-      // something had to be chosen and this says so.
+      // the switches have been sent to the exchange".  That end is the end
+      // of a block and no End Exception; the arms above this rule's others
+      // (conBlockEnd) see to it before the capacity test.
       // WITH THE KEYBOARD ENABLED there is no such limit (2026-11-30):
       // printed p.154, "When the keyboard is enabled, a console block may
       // be of any length; the length is not defined by the unit" -- the
@@ -2319,6 +2314,20 @@ module mkStretchCore(StretchCore);
     // (location 4, printed p.126).  decks/io_address_invalid.strap.
     Bool badData = !x.untilMark && !x.zeroFill && !iplFixed
                    && (x.skip ? x.memAddr < 32 : !exchangeMay(x.memAddr));
+    // THE INITIAL-START SIGNAL, printed p.126 step 5 (the note at the final arm).
+    function Action iplStarts();
+      action
+        if (iplActive) begin
+          pcReg     <= {iplEntry, 1'b0};
+          iplActive <= False;
+          if (iplHold) begin
+            iplHold <= False;
+            // Whatever the instruction buffers hold is the old program's.
+            branchSeq <= branchSeq + 1;
+          end
+        end
+      endaction
+    endfunction
     // A LOAD THAT ENDS OTHERWISE than by the initial-start signal: the machine
     // stays stopped until the key is pressed again (printed p.126).
     function Action iplFails();
@@ -2371,6 +2380,28 @@ module mkStretchCore(StretchCore);
           remaining: (n.count == 0) ? 19'h40000 : zeroExtend(n.count),
           suppressEop: x.suppressEop, skip: (n.skip == 1),
           untilMark: x.untilMark, zeroFill: x.zeroFill, fresh: False, badFill: x.badFill };
+      end
+    end else if (kind == DevConsole && !x.isWrite && x.devIdx == 3
+                 && !ioDev.consoleKbdInUse()) begin
+      // THE THREE SWITCH WORDS ARE THE BLOCK, with the keyboard not enabled
+      // (printed p.150, p.154), and here the count is not used up.  Figure 36
+      // (printed p.109): "End operation" with the multiple flag off -- an
+      // ordinary end, not the End Exception given until 2026-12-28 -- and
+      // "Restart and continue" with it on, "subsequent reading is limited to
+      // repeated scanning of the console switches".
+      // decks/io_console_read_block.strap.
+      ControlWord cw = ioDev.readChanCW(x.ch);
+      if (cw.multiple == 1) begin
+        let r = x;
+        r.devIdx = 0;
+        ioPending <= tagged Valid r;
+      end else begin
+        if (!x.suppressEop) cw.eop = 1;
+        cw.seop = 0;
+        ioDev.writeChanCW(x.ch, cw);
+        ioDev.consoleReadEnded();
+        ioPending <= tagged Invalid;
+        iplStarts;
       end
     end else if (x.devIdx >= capacity) begin
       // "the unit runs out of material" (p.121): End Exception, not
@@ -2751,6 +2782,7 @@ module mkStretchCore(StretchCore);
         cw.seop = 0;   // completion, as rl_io's other terminal arms
         ioDev.writeChanCW(x.ch, cw);
         ioPending <= tagged Invalid;
+        iplStarts;
       end else if (conEnd && cw.multiple == 0) begin
         // Figure 36, printed p.109, end of block with the multiple flag off:
         // "End operation", whatever the count and the chain flag.
@@ -2881,15 +2913,7 @@ module mkStretchCore(StretchCore);
         // "X IPL BS  BD,X BEGIN  -DISABLE AND START IPL".  Modelling
         // the true rule needs the EX subject-swap in mkEBox.resume()
         // and buys nothing until a program breaks the requirement.
-        if (iplActive) begin
-          pcReg     <= {iplEntry, 1'b0};
-          iplActive <= False;
-          if (iplHold) begin
-            iplHold <= False;
-            // Whatever the instruction buffers hold is the old program's.
-            branchSeq <= branchSeq + 1;
-          end
-        end
+        iplStarts;
       end else begin
         ioDev.writeChanCW(x.ch, cw);
         ioPending <= tagged Valid IoXfer {

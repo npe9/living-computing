@@ -420,6 +420,16 @@ impl Machine {
         let mut bad_fill = false;
         loop {
             let mut cw = self.io.cw(x.dev);
+            if x.dev == CONSOLE && !x.write && x.at >= 3 && cap == 3 {
+                // The three switch words are the block when the keyboard is
+                // not enabled (p.150): an ordinary end, or with the multiple
+                // flag "repeated scanning" (Figure 36, p.109).
+                if cw.get(MULTIPLE) { x.at = 0; continue; }
+                if !x.seop { cw.put(CW_EOP, true); }
+                cw.put(CW_SEOP, false);
+                self.io.cw[x.dev] = cw;
+                return Ok(());
+            }
             if x.at >= cap {
                 // End of the medium: EE.
                 if x.write && !(x.dev == TAPE && x.fill) { cw.set_addr(cw.addr() + 2); }

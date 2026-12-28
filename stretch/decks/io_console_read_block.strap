@@ -1,0 +1,38 @@
+! A CONSOLE READ WITH THE KEYBOARD NOT ENABLED IS THREE WORDS, AND NO EXCEPTION.
+! docs/refman_ledger.md F3.  Reference Manual, read in the page images.  Printed p.150
+! (PDF 153): "A READ instruction received by the console with the keyboard not enabled
+! is automatically terminated when the three words scanned from the switches have been
+! sent to the exchange."  Printed p.154 (PDF 157) has the console limit the block to the
+! three words.  Figure 36 (printed p.109): the end of a block with the count not zero
+! ends the operation, with the multiple flag off, and restarts it with the flag on;
+! printed p.150: "in the multiple-block mode subsequent reading is limited to repeated
+! scanning of the console switches".  Printed p.115's causes of End Exception have no
+! such case.
+!   A  READ of 8: the control word, address BUF+3, count 5, Ready and EOP alone
+!   B  the same under SEOP: Ready alone
+!   C  READ of 5 with the multiple flag: count 0, EOP
+!   D1-D5  what C stored: switches 0, 1, 2, 0, 1
+! OBSERVED.  Before the fix (2026-12-28), on the model: A and B had EE and no Unit
+! Ready; C ended after three words with EE, EOP and a count of 2; D4 and D5 were not
+! stored. The emulator gave the same.  INJECTION, OBSERVED on the model: the multiple
+! flag ignored at the end of the three words -> C, D4, D5.
+        SLC, (8)4100.0
+START   BD, $+.32
+        RD, 17.32, CW8
+        CCW, 17.32, A
+        REL(SEOP), 17.32
+        RD(SEOP), 17.32, CW8
+        CCW, 17.32, B
+        REL(SEOP), 17.32
+        RD, 17.32, CWM
+        CCW, 17.32, C
+PASS    BEW, $
+        SLC, (8)4240.0
+CW8     CW(CR), 4096.0, 8, 0
+CWM     CW(CD), D1, 5, 0
+        SLC, (8)4300.0
+A       DD(BU,64), 0
+B       DD(BU,64), 0
+C       DD(BU,64), 0
+D1      DD(BU,64), 0, 0, 0, 0, 0
+        END, START
