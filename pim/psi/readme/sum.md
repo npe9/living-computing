@@ -20,6 +20,17 @@ Labels as in `tools/agent_rules.md`.
 
 ## Verdict
 
+**2026-12-28: the importance evaluation RUNS-MATCHES.** The held samples CRAY
+and COMPUTER hold, after their text, the analysis and the values `eval/3` that
+a PSI gave them (seen when TM-751's worked article was looked for in the
+archive: its Fig. 6 is CRAY, the names blanked). `:eval` run again here on that
+analysis gives every one of the 20 and 23 values (`--session evaluate --text
+CRAY`, test_saved_evaluation). IF1000 holds values with no analysis, all 0; here
+each is 1, as the held first_sentence/2 gives (test_evaluation_is_made_again).
+The analysis itself (テキスト解析) has no oracle still: next section.
+
+What follows is the verdict before it.
+
 **RUNS-NO-ORACLE. The Summarizing Program's analysis and the importance
 evaluation run to `> Success !!` on the sample GOLF, by a route that
 needs one OURS file per text (open decision 1). The Man-machine
@@ -40,6 +51,43 @@ against the menu the held top_menu.v32 draws. They differ in small ways
 the second column's order), so the archive's MAN is of an earlier
 version than its code (INFERENCE).
 
+## The papers (2026-12-28)
+
+TM-415 (1987), TM-428 and TM-429 (1988), TM-637 (1988) and TM-751 (1989), read
+as page images, describe four states of a program that changed; the held one
+is the archive's v3.2 (1992).
+
+- **How importance is scored.** Three papers, three rule sets, none of them the
+  held default one:
+  - TM-428 Fig. 4 (PDF p.3): seven rules added up (first of a paragraph +1;
+    the longest path of links; the links; the links that point to it; the
+    largest frame +1; a new fact +1; a word the user names +999), Table 1 an
+    example for 11 sentences;
+  - TM-751 §4.1 (PDF pp.13-16): E = sum of W_i E_i over seven rules, rule 1 the
+    sentences that depend on it at n links, weighted (1/2)^(n-1); Table 5 and
+    Fig. 15 give CRAY's 19 sentences (16.50, 9.00, 2.00, ...);
+  - held `cog_eval.v32` (`eval_all2/1`, not on MAN's route) is nearest TM-637
+    and TM-751 (frequent, important and emphatic words, embedded sentences -1,
+    links, anaphora, fact or opinion), with its own weights;
+  - held `evaltest.v32`, which MAN's `:eval(#cogito_v32##eval)` runs, adds
+    four: 1 for a sentence with a unit, the number of links to it, and two
+    that are 0. This is what the samples' saved values are.
+  So TM-751's Table 5 cannot be an oracle for the held code: CRAY's saved
+  values are 8, 5, 2, 4, 3, 3 ... for 20 sentences.
+- **The analysis does not give the saved one.** テキスト解析 run here on CRAY
+  gives 35 coherence links; the file has 26, and 3 are the same. The relation names
+  differ too (接続 there, 文内連続 / 文外連続 in the held coherence.v32), so the
+  file's analysis was made by an older version (INFERENCE). Not a
+  mismatch of ours that can be told apart; TM-751 Fig. 13 differs from both.
+- **The windows.** TM-429 (PDF pp.1-2) shows the 1988 interface: a main menu of
+  summary editor, shallow and deep processing, and a table editor with four
+  windows (table_menu, canvas, information, text). None is the held
+  you_edit.v32's, and gen_menu_win is not named: the rebuilt windows
+  (`sum_esp/`) stay as they are, their look OURS.
+- **The intermediate language**: TM-751 Fig. 3 (PDF p.23) gives meaning/4's form,
+  `meaning([concept,id], relation, [concept,id], [paragraph, sentence, simple
+  sentence, word])`, that of the held .mea files.
+
 ## The sessions (`python3 -I psi/sum.py run --session S [--route con]`)
 
 Each is started as MAN.j says: "デバッガから次のように入力する", the system
@@ -53,6 +101,7 @@ text). About 10 s each.
 | `extract`, con route | 1 (2) (a)-(d) | load, 3.未知語の抽出 (GOLF.dic written empty: every word known), 4.世界知識未登録語の抽出 | **unbound receiver** in michigo.v32 (held slip, FINDING 1) |
 | `analyse`, held route | 1 (2) (f) | load: `TextName>GOLF` | the load asks `TextName>` again: no `GOLF.con` is held (open decision 1) |
 | `edit`, con route | 2 (1)-(2), the 操作例 | the text named, 解析, 評価, 要約箇所表示, borderline 4, 印刷, 切り替え, 印刷, 切り替え, 終了 (2026-12-27) | **none**: `> Success !!` |
+| `evaluate`, con route | 1 (2) (j) | load, 終了, `:eval` on the analysis the file holds (`--text CRAY`, COMPUTER, IF1000; 2026-12-28) | **none**: `> Success !!` |
 | `wkm` | 3 (1)-(3) | `:new(#main,Obj),:summary(Obj,wk,100,0),...`, then 終 | **none**: the editor ends, the debugger answers `> Success !!`, `:backup(#backup_wk)` has written `wk.bak` (260 lines). The system window MAN 3 (3) then names ("Save All asserted predicates") is not drawn (OURS gap, open decision 7) |
 
 What the analysis does (con route, measured, the test pins it):
@@ -285,4 +334,10 @@ H = test_held_route, C = test_compile, K = test_focus_pro_kept):
   turning_menu_not_a_menu        test_wkm
   dynamic_source_not_seeded      A, test_wkm
   wkm_end_not_clicked            test_wkm
+```
+
+2026-12-28 (the importance evaluation), 1 of 1 caught, OBSERVED:
+
+```
+  evaluation_drops_a_link_kind   A, test_saved_evaluation
 ```
