@@ -7712,8 +7712,13 @@ function ActionValue#(IoOutcome)
           end
           3'b100: // CCW (Copy Control Word): no EOP indication given
                    // (p.122), so the control word here is left alone.
-            if (protViolates(st, effA2)) ind = setBit(ind, ind_DS, 1);
-            else st.writeWord(effA2, packControlWord(io.readChanCW(chAddr)));
+            // THE STORE IS MADE IN A PROTECTED AREA TOO, and DS stays off
+            // (2026-12-28): printed p.112, "The data-store and data-fetch
+            // indicators are never turned on by an input-output operation.
+            // Address monitoring is not effective on input-output
+            // operations"; p.122's own list for this instruction has no DS.
+            // decks/io_ccw_protected.strap.
+            st.writeWord(effA2, packControlWord(io.readChanCW(chAddr)));
           3'b000, 3'b001: begin // RD, W
             // THE CONSOLE IS WRITE-ONLY HERE, AND THAT IS A KNOWN
             // DEVIATION rather than a modelling choice.  Reference

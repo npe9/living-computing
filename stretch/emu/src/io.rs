@@ -242,7 +242,7 @@ impl Machine {
             if base == 0b101 && seop { return; }
             if base != 0b100 { d.ind.put(UNRJ, true); return; }
             let a2 = self.ea18(addr2, i2);
-            if self.violates(a2) { d.ind.put(DS, true); } else { self.wr.push((a2, 0)); }
+            self.wr.push((a2, 0));
             return;
         };
         let a2 = self.ea18(addr2, i2);
@@ -319,7 +319,7 @@ impl Machine {
                 if !cw.get(READY) && dev != TAPE && self.differs("COPY CONTROL WORD gives Unit Ready as the unit is (p.107); the model gives what the last control word from storage had") {
                     cw.put(READY, true);
                 }
-                if self.violates(a2) { d.ind.put(DS, true); } else { self.wr.push((a2, cw.0)); }
+                self.wr.push((a2, cw.0)); // address monitoring is not for I/O (p.112)
                 return;
             }
             0b000 | 0b001 => {

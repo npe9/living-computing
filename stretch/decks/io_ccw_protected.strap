@@ -1,0 +1,87 @@
+! ADDRESS MONITORING DOES NOT APPLY TO INPUT-OUTPUT, COPY CONTROL WORD
+! included.  docs/completion_plan.md 1b item 2.  Reference Manual printed p.112
+! (PDF 115, read in the page image), programming note under Address Invalid:
+!   "The data-store and data-fetch indicators are never turned on by an
+!   input-output operation.  Address monitoring is not effective on input-output
+!   operations, and data can be read into and written from the protected core
+!   storage area ... Similarly, all control words, including the first one
+!   specified by the input-output instruction, can be fetched from any existing
+!   core storage location, except locations 0 through 31."
+! Printed p.122, COPY CONTROL WORD, "Indicators: Exchange Check Reject (EKJ)."
+! So the store is MADE, and DS stays off.
+!
+! The system is enabled and PROT to ABOVE is protected throughout.  Channel 35 is
+! the console, with its switch words 0x1111, 0x2222 and 0 (the third's last byte
+! is the console's own, printed p.156).
+!   A   COPY CONTROL WORD into PROT, seen after disabling: stored, Unit
+!       Ready (bit 18) alone
+!   B   how many times DS or DF was seen: 0
+!   C-D READ of the switches with its CONTROL WORD in the protected area and its
+!       DATA there: the first two words
+!   E   the control: ST into PROT+4 IS stopped, and DS's routine runs: 1
+!   F   and PROT+4 keeps its -1
+!
+! OBSERVED.  Before the fix (2026-12-28), on the model: A all ones, B 1, E 2 (the CCW's
+! DS and the ST's); C, D and F passed. The emulator gave the same.
+! INJECTION, OBSERVED on the model: DS set again by the CCW, the store made -> B (1), E
+! (2).
+        SLC, (8)4100.0
+START   BD, $+.32
+        LVI, $X13, TBL
+        SV,  $X13, $IA
+        LVI, $X13, PROT
+        SV,  $X13, $LB
+        LVI, $X13, ABOVE
+        SV,  $X13, $UB
+        BBZ, 3.57, $+1.0                ! control bit 0: PROT to ABOVE is protected
+        BE,  $+.32
+        CCW, 17.32, PROT
+        NOP
+        NOP
+        RD(SEOP), 17.32, CWP
+        NOP
+        NOP
+        L(BU,64), CNT
+        ST(BU,64), B
+        L(BU,64), B
+        ST(BU,64), PROT+4.0             ! the control: DS
+        NOP
+        NOP
+        BD,  $+.32
+        L(BU,64), CNT
+        ST(BU,64), E
+        L(BU,64), PROT
+        ST(BU,64), A
+        L(BU,64), PROT+1.0
+        ST(BU,64), C
+        L(BU,64), PROT+2.0
+        ST(BU,64), D
+        L(BU,64), PROT+4.0
+        ST(BU,64), F
+PASS    B, $
+
+        SLC, (8)4200.0
+PROT    DD(BU,64,8), (8)1777777777777777777777
+        DD(BU,64,8), (8)1777777777777777777777
+        DD(BU,64,8), (8)1777777777777777777777
+        DD(BU,64,8), (8)1777777777777777777777
+        DD(BU,64,8), (8)1777777777777777777777
+CWP     CW(CR), PROT+1.0, 3, 0
+ABOVE   DD(BU,64), 0
+
+        SLC, (8)4300.0
+A       DD(BU,64), 0
+B       DD(BU,64), 0
+C       DD(BU,64), 0
+D       DD(BU,64), 0
+E       DD(BU,64), 0
+F       DD(BU,64), 0
+CNT     DD(BU,64), 0
+
+        SLC, (8)4400.0
+TBL     NOP
+        SLC, (8)4423.0
+        M+1(BU,64), CNT                 ! entry 19, DS
+        SLC, (8)4424.0
+        M+1(BU,64), CNT                 ! entry 20, DF (its mask bit is 0 anyway)
+        END, START

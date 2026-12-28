@@ -5831,6 +5831,9 @@ run "REWIND: not ready, UNRJ, then ready with a channel signal; REWIND AND UNLOA
 run "EKJ vs UNRJ: which channels are installed, 32-63 and the disk (Ref. Man. pp.111, 112, 123, 159)" ./run_program.sh ../decks/io_exchange_reject.strap StretchIoRejectTb \
     "T1:0o2100=2" "T2:0o2101=2" "T3:0o2102=4" "T4:0o2103=4" "T5:0o2104=4" "T6:0o2105=4" "T7:0o2106=4" "T8:0o2107=0" \
     "T9:0o2110=0" "T10:0o2111=4" "T11:0o2112=0xffffffffffffffff" "T12:0o2113=0"
+run "COPY CONTROL WORD into protected storage: stored, no DS; READ through it too (Ref. Man. pp.112, 122)" ./run_program.sh ../decks/io_ccw_protected.strap StretchCcwProtTb \
+    "CSW=0,0x1111" "CSW=1,0x2222" "A:0o4300=0x200000000000" "B:0o4301=0" "C:0o4302=0x1111" "D:0o4303=0x2222" \
+    "E:0o4304=1" "F:0o4305=0xffffffffffffffff"
 # EXCHANGE CHECK REJECT, which was declared in StretchTypes.bsv and
 # raised nowhere.  The Reference Manual's rule is exact: "an
 # unavailable channel is one that is NOT INSTALLED in the particular
