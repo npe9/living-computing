@@ -75,8 +75,10 @@ import fuzclust  # noqa: E402
 
 LIMIT = 300      # s for the whole session (15 s, 2026-12-26)
 
+# same_yes re-pinned 2026-12-28 (148299 -> 149610): putl/2 writes its newline first
+# (docs/simpos/putl_order.md; get_obj.grape:122 putl(Message) then putc(#">"))
 DOTS = {'same_1': 149805, 'same_1_next': 151716, 'same_2': 152787, 'same_2_next': 147266,
-        'same_yes': 148299, 'att': 154925, 'att_1': 155755, 'att_1_next': 155672,
+        'same_yes': 149610, 'att': 154925, 'att_1': 155755, 'att_1_next': 155672,
         'att_2': 158195, 'att_3': 159848, 'att_4': 160357, 'att_2_next': 151575,
         'att_yes': 141572, 'ism': 148825, 'ism_1a': 146618, 'ism_1b': 147781, 'ism_drop': 152600,
         'ism_drop_do': 148528, 'ism_2a': 149915, 'ism_dep': 154646, 'ism_dep_do': 149783,

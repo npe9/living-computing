@@ -136,7 +136,7 @@ PHASE6 = (30, 133, 31, 27)   # (highest gr, highest arc, distinct gr, distinct a
 DISPLAY = '8b14568abe430e5b2f42b82cdc2a75a4'   # md5 of the 77 lines (screens txtstrct_7, _8)
 SENTENCES = 38
 SENTENCE = re.compile('[主\u3000][\u3000０-９][０-９]＿[０-９]')
-FRAMES = 'e030d3660ebfb15884d0ff13896deed8'
+FRAMES = '1bbaf94c4e464792c0f8dddc1da56724'   # re-pinned 2026-12-28: putl/2 writes its newline first (docs/simpos/putl_order.md)
 _RUN = {}
 
 
@@ -509,13 +509,16 @@ class Window(unittest.TestCase):
 
     def test_next_line_makes_the_line(self):
         # str_dsp.esp:489-508: sentence k on line 2k - 1 by goto_beginning
-        # and 2k - 2 next_line/1, one line written each time.  It succeeds
-        # once (what the held clauses fail back into must not add lines)
+        # and 2k - 2 next_line/1, one line written each time, as the held
+        # print_node/5 writes it: putf/2 of the text, then putl(Pmacs,"")
+        # (the same newline in either putl/2 order).  It succeeds once (what
+        # the held clauses fail back into must not add lines)
         for y, s in ((0, 'p'), (2, 'q'), (4, 'r')):
             self.send(self.ed, 'goto_beginning')
             for _ in range(y):
                 self.assertIsNotNone(self.send(self.ed, 'next_line'))
-            self.send(self.w, 'putl', self.string(s))
+            self.send(self.w, 'putf', self.string(s))
+            self.send(self.w, 'putl', self.string(''))
         self.assertEqual(self.text(), 'p\n\nq\n\nr\n')
         for place in ('goto_beginning', 'goto_end'):
             self.send(self.ed, place)
@@ -556,7 +559,9 @@ class Window(unittest.TestCase):
         self.send(self.w, 'putc', espc.jis_code('2'))
         self.send(self.w, 'putb', self.string('345'), 1)
         self.send(self.w, 'putl', self.string('4'))
-        self.assertEqual(self.text(), 'ab1234\n\ncd\n')
+        # putl/2 writes its newline first (docs/simpos/putl_order.md): `4`
+        # starts a line of its own, none at the buffer's start
+        self.assertEqual(self.text(), 'ab123\n4\ncd')
 
     def test_frames_as_before(self):
         # output at the end of the text, scrolling: after each of 60 steps

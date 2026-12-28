@@ -184,11 +184,11 @@ class Session(unittest.TestCase):
         # not exist." (editor_lib.esp load_system_main/6)
         self.assertEqual(rep['dots'], {'menu': 124316, 'papyrus': 158722, 'load': 159373,
                                        'name': 160735, 'theorem': 164170,
-                                       'type_class': 164385, 'ext_class': 163590,
-                                       'type_a': 163566, 'type_b': 164410,
-                                       'goal_select': 164410, 'prover': 163723,
-                                       'prover_do_it': 165440, 'extract': 165914,
-                                       'execute': 166265})
+                                       'type_class': 164864, 'ext_class': 163590,
+                                       'type_a': 163762, 'type_b': 164676,
+                                       'goal_select': 164676, 'prover': 164201,
+                                       'prover_do_it': 165783, 'extract': 165914,
+                                       'execute': 166743})
         # 2026-12-14 (the Pmacs follow-ups, pmacs.md §9.6 (d)): prover_do_it,
         # extract and execute +48 each, the press mark `*` before goal 1
         # drawn (pmacs_window refresh/1 now redisplays the proof buffer the
@@ -249,13 +249,15 @@ class Session(unittest.TestCase):
             'menu': 124316, 'papyrus': 158722, 'definition': 168116, 'macro_mode': 168038,
             'macro_compile': 163384, 'macro_file': 164627, 'macro_user': 165039,
             'macro_class': 165802, 'macro_nature': 166692, 'macro_done': 169402,
-            'type_mode': 167748, 'type_file': 170266, 'type_macro': 171235,
-            'type_done': 169351, 'ext_mode': 170566, 'ext_file': 171128, 'ext_done': 169351,
+            'type_mode': 167748, 'type_file': 170266, 'type_macro': 171678,
+            'type_done': 169351, 'ext_mode': 170566, 'ext_file': 171540, 'ext_done': 169351,
             'definition_exit': 161027, 'setup': 159352, 'setup_default': 165609,
             'setup_logic': 165013, 'setup_do_it': 158722, 'load': 159373, 'name': 160735,
-            'theorem': 164170, 'type_class': 164385, 'ext_class': 163590, 'type_a': 163566,
-            'type_b': 164410, 'goal_select': 164410, 'prover': 163723,
-            'prover_do_it': 165440, 'extract': 165914, 'execute': 166265})
+            'theorem': 164170, 'type_class': 164864, 'ext_class': 163590, 'type_a': 163762,
+            'type_b': 164676, 'goal_select': 164676, 'prover': 164201,
+            'prover_do_it': 165783, 'extract': 165914, 'execute': 166743})
+        # 2026-12-28: putl/2 writes its newline first (docs/simpos/putl_order.md):
+        # type_macro, ext_file and type_class..execute (both routes) re-pinned
         # 2026-12-14: the press mark `*` drawn (+48), as on the start route
         # examds, 2026-12-27 (standard_choice_window.esp reads the create
         # option title(T)): setup_default 165163 -> 165609, setup_logic
