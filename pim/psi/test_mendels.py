@@ -642,8 +642,9 @@ INSTRUCTIONS = 10306138
 SCRIPTED = 106
 # the tape's end frame: the drive's last stop, `WAR: TSL graph data not
 # exist` in the system window and the tsl phase again
-# (test_mendels_drive.OK_FRAME)
-TAPE_FRAME = ('349bbe88015299702c5dd9a111ba5646f6ace79f4b8b1c22a6621c0a0e4caa06', 156059)
+# (test_mendels_drive.OK_FRAME; re-pinned 2026-12-28 with doc.json's
+# result.screen: putl/2 writes its newline first, docs/simpos/putl_order.md)
+TAPE_FRAME = ('b7b9eea07363f8a877584e7af5d46fbc81ed8d7955325fb97a4b59790ea2ff4e', 156501)
 TAPE_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_ok.png')
 # the manual step the tape's drive reaches (test_mendels_drive.OK)
 TAPE_STEP = ('manual.j:265', '§4 (3) 《定理証明による同期部の作成（ｔｓｌフェーズ）》 [6] タブロー法実行が終了するとメニューが'
@@ -1745,7 +1746,8 @@ end."""
     # menu drawn in the font disc gives it (set_font/2 and label_font,
     # system_data.esp:86-87: kanji_16), 16-dot cells, so 356 x 94, not
     # 246 x 84 in test_11 with its kanji boxed; the clicks' rows unchanged
-    DISC_FRAME = ('962d50f4bc7a3a421a4c63a162a70c81921242022e148339c195815aa6be8e60', 120290)
+    # (and 2026-12-28: putl/2 writes its newline first, docs/simpos/putl_order.md)
+    DISC_FRAME = ('5f924ecd15abd0fa4748efcd8e92c18001fd13d6b1f9afe1c3c79bf5b7ff80f7', 120290)
 
     def test_methods(self):
         # the methods no run above reaches, on MENDELS's own `Change phase
@@ -2174,10 +2176,12 @@ end.
         return stop, m
 
     SCREENS = os.path.join(HERE, '..', 'docs', 'simpos', 'screens')
-    # frames: (sha256 of the PBM, set dots), OBSERVED 2026-11-27; committed
+    # frames: (sha256 of the PBM, set dots), OBSERVED 2026-11-27 (SYS_FRAME
+    # re-pinned 2026-12-28: putl/2 writes its newline first,
+    # docs/simpos/putl_order.md); committed
     # as docs/simpos/screens/mendels_inferior_titles.png, mendels_title.png
     MED_FRAME = ('84d247521e221af6dd4a20266d809e8a73bac19534ba2ecbe8780613068a403e', 124659)
-    SYS_FRAME = ('7d621bb6ee0305dbac7b656452c249a31ef2b099ee62ef65967dfc3b769b9236', 124282)
+    SYS_FRAME = ('e20c577a6a49293e2fc1ff42623584b725e371dbfd413cd3d3772018fc0994fa', 124915)
     TITLE_FRAME = ('6f8aef8efeca7a3b6a58882155ae34ab3b5f3e8c28dd1e979cceced023586772', 174605)
 
     def check_frame(self, m, want, png_name):
