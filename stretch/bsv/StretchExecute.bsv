@@ -7497,6 +7497,12 @@ function ActionValue#(IoOutcome)
       end else begin
         case (base)
           3'b010: begin // CTL (Control)
+            // Printed p.120 (PDF 123): "The code specifying the control
+            // function appears in the rightmost byte of the address, bits 42
+            // through 49.  Only this byte is sent to the unit; the rest of the
+            // right effective address is ignored."
+            // decks/io_control_codes.strap.
+            Bit#(8) ctlCode = effA2[7:0];
             if (consoleCh) begin
               // THE OPERATOR'S CONSOLE HAS FOUR CONTROL FUNCTIONS and
               // Reference Manual printed p.150 lists all of them:
@@ -7523,29 +7529,40 @@ function ActionValue#(IoOutcome)
               // immediately upon the initiation of the operation, even
               // though the striking of the gong takes place some time
               // later" -- so nothing here waits.
-              case (effA2)
-                18'o16, 18'o17, 18'o116, 18'o177: begin
+              case (ctlCode)
+                8'o16, 8'o17, 8'o116, 8'o177: begin
                   acceptControl();
                   io.consoleControl(truncate(effA2));
                 end
                 default: programCheck();
               endcase
             end else if (!tapeCh) begin
-              // An installed unit with no control function this model
-              // knows.  p.113's EPGK, not OP -- see programCheck.
-              programCheck();
+              // THE CARD READER'S CODES (printed p.139): 016 and 017 Reserved
+              // Light Off and On, 057 ECC Mode, 116 Check Light On, 157
+              // No-ECC Mode.  THE PRINTER'S (p.145): 016, 017, 116.  Accepted
+              // with their EOP; the lights and the ECC mode are NOT MODELLED
+              // (no program can see the lights, and no ECC column is on the
+              // model's cards).  Any other code, and every code for the disk
+              // (p.159), is p.113's EPGK, not OP -- see programCheck.
+              Bool standard = case (ctlCode)
+                                8'o16, 8'o17, 8'o116: (readerCh || printerCh);
+                                8'o57, 8'o157:        readerCh;
+                                default:              False;
+                              endcase;
+              if (standard) acceptControl();
+              else programCheck();
             end else begin
               // p.111: CONTROL's right effective address carries a
               // raw function code, NOT a core-storage word address
-              // -- effA2 here is that code as-is (strap_asm.py's
+              // -- ctlCode here is that code as-is (strap_asm.py's
               // IO_OP branch deliberately skips the >>6 word-address
               // conversion for CTL/LOC; see its own comment).
-              case (effA2)
-                18'o136, 18'o137: begin // REWIND / REWIND AND UNLOAD
+              case (ctlCode)
+                8'o136, 8'o137: begin // REWIND / REWIND AND UNLOAD
                                           // (p.132) -- see StretchIO.bsv
                                           // for what differs after it.
                   io.setTapePos(0);
-                  io.tapeRewind(effA2 == 18'o137);   // not ready; 136: then ready, with CS
+                  io.tapeRewind(ctlCode == 8'o137);   // not ready; 136: then ready, with CS
                   ControlWord cw = io.readChanCW(chAddr);
                   if (!seop) cw.eop = 1;
                   io.writeChanCW(chAddr, cw);
@@ -7568,9 +7585,9 @@ function ActionValue#(IoOutcome)
                 // mode before every tape WRITE: the output EOJ's $W on CT11
                 // ended in EPGK (tests/check_bss_mcp_go.py, stage 7;
                 // decks/io_tape_control_modes.strap).
-                18'o16, 18'o36, 18'o37, 18'o56, 18'o57, 18'o156, 18'o157:
+                8'o16, 8'o36, 8'o37, 8'o56, 8'o57, 8'o156, 8'o157:
                   acceptControl();
-                18'o117: begin // WRITE TAPE MARK (p.132, PDF 135, read in
+                8'o117: begin // WRITE TAPE MARK (p.132, PDF 135, read in
                   // the ink): "A standard tape mark (0001111) denoting
                   // end of file is written on tape."  Under the page's
                   // general rule it ends with EOP unless it is SEOP.
@@ -7602,7 +7619,7 @@ function ActionValue#(IoOutcome)
                     suppressEop: seop, skip: False, untilMark: False,
                     zeroFill: True, fresh: True, badFill: False };
                 end
-                18'o176: begin // BACKSPACE BLOCK (p.132)
+                8'o176: begin // BACKSPACE BLOCK (p.132)
                   ControlWord cw = io.readChanCW(chAddr);
                   if (io.tapePos() == 0) begin
                     // "the tape cannot be moved... beyond the load
@@ -7616,7 +7633,7 @@ function ActionValue#(IoOutcome)
                   end
                   io.writeChanCW(chAddr, cw);
                 end
-                18'o77: begin // SPACE FILE (p.132): "forward past a
+                8'o77: begin // SPACE FILE (p.132): "forward past a
                   // tape mark; EE and EOP given".
                   //
                   // THIS IS A TRANSFER, NOT A JUMP, and that is the

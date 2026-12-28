@@ -282,7 +282,12 @@ impl Machine {
             d.io = Some(Xfer { dev, write, mem: 0, at, left, seop, skip: false, until_mark, fill, ipl: None })
         };
         match base {
-            0b010 => match (dev, a2) {
+            // "Only this byte is sent to the unit" (p.120): bits 42-49.
+            0b010 => { let a2 = a2 & 0xff; match (dev, a2) {
+                // The card reader's codes (p.139) and the printer's (p.145):
+                // lights and modes that change nothing here.
+                (READER | PRINTER, 0o16 | 0o17 | 0o116) | (READER, 0o57 | 0o157) =>
+                    cw.put(CW_EOP, cw.get(CW_EOP) || !seop),
                 (CONSOLE, 0o16 | 0o17 | 0o116 | 0o177) => {
                     cw.put(CW_EOP, cw.get(CW_EOP) || !seop);
                     let c = &mut self.io.con;
@@ -318,7 +323,7 @@ impl Machine {
                     else { self.io.reel().pos -= 1; if !seop { cw.put(CW_EOP, true); } }
                 }
                 _ => cw.put(CW_EPGK, true),
-            },
+            } },
             0b011 => {
                 match dev {
                     DISK => self.io.arc = a2 as usize,

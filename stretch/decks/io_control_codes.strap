@@ -1,0 +1,96 @@
+! CONTROL: ONLY THE LOW EIGHT BITS OF THE ADDRESS ARE THE CODE, AND THE CARD READER
+! AND THE PRINTER HAVE CODES TOO.  docs/refman_ledger.md F5, F8.  Reference Manual, read
+! in the page images.  Printed p.120 (PDF 123): "The code specifying the control
+! function appears in the rightmost byte of the address, bits 42 through 49.  Only this
+! byte is sent to the unit; the rest of the right effective address is ignored"; the
+! same in printed p.113, EPGK's cause 2.  Printed p.139 (PDF 142), the card reader: 016
+! Reserved Light Off, 017 Reserved Light On, 057 ECC Mode, 116 Check Light On, 157
+! No-ECC Mode.  Printed p.145 (PDF 148), the printer: 016, 017, 116.
+! Results: bits 18-24 of the control word copied after each.  Unit Ready 64, EPGK 32,
+! EOP 4.
+!   A1  tape, 256+036 (high density)                        68
+!   A2  console, 256+177 (gong)                             68, and the gong
+!       is struck once (the CL: check)
+!   R1-R5  the reader's five codes                          68 each
+!   R6  the reader, 177, which is not one of them           96
+!   P1-P3  the printer's three                              68 each
+!   P4  the printer, 057, which is not one of them          96
+! The lights and the ECC mode themselves are not modelled for these two units.
+! OBSERVED.  Before the fix (2026-12-28), on the model: all twelve were 100: EPGK and
+! EOP for every code. The emulator gave the same.  INJECTION, OBSERVED on the model: the
+! printer given the reader's 057 and 157 -> P4 (68).
+        SLC, (8)4100.0
+START   BD, $+.32
+        LVI, $X1, 0.0
+        CTL, 17.0, 286
+        CCW, 17.0, W
+        L(BU,7), W+.18
+        ST(BU,64), A1
+        CTL, 17.32, 383
+        CCW, 17.32, W
+        L(BU,7), W+.18
+        ST(BU,64), A2
+        CTL, 16.0, 14
+        CCW, 16.0, W
+        L(BU,7), W+.18
+        ST(BU,64), R1
+        REL(SEOP), 16.0
+        CTL, 16.0, 15
+        CCW, 16.0, W
+        L(BU,7), W+.18
+        ST(BU,64), R2
+        REL(SEOP), 16.0
+        CTL, 16.0, 47
+        CCW, 16.0, W
+        L(BU,7), W+.18
+        ST(BU,64), R3
+        REL(SEOP), 16.0
+        CTL, 16.0, 78
+        CCW, 16.0, W
+        L(BU,7), W+.18
+        ST(BU,64), R4
+        REL(SEOP), 16.0
+        CTL, 16.0, 111
+        CCW, 16.0, W
+        L(BU,7), W+.18
+        ST(BU,64), R5
+        REL(SEOP), 16.0
+        CTL, 16.0, 127
+        CCW, 16.0, W
+        L(BU,7), W+.18
+        ST(BU,64), R6
+        CTL, 16.32, 14
+        CCW, 16.32, W
+        L(BU,7), W+.18
+        ST(BU,64), P1
+        REL(SEOP), 16.32
+        CTL, 16.32, 15
+        CCW, 16.32, W
+        L(BU,7), W+.18
+        ST(BU,64), P2
+        REL(SEOP), 16.32
+        CTL, 16.32, 78
+        CCW, 16.32, W
+        L(BU,7), W+.18
+        ST(BU,64), P3
+        REL(SEOP), 16.32
+        CTL, 16.32, 47
+        CCW, 16.32, W
+        L(BU,7), W+.18
+        ST(BU,64), P4
+PASS    BEW, $
+        SLC, (8)4300.0
+A1      DD(BU,64), 0
+A2      DD(BU,64), 0
+R1      DD(BU,64), 0
+R2      DD(BU,64), 0
+R3      DD(BU,64), 0
+R4      DD(BU,64), 0
+R5      DD(BU,64), 0
+R6      DD(BU,64), 0
+P1      DD(BU,64), 0
+P2      DD(BU,64), 0
+P3      DD(BU,64), 0
+P4      DD(BU,64), 0
+W       DD(BU,64), 0
+        END, START
