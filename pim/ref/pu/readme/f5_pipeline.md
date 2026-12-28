@@ -426,7 +426,7 @@ Changed or corrected:
 | `split_first_read_unwatched` | R's first read not in the watch | caught, stretch 200,100,000 (45 words fewer) |
 | `split_stale_not_moved` | the mark that E wrote the bundle's cells lost on the way | NOT caught, UNCAUGHT (as `pipe_rs_cells_off`: no E write meets such a cell) |
 | `split_redo_orphan` | S's bundle dropped while R reads it again, R not told | NOT caught, UNCAUGHT: not observable, the re-read is over before S can wait for another |
-| `split_second_lost` | S not told that R's first read was the second operand's | NOT caught, UNCAUGHT: the whole boot in pieces still running (equal on the first 136 of 230 stretches) |
+| `split_second_lost` | S not told that R's first read was the second operand's | NOT caught, UNCAUGHT: the whole boot in pieces is equal too (230 stretches, 200,226,415 instructions, 2026-12-28), so the boot never needs it (two operands to dereference, only the second a reference): that path of R is NOT verified by any run, only by reading it against the code before the split (open, below) |
 | `split_one_bundle` | timing: R takes a bundle only when S is empty | caught by the pins, the first stretch (Bluesim 419,420 -> 423,769) |
 | `split_redo_late` | timing: S's bundle read again only after E's end | caught by the pins, the first stretch (419,420 -> 420,756) |
 | `split_s_takes_late` | timing: S takes R's bundle the cycle after E took the one before | caught by the pins, the first stretch (419,420 -> 419,787) |
@@ -472,5 +472,8 @@ replaced 2026-12-25 by the owner's "yes" to I beside D, `f5_cu.md`
   second cell (dpt_ir) is most often the next instruction's first. Keeping it
   would halve D's reads; the hardware fetches one word or two by LNF (thesis
   p. 125, CITED), and LNF is not decoded.
+- R's first read for the second operand (`second`, forms FXy and FBn with a
+  first operand that is no reference) is in no run (`split_second_lost`, whole
+  boot equal): it wants a small directed test.
 - rf_lock's state is not part of a checkpoint (a run started from one
   begins unlocked): timing only, no value.
