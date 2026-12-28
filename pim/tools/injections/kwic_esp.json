@@ -569,6 +569,18 @@
    ]
   },
   {
+   "name": "cwi_shade_not_drawn",
+   "file": "psi/standin/with_cwi.esp",
+   "old": "        ( and(C, 16#\"180000\", 0), ! ; :draw_filled_rectangle(W, X, Y, Cw, Ch, 0, rough_dotted, set) );",
+   "new": "        true;",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_results_drawn"
+   ]
+  },
+  {
    "name": "key_source_pmacs_only",
    "file": "psi/standin/basic_window.esp",
    "old": "sharing_form(W, W) :- W!menu \\== yes, W!input_to == superior, !;",
