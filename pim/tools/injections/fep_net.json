@@ -266,6 +266,15 @@
    "expect": [
     "test_refused_creation"
    ]
+  },
+  {
+   "name": "other_feps_not_asked",
+   "file": "ref/pimm/fep_remote.py",
+   "old": " or self.reached(name):",
+   "new": ":",
+   "expect": [
+    "test_other_feps"
+   ]
   }
  ]
 }

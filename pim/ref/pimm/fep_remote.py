@@ -309,6 +309,10 @@ class Logins:
                                 + node + b''.join(parts))
 
     # -- PIMOS's devices on the users' nodes
+    def reached(self, name):
+        """a FEP of demo.py's --node, or this one by its name there: fep_multi.py's"""
+        return name == getattr(self.dev, 'name', None) or name in getattr(self.dev, 'nodes', ())
+
     def takes(self, dev, msg):
         """a request that is a remote node's: passed on, True"""
         if dev in self.owner:
@@ -316,7 +320,7 @@ class Logins:
         elif msg[0] in AT_NODE and len(msg) > 1 and isinstance(msg[1], bytes) and msg[1] \
                 and not self.dev.known(dev):
             name = fep.unjis(msg[1])
-            if name == self.node:
+            if name == self.node or self.reached(name):
                 return False
             if name not in self.nodes:
                 try:

@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.append(os.path.join(HERE, '..', '..', 'asm'))
 import fep  # noqa: E402
+import fep_multi  # noqa: E402
 import fep_net  # noqa: E402
 import fep_remote as R  # noqa: E402
 import fep_socket as FS  # noqa: E402
@@ -34,9 +35,13 @@ class NetFep(fep_net.NetFep, fep.Fep):
     pass
 
 
+class NetNode(fep_net.NetFep, fep_multi.Node):
+    """demo.py's FEP with --net and --node both"""
+
+
 class Base(unittest.TestCase):
-    def fep(self, ports=None, directory=None):
-        f = NetFep(lambda p: None)
+    def fep(self, ports=None, directory=None, make=NetFep):
+        f = make(lambda p: None)
         f.script = []
         f.net = fep_net.HostNet(ports or {23: 0, 24: 0})
         self.addCleanup(f.net.close)
@@ -237,9 +242,9 @@ class Logins(Base):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
 
-    def service(self):
+    def service(self, make=NetFep):
         """a FEP whose PIMOS has asked for the tcpip service and waits"""
-        f = self.fep(directory=self.dir)
+        f = self.fep(directory=self.dir, make=make)
         for dev, name in ((23, fep.REPLIER), (24, fep.SERVER)):
             self.assertEqual(self.ask(f, dev, 601, b'', b'', b'', fep.jis(name)), [dev, 1])
         self.ask(f, 23, 620, 0, b'')
@@ -338,6 +343,25 @@ class Logins(Base):
         self.put(f, dev, *msg)
         self.until(f, t, lambda: f.replies)
         return self.take(f)
+
+    def test_other_feps(self):
+        """with the FEPs of --node too (cloud/integrate-4): their nodes and the
+        FEP's own name are fep_multi.py's, a user's node is the login's"""
+        def far():
+            return fep_multi.RemoteFep(lambda p: b'far', name='FAR', script_login=False)
+        f = self.service(lambda files: NetNode(files, name='PSI', nodes={'FAR': far}))
+        t, _shown = self.terminal()
+        t.request('pimos')
+        self.until(f, t, lambda: f.replies)
+        self.take(f)
+        self.window(f, t)
+        for dev, node, want in ((40, 'FAR', 'FAR'), (41, 'PSI', 'PSI')):
+            self.assertEqual(fep.unjis(self.ask(f, dev, 240, fep.jis(node))[4]), want)
+        self.assertEqual(self.ask(f, 42, 201, fep.jis('FAR'), 0, 0, fep.jis('x.txt')), [42, 1])
+        self.assertEqual(self.ask(f, 42, 210, 99), [42, 1, b'far'])
+        self.assertEqual(self.ask(f, 42, 60), [42, 1])
+        self.assertEqual(self.ask(f, 43, 201, fep.jis('NOWHERE'), 0, 0, fep.jis('x.txt')), [43, 5])
+        self.assertEqual(sorted(f.logins.nodes), [R.USER_NODE])
 
     def test_devices(self):
         """a window on the user's node, its text and its line; the FEP's own

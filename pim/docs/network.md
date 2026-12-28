@@ -22,6 +22,9 @@ held `pimos.logins` has empty passwords, so anyone who reaches the port is in.
 (the tests, side by side). `--net-dir DIR` names the directory where the
 nodes of the net find each other's ports (`psi/tcpnet.py`).
 
+`--fep` and `--node` (`ref/pimm/fep_multi.py`) go with `--net`: a name given by
+`--node` is that FEP, any other name a node of the net (OURS).
+
 ## 1. Held and ours
 
 | Part | Grade |
@@ -132,12 +135,12 @@ from its held caller's cells: `tcpip_socket` `receive_request/2`,
 
 | | |
 |---|---|
-| `ref/pimm/test_fep_net.py` | 22 tests, 3 s, no PIMOS |
+| `ref/pimm/test_fep_net.py` | 23 tests, 3 s, no PIMOS |
 | `psi/test_tcplogin.py` | the held ends, PIMOS from a tape, 10 s |
 | `ref/native/shell_check.py` cases `sockets`, `telnet`, `telnetint`, `rlogin` | with PIMOS |
 | `bsv/run_fepemu.sh` | tape `direct_socket` on three simulators |
 
-Planted bugs: `tools/injections/fep_net.json` (21), `shell_check.py`'s header
+Planted bugs: `tools/injections/fep_net.json` (22), `shell_check.py`'s header
 (7), and four in `PimmFepEmu.bsv`, each failing `direct_socket` alone: the odd
 string's size, no `[6]` for an aborted getb, a port given twice, the highest
 of two waiting accepts served.
