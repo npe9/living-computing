@@ -132,7 +132,7 @@ def model_copy(work):
     return F.Machines(t, os.path.join(work, "out-model"))
 
 
-def programs(limit, batch=280):
+def programs(limit, batch=320):
     per = batch // len(G.STAGES)
     n = 0
     while n * len(G.STAGES) < limit:
@@ -140,15 +140,26 @@ def programs(limit, batch=280):
         n += per
 
 
-def first_catch(good, bad, limit, jobs):
+BASE = {}        # batch number -> (programs, images, records without a fault, which agree)
+
+
+def baseline(base, n, ps, jobs):
+    if n not in BASE:
+        im = [p.image() for p in ps]
+        m, e, k = base.run(im, jobs)
+        BASE[n] = ps, im, m, e, [F.verdict(*z) == "" for z in zip(m, e, k)]
+    return BASE[n]
+
+
+def first_catch(base, bad, in_model, limit, jobs):
     """How many programs until one differs with the fault only; its name and
     how many of that batch did."""
     seen = 0
-    for ps in programs(limit):
-        im = [p.image() for p in ps]
-        m0, e0, k0 = good(im, jobs)
-        m1, e1, _ = bad(im, jobs)
-        hit = [i for i in range(len(ps)) if F.verdict(m0[i], e0[i], k0[i]) == "" and not F.same(m1[i], e1[i])]
+    for n, ps in enumerate(programs(limit)):
+        ps, im, m0, e0, ok = baseline(base, n, ps, jobs)
+        m1, e1, _ = bad.run(im, jobs, emu_only=not in_model)
+        m1, e1 = (m1, e0) if in_model else (m0, e1)
+        hit = [i for i in range(len(ps)) if ok[i] and not F.same(m1[i], e1[i])]
         if hit:
             return seen + hit[0] + 1, ps[hit[0]].name, len(hit)
         seen += len(ps)
@@ -159,18 +170,16 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--work", required=True)
     ap.add_argument("--build", action="store_true")
-    ap.add_argument("--limit", type=int, default=28000)
+    ap.add_argument("--limit", type=int, default=32000)
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     ap.add_argument("faults", nargs="*")
     a = ap.parse_args()
     base = F.Machines()
     if a.build:
         m = model_copy(a.work)
-        m.build_emu()
         m.build_model()
 
         return 0
-    good = base.run
     caught = total = 0
     for name, what, f, old, new in MODEL + EMU:
         if a.faults and name not in a.faults:
@@ -186,10 +195,10 @@ def main():
             mach.cargo(t, "emu")
             mach.known = base.known
             mach.model = base.model
-        n, prog, k = first_catch(good, mach.run, a.limit, a.jobs)
+        n, prog, k = first_catch(base, mach, name[0] == "M", a.limit, a.jobs)
         total += 1
         caught += n is not None
-        print("| %s | %s | %s |" % (name, what, "%d (`%s`)" % (n, prog) if n else "NOT CAUGHT in %d" % a.limit), flush=True)
+        print("| %s | %s | %s |" % (name, what, "%d (`%s`; %d of its batch of 320)" % (n, prog, k) if n else "NOT CAUGHT in %d" % a.limit), flush=True)
         if name[0] == "E":
             shutil.rmtree(os.path.join(a.work, "emu-" + name), ignore_errors=True)
             shutil.rmtree(os.path.join(a.work, "out-" + name), ignore_errors=True)

@@ -53,7 +53,12 @@ BD_SELF = 1 << 10
 NOP = 6 << 10
 
 STAGES = ["fp", "vfl", "dec", "conn", "index", "prog", "branch", "xmit", "ex", "sic",
-          "addr", "prot", "intr", "mix"]
+          "addr", "prot", "intr", "mix", "hazard", "recov"]
+# hazard: every kind of instruction on three words and three index registers, so
+#         that each meets what the ones just before it have not finished.
+# recov:  an operation that raises a masked-on indicator, then index
+#         instructions on those registers, which the machine runs ahead and must
+#         give back.
 
 
 class Item:
@@ -150,6 +155,9 @@ class Gen:
         self.p = Program()
         self.p.name = "%s:%s:%d" % (seed, stage, n)
         self.x = {}                       # index registers as they start
+        self.few = stage in ("hazard", "recov")
+        self.near = [DATA + self.r.randrange(NDATA) for _ in range(3)]
+        self.xs = [self.r.randrange(1, 16) for _ in range(3)] if self.few else range(16)
         self.prot = None
 
     # -- data ------------------------------------------------------------
@@ -254,6 +262,8 @@ class Gen:
         """A word address."""
         r, s = self.r, self.stage
         k = r.random()
+        if self.few and k < .85:
+            return r.choice(self.near) if k < .7 else 16 + r.choice(self.xs)
         if s == "addr" and k < .4 or s == "mix" and k < .02:
             return r.choice([WORDS, WORDS - 1, WORDS + 1, A18, r.randrange(WORDS, A18), WORDS - 1])
         if k > .985:
@@ -346,7 +356,7 @@ class Gen:
     def dirx(self, op=None):
         r = self.r
         c = DIX.index(op) if op else r.randrange(16)
-        j = r.randrange(16)
+        j = r.choice(self.xs)
         i, ix = self.index()
         h = self.halfaddr()
         if DIX[c] == "RNX" and r.random() < .9:
@@ -356,7 +366,7 @@ class Gen:
     def immx(self):
         r = self.r
         c = r.randrange(16)
-        j = r.randrange(16)
+        j = r.choice(self.xs)
         v = r.choice([0, 1, 2, 3, r.getrandbits(19), r.getrandbits(6), DATA << 1])
         if IMM[c] in ("LCI", "KCI", "C+I", "C-I"):
             v = r.choice([0, 1, 2, 3, 4]) << 1 | r.getrandbits(1)
@@ -406,7 +416,7 @@ class Gen:
         """A half-word branch, its address field left 0: (half, relative)."""
         r = self.r
         if k == "cb":
-            return r.randrange(16) << 9 | r.randrange(4) << 7 | 0b1001 << 3 | (r.random() < .3) << 2 | r.getrandbits(1) << 1, False
+            return r.choice(self.xs) << 9 | r.randrange(4) << 7 | 0b1001 << 3 | (r.random() < .3) << 2 | r.getrandbits(1) << 1, False
         if k == "bi":
             n = r.choice(list(range(20, 64)) + [15, 16, 19] + [48, 49, 50, 51, 56, 57, 58, 59, 60, 61, 62])
             return n << 7 | 0b1000 << 3 | (r.random() < .3) << 2 | r.getrandbits(1) << 1, False
@@ -415,6 +425,21 @@ class Gen:
         return c << 10, c == 3
 
     def branch(self, k=None, i=0, n=0):
+        """A branch; now and then to an address that is not there, is below
+        32 or is protected (with IF masked on, or it would run the data)."""
+        hws, (h, t, x, relat) = self.branch_ahead(k, i, n)
+        r = self.r
+        if r.random() < (.3 if self.stage == "addr" else .04):
+            bad = [r.randrange(32), r.randrange(WORDS, A18), WORDS, 31]
+            b = self.p.regs.get(3)
+            if b and not b >> 6 & 1 and self.p.regs.get(12, 0) >> 42 & 1:
+                bad += [b >> 14 & A18] * 6
+            hws = list(hws)
+            hws[h] = hws[h] & 0x1fff | field(r.choice(bad) << 1 | r.getrandbits(1), x, 5) << 13
+            return hws, None
+        return hws, (h, t, x, relat)
+
+    def branch_ahead(self, k=None, i=0, n=0):
         """Items i+1..n are ahead; n is the end."""
         r = self.r
         k = k or r.choice(["cb", "bi", "b", "cb", "bi", "bb", "sic", "sic"])
@@ -487,12 +512,15 @@ class Gen:
     def make(self):
         r, p, s = self.r, self.p, self.stage
         self.setup({"fp": ["fp"], "vfl": ["bin"], "dec": ["dec"], "conn": ["bin"], "index": ["ix", "ix", "bin"],
-                    "prog": ["bin", "ix"], "xmit": ["bin"]}.get(s, ["fp", "bin", "dec", "ix"]))
-        wide = s in ("addr", "prot", "intr", "mix")
+                    "prog": ["bin", "ix"], "xmit": ["bin"], "recov": ["fp", "fp", "ix"]}.get(s, ["fp", "bin", "dec", "ix"]))
+        wide = s in ("addr", "prot", "intr", "mix", "hazard")
         if wide or s == "ex":
             # An EX or EXIC may be interrupted at its end even while the system
             # is disabled (p.50), so a table is needed there too.
-            self.interrupts(s != "ex" and (s != "addr" or r.random() < .5))
+            self.interrupts(s != "ex" and (s not in ("addr", "hazard") or r.random() < .4))
+        if s == "recov":
+            self.interrupts(True)
+            p.regs[12] = ((1 << 28) - 1 ^ 1 << 9 * (r.random() < .7)) << 16     # often all but XF
         if s == "prot" or s == "mix" and r.random() < .3:
             lo = DATA + r.randrange(NDATA)
             hi = min(lo + r.randrange(1, 9), DATA + NDATA)
@@ -505,6 +533,8 @@ class Gen:
             # Some of the others' work in each stage: the machine overlaps
             # instructions, and its units meet at each other's results.
             k = r.choice(self.ALL) if wide else s
+            if s == "recov":
+                k = r.choice(["fp", "fp", "vfl", "dec", "conn"]) if r.random() < .3 else r.choice(["index", "index", "index", "branch"])
             if not wide and r.random() < .15:
                 k = r.choice(["fp", "vfl", "index", "conn"])
             hws, rel = self.one(k, i, n)
