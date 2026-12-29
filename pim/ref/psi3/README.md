@@ -4166,3 +4166,9 @@ same 75,815 instructions); trb_undo_off, trb_push_off, trb_reset_off still
 caught by held code. `kl0_bsv_inject.py trb_reset_gundf`: held 30 at 08c7,
 simpos 1 at 08c7.
 
+`kl0_count --inject` on this tree (2026-12-29): 117 injections, 104 caught;
+the 13 not caught are eq_value_only, nwobj_stamp_26, retrieve_oldest,
+route_guard_off and nine rule: switches (carry, sra, alf_eq, alf_lz,
+CASE_OLD_TDAR_WORDS, VALUE_TO_TAG_WORDS, ALU_CONST_EM1_SHARED_WORDS,
+SPECIAL_DST_WORDS, DR_WORDS), the same count as the recorded table; none of
+the trail injections lost.
