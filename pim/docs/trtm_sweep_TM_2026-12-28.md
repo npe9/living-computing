@@ -48,6 +48,7 @@ oracle or a cross-check; **LOW** = background.
 | 18 | **TM-119** p. 18 (PSI garbage collector), p. 28 (PSI performance evaluation (3): the micro-interpreter's dynamic characteristics); **TM-151** p. 32 (an FGHC subset on PSI in ESP), p. 54 (online KWIC), p. 66 (Multi-PSI overview) | PSI-I, 1985-86 | Of the IPSJ 31st and 32nd collections, these are the only papers on our subject. The rest is PIM-R, CHI, Delta, KBMS PHI and KORE | S13 (PSI-I GC), KWIC | READ (titles) | LOW |
 | 19 | **TM-832** pp. 1-2 | SIMPOS 5.0, 1989 | The Librarian's customisation: the top menu, the `menu_list := [...]` file and the three-part structure | **Duplicate**: this is IPSJ 118681, whose Fig. 2 `psi/standin/librarian_menus.esp:14` and `psi/tutorial/librarian.init` already transcribe | READ | LOW |
 | 20 | TM-1227, TM-1222, TM-1271, TM-1286, TM-1268, TM-1219, TM-1197, TM-1062 | PIM/m, 1991-93 | Application timings on PIM/m (64-256 PEs). TM-1227 gives MGTP runs of 9-13 ms on the pseudo Multi-PSI; TM-1222 gives an order-12 run of 3 h 19 min on PIM/m-256 | REC-A6 (FGCS'92 PIM/m benchmarks) and the multi-PE deferral: no single-PE cycle data | OCR | LOW |
+| 21 | **TM-898** (30 pp.; PDF pp. 3-8 OCRed) | Multi-PSI/V2, KL1 system 1.12, 1989-90 | "KL1 course text, basic data for hackers": the cost of each basic KL1 operation, relative to one append reduction (130 KLIPS per PE). Its chapters cover unification, built-ins, goal suspension, priority, distributing goals and data across PEs, MRB, and the merger. It lists the work of one append reduction step by step | REC-M4 (timing): a sibling relative-cost table for the firmware lineage the Pseudo PIM/m image comes from. A check for pimf / ref/pu step counts once the PU counts cycles | OCR | MED |
 
 Settled, as the brief asked: **TM-985** (Fileman) and **TM-161** (the general-purpose assembler's
 PSI port) are already read and cited by page (`named_not_held.md:401`, 46 page citations of
@@ -118,7 +119,7 @@ PIM/m microinstruction fields or timing beyond what TM-850 / TM-862 / TM-1022 / 
   skipped unless named in the brief.
 - **Full OCR (every page):** 34 reports. TM-078, 090, 119, 151, 503, 860, 661, 1141, 829, 351,
   430, 520, 620, 799, 856, 1308, 1253, 721, 1205, 104, 1240, 1062, 1197, 1219, 1222, 1223,
-  1227, 1268, 1271, 1286, 736, 771, 659, 660. TM-756 was OCRed on 48 of its 469 pages: 2-14
+  1227, 1268, 1271, 1286, 736, 771, 659, 660. TM-898 was OCRed on PDF pp. 3-8. TM-756 was OCRed on 48 of its 469 pages: 2-14
   and the 35 sparsest pages, the title pages, found by ink density.
 - **Read (page images viewed): 27 reports in their body or on a named page.** TM-078, 090,
   860, 352, 351, 661, 849, 212, 268, 832, 756 (title pages), plus the title areas of TM-014 to
@@ -129,8 +130,8 @@ PIM/m microinstruction fields or timing beyond what TM-850 / TM-862 / TM-1022 / 
   - TM-756's LAX chapter 3 (pp. 251-282) and SAX chapter 4 (pp. 288-364): only the titles were read.
   - TM-078's 4E-2 / 4E-7 / 4E-8 bodies, and the lower half of p. 45 (the FD file format).
   - TM-090's other programming-system papers, read beyond their titles.
-  - TM-898 (KL1 course: "basic data for hackers"), TM-1058 (KL1 workshop, 183 pp.) and TM-404
-    (network news guide).
+  - TM-898 past PDF p. 8 (row 21), TM-1058 (KL1 workshop, 183 pp.) and TM-404 (network
+    news guide).
   - The SIMPOS user-interface papers TM-143 / 181 / 225 / 229. These are heavily cited already;
     their screens were not compared.
   - The bundles TM-080 / 132 / 150.
