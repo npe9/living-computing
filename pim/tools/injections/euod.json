@@ -55,6 +55,7 @@
     "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_keyboard",
     "test_last_step",
     "test_logic_copied",
     "test_proof",
@@ -1054,20 +1055,28 @@
    "new": "proof_menu(proof_unwired, activate_proof_name_menu) :- !;",
    "expect": [
     "test_backward",
+    "test_dynamic",
     "test_expression_edited",
     "test_figure_31_drawn",
     "test_figure_6_drawn",
     "test_figure_74_input",
     "test_figures",
     "test_figures_22_to_31",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_last_step",
     "test_proof",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
+    "test_steps",
     "test_theorem_saved",
-    "test_undischarged_is_starred"
+    "test_tree",
+    "test_undischarged_is_starred",
+    "test_whole"
    ]
   },
   {
@@ -1469,6 +1478,7 @@
    "new": "        raise K.Refusal('simpos', 'putt of a class')",
    "expect": [
     "test_calculator",
+    "test_dynamic",
     "test_expression_edited",
     "test_figure_31_drawn",
     "test_figure_45_test_window",
@@ -1476,12 +1486,20 @@
     "test_figure_74_input",
     "test_figures",
     "test_figures_22_to_31",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
+    "test_keyboard",
+    "test_last_step",
     "test_logic_copied",
     "test_proof",
     "test_rules_drawn",
     "test_screens",
+    "test_steps",
     "test_theorem_saved",
-    "test_undischarged_is_starred"
+    "test_tree",
+    "test_undischarged_is_starred",
+    "test_whole"
    ]
   },
   {
@@ -1496,21 +1514,6 @@
     "test_dynamic",
     "test_hoare_layout",
     "test_tree"
-   ]
-  },
-  {
-   "name": "middle_button_not_owned",
-   "file": "psi/euod.py",
-   "old": "'    :own_middle(#coordinator,Swindow,m), :own_middle(#coordinator,Swindow,mm),\\n'",
-   "new": "''",
-   "tests": [
-    "psi/test_euod.py::IntuType,Demo6A"
-   ],
-   "expect": [
-    "test_last_step",
-    "test_steps",
-    "test_tree",
-    "test_whole"
    ]
   },
   {
@@ -1608,26 +1611,13 @@
    ]
   },
   {
-   "name": "abort_key_model_missing",
-   "file": "psi/euod.py",
-   "old": "    for n in ('disable_abort_key', 'disable_help_key'):",
-   "new": "    for n in ():",
-   "tests": [
-    "psi/test_euod.py::IntuType,Demo6A"
-   ],
-   "expect": [
-    "test_keyboard"
-   ]
-  },
-  {
    "name": "line_first_off",
    "file": "psi/euod.py",
    "old": "'line_first', K.Atom('on')",
    "new": "'line_first', K.Atom('off')",
    "expect": [
     "test_expression_edited",
-    "test_figure_45_test_window",
-    "test_figure_74_input"
+    "test_figure_45_test_window"
    ]
   },
   {
@@ -1672,6 +1662,7 @@
     "test_calculator",
     "test_figure_31_drawn",
     "test_figure_6_drawn",
+    "test_hoare_layout",
     "test_route",
     "test_rules_drawn",
     "test_screens",
@@ -1688,7 +1679,8 @@
    "expect": [
     "test_route",
     "test_rules_drawn",
-    "test_screens"
+    "test_screens",
+    "test_tree"
    ]
   },
   {
@@ -1698,20 +1690,28 @@
    "new": "{label_position, P} | Os]) :- !, options(W, Os);",
    "expect": [
     "test_backward",
+    "test_dynamic",
     "test_expression_edited",
     "test_figure_31_drawn",
     "test_figure_6_drawn",
     "test_figure_74_input",
     "test_figures",
     "test_figures_22_to_31",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_last_step",
     "test_proof",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
+    "test_steps",
     "test_theorem_saved",
-    "test_undischarged_is_starred"
+    "test_tree",
+    "test_undischarged_is_starred",
+    "test_whole"
    ]
   },
   {

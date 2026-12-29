@@ -101,11 +101,9 @@ ADDITIONS = (
      'class ras_pmacs_editor has\n\nnature  standard_editor;\n\ninstance\n',
      '\n:tenkey(Editor):-\n    Window = Editor!window,\n'
      '    :command(Window,Window!insert_code,insert_tenkey,1),\n    :insert_tenkey(Editor), !;\n'),
-    # the sheet of thought binds the middle button itself (mouse#m the
-    # discharge click, mouse#mm a menu: PROOF/proof1.esp:1121-1122, HELD), so
-    # its window owns it, as KWIC's output window does (OURS place)
-    ('PROOF/proof1.esp', '    Obj!window:=Swindow,\n    :move_to_activate(#ras_window_utility,Swindow),\n',
-     '    :own_middle(#coordinator,Swindow,m), :own_middle(#coordinator,Swindow,mm),\n'),
+    # (the sheet's own_middle/3 here until integration round 5, 2026-12-29:
+    # the session's switch middle_button, install below, delivers the same
+    # clicks, and the injection that took it away was not caught)
     # the calculator's icon is read with read/2 (read_icon/2, :58-63, HELD) and
     # its natures (with_margin, with_border, as_output, as_mouse_input,
     # inferior_window) have none here: as as_input's (INFERENCE; body OURS, in
@@ -287,12 +285,9 @@ def install(m, calculator=False):
     import simpos_tools as ST
     me, theory = (ST.directory(m, d) for d in (FS.ME, HOME + '>THEORY'))
     m.set_slot(me, 'entries', K.Cons(K.Vec([K.Str('THEORY'), theory]), m.get_slot(me, 'entries')))
-    # `:disable_abort_key(W)`, `:disable_help_key(W)` (ras_with_soft_keyboard_
-    # input process/2, DEF/def.esp:2253-2255 "added by kyoko", HELD USAGE):
-    # the two keys come as codes, not as SIMPOS's abort and help.  INFERENCE;
-    # nothing here takes them away from a program, so no body (OURS)
-    for n in ('disable_abort_key', 'disable_help_key'):
-        m.models[('simpos##superior_window', 'instance', n, 1)] = lambda m: m.proceed()
+    # `:disable_abort_key(W)`, `:disable_help_key(W)`: basic_window.esp's
+    # (integration round 5, 2026-12-29: this model of master's and that method
+    # of cloud/trtm-read's did the same, and neither injection was caught alone)
     dotted_names(m)
     # the inside unit default of EUODHILOS's SIMPOS: the font's cell
     # (basic_window.esp font_cell_units, INFERENCE from the held code)
