@@ -3736,9 +3736,10 @@ registers and the timing (7). Worth knowing:
 - pipe_jump_bubble (a word every second cycle) and g41_as_ref (G4-1 read as
   ref/psi3 reads it) leave every word equal: the pinned cycles and the pinned
   declared count catch them.
-- trb_hold_off is NOT caught and cannot be on the held store: it breaks an
-  undo in the word right after a unify_write, and none of the 201 unify_write
-  words goes on to one of the 3 undo words.
+- trb_hold_off is gone with what it broke (2026-12-29): the trail buffer
+  holds addresses only, so there is no old word to bypass. Its replacement
+  trb_reset_gundf (undo's reset word always gundf) is caught by the held
+  census (30 PUs) and the boot, at 08c7.
 
 ## The cut of a primary on the held words (gap G1, 2026-12-27)
 
@@ -4142,3 +4143,22 @@ fails the same set).
 - A longer lockstep: `draw_box/7` continues with `get_list` @59 and
   `unify_*`.
 - sysinit's init microcode (5000-523f) on the PU: what it writes.
+
+## The trail buffer holds addresses (2026-12-29)
+
+TR-709 (the PIM/m CU chip; PSI-III shares it by INFERENCE,
+`docs/pimm_pipeline_spec.md` §8 "Which machine") prints the trail buffer as
+16 entries x 32 bits and undo as "the variable is reset by the address data"
+(PDF pp. 10, 15, 26). `kl0_count` and `bsv/Psi3MBox.bsv` now keep the address
+alone and write {lundf, a} in the local stack, {gundf, a} elsewhere
+(`trb_reset_word`; the tag INFERENCE, `docs/psi3_hw_spec.md` §5). Results:
+`kl0_count --check` unchanged (PASS); lockstep check, synth, held, rest,
+simpos unchanged; sweep re-pinned (686 -> 51 harness stops: a unify_write
+no longer reads the cell, so a cell never written no longer stops the
+harness; 198,119 -> 199,492 words, every word equal). Injections, OBSERVED:
+`kl0_count --inject trb_reset_gundf` caught only by our recreated SIMPOS's
+held-word count (360,764 -> 360,054 held words, 1,109 -> 1,110 distinct, the
+same 75,815 instructions); trb_undo_off, trb_push_off, trb_reset_off still
+caught by held code. `kl0_bsv_inject.py trb_reset_gundf`: held 30 at 08c7,
+simpos 1 at 08c7.
+

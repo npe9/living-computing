@@ -76,7 +76,7 @@ INJECT = {
     # --- the memory box
     'trb_oldest': (MB, "TIx top = truncate(n - 1);", "TIx top = 0;"),
     'trb_no_reset': (MB, "XReset: n <= 0;", "XReset: noAction;"),
-    'trb_hold_off': (MB, "hold[1] matches tagged Valid {.i, .v} &&& i == top", "hold[1] matches tagged Valid {.i, .v} &&& False"),
+    'trb_reset_gundf': (MB, "? 'h05 : 'h04;   // lundf : gundf", "? 'h04 : 'h04;   // lundf : gundf"),
     'trb_depth_plus1': (MB, "method Bit#(16) depth = n;", "method Bit#(16) depth = n + 1;"),
     # --- F, the registers and the timing
     'chg_r4_off': (PU, "(!fWRB(m.held) || mode.chg)", "!fWRB(m.held)"),
@@ -129,18 +129,19 @@ OBSERVED = {
     'sreg_same_word': {'check': '4 at 1427', 'synth': '135 at 1427', 'rest': '20 at 21fe', 'sweep': '1 at 0401'},
     'sub1_plain': {'rest': '17 at 08d9', 'sweep': '1 at 08d9'},
     'tgt_col_tdpf': {'check': '176 at 02e8', 'rest': '10 at 1280', 'sweep': '1 at 00c2'},
-    'trb_depth_plus1': {'check': '4868 at 0460', 'synth': '1142 at 0026', 'rest': '24 at 1120', 'sweep': '1 at 0003'},
-    'trb_no_reset': {'rest': '20 at 0d42'},
+    # trb_depth_plus1, trb_no_reset re-observed 2026-12-29: the same on master
+    # 11cbf1abc and with address entries (the rows above were older)
+    'trb_depth_plus1': {'check': '4775 at 0460', 'synth': '1142 at 0026', 'rest': '41 at 1120', 'sweep': '1 at 0003'},
+    'trb_no_reset': {'rest': '37 at 0d42'},
     'trb_oldest': {'held': '33 at 08c7', 'simpos': '1 at 08c7'},
     'unify_mdr1': {'check': '1186 at 0014', 'rest': '21 at 002a', 'sweep': '1 at 0012'},
     'v2t_own_value': {'rest': '1 at 26a2', 'sweep': '1 at 18c4'},
     'wmode_off': {'sweep': '1 at 0197'},
     'write_new_mdr': {'check': '756 at 0461', 'rest': '24 at 0045', 'sweep': '1 at 0649'},
     'pipe_jump_bubble': {'check': 'pin', 'synth': 'pin', 'rest': 'pin', 'sweep': 'pin'},
-    # NOT caught, and cannot be on the held store: the bypass matters only to an
-    # undo in the word right after a unify_write, and none of syspsi's 201
-    # unify_write words goes on to one of its 3 undo words (08c7-08c9)
-    'trb_hold_off': {},
+    # 2026-12-29: undo's reset word always gundf (Psi3MBox.trbResetWord):
+    # caught at the first undo of a local-stack cell, 08c7
+    'trb_reset_gundf': {'held': '30 at 08c7', 'simpos': '1 at 08c7'},
 }
 
 

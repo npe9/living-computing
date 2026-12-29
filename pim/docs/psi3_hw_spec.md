@@ -100,8 +100,8 @@ its evidence is):
 | CNDF 5 on a compare | tag and value both equal | INFERENCE |
 | CNDF in a JMPF 1 word | forms its condition or TDAR when the word ends or returns; in a jump it is the target's low four bits | INFERENCE (decision F6-5) |
 | CNDF 7 EM1 2c / 2d | the dereference code: 0 the tag EM2, 1 other, 2 ref, 3 ref with the low bit | INFERENCE |
-| CCF 05 06 07 | undo, reset_TRB, read_TRB_top mdr1 | HELD names |
-| CCF 18-1b | unify_write: write, and push the trail buffer | HELD names; the push INFERENCE |
+| CCF 05 06 07 | undo, reset_TRB, read_TRB_top mdr1 | HELD names; the codes PRINTED for the PIM/m CU (TR-709 Table 1, PDF p. 24: 05 undo, 06 reset_TRB, 07 read_TRBAR), shared by INFERENCE (PS §8) |
+| CCF 18-1b | unify_write: write, and push the trail buffer | HELD names; for 18 the write plus an unconditional push of the address PRINTED for the PIM/m CU (TR-709 PDF p. 16), shared by INFERENCE; 19-1b have no row in TR-709 |
 | CCF 0f | cancel; MAR2 and MDR2 kept | INFERENCE |
 | MCF 0a / 02 with key 1f, 1e | set and reset COL; set the write mode | HELD names |
 | MCF 17 / 1a | -- lc, and 17 also resets SUSPF | HELD (rassy's two-field key) |
@@ -140,8 +140,8 @@ ref/psi3 was not changed; the comparison declares and counts these words.
 | Item | Specification | Label |
 |---|---|---|
 | Trail buffer (TRB) | in the CU, a stack over the top of the trail: a binding write pushes the address; undo pops and resets a cell | CITED [III][m] PS 8.6 |
-| Its size | 16 words (thesis p. 123, PSI-III) against 32 entries (Giho91, PIM/m) | conflict, not reconciled. HELD, measured on `kl0_count`'s runs: the counted SIMPOS boot never holds more than 10, which fits either; one method of the held census holds 1,818, so a full buffer must be handled somehow |
-| What undo writes | the model writes back the word the cell held before | OURS (`kl0_count`). The papers say only that the CU resets it. For a variable cell that word is always {gundf or lundf, its own address}, so the CU needs the address and one bit |
+| Its size | 16 entries x 32 bits (thesis p. 123, PSI-III; TR-709 PDF p. 26 Table 3, the PIM/m CU, and TR-799) against 32 entries (Giho91, PIM/m) | conflict, leaning to 16 (PS §10). HELD, measured on `kl0_count`'s runs: the counted SIMPOS boot never holds more than 10, which fits either; one method of the held census holds 1,818, so a full buffer must be handled somehow |
+| What an entry holds, what undo writes | the cell's address only; undo writes {lundf, address} in the local stack (c0000000 up to the trail), {gundf, address} elsewhere (`kl0_count.trb_reset_word`, `Psi3MBox.trbResetWord`, since 2026-12-29) | the address entry PRINTED for the PIM/m CU, shared by INFERENCE: TR-709 PDF p. 26 "16 entry x 32 bit" leaves no room for a 40-bit word, and PDF p. 10 "the address data pops to the address bus from TRBDR, and the variable is reset by the address data"; PDF p. 15, undo: "data and address buses input data to" the D-cache. The tag: INFERENCE. No PU register holds it at the held undo words 08c7-08c9: their MDR select picks MDR1, which holds 08c4's read_TRBAR count, and MDR2 holds whatever came before (measured over `kl0_count --check`'s 1,805 undos, 2026-12-29). The rule gives back the old word at every one of those undos; it differs from the earlier OURS model (the old word stored) only for a cell whose old word was not an unbound variable of its own address: 22 such unify_writes in those runs, none undone. Injection `trb_reset_gundf` (kl0_count and Psi3MBox) |
 | Read / write mode (MODE_A) | a flag S sets from A's tag (nano MDF 1), or to write (MDF 2); LNF 1 with it ORs 4 into the start address | CITED [III] the flag, thesis pp. 128, 137; the codes INFERENCE |
 | Shallow backtrack mode | COL; MDF 3 clears it; it also changes the start address | CITED [III] that a mode does so (thesis p. 127); the codes INFERENCE |
 | Process-local memory | 80000000 and up belongs to the running process; the change of process is chgPROC, held microcode | INFERENCE; the switch HELD |
@@ -189,9 +189,15 @@ The lockstep, its coverage and its injections: `../ref/psi3/README.md`
 1. The PSI-III word format (tag bits and their use): never printed. Taken as
    8 + 32 from TM-858 and the held stamps. INFERENCE.
 2. The WR file's size against the figure (§2). INFERENCE.
-3. The trail buffer: 16 or 32 entries; what happens when it is full; whether
-   it holds addresses only. The model holds the old word, has 2,048 entries
-   and stops loudly when full. OURS.
+3. The trail buffer: 16 or 32 entries; what happens when it is full. The
+   model has 2,048 entries and stops loudly when full (OURS). Address-only
+   entries are settled (TR-709, §5); the reset word's tag is INFERENCE.
+   TR-709 Table 2's misc command 09 (pop / push TRB by exec_misc_read /
+   _write) is how a full buffer could be spilled: syspsi sets MCR 09
+   statically at 68f7 (68f4's EM1; then 68f8 exec_misc_read, in the store of
+   a shallow frame, 68f3-68f9) and 7ae7; neither is executed in
+   `kl0_count --check`'s runs, and the model reads 68f8 as a plain read
+   (OURS). Not decided.
 4. The code values of the nano fields (ACF, OS1F, OS2F, ODSF, MDF, LNF, LKF,
    IFF): the thesis gives functions, no codes. `sysidat.py` and
    `kl0_count.sstage` infer them entry by entry from the first held words.
