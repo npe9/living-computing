@@ -127,6 +127,9 @@ class Net:
         self.bound[n] = (ip, port)
         return 'normal', address(ip, port)
 
+    def op_socket_name(self, n):
+        return 'normal', address(*self.bound[n])
+
     @staticmethod
     def stale(kind, at):
         """a file left by a PSI that has gone"""

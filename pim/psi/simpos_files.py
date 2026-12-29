@@ -389,6 +389,13 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None, ops=None, q
         # #tt_window_manager,dialogue,Utter) (utter source/Tour/
         # tour_top.esp, putt/2 in MAN.esp print/3).  Before, a refusal.
         return '$' + t.cid.split('##', 1)[-1]
+    if isinstance(t, K.ClassRef):
+        # EUODHILOS (IFS No.28, 2026-12-27): its generator writes clauses
+        # that send to `#symbolizer` (BUP/bup.esp:1089-1092 gen_op_data/2,
+        # the back quote kept from the condition only) into the parser it
+        # makes, which the Librarian then compiles: a class object is written
+        # as the ESP expression that denotes it.  INFERENCE (that use)
+        return '#' + t.cid
     raise K.Refusal('simpos', '%s putt/2 of %r' % (who, t))
 
 

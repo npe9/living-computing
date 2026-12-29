@@ -282,7 +282,7 @@ def variable_tree(m):
     m.models[LINE], m.models[GET] = term_of_line, get_variable
 
 
-def install(m, debugger=False):
+def install(m, debugger=False, fgcs88=False):
     """INSTALL on machine M; DEBUGGER: with steps 4 and 12, deb2.12 and
     its system-menu item (the `debugger` route, 2026-12-13; the other
     routes as before)"""
@@ -299,6 +299,10 @@ def install(m, debugger=False):
     for n in sorted(archive()):
         if n.startswith(SRC_DIR) and not n.endswith('/'):
             txtstrct.put_file(m, HOME, n[len(SRC_DIR):], text(n))
+    if fgcs88:                      # demonstration 5B's programs, in cal.init's current_dir
+        for n in FGCS88_PRINTED:
+            txtstrct.put_file(m, HOME, n, fgcs88_program(n))
+        txtstrct.put_file(m, HOME, 'countp.cal', fgcs88_program('count.cal', False))
     txtstrct.put_file(m, ME, 'cal.init', text(SRC_DIR + 'cal.init'))
     f = chal.file_entry(m, 'login.com')
     chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes()), debugger))
@@ -397,7 +401,116 @@ ESP_GOALS = [SESSION[0],
              goal('esp_send', '{:create(#list,L),:add_last(L,cal)},:get_last(L,X).'),
              goal('esp_then_cal', '{multiply(2,3,N)},alg:x=N+1.'),
              ('halt', ['type halt.', 'key enter', 'quiet'])]
-ROUTES = {'start': SESSION, 'contexts': CONTEXTS, 'debugger': DEBUGGER, 'esp': ESP_GOALS}
+# FGCS'88 demonstration 5B (2026-12-27): four sessions of CAL 0.1 with their
+# programs, goals and answers, PRINTED: docs/nonlocal/lit/fgcs/1988/
+# FGCS88jp-demo/88jDEMO05b.pdf, folios 5B-2 to 5B-4.  FGCS88_PRINTED is the
+# page's text (its double-struck or-sign written \/, its overbar ~);
+# fgcs88_program() is the translation to the held 2.12's language, by rule:
+#   - a constraint names its solver before it, not after: `L=R:alg` ->
+#     `alg:L=R` (users_manual.tex ch. 7, <Constraint> ::= <Solver>:<..>);
+#   - 5B-2's first program names none (0.1 took it as algebraic); 2.12 reads
+#     a bare `=` as ESP's unification (control.esp exe_goal), so `alg:` is
+#     written.
+# The commands: 0.1 `[-'ham.cal'].`, 2.12 `["ham.cal"].` -- a string, since
+# translate/4 asks string/3 (control.esp), and without `-`, which in 2.12
+# opens Pmacs on the file first (users_manual.tex 4.3.2); and `solver(bool).`
+# before the Boolean goals, since 2.12 writes the answer with the window's
+# solver (exe_end/2), which 0.1 had no command for on the page.
+FGCS88_PRINTED = {
+    'ham.cal': """:- public horseandman/4.
+
+horseandman(Men,Horses,Heads,Legs) :-
+    Heads = Men + Horses,
+    Legs  = 2*Men + 4*Horses.
+""",
+    'lag.cal': """:- public ex/3.
+:- public lag/2.
+
+ex(F,Constraint,Vars) :-
+        lag(Constraint,Lag),
+        difs(Vars,F,Lag).
+
+lag([],0) :- !.
+lag([L=R|Cs],Mult*(L-R)+Lag) :-
+        L=R:alg,!,
+        lag(Cs,Lag).
+
+difs([],_,_) :- !.
+difs([Var|Vars],F,Lag) :- !,
+        dif(F,Var)=dif(Lag,Var):alg,!,
+        difs(Vars,F,Lag).
+""",
+    'cross.cal': """:- public cross/4.
+
+cross(X,Y,A,B) :-
+        I3 = X & Y:bool,    I4 = ~X \\/ I3:bool, I5 = ~Y \\/ I3:bool,
+        I8 = ~I4 \\/ I3:bool,I9 = ~I5 \\/ I3:bool,
+        A = I4 & I11:bool,  I11 = I8 \\/ I9:bool,B = I5 & I11:bool.
+""",
+    'count.cal': """:- public circuit/8.
+
+circuit(X1,X2,X3,X4,X5,Y1,Y2,Y3) :-
+    I1=X1&X2:bool,    I2=X1\\/X2:bool,   I3=X3&X4:bool,
+    I4=X3\\/X4:bool,   I5= ~I1:bool,     I6= ~I2:bool,
+    I7= ~I3:bool,     I8= ~I4:bool,     I9=I1\\/I3:bool,
+    I10=I1&I3:bool,   I11=I6\\/I8:bool,  I12=I6&I8:bool,
+    I13= ~X5:bool,    I14=I5&I2:bool,   I15=I7&I4:bool,
+    I16= ~I14:bool,   I17= ~I15:bool,   I18=I15\\/I16:bool,
+    I19=I14\\/I17:bool,I20=I14\\/I15:bool,I21=I16\\/I17:bool,
+    I22=I9&I4&I2&X5:bool,
+    I23=I11&I7&I5&I13:bool,
+    I24=X5&I18&I19:bool,
+    I25=I13&I20&I21:bool,
+    I26=I22\\/I10:bool,I27=I26\\/I23\\/I2:bool,
+    Y1=I26:bool,      Y2= ~I27:bool,          Y3=I24\\/I25:bool.
+"""}
+# the page's goals and answers: (file, solver, goal, answer lines)
+FGCS88_GOALS = [
+    ('ham.cal', 'alg', 'ham:horse_and_man(m,h,4,10).', ['m = 3', 'h = 1']),
+    ('lag.cal', 'alg', 'lag:ex(x^2+y^2,[x+y=a],[x,y]).', ['y = 1/2*a', 'x = 1/2*a']),
+    ('cross.cal', 'bool', 'cross:cross(a,b,x,y).', ['y = a', 'x = b']),
+    ('count.cal', 'bool', 'count:circuit(1,0,1,1,0,y1,y2,y3).', ['y1 = 0', 'y2 = 1', 'y3 = 1']),
+    ('count.cal', 'bool', 'count:circuit(x1,x2,x3,x4,x5,1,0,1).',
+     ['x1 = 1', 'x2 = 1', 'x3 = 1', 'x4 = 1', 'x5 = 1'])]
+
+
+# FINDINGS on the page: 5B-2 calls horse_and_man/4 and lists horseandman/4;
+# 5B-4 lists I27=I26\\/I23\\/I2, with which its own first answer (y2 = 1) is
+# wrong: the CESP CAL's sample/bool/count.cal (IFS No.14, HELD), the same
+# circuit, has I12.  The files are corrected so; countp.cal is as printed.
+FGCS88_CORRECTED = {'ham.cal': ('horseandman', 'horse_and_man'), 'count.cal': (r'\/I2:', r'\/I12:')}
+
+
+def fgcs88_program(name, corrected=True):
+    """the printed program NAME in 2.12's language (the rules above)"""
+    import re
+    t = FGCS88_PRINTED[name]
+    if corrected and name in FGCS88_CORRECTED:
+        t = t.replace(*FGCS88_CORRECTED[name])
+    if name == 'ham.cal':
+        return re.sub(r'(?m)^    (?=Heads|Legs)', '    alg:', t)
+    return re.sub(r'([^\s,][^:,\n]*(?:\([^)]*\)=dif\([^)]*\))?):(alg|bool)', r'\2:\1', t)
+
+
+def _fgcs88_route():
+    out, solver, seen = [SESSION[0]], 'alg', set()
+    goals = FGCS88_GOALS + [('countp.cal', 'bool', FGCS88_GOALS[3][2].replace('count:', 'countp:'), None)]
+    for i, (name, slv, text, _answer) in enumerate(goals):
+        n = '%d_%s' % (i + 1, name[:-4])
+        if name not in seen:
+            seen.add(name)
+            out.append(('load_' + n, ['type ["%s"].' % name, 'key enter', 'quiet', 'quiet']))
+        if slv != solver:
+            solver = slv
+            out.append(('solver_' + slv, ['type solver(%s).' % slv, 'key enter', 'quiet']))
+        else:                       # each session of the page starts afresh
+            out.append(('clear_' + n, ['type all_clear.', 'key enter', 'quiet']))
+        out.append(goal('goal_' + n, text))
+    return out + [('halt', ['type halt.', 'key enter', 'quiet'])]
+
+
+FGCS88 = _fgcs88_route()
+ROUTES = {'start': SESSION, 'contexts': CONTEXTS, 'debugger': DEBUGGER, 'esp': ESP_GOALS, 'fgcs88': FGCS88}
 
 
 def script(upto=None, route='start'):
@@ -427,7 +540,7 @@ def run(upto=None, route='start'):
         marks.append((len(events), name))
     inp = SL.Input()
     sess = SL.Session(SL.Screen(None))
-    install(sess.m, route == 'debugger')
+    install(sess.m, route == 'debugger', route == 'fgcs88')
     frames, texts = {}, {}
     sess.cal_texts = texts
     pending = list(marks)

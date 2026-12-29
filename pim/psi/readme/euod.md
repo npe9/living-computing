@@ -29,11 +29,10 @@ Two routes (`psi/euod.py run --route`):
   derivation, `A  A⊃B → 規則を指定 (⊃E) → A A⊃B / B`.
 - `p107` (2026-12-27): the rest of p107, below. The proofs are read from
   the program's own objects (`euod.sheet_trees`), not off the screen.
+**RUNS-MATCHES on FGCS'88 demonstration 6A too (2026-12-27):** the four
+desktops of folios 6A-3 and 6A-4, next section.
 Not driven: p107's 仮定入力/定理入力 with quantifiers (the slides print no
-syntax for ∀), and its その他の支援ツール (the calculator, the wff editor,
-the soft keyboard). The
-screens' layout has no oracle (no 1989 screen of these windows is
-legible enough to compare dot for dot).
+syntax for ∀).
 
 - Compiled from the held source by espc. The archive holds no compiled
   code: 162 classes, 0 failed, 42 refused predicates (36 since 2026-12-15: espc's set_slot/3 row, added for CIL, compiles kk_delete). The repairs are
@@ -52,6 +51,50 @@ legible enough to compare dot for dot).
   (`euod_esp/euodhilos.esp`) from p106/p109 and from the held interfaces
   it must call: ras_with_theory_manipulator, ras_with_portset,
   ras_menu_process, and each editor's `initiate/2`.
+
+## FGCS'88 demonstration 6A (2026-12-27)
+
+The oracle is ICOT's demonstration booklet, `88jDEMO06a.pdf`, folios 6A-3
+and 6A-4. `psi/fgcs88_demo6a.py` is the transcription, and says which text is
+PRINTED, RECONSTRUCTED or OURS. Routes `intu_type`, `hoare`, `dynamic`,
+`keyboard`, `calculator` (`psi/euod.py run --route`). The theories are entered
+as saved files. The proofs are made on the sheet of thought with the mouse
+and the keys.
+
+| desktop | result |
+|---|---|
+| type theory (6A-3) | nine steps, the same judgements, rule names, dependency numbers and layout; one parenthesis differs (finding 1) |
+| Hoare logic (6A-4) | the whole proof: seven axiom instances, nine steps to `true{(z:=1;y:=0);(while~y=xdoy:=y+1;z:=z*yod)}z=x!`; every judgement begins where the page has it (one scale, within 3%); finding 1 on one line, finding 2 on one axiom |
+| dynamic logic (6A-4), right half | five steps, letter for letter as far as the page's window shows them |
+| dynamic logic, left half and the joined end | NOT reproduced: only line ends are visible |
+| SOFT_KEYBOARD | the ten-key symbols on the printed keys; the title is SOFTWARE_KEYBOARD and the letters are lower case (page: SOFT_KEYBOARD, upper case) |
+| wff_editor | the same formula tree, each label over its letters; drawn by `show_structure`, whose window is narrower and cuts off the last `P` |
+| logic_desk_calculator | `~~(p∨~p).` gives `valid`, as printed; the title is `logic_calculator`, the close box on the left (page: right) |
+
+RECONSTRUCTED: the syntax below each window's edge; ⊃E, inlI, inrI, comp,
+conseq1, comp2, which the pages only name; the constructors' priorities, from
+the printed parentheses. OURS: the names conseq2 and dn (cut off on the
+page), the first leaf of the dynamic proof entered as an axiom, and `×` on
+the ten-key 0.
+
+Findings:
+
+1. **`~~`.** The pages have `~(~(P∨~P))` and `~(~y=x`. The held (1992)
+   unparser puts no parentheses about a prefix constructor under itself
+   (BUP/bup.esp make_string/7 asks `1 < Pos`): `~~(P∨~P)`, `~~y=x`. A
+   difference of version, not of our model.
+2. **The assignment axiom.** The page prints `P(T){X:=T}P(X)`. The held version
+   answers "This isn't an axiom/theorem.": its matcher needs the place named,
+   `P(T/X){X:=T}P(X)` (PROOF/proof2.esp get_search_occ1/6). So written, it
+   matches, and the TEMPLATE menu asks which occurrences are meant.
+3. **The page's own `*`.** The joined line reads
+   `<((z:=1;((x>0?;z:=x×z);x:=x-1))*;x=0?)>`: as written the `*` repeats `z:=1`
+   too. The line above it (invar) has `*` on the loop's body, as the program
+   needs.
+4. **The held calculator had never compiled here.** Its symbol tables use the
+   user's own characters (0x01xx, 0x02xx), which our reader took for two control
+   bytes. OURS, fixed in `esplex.jis_decode`, `espc.jis_code` and
+   `ref/psinative`: 10 refused predicates to 0.
 
 ## The run
 
@@ -348,7 +391,9 @@ table above; euod_14 drawn again 2026-12-26, the panes a cell high;
 euod_24 2026-12-27, the markers on the formulas). The route p107:
 euod_26_back_menu, 27_backward, 28_inter_ask, 29_inter_back,
 30_inter_ask2, 31_interpolated, 32_join_marks, 33_joined,
-34_separate_marks, 35_separated.
+34_separate_marks, 35_separated. FGCS'88 6A: euod_36_intu_type_proof,
+37_wff_tree, 38_soft_keyboard, 39_calculator_valid, 40_hoare_proof,
+41_dynamic_proof.
 
 ## Pins moved (2026-12-10, on this branch)
 
@@ -409,9 +454,12 @@ euod_26_back_menu, 27_backward, 28_inter_ask, 29_inter_back,
 
 ## Injections
 
-`python3 tools/inject_run.py tools/injections/euod.json`: **46
-injections, all caught** (OBSERVED 2026-12-27, the whole table re-run on
-the merged tree; 23 from 2026-12-10, 17 from 2026-12-26, 6 new for p107).
+`python3 tools/inject_run.py tools/injections/euod.json`: **61
+injections, all caught** (OBSERVED 2026-12-27, on the merged tree with the
+native engine; 12 are new for FGCS'88 6A: structured_key_by_identity to
+abort_key_model_missing). The merge had brought back `right_button_off`, which
+the next paragraph had already replaced; it was not caught and is out again.
+What stops a route early now fails the 6A tests as well.
 The failed set is in the JSON's `expect` for each. Whatever stops the route
 before the sheet now fails the four p107 tests as well (test_backward,
 test_interpolation, test_join_and_separate, test_screens). Three injections

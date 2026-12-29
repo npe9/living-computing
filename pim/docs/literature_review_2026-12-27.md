@@ -185,5 +185,9 @@ The owner answered "The main computer can the cloud may not" (question 1) and "D
 2. **What to fetch:** the priority list first, then `--all`. The 505 held PDFs of `lit/trtm/` take 442 MB, so the rest
    would be about 1.5 GB (INFERENCE). The bulk stays on disk with checksums; commit only what a model cites.
 3. **The held oracles start now:** DISC's `nemuri`, then EUODHILOS, then GOG's analysis mode.
+   DONE 2026-12-27 for the FGCS'88 pages (branch `cloud/held-oracles`): 6A (`psi/readme/euod.md`; the left half of the
+   dynamic logic proof is off the page), 18 (`psi/readme/gog_esp.md`; ladder and captures match, the candidate values
+   are version 8.1's), 5B (`psi/readme/cal_esp.md`; all five goals match). 9B and 3 (`psi/readme/icotext.md`) and 1-7-1
+   (`psi/readme/pmeter.md`) compared only: the held `pmeter` is another program than the page's.
 4. **No new OURS work on LAX and SAX** until TM-756 and TR-362 are read. What is built stays, labelled OURS.
 5. **§3's systems are recorded** in `named_not_held.md` §6; none is built until §5's list is done.

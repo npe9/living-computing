@@ -145,7 +145,10 @@ UNCAUGHT = {'fama3_row_off', 'cu_timing_only', 'cu_i_stale_kept', 'cu_i_stale', 
             'split_stale_not_moved',
             # F5 split: not observable (52 stretches equal, 2026-12-27): a dropped bundle's
             # re-read is over in R before S can wait for another one's (fromRedo asks S)
-            'split_redo_orphan'}
+            'split_redo_orphan',
+            # F5 split: the boot never has it on the path taken (two operands, only the second
+            # a reference: f5_pipeline.md "Injections", the whole boot in pieces)
+            'split_second_lost'}
 
 # F5 pipeline (ref/pu/readme/f5_pipeline.md "Injections"): each a list of
 # (file, old, new) edits.  Those in PIPE_TIMING change cycles, not values:

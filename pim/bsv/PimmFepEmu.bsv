@@ -80,6 +80,17 @@
 //   the entry's data]; another wildcard is refused, as fep.py raises; 60
 //   on it: [1].  A directory takes a file slot (FileSlot.dir).
 //
+//   AND (2026-12-27, docs/network.md): the socket device, 801 to 806 and
+//   810 to 812 with 210, 111, 112, 70 and 60 on it, as ref/pimm/
+//   fep_socket.py answers them.  There is no network here: the far side is
+//   the card's script, its events `call` (a caller, for an accept), `data`
+//   (what comes, for a getb) and `gone`, as fep_socket.ScriptedSockets has
+//   them; a connect is refused, [5].  For a real network a board needs an
+//   Ethernet and TCP beside this, giving those three events and taking the
+//   putbs' bytes, which are dropped here.  STILL MISSING: the tcpip login
+//   service and the devices on a user's node (ref/pimm/fep_remote.py): the
+//   server's "tcpip" is [5] here, as in fep.py without one.
+//
 // HELD REQUESTS AND THE EVENT (how the core's SCSI port sees them).  A
 // request fep.py holds (the login server's io(1), a window's getl) gets
 // no reply when it arrives: the emulator notes the device and the kind
@@ -364,6 +375,17 @@ Int#(32) stNormal = 1;
 Int#(32) stEod    = 2;
 Int#(32) stAbnormal = 5;
 Int#(32) stAborted = 6;
+Int#(32) stDisconnected = 10;
+// the socket device (ref/pimm/fep_socket.py, 2026-12-27; pimos.vmac's codes)
+Int#(32) reqCreateSocket = 801;
+Int#(32) reqBind       = 802;
+Int#(32) reqListen     = 803;
+Int#(32) reqAccept     = 804;
+Int#(32) reqConnect    = 805;
+Int#(32) reqSetOption  = 806;
+Int#(32) reqSendTimeout = 810;
+Int#(32) reqReceiveTimeout = 811;
+Int#(32) reqConnectName = 812;
 Bit#(32) fepDate  = 33742;            // fep.DATE
 Bit#(48) msPerDay = 86400000;
 
@@ -379,6 +401,7 @@ typedef 4    FileSlots;
 typedef 8    ReplySlots;
 typedef 2    AppendSlots; // devices appending at once (OURS; the kernel opens one, its syslog)
 typedef 8    DevSlots;    // timers, string-I/O devices, windows (OURS; the kernel: 5 at most)
+typedef 4    SockSlots;   // sockets (OURS; PIMOS's TELNET: its listener and one a user)
 typedef 4    HeldSlots;   // held requests (OURS; the kernel: 2)
 typedef 6    MaxArgs;     // arguments kept; more are parsed, not kept (no answer reads them;
                           // 6 for get_max_size's long form, X and Y its 4th and 5th)
@@ -622,6 +645,24 @@ function Bool inUse(DevSlot d) = d.timer || d.strio != SNone || d.window || d.li
 Bit#(32) heldLogin = 1;
 Bit#(32) heldGetl  = 2;
 typedef struct { Bool valid; Bit#(32) dev; Bit#(32) kind; } HeldSlot deriving (Bits, Eq, FShow);
+Bit#(32) heldCall  = 3;      // an accept, for a caller
+Bit#(32) heldData  = 4;      // a getb on a socket, for what comes,
+Bit#(32) heldGone  = 5;      // or for the other end's close
+
+// A socket (fep_socket.Socket).  `waits`: 0, or the held request, heldCall
+// or heldData, with its argument (the id for the new socket, the size)
+typedef struct {
+   Bool     valid;
+   Bit#(32) dev;
+   Bool     bound;
+   Bit#(16) port;
+   Bool     listens;
+   Bool     claimed;    // False: accepted, its own 801 not yet come
+   Bool     peer;       // connected
+   Bool     gone;       // the other end has closed
+   Bit#(32) waits;
+   Bit#(32) arg;
+} SockSlot deriving (Bits, Eq, FShow);
 
 // What a window is (fep.Fep.window, 2026-12-25, native_full_support rows
 // 10 and 33), one for each DevSlot, the same index: what the gets answer.
@@ -659,8 +700,11 @@ typedef struct {
 //            place, size, or get_max_size's answer)
 //   RInt1    [status, addr], one integer (a window's title, font or
 //            buffer when an integer set it)
+//   RBytes, RBytesOdd  [status, the card's string of dlen bytes, its
+//            size]: a socket's getb; the size is dlen, or, when it is odd,
+//            one less (fep_socket.py read: a zero byte more, on the card)
 // and a string from SrcWin: the window snapshot wsnap (a get's string)
-typedef enum { RStatus, RString, RDate, RRaw, RPair, RInt1 } ReplyKind deriving (Bits, Eq, FShow);
+typedef enum { RStatus, RString, RDate, RRaw, RPair, RInt1, RBytes, RBytesOdd } ReplyKind deriving (Bits, Eq, FShow);
 typedef enum { SrcCard, SrcZero, SrcHome, SrcWin } StrSrc deriving (Bits, Eq, FShow);
 typedef struct {
    Bit#(32)  dev;
@@ -695,6 +739,7 @@ function UInt#(32) replyLen(ReplyDesc d) = case (d.kind)
    RDate:   32;
    RPair:   32;
    RInt1:   24;
+   RBytes, RBytesOdd: 28 + d.dlen + pad4(d.dlen);
    default: 8 + d.dlen;
 endcase;
 
@@ -741,6 +786,8 @@ module mkPimmFepEmu(PimmFepEmu);
    Vector#(AppendSlots, Reg#(Maybe#(Bit#(32)))) appending <- replicateM(mkReg(tagged Invalid));
    Vector#(DevSlots, Reg#(DevSlot))   devs <- replicateM(mkReg(unpack(0)));
    Vector#(HeldSlots, Reg#(HeldSlot)) held <- replicateM(mkReg(unpack(0)));
+   Vector#(SockSlots, Reg#(SockSlot)) socks <- replicateM(mkReg(unpack(0)));
+   Reg#(Bit#(32))  sa1      <- mkReg(0);     // the first word of an address
    Reg#(UInt#(32)) scrPos   <- mkReg(0);     // the script's next entry (fep.Fep.script[0])
    Vector#(HomeMax, Reg#(Bit#(8))) home <- replicateM(mkReg(0));
    Reg#(Bool)      homeBusy <- mkReg(False); // a SrcHome reply is queued
@@ -900,6 +947,41 @@ module mkPimmFepEmu(PimmFepEmu);
          end
       return r;
    endfunction
+   function Maybe#(UInt#(TLog#(SockSlots))) sockOf(Bit#(32) dev);
+      Maybe#(UInt#(TLog#(SockSlots))) r = tagged Invalid;
+      for (Integer s = valueOf(SockSlots) - 1; s >= 0; s = s - 1)
+         if (socks[s].valid && socks[s].dev == dev) r = tagged Valid fromInteger(s);
+      return r;
+   endfunction
+   function Maybe#(UInt#(TLog#(SockSlots))) freeSock();
+      Maybe#(UInt#(TLog#(SockSlots))) r = tagged Invalid;
+      for (Integer s = valueOf(SockSlots) - 1; s >= 0; s = s - 1)
+         if (!socks[s].valid) r = tagged Valid fromInteger(s);
+      return r;
+   endfunction
+   // the lowest device that waits for this event (a close comes to a getb)
+   function Maybe#(UInt#(TLog#(SockSlots))) sockFor(Bit#(32) kind);
+      Maybe#(UInt#(TLog#(SockSlots))) r = tagged Invalid;
+      Bit#(32) k = kind == heldGone ? heldData : kind;
+      for (Integer s = 0; s < valueOf(SockSlots); s = s + 1)
+         if (socks[s].valid && socks[s].waits == k) begin
+            Bool lower = case (r) matches
+                            tagged Valid .b: (unpack(socks[s].dev) < Int#(32)'(unpack(socks[b].dev)));
+                            default: True;
+                         endcase;
+            if (lower) r = tagged Valid fromInteger(s);
+         end
+      return r;
+   endfunction
+   function Bool portTaken(Bit#(16) port);
+      Bool r = False;
+      for (Integer s = 0; s < valueOf(SockSlots); s = s + 1)
+         if (socks[s].valid && socks[s].bound && socks[s].listens && socks[s].port == port) r = True;
+      return r;
+   endfunction
+   Bool isSock = isValid(sockOf(pdev));
+   UInt#(TLog#(SockSlots)) sk = validValue(sockOf(pdev));
+   SockSlot so = socks[sk];
    Bool isFile = isValid(slotOf(pdev));
    Bool isDir = isValid(dirSlotOf(pdev));
    Bool isHeld = isValid(heldOf(pdev));
@@ -948,7 +1030,8 @@ module mkPimmFepEmu(PimmFepEmu);
          if (p >= 8 && p < 12) x = byteOf(pack(r.status), p - 8);
          else if (p >= 12 && p < 16)
             x = (p == 15) ? (r.kind == RString || r.kind == RInt1 ? 1
-                             : r.kind == RDate || r.kind == RPair ? 2 : 0) : 0;
+                             : r.kind == RDate || r.kind == RPair || r.kind == RBytes
+                               || r.kind == RBytesOdd ? 2 : 0) : 0;
          else if (r.kind == RString) begin
             if (p < 20) x = byteOf(pack(r.dlen), p - 16);
             else if (p < 20 + r.dlen && r.src == SrcHome)
@@ -960,6 +1043,12 @@ module mkPimmFepEmu(PimmFepEmu);
             if (p < 24) x = 8'hff;
             else if (p < 28) x = byteOf(pack(r.dlen), p - 24);
             else x = byteOf(r.addr, p - 28);
+         end
+         else if (r.kind == RBytes || r.kind == RBytesOdd) begin
+            UInt#(32) z = 24 + r.dlen + pad4(r.dlen);
+            if (p < 20) x = byteOf(pack(r.dlen), p - 16);
+            else if (p < 24) x = 8'hff;
+            else if (p >= z) x = byteOf(pack(r.kind == RBytesOdd ? r.dlen - 1 : r.dlen), p - z);
          end
          else if (r.kind == RInt1) begin
             if (p < 20) x = 8'hff;
@@ -976,10 +1065,11 @@ module mkPimmFepEmu(PimmFepEmu);
    function Bool pieceIsCard(ReplyDesc r, UInt#(32) k);
       UInt#(32) p = skip + k - 8;
       return k >= 8 && ((r.kind == RString && r.src == SrcCard && p >= 20 && p < 20 + r.dlen)
+                        || ((r.kind == RBytes || r.kind == RBytesOdd) && p >= 24 && p < 24 + r.dlen)
                         || r.kind == RRaw);
    endfunction
    function Bit#(32) cardAddr(ReplyDesc r, UInt#(32) k) =
-      r.addr + pack(skip + k - 8) - (r.kind == RRaw ? 8 : 20);
+      r.addr + pack(skip + k - 8) - (r.kind == RRaw ? 8 : r.kind == RBytes || r.kind == RBytesOdd ? 24 : 20);
 
    // ---- mount: the card's header ---------------------------------
    Stmt mount = seq
@@ -1617,6 +1707,93 @@ module mkPimmFepEmu(PimmFepEmu);
       else perr <= whyRequest;
    endseq;
 
+   // ---- a socket's requests (fep_socket.SocketService.socket_request, in
+   // its order of tests).  The far side is the card's script, as
+   // fep_socket.ScriptedSockets has it; a connect finds nobody: [5] -----
+   function Bool isOption(MsgArg a) = a.isInt && a.v >= 807 && a.v <= 809;
+   function Action setSock(SockSlot n, Int#(32) st) = action
+      if (replies.notFull) begin socks[sk] <= n; replies.enq(plain(pdev, st)); end
+      else perr <= whyLimit;
+   endaction;
+   // args[0] an address: 16 bytes, 2, 0, the port low byte first
+   Stmt address = seq
+      if (args[0].isInt || args[0].len != 16) perr <= whyRequest;
+      else seq
+         bodyRd(unpack(args[0].v), True);
+         action
+            sa1 <= bw;
+            if (bw[31:16] != 16'h0200) perr <= whyRequest;
+         endaction
+      endseq
+   endseq;
+   Stmt serveSock = seq
+      if (mcmd == reqCreateSocket && nargs == 3 && !so.claimed) action
+         SockSlot n = so; n.claimed = True;
+         setSock(n, stNormal);
+      endaction
+      // abort: the held request [6]; nothing held, no reply
+      else if (mcmd == reqAbort && nargs == 0) action
+         if (so.waits != 0) begin
+            SockSlot n = so; n.waits = 0;
+            setSock(n, stAborted);
+         end
+      endaction
+      else if (so.waits != 0 && mcmd != reqClose) perr <= whyRequest;
+      else if (mcmd == reqClose && nargs == 0) setSock(unpack(0), stNormal);
+      else if (mcmd == reqBind && nargs == 1) seq
+         address;
+         if (perr == 0) action
+            Bit#(16) port = {sa1[7:0], sa1[15:8]};
+            SockSlot n = so; n.bound = True; n.port = port;
+            if (portTaken(port)) queue(plain(pdev, stAbnormal)); else setSock(n, stNormal);
+         endaction
+      endseq
+      else if (mcmd == reqListen && nargs == 1 && so.bound) action
+         SockSlot n = so; n.listens = True;
+         setSock(n, stNormal);
+      endaction
+      else if (mcmd == reqSetOption && nargs >= 1 && nargs <= 3 && isOption(args[0])
+               && (nargs < 2 || isOption(args[1])) && (nargs < 3 || isOption(args[2])))
+         queue(plain(pdev, stNormal));
+      else if ((mcmd == reqSendTimeout || mcmd == reqReceiveTimeout) && nargs == 1)
+         queue(plain(pdev, stNormal));                  // kept there, no effect
+      else if (mcmd == reqAccept && nargs == 1 && so.listens && args[0].isInt) action
+         SockSlot n = so; n.waits = heldCall; n.arg = args[0].v;
+         socks[sk] <= n;
+      endaction
+      else if (mcmd == reqConnect && nargs == 1 && !so.peer) seq
+         address;
+         if (perr == 0) queue(plain(pdev, stAbnormal));
+      endseq
+      else if (mcmd == reqConnectName && nargs == 2 && !so.peer)
+         queue(plain(pdev, stAbnormal));
+      else if (mcmd == reqFlush && nargs == 0) queue(plain(pdev, stNormal));
+      // putb: what the far side hears is not kept here
+      else if (so.peer && mcmd == reqPutb && nargs == 2) action
+         if (so.gone) queue(plain(pdev, stDisconnected));
+         else if (args[0].isInt || !args[1].isInt) perr <= whyRequest;
+         else queue(plain(pdev, stNormal));
+      endaction
+      else if (so.peer && mcmd == reqGetb && nargs == 1 && args[0].isInt
+               && Int#(32)'(unpack(args[0].v)) > 0) action
+         SockSlot n = so; n.waits = heldData; n.arg = args[0].v;
+         if (so.gone) queue(plain(pdev, stDisconnected)); else socks[sk] <= n;
+      endaction
+      else perr <= whyRequest;
+   endseq;
+   function Action createSock() = action
+      if (nargs != 3 || known) perr <= whyRequest;
+      else case (freeSock) matches
+         tagged Valid .s &&& replies.notFull: begin
+            SockSlot n = unpack(0);
+            n.valid = True; n.dev = pdev; n.claimed = True;
+            socks[s] <= n;
+            replies.enq(plain(pdev, stNormal));
+         end
+         default: perr <= whyLimit;
+      endcase
+   endaction;
+
    // ---- SEND: fep.Fep.packet --------------------------------------
    Stmt doSend = seq
       if (curLen < 8) refuse(whyPacket);
@@ -1629,7 +1806,9 @@ module mkPimmFepEmu(PimmFepEmu);
       else seq
          action bodyLen <= base + curLen - 8; partValid <= False; perr <= 0; endaction
          parse;
-         if (perr == 0) serve;
+         if (perr == 0 && isSock) serveSock;
+         else if (perr == 0 && mcmd == reqCreateSocket) createSock;
+         else if (perr == 0) serve;
          if (perr != 0) refuse(perr); else answer(FepDone, 0, 0);
       endseq
    endseq;
@@ -1688,6 +1867,37 @@ module mkPimmFepEmu(PimmFepEmu);
          slen <= unpack(w);
          action
             if (cardErr) perr <= whyCard;
+            else if (skind == heldCall || skind == heldData || skind == heldGone) begin
+               // what comes over the network, to the socket that waits
+               if (sockFor(skind) matches tagged Valid .s) begin
+                  SockSlot n = socks[s];
+                  UInt#(32) even = slen + (slen & 1);
+                  n.waits = 0;
+                  scrPos <= scrPos + 8 + slen + pad4(slen);
+                  evOut <= 1;
+                  if (skind == heldCall) begin
+                     // the caller's address, and the new socket on its id
+                     if (freeSock matches tagged Valid .t &&& replies.notFull) begin
+                        SockSlot m = unpack(0);
+                        m.valid = True; m.dev = n.arg; m.peer = True;
+                        socks[t] <= m;
+                        replies.enq(ReplyDesc { dev: n.dev, status: stNormal, kind: RString,
+                                                src: SrcCard, dlen: slen,
+                                                addr: scrBlk * 512 + pack(scrPos) + 8 });
+                     end
+                     else perr <= whyLimit;
+                  end
+                  else if (skind == heldGone) begin
+                     n.gone = True;
+                     queue(plain(n.dev, stDisconnected));
+                  end
+                  else if (slen > unpack(n.arg)) perr <= whyLimit;     // fep_socket.py raises
+                  else queue(ReplyDesc { dev: n.dev, status: stNormal,
+                                         kind: slen == even ? RBytes : RBytesOdd, src: SrcCard,
+                                         addr: scrBlk * 512 + pack(scrPos) + 8, dlen: even });
+                  socks[s] <= n;
+               end
+            end
             else case (heldFor(skind)) matches
                tagged Valid .s: begin
                   queue(ReplyDesc { dev: held[s].dev, status: stNormal, kind: RString,
@@ -1758,6 +1968,7 @@ module mkPimmFepEmu(PimmFepEmu);
             for (Integer s = 0; s < valueOf(AppendSlots); s = s + 1) appending[s] <= tagged Invalid;
             for (Integer s = 0; s < valueOf(DevSlots); s = s + 1) devs[s] <= unpack(0);
             for (Integer s = 0; s < valueOf(HeldSlots); s = s + 1) held[s] <= unpack(0);
+            for (Integer s = 0; s < valueOf(SockSlots); s = s + 1) socks[s] <= unpack(0);
             replies.clear;
             skip <= 8; lagged <= False; partValid <= False; partLen <= 0;
             scrPos <= 0; homeBusy <= False;

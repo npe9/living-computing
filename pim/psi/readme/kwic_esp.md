@@ -68,8 +68,10 @@ scrolls them (kwod.tex).
     - The text says `#数字` (fiKwInSheet ③) is the morpheme's order, and
       the sheet shows #1 and #2.
     - The text says `コマンド` is item ⑥, and the sheet shows it.
-    - The figures themselves are `\vspace` blanks in the held TeX, so
-      only the text can be compared.
+    - The figures themselves are `\vspace` blanks in the held TeX.  TM-1086
+      PDF p.1 fig. 1 prints the sheet (PRINTED, read 2026-12-28): the same
+      columns, rows and order as ours, `key#` to コマンド, `#1`, WILD CARD,
+      `#2`, 指定なし. **RUNS-MATCHES the picture.**
   - The manual says a rectangle appears to be placed with the mouse. The
     stand-in places the window at its `manipulator` position without that
     step (OURS).
@@ -153,8 +155,11 @@ scrolls them (kwod.tex).
     counted another line height, which left an odd number of rows
     (`set_size_cells`).
   - Not run: the other commands of its menu (one sentence, details, settings;
-    printing is the print route), the mouse on the bars, and
-    amikake, the shade behind the headings, which no source shows.
+    printing is the print route) and the mouse on the bars.
+  - **The shade behind the headings** (amikake, 2026-12-28): PRINTED, TM-644
+    PDF p.8 (folio 7) fig. 3.5, dots behind `用例8 出典:…/第23文` and no further. The held
+    code sets the flag for just those cells (displays.esp:567-570); with_cwi draws it since. Which dots (one in eight, near the scan's measured density) is OURS.
+    TM-1086 fig. 2 prints this window with the same rows and scroll bars.
   - What it needed, each labelled in place:
     - espc: vectors in a macro bank's bodies (v2_macro.mac:235-350 finds an
       element's place by its name at compile time), or_string_elements/5 as

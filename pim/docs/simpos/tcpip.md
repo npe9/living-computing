@@ -2,7 +2,8 @@
 
 The SIMPOS side of TCP/IP: `net_spawn`, FTP, TELNET, mail, talk, Sun RPC, the
 remote printer, remote objects (ROAM) and the files of other PSIs. The PIMOS
-side is planned apart (`../gaps_plan_2026-12-27.md`, "Networking", N1-N5). LIA-net,
+side is [`../network.md`](../network.md) (N1-N3); there the held "Login PIMOS" runs
+over these classes, with what they lacked for it. LIA-net,
 the PSI's other network, is another piece of work (branch `cloud/lia-net`,
 `../lia_net.md` there).
 

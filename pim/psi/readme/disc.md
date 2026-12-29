@@ -314,6 +314,12 @@ at FGCS'92 (`docs/literature_review_2026-12-27.md` §2.1). Chapter 2 of the held
   -1 each; the held struct_rule takes -10 for a table hit. The scorer itself is checked: `through` rewrites the held
   bunmyaku.view exactly. With the held segrule.tbl empty (0 bytes), the marks cannot come from the release, so
   the printed analysis cannot be reached from the text. INFERENCE: the demonstration used rules that were not released.
+- **Papers read 2026-12-28.** DISC is the system of TR-501 and TM-657 (Toshiba; the README's two kinds of rule are
+  theirs, and the grammar files are TOSSFTB*: INFERENCE, no name is printed in both). TM-657 PDF p.9 prints a five-paragraph example: the held
+  generator gives its 14 combinations, and of those that join paragraphs 2 and 3, as the paper's topic rule asks, the
+  held scorer puts none above the printed tree (test_printed_example). TR-501 PDF p.9 (folio 7) 4.3.2 gives the rules that use topics, sentence
+  ends and sentence types, "points added"; the held struct_rule has none of them, which supports the INFERENCE above:
+  the published results came from more rules than the release has. Neither paper prints segrule.tbl's contents.
 
 Open:
 1. The first click after "display" is answered "set the chapter number again", and the message waits for a click
