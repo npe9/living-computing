@@ -1,0 +1,12 @@
+# LaTeX build products (the PDF is built from recreation.tex; see README.md)
+*.pdf
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+build.log
+*.cut
