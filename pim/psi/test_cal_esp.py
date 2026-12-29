@@ -258,9 +258,9 @@ class Fgcs88(unittest.TestCase):
         stop, rep = session('fgcs88')
         self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> has ended')
         t = rep['texts']['goal_%d_%s' % (i + 1, name[:-4])]['cal']
-        self.assertIn('"me:cal>cal_src>%s" is generated.\n yes\n' % name, t)
+        self.assertIn('"me:cal>cal_src>%s" is generated.\n\n yes\n' % name, t)
         a = answer(t, goal)
-        self.assertTrue(a.endswith('\n? \n\n 0msec yes\n\n'), a)
+        self.assertTrue(a.endswith('\n\n? \n 0msec\n yes\n\n'), a)
         return [x.strip() for x in a.split('\n?')[0].split('\n') if x.strip()], want
 
     def test_answers(self):
