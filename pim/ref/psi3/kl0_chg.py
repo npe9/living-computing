@@ -38,7 +38,12 @@ words, chgPROC 4593-45bf and its calls 79b8-7bc3, 76d0-7758)
   process numbers; meaning not decided).
 - 7a28-7a54: the misc unit (set_misc_command, exec_misc_read,
   exec_misc_write: CCF 0e / 1d / 1f) is driven over 2 x 33 and 2 x 32
-  entries: read as a purge of the address translation (INFERENCE).  The
+  entries: read as a purge of the address translation (INFERENCE; the
+  2 x 32 fits TR-709 Table 3's TLBs, 32 entries x 2 ways for each cache).
+  The MCR codes set (observed in kl0_count --check, 2026-12-29): 08, 18,
+  19, 14, 01, 11, 04.  TR-709 Table 2 (the PIM/m CU, shared by INFERENCE,
+  "part of" the set) names only 19, read_IPC / write_IPC; the others have
+  no row, so r6's "gives 0" stays OURS (docs/pimm_pipeline_spec.md 8.13).  The
   harness switches the process-local memory (80000000 up, Mem.hi) at
   the end of the instruction (OURS).
 - 7a57-7a5a: [27] := N, [1e] := the new PCB.

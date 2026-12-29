@@ -113,7 +113,13 @@ class Mem(object):
 
     # The trail's words read as cleared before they are written (OURS): the
     # store of a shallow frame (68f3-68f9) reads the word at the trail's
-    # top and writes the same word back.
+    # top and writes the same word back.  By TR-709 (the PIM/m CU, shared by
+    # INFERENCE) 68f8 is not a memory read: 68f4 loads MDR1 := EM1 09, 68f7
+    # sets MCR 09 and 68f8 is exec_misc_read, Table 2's pop TRB (PDF p. 25;
+    # "read data from TRB; -1 is registered in TRBAR", p. 17), and 68f9's
+    # write_stack puts a word on the trail: the buffer spilled onto the
+    # trail stack.  Not executed in kl0_count --check's runs (probe
+    # 2026-12-29) and not modelled (docs/psi3_hw_spec.md section 8 item 3).
     def get(self, a, d=None):
         return (self.hi if a >= HI else self.lo).get(a, (0, 0) if a >= 0xe0000000 else d)
 

@@ -4155,7 +4155,11 @@ alone and write {lundf, a} in the local stack, {gundf, a} elsewhere
 `kl0_count --check` unchanged (PASS); lockstep check, synth, held, rest,
 simpos unchanged; sweep re-pinned (686 -> 51 harness stops: a unify_write
 no longer reads the cell, so a cell never written no longer stops the
-harness; 198,119 -> 199,492 words, every word equal). Injections, OBSERVED:
+harness; the stop classes against master 11cbf1abc: KeyError 635 -> 0,
+TypeError 7 -> 7 (older), stops 17,411 -> 17,412; 198,119 -> 199,492
+words, every word equal). Shadow check (a scratch probe that kept each
+pushed cell's old word beside the address): at all 1,805 undos of
+`kl0_count --check` the reset word equals the old word, 0 mismatches. Injections, OBSERVED:
 `kl0_count --inject trb_reset_gundf` caught only by our recreated SIMPOS's
 held-word count (360,764 -> 360,054 held words, 1,109 -> 1,110 distinct, the
 same 75,815 instructions); trb_undo_off, trb_push_off, trb_reset_off still
