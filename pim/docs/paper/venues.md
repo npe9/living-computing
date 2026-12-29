@@ -7,8 +7,8 @@ helper search agent and not re-read. **UNVERIFIED** means no call was
 found, and the date is an estimate from the edition named. Re-check
 every date before you rely on it.
 
-The draft is `recreation.tex`: acmart `sigconf`, 8 pages plus
-references. The framings below refer to it.
+The draft is `recreation.tex`: acmart `sigconf`, 8 pages
+including references. The framings below refer to it.
 
 ## Recommendation
 
@@ -34,10 +34,11 @@ due 2027-02-24 (abstract 2027-02-17).**
    pages; it suits a longer version with the systems in full).
 2. **What the reconstruction says about the historical record**: the
    misprints, the source contradictions, the stale negatives, and what
-   running the artefact settles or refutes about FGCS narratives. Target
-   the IEEE Annals of the History of Computing "Reflections" special
-   issue (abstract 2027-02-01, UNVERIFIED), or Annals regular
-   submissions (rolling). A Japanese version could go to JSSST
+   running the artefact settles or refutes about FGCS narratives. Primary
+   target: IEEE Annals of the History of Computing, regular submissions
+   (rolling). Opportunistic: the Annals "Reflections" special issue
+   (abstract 2027-02-01, UNVERIFIED; its scope statement was not read,
+   so check the fit first). A Japanese version could go to JSSST
    Computer Software as a software paper.
 3. **Hardware: a Bluespec PU that executes the held PIM/m microcode.**
    Target FPL 2027 (deadline about March 2027, UNVERIFIED) or FCCM 2028.

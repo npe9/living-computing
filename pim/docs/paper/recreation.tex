@@ -23,7 +23,7 @@
 \sloppy
 
 \title{Running What Was Lost: Recreating the Fifth Generation Computer
-Environment from Held Microcode, Held Operating Systems and Printed Pages}
+Environment from Held Microcode, a Held Operating System and Printed Pages}
 
 \author{\todo{author block}}
 \affiliation{\institution{\todo{affiliation}}\country{\todo{country}}}
@@ -106,6 +106,9 @@ and the method that made its claims checkable. Our contributions are:
 \section{Background: the FGCS environment}
 \label{sec:background}
 
+% Background below follows the cited papers and the repository's own
+% architecture notes. src: README.md:3-14; psi/README.md:446-458 (KL0, ESP);
+% docs/pimm_pipeline_spec.md:69-200 (pipeline stages, CU, trail buffer)
 \paragraph{Languages.} ICOT's two kernel languages split the work. KL0, a
 sequential Prolog-like machine language, was the instruction set of the
 PSI (Personal Sequential Inference) workstations, and ESP, an
@@ -168,8 +171,8 @@ run original binaries on simulators of well-documented
 machines~\cite{simh,mame}, and the Xerox Alto emulator ContrAlto ran the
 Alto's surviving disk images~\cite{contralto}. Museums that kept old
 machines running are themselves fragile: Living Computers: Museum + Labs,
-which operated vintage machines for the public and produced ContrAlto,
-closed in 2020 and did not reopen; its collection was auctioned in
+which operated vintage machines for the public, closed in 2020 and did
+not reopen; its collection was auctioned in
 2024~\cite{lcmclosure}.
 
 The FGCS environment is a harder case. Its machines were few, custom and
@@ -193,13 +196,14 @@ interfaces) against the artefact rather than against memory.
 (manuals), KLIC 2.002, and the pseudo-PIM/m package with the microcode
 image \fpath{pimm.MEkbn}, the CSP's boot classes (\fpath{pimmcsp.ptf}, 281
 ESP classes) and the PSI-III stores (\fpath{syspsi}, \fpath{sysidat}). Eleven
-held SIMPOS template files (\fpath{.ptf}) hold 1,455 class templates of
-SIMPOS-era programs, not of SIMPOS's own lost system classes. Many
+held template files (\fpath{.ptf}) hold 1,455 class templates, among them
+the CSP's boot classes and ICOT utilities; SIMPOS's own system classes
+(\texttt{simpos\#\#}) are not held, and are stood in. Many
 applications are held as source (MENDELS, Kappa-II, CAL, KWIC, GRAPE,
 CHAL, KNOV, COGITO) or as compiled packages (PAPYRUS).
 % src: docs/nonlocal/MANIFEST.md:14-28 (archives, entries)
 % src: docs/icot_software_survey.md:116-118 (pimm.MEkbn, pimmcsp.ptf 281 classes)
-% src: psi/README.md:439 (1,455 templates of eleven .ptf)
+% src: psi/README.md:439 (1,455 templates of eleven .ptf); psi/README.md:462-463 (lost simpos## classes, stand-ins)
 % src: psi/README.md:569-762 (applications)
 
 \paragraph{Printed.} The thesis and journal papers describing the PIM/m
@@ -355,11 +359,18 @@ reproduce instruction for instruction.
 A new behaviour gets a test, and the test is proven discriminating: the
 specific bug it should catch is planted in a private copy, the checks that
 fail are observed, and the \emph{observed} failure set is written into the
-test's header. The microcode track alone pins 1,798 named injections
-(\fpath{--inject NAME}); a re-diff tool re-runs them against a clean master
-and reports any whose outcome changed.
+test's header. The microcode track alone defines 1,798 named injections
+(\fpath{--inject NAME}), each with its observed outcome recorded; a re-diff
+tool re-runs them against a clean master and reports any whose outcome
+changed. By family: 11 in the PU checker, 81 in the standalone append, 116
+in the goal runs, 254 on the IPL route, 1,257 in the counted boot, and
+smaller sets for the merger, hashing, packets, atoms and the built-in
+table; 146 more (segments and arms) run outside the re-diff. At the boot
+milestone the re-diff re-ran 1,299 of them with none lost
+\todo{a caught/total count at 11cbf1abc: re-run tools/inject\_rediff.sh}.
 % src: tools/agent_rules.md:68-72
 % src: ref/pu/STATE.md:27 (1798 injections)
+% src: ref/pu/readme/f4.md:6863 (1299 re-run, 0 lost, against the thirty-second)
 
 \subsection{The gap register}
 \label{sec:gaps}
@@ -443,28 +454,42 @@ historically faithful boot (B3) awaits the original boot inputs.
 Bluespec SystemVerilog~\cite{nikhil2004}, in stages (D, A, R, S, E) around
 a cache unit (1K-word I-cache, 4K-word D-cache, direct-mapped, write-back)
 as the printed papers describe. In lockstep with \fpath{ref/pu} it has
-matched 1,252,272 held microwords word for word over 21 runs; run as a
-machine from instruction 0 it boots PIMOS to \shellp{} with registers,
-flags, every one of 5.9 million memory cells and the device log equal to
-\fpath{ref/pu} at 229 checkpoints and at the idle stop. One such run took
-2,284\,s of simulation (38 minutes in all). Main memory and the FEP are
-still a C store and a Python model.
+matched 1,252,272 held microwords word for word over 21 runs. The
+machine was built up in steps, and each step re-ran the whole boot. On
+2026-12-20 the PU with its D, A and S stages, without the CU, first ran
+\texttt{ipl:boot/0} from instruction 0 to \shellp{} with registers, flags,
+every one of 5.9 million memory cells and the device log equal to
+\fpath{ref/pu} at 229 checkpoints and at the idle stop (2,284\,s of
+simulation, 38 minutes in all). Since then the CU (2026-12-22; 98.3\%
+I-cache hits, 93.4\% D-cache read hits on the boot), the pipelined E
+stage with R and S overlapping it, an I-cache beside the D-cache, and
+finally R and S as two separate stages (2026-12-27) were each checked by
+the same counted boot, equal at all 229 checkpoints and the stop. Main
+memory and the FEP are still a C store and a Python model.
 % src: ref/pu/STATE.md:21,24
 % src: docs/pu_fast_plan.md:759-775
-% src: ref/pu/readme/f5_machine.md:66-72 (5.9 million cells, 2,284 s, 38 min)
+% src: ref/pu/readme/f5_machine.md:66-72 (5.9 million cells, 2,284 s, 38 min; the 2026-12-20 machine)
+% src: docs/pu_fast_plan.md:769-787 (CU, hit rates, pipeline steps, each boot equal)
+% src: ref/pu/readme/f5_pipeline.md:268-273 (the split's whole boot PASS at 229 checkpoints, 2026-12-27)
 
 \paragraph{Timing, stated honestly.} The fabricated PIM/m cycle is printed
 as 65\,ns (60\,ns typical in other sources; \S\ref{sec:findings}). Our
-pipeline takes 2.041 simulator cycles per microinstruction; synthesised
-with Yosys and nextpnr for a Lattice ECP5 LFE5U-85F, the kept design
-closes at 11.68\,MHz over four seeds (11.80 over eight), i.e.\ about
-175\,ns per microinstruction, using 65,033 of the device's 83,640 LUT4.
-It has not been run on a board; FPGA speed was explicitly not a goal
+machine's cycles per microinstruction fell with each step: 8.54 with the
+CU alone, 2.456 with the first pipeline, 2.169 with R and S overlapping
+E, 2.087, then 2.041 with the I-cache beside the D-cache, and 1.920 with
+R and S split. Synthesised with Yosys and nextpnr for a Lattice ECP5
+LFE5U-85F, the design before the split closed at 11.68\,MHz over four
+seeds (about 175\,ns per microinstruction); the split design on master
+closes at a mean 11.94\,MHz over four seeds (12.03 over eight), about
+161\,ns per microinstruction, using 65,033 of the device's 83,640 LUT4.
+These figures are manual measurements, not part of the suite. The design
+has not been run on a board; FPGA speed was explicitly not a goal
 (accuracy first). The recreation is therefore cycle-structured, not yet
 cycle-equal to the 1990 machine.
 % src: docs/pimm_pipeline_spec.md:69 (65 ns)
-% src: docs/pu_fast_plan.md:786 (2.041)
-% src: ref/pu/readme/f5_timing.md:15,398,446
+% src: docs/pu_fast_plan.md:781,786-787 (8.54, 2.456, 2.169, 2.041, 2.087)
+% src: ref/pu/readme/f5_pipeline.md:272 (1.920)
+% src: ref/pu/readme/f5_timing.md:14-15 (MANUAL; LFE5U-85F), 398 (P1+P3 11.68/175), 435-446 (split: 11.94, 12.03, 161 ns, 65,033 LUT4, kept)
 % src: README.md:109-110 (FPGA fit not a goal)
 
 \paragraph{PSI-III KL0 (F6).} The same method is applied to the PSI-III's
@@ -473,8 +498,12 @@ KL0 microcode (\fpath{syspsi}): the decode table \fpath{sysidat} is decoded
 and held KL0 instructions run on the held words against our KL0
 interpreter: 3,725 of 3,725 samples equal, with a whole clause
 (\texttt{draw\_box/7}, 108 of 108 instructions) in lockstep.
+The PSI-III's own boot is counted the same way: 74,017 instructions
+over 1,097 distinct held microwords, with no store refused, and with
+four calls still answered by Python models of SIMPOS methods (counted
+apart from 630 device calls).
 % src: docs/pu_fast_plan.md:796
-% src: ref/psi3/README.md:69-75
+% src: ref/psi3/README.md:69-85 (3,725; draw_box; 74,017 instructions, 1,097 words, 4 Python models)
 
 \subsection{PIMOS and its applications}
 \label{sec:pimos}
@@ -488,6 +517,19 @@ in 18.45\,s on one thread and 3.02\,s on sixteen (6.1$\times$), about 50
 million reductions per second; KLIC, which compiles KL1 to C, is still
 25--29 times faster than this interpreter. Every held PIMOS application
 in the ICOT free-software tree was swept (Table~\ref{tab:ifs}).
+
+\paragraph{Small programs with held expected output.} An oracle runner
+compiles a small program with the held compiler at the PIMOS shell, runs
+it at the Listener, and compares its output with the program's own held
+oracle. Its sets are the 21 KLIC 2.002 test programs that carry an
+expected-output file (the set the owner chose) and PDSS V2.52.20's 80
+test programs and 37 sample jobs, each an \lbl{OURS} port. On the last
+re-pin, the 147 runs (138 programs and 9 port injections) gave 57
+MATCHES, 3 MATCHES-NORMALIZED, 14 DIFFERS, 25 DEADLOCK and 39 STOPS; the
+native emulator is identical to that pin on all 21 KLIC and 117 PDSS
+programs.
+% src: docs/oracle_suite.md:3-13 (runner, sets, owner decision 8)
+% src: docs/oracle_suite.md:770-792 (147 runs, outcome counts, native identical)
 
 \paragraph{A port, not a new reading.} \fpath{ref/native} is a Rust port of
 \fpath{pimm.py} and its collector: every instruction is one Rust function
@@ -548,11 +590,12 @@ Figure~\ref{fig:screens} shows two of our runs.
 \includegraphics[width=0.49\columnwidth]{../simpos/screens/cal_esp_14_fgcs88_count.png}
 \caption{Screens from our runs (1280$\times$1024, 1 bit). Left: MENDELS
 in its TSL phase, the tableau run on PIMOS. Right: CAL 2.12 answering the
-FGCS'88 demonstration's ones-counter goals; the answers equal the booklet's printed ones
-($y=0,1,1$; $x_1..x_5=1$).}
+FGCS'88 demonstration's ones-counter goals, with the circuit's misprint corrected to \texttt{I12} as in the
+held CAL archive (the as-printed program is kept beside it); the answers
+equal the booklet's printed ones ($y=0,1,1$; $x_1..x_5=1$).}
 \label{fig:screens}
 \end{figure}
-% src: psi/MENDELS_STATE.md:11 (mendels_ok.png); psi/readme/cal_esp.md:92-110
+% src: psi/MENDELS_STATE.md:11 (mendels_ok.png); psi/readme/cal_esp.md:92-110; psi/cal_esp.py:305,479-480 (corrected count.cal, countp.cal as printed)
 % src: git ls-files 'pim/psi/standin/*.esp' | wc -l = 329
 % src: psi/README.md:468-475 (boot route, fep_bridge OURS)
 % src: README.md:144-145 (kanji font)
@@ -568,7 +611,7 @@ Application & Status\\
 Kappa-II & nested relational DB; held source compiled; the manual's session from login to TERMINATE; searches and records match (RUNS-MATCHES).\\
 CHAL & README session to \texttt{halt.}; both meetings print the README's solutions (RUNS-MATCHES as sets).\\
 KNOV & manual session to its end; three figures line for line (RUNS-MATCHES), the rest RUNS-NO-ORACLE.\\
-CAL (ESP) & 45 held classes; the manual's sessions answered as printed; the FGCS'88 demonstration's five printed goals match.\\
+CAL (ESP) & 45 held classes; the manual's sessions answered as printed; the FGCS'88 demonstration's five printed goals match (one program with its misprint corrected, \S\ref{sec:findings}).\\
 PAPYRUS & ICOT's ten compiled packages run; the proof editor draws the manual's theorem; runs to its end with the execution system on PIMOS.\\
 GRAPE & 79 classes compile; runs to its end through an \lbl{OURS} network loopback; side routes not driven.\\
 KWIC (ESP) & 107 of 109 classes; install steps run (RUNS-NO-ORACLE) through \lbl{OURS} built-ins behind a flag.\\
@@ -592,53 +635,58 @@ checker re-runs its shown output.
 %======================================================================
 \section{Evaluation}
 
-Table~\ref{tab:numbers} collects the headline figures. All are pinned:
-the suite or the quick checks fail if a pinned figure changes without its
-pin being moved.
+Table~\ref{tab:numbers} collects the headline figures, each marked by
+how it is held: a pinned figure fails the suite or the quick checks if it
+changes without its pin being moved; a manual figure is a recorded run
+(the long Bluesim boots and the FPGA builds are not in the suite).
 
 \begin{table}
 \caption{Headline figures (master 11cbf1abc, 2026-12-29).}
 \label{tab:numbers}
 \small
-\begin{tabular}{p{4.6cm}r}
+\begin{tabular}{p{3.9cm}rl}
 \toprule
-Measure & Value\\
+Measure & Value & Kind\\
 \midrule
-Boot to \shellp{}, KL1 instructions & 200,226,415\\
-\quad microinstructions & 1,094,520,003\\
-\quad Bluespec = ref/pu checkpoints & 229\\
-Lockstep held microwords (21 runs) & 1,252,272\\
-Image-2 words covered by pinned runs & 1,220 / 18,343\\
-Pinned microcode injections & 1,798\\
-F5 Fmax (4 seeds) / ns per $\mu$instr & 11.68\,MHz / 175\\
-Printed PIM/m cycle & 65\,ns\\
-PSI-III KL0 samples equal & 3,725 / 3,725\\
-13-queens, 1 $\to$ 16 threads & 18.45\,s $\to$ 3.02\,s\\
-Gap rows (BUILD/RECON./ACQ.) & 249/438/71\\
-Stand-in methods unlabelled & 0 of 2,363\\
-Quick checks on last merge & 141 PASS\\
-Full suite & PASS (21 expected FAIL lines)\\
-Commits touching \fpath{pim/} & 2,603\\
+Boot to \shellp{}, KL1 instructions & 200,226,415 & P\\
+\quad microinstructions & 1,094,520,003 & P\\
+\quad Bluespec = ref/pu checkpoints & 229 & M\\
+Lockstep held microwords (21 runs) & 1,252,272 & P\\
+Image-2 words, pinned runs / boot & 1,220 / 5,049 & P / M\\
+Microcode injections defined & 1,798 & P\\
+Cycles per $\mu$instr (Bluesim) & 1.920 & M\\
+Fmax, 4 seeds / ns per $\mu$instr & 11.94\,MHz / 161 & M\\
+Printed PIM/m cycle & 65\,ns & S\\
+PSI-III KL0 samples equal & 3,725 / 3,725 & P\\
+13-queens, 1 $\to$ 16 threads & 18.45 $\to$ 3.02\,s & M\\
+Gap rows (BUILD/RECON./ACQ.) & 249/438/71 & G\\
+Stand-in methods unlabelled & 0 of 2,363 & G\\
+Commits touching \fpath{pim/} & 2,603 & R\\
 \bottomrule
 \end{tabular}
+\par\smallskip\footnotesize P: pinned in the suite; M: manual or
+measured run, recorded in the repository; S: printed source; G: generated
+table, checked in the suite; R: git history.
 \end{table}
-% src: ref/pu/STATE.md:21,23,24,27
-% src: ref/pu/readme/f5_timing.md:398
+% src: ref/pu/STATE.md:21,23,24,27 (ref/pu/STATE.md:24 says the F5 runs are manual, 2026-12-20)
+% src: docs/pu_fast_plan.md:765 (5049 words in the boot)
+% src: ref/pu/readme/f5_pipeline.md:272; ref/pu/readme/f5_timing.md:435-438
 % src: docs/pimm_pipeline_spec.md:69
 % src: ref/psi3/README.md:73
 % src: MULTICORE.md:979,983
 % src: docs/gaps.md:31,72-73 (2049+314 = 2363)
-% src: docs/handoff/pim-2026-12-28.md:7 (141)
-% src: tools/agent_rules.md:62 (the 21 expected FAIL lines are formal-BMC)
 % src: git log --oneline -- pim | wc -l = 2603
 
 The full regression suite (\fpath{run\_tests.sh}) is judged by a verdict
 tool: it passes when the only FAIL lines are 21 known, intended
-formal-model-checking lines. \todo{suite size (checks, tests) and
+formal-model-checking lines. The last recorded combined run, on the
+integration merge of 2026-12-28, passed so, and the quick checks passed
+141 checks on that merge; on this paper's base commit the quick checks
+were run again \todo{QC result}. \todo{suite size (checks, tests) and
 wall-clock time; not recorded in the repository}. The suite and quick
 checks also regenerate the gap register and the state files and fail on
 drift.
-% src: tools/agent_rules.md:60-64
+% src: tools/agent_rules.md:60-64; docs/handoff/pim-2026-12-28.md:7 (suite PASS (21 expected), quick_checks PASS (141), 2026-12-28)
 
 \paragraph{How the work grew.} Figure~\ref{fig:timeline} shows commits
 touching \fpath{pim/} per ISO week. After three set-up commits on
@@ -682,7 +730,7 @@ Running the record against itself surfaced errors and contradictions.
 Each is recorded with the page it rests on; none is ``fixed'' silently.
 
 \paragraph{A misprint in an FGCS'88 demonstration.} The CAL
-demonstration booklet (folio 5B-4) prints a ones-counter circuit whose
+demonstration booklet~\cite{fgcs88demo} (folio 5B-4) prints a ones-counter circuit whose
 listing has \texttt{I2} where the circuit needs \texttt{I12}: as printed,
 the program answers $y_2=0$, against the page's own $y_2=1$. The held
 CAL archive's version of the program has \texttt{I12}. The same booklet's
@@ -691,7 +739,7 @@ CAL archive's version of the program has \texttt{I12}. The same booklet's
 
 \paragraph{Where \texttt{putl/2} puts its newline.} No surviving text
 states whether SIMPOS's \texttt{putl/2} writes the newline before or after
-its string. A photograph in Mitsubishi Denki Giho (1986, Fig.~10)
+its string. A photograph in Mitsubishi Denki Giho~\cite{giho8609} (Fig.~10)
 shows a window after a printed program ran; of four candidate readings
 only ``newline first, none on an empty window'' reproduces it. A census
 of held uses agrees: 162 fit newline-first, 3 read better newline-after,
@@ -699,20 +747,21 @@ none breaks.
 % src: docs/simpos/putl_order.md:7-35
 
 \paragraph{The CU trail buffer.} The PIM/m cache chip's own paper (TR-709)
-and TR-799 give a 16-entry trail buffer of addresses; a 1991 Mitsubishi
-journal paper describes a 32-entry stack. Our pipeline specification had
+and TR-799~\cite{tr709,machida1992} give a 16-entry trail buffer of
+addresses; a 1991 Mitsubishi journal paper~\cite{giho9111} describes a
+32-entry stack. Our pipeline specification had
 followed the latter; the conflict is now recorded as such.
 % src: docs/trtm_sweep_TR_2026-12-28.md:88
 
-\paragraph{The machine cycle.} TR-634 calls 16.7\,MHz the PU's
+\paragraph{The machine cycle.} TR-634~\cite{tr634} calls 16.7\,MHz the PU's
 worst-condition frequency; TR-799 calls 16.7\,MHz typical; other papers
 print 65\,ns (15.4\,MHz) for the fabricated machine. Two Mitsubishi papers
 also disagree on the PSI-II cycle (155 vs.\ 167\,ns).
 % src: docs/trtm_sweep_TR_2026-12-28.md:90-91
 
-\paragraph{Lineage differences.} A 1985 PSI-I memo describes open
+\paragraph{Lineage differences.} A 1985 PSI-I memo~\cite{tm090} describes open
 addressing for method tables where the PSI-II-era documentation describes
-chaining; a 1989 memo describes a second, ``fast'' choice-point family
+chaining; a 1989 memo~\cite{tm661} describes a second, ``fast'' choice-point family
 that likely explains six KL0 opcodes our table had marked unknown
 (\lbl{INFERENCE}, awaiting a test on held code).
 % src: docs/trtm_sweep_TM_2026-12-28.md:67-90
@@ -742,12 +791,12 @@ programs being reconstructed.
 \paragraph{What was done.} The repository was built by AI coding agents
 (Anthropic's Claude models, run as Claude Code sessions, as the commits'
 co-author trailers record) working under a human owner. Of 2,603 commits touching \fpath{pim/},
-2,352 carry an AI co-author trailer and 557 are merges of agent branches.
+2,352 carry an AI co-author trailer and 557 are merge commits.
 Agents work in their own worktrees; a lead session merges with a scripted
 tool that checks scope, runs the document checks and tests, and pushes.
 The owner sets direction and decides open questions; repository documents
-cite those decisions with date and quoted wording (we count 335 such
-dated citations).
+cite those decisions with their date, often quoting the owner's words (a
+pattern search finds 335 dated mentions of the owner).
 \todo{agent-hours and token usage; not recorded in the repository}.
 % src: git log --oneline --grep='Co-Authored-By: Claude' -- pim | wc -l = 2352
 % src: git log --merges --oneline -- pim | wc -l = 557
@@ -776,8 +825,8 @@ plausible value and present it as found; may read a figure wrongly from a
 scan; may fit a rule to the very case it then cites as confirmation; may
 write a test that passes for the wrong reason; may claim ``not held''
 without searching by content; and two agents may interfere through shared
-files. Each has occurred and left a rule behind. Two examples from the
-repository's rule files: a whole-tree \texttt{git add} once swept another
+files. Several have occurred and left a rule behind; two are recorded
+in the repository's rule files: a whole-tree \texttt{git add} once swept another
 project's work into a commit, so staging is by path; two agents' suites
 once wrote the same log file and one verdict was reported for the other
 tree, so logs are written to per-worktree paths and checked to name
@@ -930,7 +979,7 @@ reconstruction and its labelling are central rather than incidental.
 ueda2018} and the KL1 design~\cite{ueda1990} frame the system; KLIC
 compiled KL1 to C and carried it beyond ICOT's hardware~\cite{klic1994};
 PIM/m's architecture and chips are described in~\cite{nakashima1992,
-machida1992}, and PIMOS in~\cite{chikayama1988}. Our multi-core emulator
+machida1992,nakashima1991thesis}, and PIMOS in~\cite{chikayama1988}. Our multi-core emulator
 is complementary to KLIC: it runs ICOT's unchanged PIMOS and its binaries
 rather than recompiling programs.
 
