@@ -276,6 +276,18 @@ regions follow the text put in and cut out, also through a narrowing
 my_press.esp and my_pdl_print.esp); buffer_region replace/2; delete/3 with
 its third place unbound; size/2.
 
+**TR-809 (2026-12-28).** "PAPYRUS" (ICOT, 1992; read as page images) works
+manual 3.9's example and prints the finished proof (Fig. 11). RUNS-MATCHES:
+route `proved` runs 3.9 whole, opens the proof the held prover made and saves
+it; its 21 lines are the figure's but for the blank below
+(`test_papyrus_edit.py` Figure11). ICOT's saved imp_test is the figure letter
+for letter, the indents not compared. Its files for the example (folio 16 and
+Fig. 10, folio 17) are the held implication_i ones but for this: the class is
+named implication_logic (as here, by the manual), its program rule for
+imp_intro gives `lam(C,E)` where the held file has `lambda(C,E)`, and the held
+type file has bot and not_elim too. It prints no execution window and nothing
+on "fail!".
+
 **FINDING: a blank before a bracket.** ICOT's text has `          (a=>b)=>b.`
 and `a=> (a=>b)=>b.`: SIMPOS's writer puts a blank before the bracket of an
 operand, also where a line begins with one. Ours does not, so the whole
@@ -635,6 +647,9 @@ GOG's decisions 8 and 10 are recorded on `psi/readme/gog_esp.md`.
    Recommendation: do it in the shared term writer, `(` after an operator or
    at the start written ` (`, as its own step: it changes what every
    application's window shows, so their pins move together.
+   **Evidence, 2026-12-28:** TR-809 Fig. 11 (PDF p.19, folio 18) prints
+   `a=> (a=>b)=>b.`, as the held text has it: PRINTED and HELD agree. The same
+   recommendation.
 
 ## Screens
 

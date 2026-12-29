@@ -342,7 +342,8 @@ pub fn tokenize(text: &str, ops: &Ops) -> Result<Vec<Tok>, Bail> {
                 } else if parts.len() > 1 {
                     // nothing that an operand could be follows: an atom
                     let k = (j..n).find(|k| !space(t[*k])).unwrap_or(n);
-                    if k < n && ",)]}|".contains(t[k]) {
+                    if (k < n && ",)]}|".contains(t[k])) || (r == "::" && j < n && t[j] == '(') {
+                        // or `::(`: a functor (APRICOT/0)
                         parts.clear()
                     }
                 }

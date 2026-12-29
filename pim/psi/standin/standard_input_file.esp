@@ -112,6 +112,11 @@ attribute unread := 0;
 % recommended"): the operator pool (0 until asked for), as
 % standard_io_buffer.esp's.
 attribute operators := 0;
+% APRICOT/0 (IFS No.21, 2026-12-28): the pool is a slot of the file, there from
+% the start: trans.esp:27 `:create(#standard_input_file,In,Path),
+% :add_operator(In!parsing_op_pool,::,xfx,1111)`.  HELD: the slot's name and
+% that a new file has its pool; `operators` above is OURS (0 until asked for).
+attribute parsing_op_pool is operator_pool;
 
 % :get_parsing_operator(In, ^Pool) -- INTERPOLATED (selector and arguments
 % USAGE: MENDELS mdl_ckutil.esp:230-288 set_mdl_operator/1, sent from
@@ -127,7 +132,7 @@ attribute operators := 0;
 % with no pool reads as before.
 % LABEL: OURS (the selector USAGE; the pool OURS)
 :get_parsing_operator(In, P) :- In!operators \== 0, !, P = In!operators;
-:get_parsing_operator(In, P) :- :create(#operator_pool, P), In!operators := P;
+:get_parsing_operator(In, P) :- P = In!parsing_op_pool, In!operators := P;
 
 % :set_parsing_operator(In, Pool) -- INTERPOLATED (selector and arguments
 % USAGE window.md §3, MENDELS io_win.esp:154 on a buffer; body OURS): the

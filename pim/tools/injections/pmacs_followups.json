@@ -113,15 +113,6 @@
    ]
   },
   {
-   "name": "pmacs_pf3_kanji",
-   "file": "psi/standin/standard_editor.esp",
-   "old": "manage_key(pf#3, hiragana);",
-   "new": "manage_key(pf#3, kanji);",
-   "expect": [
-    "test_manage_keys_pmacs"
-   ]
-  },
-  {
    "name": "label_font_kept",
    "file": "psi/standin/pmacs_window.esp",
    "old": ":set_label_font(Window, F) :- inner(Window, I), !, Window!label_font := F, :set_label_font(I, F);\n",
@@ -137,6 +128,88 @@
    "new": ":refresh(Window) :- buffer(Window, B), :redisplay(B);",
    "expect": [
     "test_pressed_buffer_shown"
+   ]
+  },
+  {
+   "name": "pmacs_pf3_none",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "manage_key(pf#3, hiragana);",
+   "new": "manage_key(pf#3, none);",
+   "expect": [
+    "test_manage_keys_pmacs"
+   ]
+  },
+  {
+   "name": "pf0_pf1_swapped",
+   "file": "psi/standin/kana_kanji_keyboard.esp",
+   "old": "kind_key(pf#0, kanji);\nkind_key(pf#1, word);",
+   "new": "kind_key(pf#1, kanji);\nkind_key(pf#0, word);",
+   "expect": [
+    "test_handler_kinds"
+   ]
+  },
+  {
+   "name": "pmacs_pf0_words",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "kind_options(pf#0, P, Opts) :- !, :kanji(",
+   "new": "kind_options(pf#0, P, Opts) :- !, :words(",
+   "expect": [
+    "test_manage_keys_pmacs"
+   ]
+  },
+  {
+   "name": "phrase_drops_rest",
+   "file": "psi/standin/kana_kanji_dictionary.esp",
+   "old": "ended(Cs, Rest, Cands);",
+   "new": "ended(Cs, [], Cands);",
+   "expect": [
+    "test_handler_kinds"
+   ]
+  },
+  {
+   "name": "kuten_as_jis",
+   "file": "psi/standin/kana_kanji_keyboard.esp",
+   "old": "kind_key(pf#5, kuten);",
+   "new": "kind_key(pf#5, jis);",
+   "expect": [
+    "test_handler_codes"
+   ]
+  },
+  {
+   "name": "digits_not_kept",
+   "file": "psi/standin/kana_kanji_keyboard.esp",
+   "old": "kept(C) :- digit_value(C, _);",
+   "new": "kept(C) :- C < 0;",
+   "expect": [
+    "test_handler_codes"
+   ]
+  },
+  {
+   "name": "nothing_learned",
+   "file": "psi/standin/kana_kanji_dictionary.esp",
+   "old": "L1), freeze([{R, Text} | L1], F)",
+   "new": "L1), freeze([{R, R} | L1], F)",
+   "expect": [
+    "test_handler_learning",
+    "test_learning_pmacs"
+   ]
+  },
+  {
+   "name": "learned_first_in",
+   "file": "psi/standin/kana_kanji_dictionary.esp",
+   "old": "chosen_of([{R1, T} | L], R, Cs, [T | Out]) :- equal_string(R1, R), without(Cs, T, Cs1), !,\n        chosen_of(L, R, Cs1, Out);",
+   "new": "chosen_of([{R1, T} | L], R, Cs, Out) :- equal_string(R1, R), without(Cs, T, Cs1), !,\n        chosen_of(L, R, [T | Cs1], Out);",
+   "expect": [
+    "test_handler_learning"
+   ]
+  },
+  {
+   "name": "pmacs_not_learning",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "        learnt(P, B, Pos, Len1),\n        band",
+   "new": "        band",
+   "expect": [
+    "test_learning_pmacs"
    ]
   }
  ]

@@ -95,7 +95,11 @@ CHUNK = 99                      # rules per class: semdic_div.esp set_class/4 (H
 def items(text):
     """the dictionary's clauses between begin(spec) and end(spec):
     [(category, surface, token, left, right, rule)], `same` replaced by the
-    part of the entry before (INFERENCE: every use reads so)"""
+    part of the entry before.  PRINTED: TM-756 PDF p.255 (LAX volume, folio
+    109) gives the three uses: `A :: same.` the whole entry before, with its
+    rule if it has one; `A :: .. && .. $$ same.` its rule only; `A :: same
+    $$ [..].` its connections only.  An entry need have no rule (folios 107
+    and 109, "for segmentation alone the former is enough"): rule None."""
     text = re.sub(r'%[^\n]*', '', text)
     body = text[text.index('begin(spec).') + len('begin(spec).'):]
     out, cat, prev = [], None, None
@@ -116,6 +120,8 @@ def items(text):
             new = prev
         elif marks == ['$$'] and parts[0] == 'same':
             new = (prev[0], prev[1], parts[1])
+        elif marks == ['&&']:                       # no rule: segmentation alone
+            new = (parts[0], parts[1], None)
         elif marks == ['&&', '$$']:
             new = tuple(prev[i] if p == 'same' else p for i, p in enumerate(parts))
         else:
@@ -150,7 +156,7 @@ def translate(text):
     for cat, sur, tok, left, right, rule in items(text):
         ln = sid.setdefault(connection(left), len(sid) + 1)
         rn = cid.setdefault(connection(right), len(cid) + 1)
-        sn = sem.setdefault(rule, len(sem) + 1)
+        sn = 0 if rule is None else sem.setdefault(rule, len(sem) + 1)     # 0: sem.esp get_sem
         cn = cats.setdefault((cat, ln, rn, sn), len(cats) + 1)
         codes = [espc.jis_code(c) for c in sur]
         dicts.setdefault(codes[0] % DICTS, {}).setdefault(codes[0], []).append((codes[1:], sur, tok, cn))

@@ -2,7 +2,10 @@
 No.28, solver-prover/simpos/euod.tar.Z, IIAS/ICOT) on kl0 with the
 SIMPOS stand-ins: psi/euod.py, docs/apps_plan.md §4, psi/readme/euod.md.
 
-No EUODHILOS manual is held; the route follows T. Minami's 1989 slides
+Since 2026-12-28 a manual is held, TR-886 "A Beginner's Guide to EUODHILOS"
+(1994): the routes guide and mylogic run its worked sessions, types the one of
+TR-748 section 4 (1992), tools the calculator, the formula editor and the
+soft keyboard.  The older route follows T. Minami's 1989 slides
 (89jSLD11.pdf p103-p109, PRINTED): the system menu, EUODHILOS, the LOGIC
 menu (RECONSTRUCTED: the top-level class is lost), ** new ** and the
 name `pred`, the function menu, SYNTAX, the p105 syntax typed, save,
@@ -45,9 +48,12 @@ sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
 sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
 sys.path.insert(0, os.path.join(HERE, '..', 'asm'))
 
-ROUTES = ('start', 'p107', 'print', 'intu_type', 'hoare', 'hoare_printed', 'dynamic', 'keyboard', 'calculator')
 LIMIT = 300      # s for a route (about 20 s alone, 2026-12-27; five times that on a busy machine)
-START = []         # when the routes started: one limit for all, so a hang in each costs LIMIT once
+START = {}         # {route: when its group started}: a limit per group
+# four at a time (integration round 5, 2026-12-29: fifteen routes side by side
+# would not finish in LIMIT on a busy machine): a route starts with its group
+GROUPS = (('start', 'p107', 'guide', 'mylogic'), ('types', 'tools', 'print', 'intu_type'),
+          ('hoare', 'hoare_printed', 'dynamic', 'keyboard'), ('calculator',))
 _RUN = {}
 _CHILD = {}
 
@@ -63,17 +69,18 @@ def have_archive():
 
 def session(route='start'):
     """(stop, report) of the session, run once in a child process killed
-    after LIMIT s (psi/test_papyrus.py's form); the first call starts the
-    routes, side by side"""
-    if not _CHILD:
-        START.append(time.monotonic())
-        for r in ROUTES:
+    after LIMIT s (psi/test_papyrus.py's form); a route is started with its
+    group (GROUPS)"""
+    group = next((g for g in GROUPS if route in g), (route,))
+    for r in group:
+        if r not in _CHILD:
+            START[r] = time.monotonic()
             _CHILD[r] = subprocess.Popen([sys.executable, '-I', os.path.join(HERE, 'euod.py'), 'run',
                                           '--route', r, '--report'], stdout=subprocess.PIPE,
                                          stderr=subprocess.DEVNULL, text=True)
     if route not in _RUN:
         try:
-            text = _CHILD[route].communicate(timeout=max(1, START[0] + LIMIT - time.monotonic()))[0]
+            text = _CHILD[route].communicate(timeout=max(1, START[route] + LIMIT - time.monotonic()))[0]
         except subprocess.TimeoutExpired:
             _CHILD[route].kill()
             _CHILD[route].communicate()
@@ -139,17 +146,17 @@ class Session(unittest.TestCase):
         # 2026-12-27: forward 162462 -> 163074, the from-click markers lie
         # on [A] and [A>B] (as_markers.esp reshape_marker/7 in the window's
         # units) where they were a few dots at the sheet's top left
-        self.assertEqual(rep['dots'], {'menu': 124390, 'euod': 118688, 'new': 121138,
-                                       'name': 124084, 'syntax': 129810, 'type_syntax': 138426,
-                                       'save': 139551, 'make': 139876, 'test': 128416,
-                                       'expression': 128424, 'all_syntax': 130076,
-                                       'test_exit': 142627, 'inference_rule': 139377,
-                                       'rule_new': 148613, 'rule_name': 152290,
-                                       'premise1': 152349, 'premise2': 152522,
-                                       'conclusion': 152578, 'rule_save': 148725,
-                                       'sheet': 152002, 'sheet_new': 151472, 'assume_a': 155589,
-                                       'assume_ab': 155818, 'forward': 163074,
-                                       'apply_rule': 156138})
+        # 2026-12-28 (TR-886): every stage from euod on, the LOGIC and functions
+        # menus of its Figures 2 and 5, the window INPUT, the menus' look,
+        # margins kept (the icon windows whole), the sheet's name at its foot
+        self.assertEqual(rep['dots'], {
+            'menu': 124390, 'euod': 119781, 'new': 122746, 'name': 125880, 'syntax': 131606,
+            'type_syntax': 140222, 'save': 141347, 'make': 141672, 'test': 130212,
+            'expression': 130220, 'all_syntax': 131872, 'test_exit': 144423,
+            'inference_rule': 141329, 'rule_new': 150703, 'rule_name': 154380, 'premise1': 154439,
+            'premise2': 154612, 'conclusion': 154668, 'rule_save': 150815, 'sheet': 153966,
+            'sheet_new': 153294, 'assume_a': 157410, 'assume_ab': 157640, 'forward': 164807,
+            'apply_rule': 157960})
 
     def test_sheet_of_thought(self):
         # OBSERVED 2026-12-26 (docs/simpos/screens/euod_22-25): the dots in
@@ -157,8 +164,8 @@ class Session(unittest.TestCase):
         # [A>B] numbered 2 beside it; forward: the rule menu over the lower
         # rows; apply_rule: B under the premises with (>E{1,2})
         _stop, rep = session()
-        self.assertEqual(rep['sheet'], {'sheet_new': 44, 'assume_a': 181, 'assume_ab': 411,
-                                        'forward': 1923, 'apply_rule': 661})
+        self.assertEqual(rep['sheet'], {'sheet_new': 0, 'assume_a': 137, 'assume_ab': 367,
+                                        'forward': 1969, 'apply_rule': 617})
         # the program's own proof (forward 1303 before the markers' units)
         self.assertEqual(rep['trees'], {'apply_rule': ['([A]1 [A>B]2) />E{1,2}/ B']})
 
@@ -251,19 +258,219 @@ class P107(unittest.TestCase):
         # OBSERVED 2026-12-27 (docs/simpos/screens/euod_26-35)
         _stop, rep = session('p107')
         want = {
-            'make': 141597,
-            'rule_r2': 150324,
-            'back_menu': 164309,
-            'backward': 157893,
-            'inter_ask': 161588,
-            'inter_back': 157923,
-            'inter_ask2': 161394,
-            'interpolated': 157893,
-            'join_right': 158942,
-            'join_marks': 158185,
-            'joined': 154809,
-            'separate_marks': 158118,
-            'separated': 154877,
+            'make': 143393,
+            'rule_r2': 152414,
+            'back_menu': 166268,
+            'backward': 159716,
+            'inter_ask': 163493,
+            'inter_back': 159746,
+            'inter_ask2': 163201,
+            'interpolated': 159719,
+            'join_right': 160764,
+            'join_marks': 159987,
+            'joined': 156616,
+            'separate_marks': 159925,
+            'separated': 156685,
+        }
+        self.assertEqual({k: rep['dots'].get(k) for k in want}, want)
+
+
+WAITS = 'would suspend: no process is ready: <simpos##process> is suspended'
+
+
+@unittest.skipUnless(have_archive(), 'the EUODHILOS archive is not on disk')
+class Guide(unittest.TestCase):
+    """TR-886 "A Beginner's Guide to EUODHILOS" (Minami, Sawamura, Ohtani, 1994),
+    section 2 and Figures 38-40, 45: the logic `example`, the proof of
+    A=>(A=>B)=>(A=>B) and the theorem `contraction`.  PRINTED: the proofs, each
+    from the figure named (folio = printed page = PDF page - 2); the held
+    program's own objects and its drawn text are compared with them"""
+
+    def rep(self):
+        stop, rep = session('guide')
+        # ** exit ** of the logic menu: every process has ended (folio 7)
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> has ended')
+        return rep
+
+    def test_figures_22_to_31(self):
+        t = self.rep()['trees']
+        e = '([A=>(A=>B)]1 [A]2) /=>E{1,2}/ A=>B'
+        b = '((%s [A]2) /=>E{1,2}/ B)' % ('(' + e + ')')[1:-1]
+        self.assertEqual(t['f22'], ['[A=>(A=>B)]1'])
+        self.assertEqual(t['f23'], ['[A=>(A=>B)]1', '[A]2'])
+        self.assertEqual(t['f26'], [e])
+        self.assertEqual(t['f27'], [e, '[A]2'])
+        self.assertEqual(t['f28'], [b[1:-1]])
+        self.assertEqual(t['f30'], ['%s /=>I{1}/ A=>B' % b])
+        self.assertEqual(t['f31'], ['(%s /=>I{1}/ A=>B) /=>I{}/ A=>(A=>B)=>(A=>B)' % b])
+
+    def test_figure_31_drawn(self):
+        # folio 22, letter for letter (the bar's length is the program's)
+        self.assertEqual(self.rep()['text']['f31'], [
+            '          1    2',
+            '[A=>(A=>B)]  [A]',
+            '------(=>E{1,2})    2',
+            '      A=>B        [A]',
+            '      -----(=>E{1,2})',
+            '             B',
+            '           --(=>I{1})',
+            '           A=>B',
+            '     ---------(=>I{})',
+            '     A=>(A=>B)=>(A=>B)'])
+
+    def test_figure_45_test_window(self):
+        # folio 31: the prompts, the answer on the prompt's line, the blank
+        # lines, `formula, meta_formula ... success.`.  Re-pinned in integration
+        # round 5 (2026-12-29): putl/2 writes no newline on an empty window
+        # (docs/simpos/putl_order.md), so the first prompt is on the first line,
+        # not under a blank one; the region starts a line higher (`>?` the
+        # prompt and the cursor)
+        self.assertEqual(self.rep()['text']['test_one'], [
+            'Input an expression', '>A', '', 'Input its syntax', '>',
+            'formula, meta_formula ... success.', '', 'Input an expression', '>A=>B', '',
+            'Input its syntax', '>formula', '', 'formula ... success.', '', 'Input an expression', '>?'])
+
+    def test_rules_drawn(self):
+        # Figures 15 and 17 (folios 14-15); `?` the bar's end or the dotted
+        # line, no letter
+        t = self.rep()['text']
+        self.assertEqual(t['f15'], ['[A]', ' ?', ' B', '----?', 'A=>B'])
+        self.assertEqual(t['f17'], ['', '', 'A A=>B', '------?', '  B'])
+
+    def test_theorem_saved(self):
+        # Figure 35 (folio 23): the proof replaced by the theorem, its name over it
+        r = self.rep()
+        self.assertEqual(r['trees']['f35'], ['[A=>(A=>B)=>(A=>B)]0'])
+        self.assertEqual(r['text']['f35'][-2:], ['      contraction', 'A=>(A=>B)=>(A=>B)'])
+
+    def test_logic_copied(self):
+        # Figures 39-40 (folio 27): `copy example to>` mylogic, inference_rule
+        # taken off, OK: the syntax alone; its parser made when it is activated
+        self.assertEqual([[n, v] for n, v, _ in self.rep()['theory']],
+                         [['fb.esp', 1], ['unparser.esp', 1], ['parser.esp', 1], ['syntax', 1]])
+
+    def test_screens(self):
+        # OBSERVED 2026-12-28 (docs/simpos/screens/euod_guide_*.png)
+        want = {
+            'euod': 119781, 'name': 125610, 'f8': 145730, 'f10': 149913, 'f11': 145863,
+            'f25': 163268, 'f29': 163227, 'f32': 156863, 'f33': 153741, 'close': 154150,
+            'theorem': 151217, 'exit': 154147, 'exited': 121429, 'f38': 121969, 'f39': 123737,
+            'f40': 129012, 'f40_less': 126138, 'copied': 120294, 'logic_exit': 118174
+        }
+        self.assertEqual({k: self.rep()['dots'].get(k) for k in want}, want)
+
+
+@unittest.skipUnless(have_archive(), 'the EUODHILOS archive is not on disk')
+class Mylogic(unittest.TestCase):
+    """TR-886 section 9 (folios 45-53): forward and backward derivation, the
+    discharge, instantiate and delete, in the logic `mylogic`"""
+
+    def rep(self):
+        stop, rep = session('mylogic')
+        self.assertEqual(stop, WAITS)
+        return rep
+
+    def test_figures(self):
+        t = self.rep()['trees']
+        and_i = '([A]1 [B]2) //\\I{1,2}/ A/\\B'
+        self.assertEqual(t['f63'], ['[A]1', '[B]2'])
+        self.assertEqual(t['f65'], [and_i])
+        # an assumption deleted: the step that used it goes
+        self.assertEqual(t['f77'], ['[B]2', '[A/\\B]3'])
+        # the assumption marked with the middle button is discharged
+        self.assertEqual(t['f67'], ['(([A/\\B]4) //\\E1{4}/ A) /=>I{}/ A/\\B=>A'])
+        # not marked: kept, and discharged afterwards
+        self.assertEqual(t['f68'], ['(([A/\\B]5) //\\E1{5}/ A) /=>I{5}/ A/\\B=>A'])
+        self.assertEqual(t['discharged'], ['(([A/\\B]5) //\\E1{5}/ A) /=>I{}/ A/\\B=>A'])
+        # backward
+        self.assertEqual(t['f71'], ['([A]7 [B]8) //\\I{7,8}/ A/\\B'])
+        # P and Q instantiated
+        self.assertEqual(t['f75'], ['([A/\\B]11 [C]12) //\\I{11,12}/ A/\\B/\\C'])
+
+    def test_undischarged_is_starred(self):
+        # Figure 68 (folio 48): `*` after a rule whose assumption is not discharged
+        t = self.rep()['text']
+        self.assertIn('(=>I{5})*', t['f68'][-2])
+        self.assertNotIn('*', t['f67'][-2])
+
+    def test_figure_74_input(self):
+        self.assertEqual([x.rstrip('?') for x in self.rep()['text']['f74'][2:]],
+                         ['substitute for P >A/\\B', '', 'substitute for Q >'])
+
+    def test_expression_edited(self):
+        # folio 37: "the input window appears on which the old expression is
+        # displayed.  We are supposed to modify the expression": P, one rubout, Q
+        r = self.rep()
+        self.assertEqual(r['text']['edit'][-1], 'input>P')
+        self.assertEqual(r['trees']['edited'], ['[Q]14'])
+
+
+@unittest.skipUnless(have_archive(), 'the EUODHILOS archive is not on disk')
+class Types(unittest.TestCase):
+    """TR-748 section 4 (PDF pp.16-22): intuitionistic type theory, f and x the
+    terms, and the proof of ~~(p\\/~p); its signs as euod.py SYNTAX_TYPES says"""
+
+    def rep(self):
+        stop, rep = session('types')
+        self.assertEqual(stop, WAITS)
+        return rep
+
+    def test_figure_6_drawn(self):
+        # the numbers {1}, {2, 1}, {2}, {2} are the figure's
+        self.assertEqual(self.rep()['text']['t6'], [
+            '                        1',
+            '                    [x:p]',
+            '                 2  ------(inl-I{1})',
+            '[f:(p\\/(p=>#))=>#]  inl(x):p\\/(p=>#)',
+            '-------------------------(=>-E{2,1})',
+            '             f*inl(x):#',
+            '          -------------(^-I{2})',
+            '          ^x.f*inl(x):p=>#',
+            '     ---------------------(inr-I{2})',
+            '     inr(^x.f*inl(x)):p\\/(p=>#)'])
+
+    def test_proof(self):
+        t = self.rep()['trees']
+        f = '[f:(p\\/(p=>#))=>#]2'
+        t6 = '(((%s ([x:p]1) /inl-I{1}/ inl(x):p\\/(p=>#)) /=>-E{2,1}/ f*inl(x):#) /^-I{2}/ ' \
+            '^x.f*inl(x):p=>#) /inr-I{2}/ inr(^x.f*inl(x)):p\\/(p=>#)' % f
+        self.assertEqual(t['t6'], [t6])
+        self.assertEqual(t['t7'], [t6, f])                                      # Figure 7
+        t8 = '(%s %s) /=>-E{2}/ f*inr(^x.f*inl(x)):#' % (t6, f)
+        self.assertEqual(t['t8'], [t8])                                         # Figure 8
+        # Figure 9.  The held program writes no brackets where => groups to the
+        # left (the figure: `(p v (p > F) > F) > F`)
+        t9 = '(%s) /^-I{}/ ^f.f*inr(^x.f*inl(x)):p\\/(p=>#)=>#=>#' % t8
+        self.assertEqual(t['t9'], [t9])
+        # TM-673 Fig. 9 (PDF p.26), its last three lines, each `(def {})`
+        d1 = '(%s) /def{}/ ^f.f*inr(^x.f*inl(x)):~(p\\/(p=>#)=>#)' % t9
+        d2 = '(%s) /def{}/ ^f.f*inr(^x.f*inl(x)):~(p\\/~p=>#)' % d1
+        self.assertEqual(t['def1'], [d1])
+        self.assertEqual(t['def2'], [d2])
+        self.assertEqual(t['def3'], ['(%s) /def{}/ ^f.f*inr(^x.f*inl(x)):~~(p\\/~p)' % d2])
+
+    def test_rules_drawn(self):
+        # Figures 4 and 5
+        t = self.rep()['text']
+        self.assertEqual([t['lambda_i'][i] for i in (0, 2, 4)], ['   [X:A]', '   F(X):B', '^X.F(X):A=>B'])
+        self.assertEqual([t['def'][i] for i in (0, 2)], ['A=>#', ' ~A'])
+
+
+@unittest.skipUnless(have_archive(), 'the EUODHILOS archive is not on disk')
+class Tools(unittest.TestCase):
+    def test_calculator(self):
+        # the held truth tables: p imp p, p imp q
+        stop, rep = session('tools')
+        self.assertEqual(stop, WAITS)
+        self.assertEqual(rep['text'], {'valid': [' valid'], 'invalid': ['invalid']})
+
+    def test_screens(self):
+        # OBSERVED 2026-12-28 (docs/simpos/screens/euod_tools_*.png): the tree of
+        # A=>B=>c, the software keyboard, the calculator's icon and window
+        _stop, rep = session('tools')
+        # its keypad by the characters of the keys (euod.py SUBSTITUTES)
+        want = {
+            'structure': 143437, 'soft_keyboard': 162943, 'icon': 162980, 'calculator': 168708
         }
         self.assertEqual({k: rep['dots'].get(k) for k in want}, want)
 
@@ -373,9 +580,13 @@ class Demo6A(unittest.TestCase):
         at = self.report('hoare')['screen']
         self.assertTrue(all(at.values()), at)
         for k, x in D.HOARE_X.items():
-            self.assertAlmostEqual((at[k][0] - 30) / x, 0.98, delta=0.03, msg=k)
+            # the first leaf at x 32 (30 before integration round 5, 2026-12-29:
+            # the window's margins are kept, keep_margins, TR-886 Figure 8)
+            self.assertAlmostEqual((at[k][0] - 32) / x, 0.98, delta=0.03, msg=k)
         self.assertEqual([at[k][1] for k in ('arith', 'conseq_y', 'comp_body', 'repeti', 'dn', 'comp_all',
-                                             'hoare_proof')], [703 + 28 * i for i in range(7)])
+                                             'hoare_proof')], [686 + 28 * i for i in range(7)])
+        # 703 before integration round 5 (2026-12-29): the TR-886 top level puts
+        # the sheet's name at its foot, so its rows are 17 dots higher
 
     def test_hoare_schema(self):
         # FINDING: the assignment axiom as the page prints it, P(T){X:=T}P(X),

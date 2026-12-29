@@ -1263,9 +1263,9 @@ class Machine:
 
     def hook_bound(self, v, t):
         """V, which has hooks, was just bound to T.  T a variable (still
-        unbound): the hooks move to it (INFERENCE: the manual's hook runs
-        when the variable "is assigned a value"; one unbound variable made
-        equal to another is not yet a value).  Otherwise they wake."""
+        unbound): the hooks move to it (PRINTED, TM-756 PDF p.57, CIL
+        volume folio 5, on PSI's bind_hook: two hooked variables unified,
+        the one left has both hooks).  Otherwise they wake."""
         hs = self.hooked[v]
         t = deref(t)
         if isinstance(t, Var):
@@ -1284,8 +1284,10 @@ class Machine:
 
     def wake_hooks(self):
         """At an instruction boundary with hooks woken: run them, in the
-        order woken, then resume where the machine was (OURS: the PSI's
-        hook interrupt and endBHKH, blt 8c, are not held).  Not inside a
+        order woken, then resume where the machine was (the mechanism OURS:
+        the PSI's hook interrupt and endBHKH, blt 8c, are not held; the time
+        PRINTED, TM-756 PDF p.57, "as a subgoal of the unification", and
+        p.120, freeze's trace 1ok2, when's 12ok: test_cil.py Manual).  Not inside a
         structure's unify sequence (the S register not used up: a binding
         by get_list/get_structure in write mode has its arguments still to
         fill), so a hook sees the whole value.  -> True when it ran."""
@@ -2635,7 +2637,13 @@ class Machine:
         the parse OURS)."""
         pool = deref(self.get_slot(inp, 'operators'))
         if not isinstance(pool, Instance):
-            return None
+            # the slot written to directly (APRICOT/0 trans.esp:27, 2026-12-28)
+            if not isinstance(inp, Instance) or \
+                    self.lib.slot_number(self.lib.build(inp.cid), 'instance', 'parsing_op_pool') is None:
+                return None
+            pool = deref(self.get_slot(inp, 'parsing_op_pool'))
+            if not isinstance(pool, Instance) or not isinstance(deref(self.get_slot(pool, 'operators')), Cons):
+                return None
         out, t = [], deref(self.get_slot(pool, 'operators'))
         while isinstance(t, Cons):
             e = deref(t.args[0])

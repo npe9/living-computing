@@ -420,3 +420,12 @@ distribution. `src/` is such a distribution, and the terms come with it
 unedited. The IFS archive's own statement of the terms is cited in
 `docs/nonlocal/IFS_MANIFEST.md`, "Terms of use". The changes made here
 fall under the same terms.
+
+## PIMOS's load balancer on its manual's programs (2026-12-28)
+
+`mllb.py`, `test_mllb.py`: the held module `multi_level_load_balancer` (IFS voronoi's
+`src/balancer.kl1`) with the N-queens programs of its manual, TR-796 (PDF p13-14, p25-27):
+2, 10, 4 and 92 solutions for 4, 5, 6 and 8 queens, sequential, one level and two levels.
+PDSS ignores `@node`, so as printed the programs end even with a dead balancer; the test
+makes a thrown goal wait for its processor's number (OURS), and four planted bugs in the balancer
+then hang the run. One processor: the protocol only, not a distribution.

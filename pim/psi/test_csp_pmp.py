@@ -116,7 +116,10 @@ class TestPseudoMultiPSI(unittest.TestCase):
         # retrieve/3 and /4 run as ESP (kl0.ESP_ROUTE)
         # 6,905 + 989 beside the above (integrate-2); + 2, F6-47: pmacs_request
         # freezes its arguments
-        self.assertEqual(r['steps'], 7896)
+        # 7896 -> 7905 (2026-12-28, APRICOT/0): standard_input_file's slot
+        # parsing_op_pool, an operator_pool made with each file (MEASURED:
+        # that file put back, 7896)
+        self.assertEqual(r['steps'], 7905)
 
     def test_memory_manager(self):
         r = pmp_run()

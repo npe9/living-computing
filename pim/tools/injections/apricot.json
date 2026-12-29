@@ -1,0 +1,71 @@
+{
+ "about": "psi/readme/apricot.md (APRICOT/0 on its manual's examples, TM-676, 2026-12-28); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_apricot.py"
+ ],
+ "injections": [
+  {
+   "name": "colons_split",
+   "file": "asm/simpos_census/esplex.py",
+   "old": "elif s == '::' and text.startswith('(', j):",
+   "new": "elif False:",
+   "expect": [
+    "test_network",
+    "test_results",
+    "test_trace"
+   ]
+  },
+  {
+   "name": "file_pool_unread",
+   "file": "psi/kl0.py",
+   "old": "            pool = deref(self.get_slot(inp, 'parsing_op_pool'))\n",
+   "new": "            pool = None\n",
+   "expect": [
+    "test_network",
+    "test_results",
+    "test_trace"
+   ]
+  },
+  {
+   "name": "one_item_answered",
+   "file": "psi/standin/temporary_multiple_select_menu.esp",
+   "old": "        :get(M!buffer, {_, Codes, _, _, _}), :deactivate(M),",
+   "new": "        :get(M!buffer, {_, [Codes | _], _, _, _}), :deactivate(M),",
+   "expect": [
+    "test_network",
+    "test_results",
+    "test_trace"
+   ]
+  },
+  {
+   "name": "menu_left_up",
+   "file": "psi/standin/temporary_multiple_select_menu.esp",
+   "old": "        :get(M!buffer, {_, Codes, _, _, _}), :deactivate(M),",
+   "new": "        :get(M!buffer, {_, Codes, _, _, _}),",
+   "expect": [
+    "test_results"
+   ]
+  },
+  {
+   "name": "items_stay_on",
+   "file": "psi/standin/temporary_multiple_select_menu.esp",
+   "old": ":set_item_status(M, Id, off), cleared(M, Is);",
+   "new": "cleared(M, Is);",
+   "expect": [
+    "test_results"
+   ]
+  },
+  {
+   "name": "line_ended",
+   "file": "psi/apricot.py",
+   "old": "'line_first', K.Atom('on')",
+   "new": "'line_first', K.Atom('off')",
+   "expect": [
+    "test_example1",
+    "test_network",
+    "test_results",
+    "test_trace"
+   ]
+  }
+ ]
+}

@@ -381,7 +381,10 @@ ROUTES.update(
     press_all=_LOADED + _press(*_ROOT, 'pressed', 'opened') + _SAVE,
     delete=_LOADED + [('delete', ['click r %d %d' % _INNER, 'quiet', 'click l 60 446', 'quiet']),
                       ('delete_yes', ['click l 150 475', 'quiet'])] + _SAVE)
-RULE_ROUTES = ('manual',)
+# 2026-12-28: manual 3.9's proof as the prover makes it, opened and saved
+# (TR-809 Fig. 11 prints it)
+ROUTES['proved'] = STEP1 + SESSION + AB + PROVE[:3] + _press(300, 54, 'opened') + _SAVE
+RULE_ROUTES = ('manual', 'proved')
 
 
 def script(upto=None, route='start'):

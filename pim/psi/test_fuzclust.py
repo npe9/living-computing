@@ -289,13 +289,17 @@ class Session(unittest.TestCase):
         # grape_16 (pmacs_window fitted_again/1; it had grown over the
         # status band): do_it 98757 ... end 105056 until then; same_att
         # 131424 at the old stop
+        # 2026-12-28: the tree windows' menus end with the GRAPE mark
+        # (grape_16's 0x237b, TM-997 Fig. 12), not a brace; and a level's
+        # clusters are listed from the right, so the first object is the
+        # tree's leftmost (TR-795 Fig. 4)
         self.assertEqual({k: rep['dots'][k] for k in rep['stages'][5:]},
-                         {'multi': 123331, 'own': 128551, 'do_it': 133264, 'object': 137332,
-                          'object2': 138134, 'object3': 138724, 'end': 139563, 'yes': 137572,
-                          'cluster': 136986, 'fuzzy': 136752, 'range': 149046, 'cell': 156990,
-                          'similarity': 162507, 'meter_do_it': 152803, 'cell2': 158435,
-                          'similarity2': 160711, 'meter_do_it2': 153267, 'matrix_end': 150694,
-                          'matrix_yes': 138097, 'same_att': 146096})
+                         {'multi': 123331, 'own': 128551, 'do_it': 133319, 'object': 137387,
+                          'object2': 138189, 'object3': 138779, 'end': 139618, 'yes': 137627,
+                          'cluster': 137041, 'fuzzy': 136807, 'range': 149101, 'cell': 157045,
+                          'similarity': 162562, 'meter_do_it': 152859, 'cell2': 158562,
+                          'similarity2': 160838, 'meter_do_it2': 153323, 'matrix_end': 150750,
+                          'matrix_yes': 138153, 'same_att': 146151})
 
 
 class Units(unittest.TestCase):
@@ -529,9 +533,11 @@ class Units(unittest.TestCase):
         # MANUAL, fuzclust.FUZZY_CLUSTERING): fuzzy/4 on a matrix (rows of
         # floats) and the object names gives the levels sh_tree.clu
         # fuzzy_tree/6 reads: one per distinct value between two objects
-        # (0.0 among them: the root) from the smallest up, each the
-        # classes of the max-min transitive closure's alpha-cut, then the
-        # objects one a cluster; each cluster's objects kept together
+        # (0.0 among them: the root) and 1.0, from the smallest up, each
+        # the classes of the max-min transitive closure's alpha-cut, the
+        # clusters from the right of the drawn tree (TR-795 Fig. 1 and 4,
+        # 2026-12-28; test_grape_printed.py); each cluster's objects kept
+        # together
         import kl0 as K
         m = live()
         fuzclust.install(m)
@@ -567,21 +573,24 @@ class Units(unittest.TestCase):
 
         # the route's matrix: rice and noodles 0.5
         self.assertEqual(fuzzy([[1, .5, 0], [.5, 1, 0], [0, 0, 1]], ['rice', 'noodles', 'bread']),
-                         [[['rice', 'noodles', 'bread']], [['rice', 'noodles'], ['bread']],
-                          [['rice'], ['noodles'], ['bread']]])
+                         [[['rice', 'noodles', 'bread']], [['bread'], ['rice', 'noodles']],
+                          [['bread'], ['noodles'], ['rice']]])
         # not transitive: a-b 0.8, b-c 0.6, a-c 0.0 -> closure a-c 0.6
         self.assertEqual(fuzzy([[1, .8, 0], [.8, 1, .6], [0, .6, 1]], ['a', 'b', 'c']),
-                         [[['a', 'b', 'c']], [['a', 'b'], ['c']], [['a'], ['b'], ['c']]])
+                         [[['a', 'b', 'c']], [['c'], ['a', 'b']], [['c'], ['b'], ['a']]])
         # one side set only: made symmetric by the larger value
         self.assertEqual(fuzzy([[1, 0, .4], [0, 1, 0], [0, 0, 1]], ['a', 'b', 'c']),
-                         [[['a', 'c', 'b']], [['a', 'c'], ['b']], [['a'], ['c'], ['b']]])
+                         [[['a', 'c', 'b']], [['b'], ['a', 'c']], [['b'], ['c'], ['a']]])
         self.assertEqual(fuzzy([[1, 0, 0], [0, 1, 0], [.4, 0, 1]], ['a', 'b', 'c']),
-                         [[['a', 'c', 'b']], [['a', 'c'], ['b']], [['a'], ['c'], ['b']]])
+                         [[['a', 'c', 'b']], [['b'], ['a', 'c']], [['b'], ['c'], ['a']]])
         # clusters kept together: a-c 0.8 and b-d 0.6 interleaved in Objlist
         self.assertEqual(fuzzy([[1, 0, .8, 0], [0, 1, 0, .6], [.8, 0, 1, 0], [0, .6, 0, 1]],
                                ['a', 'b', 'c', 'd']),
-                         [[['a', 'c', 'b', 'd']], [['a', 'c'], ['b', 'd']],
-                          [['a', 'c'], ['b'], ['d']], [['a'], ['c'], ['b'], ['d']]])
+                         [[['a', 'c', 'b', 'd']], [['b', 'd'], ['a', 'c']],
+                          [['d'], ['b'], ['a', 'c']], [['d'], ['b'], ['c'], ['a']]])
+        # equivalents (1.0) stay one cluster: no level parts them (Fig. 1)
+        self.assertEqual(fuzzy([[1, 1, 0], [1, 1, 0], [0, 0, 1]], ['a', 'b', 'c']),
+                         [[['a', 'b', 'c']], [['c'], ['a', 'b']]])
         # one object: the last level alone
         self.assertEqual(fuzzy([[1]], ['a']), [[['a']]])
 
