@@ -61,4 +61,15 @@ class sam_window has
 
 nature  pmacs_window;
 
+instance
+
+% :putl(W, S) -- OURS (2026-12-28): the listener's line, S and then a
+% newline, the layout this reconstruction prints (test_sam.py
+% test_on_simpos: ` yes` on the line after the typed command, the next
+% `SAM> ` after it).  SIMPOS putl/2 writes its newline first
+% (pmacs_window.esp, docs/simpos/putl_order.md); this OURS window keeps the
+% order its lines were written for.  The cut: pmacs_window's putl/2 is an
+% alternative after this one.
+:putl(W, S) :- !, string(S, N, _), :putb(W, S, N), :putc(W, 10);
+
 end.

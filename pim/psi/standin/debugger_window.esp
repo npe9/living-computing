@@ -14,6 +14,21 @@ instance
 % its own putt/2 (standard_io_window.esp writes_terms)
 attribute writes_terms := own;
 
+% :putl(W, String) -- OURS (2026-12-28): the debugger's dialogue line,
+% String at the cursor and then a newline, the look its screens print
+% (SCREENSHOT TM-134 PDF p68, p71: `> Success !!` under the typed goal,
+% a blank line, the next `:- `; standin/debugger.esp writes its lines
+% with putl/2).  SIMPOS putl/2 writes its newline first
+% (standard_io_window.esp, docs/simpos/putl_order.md); this window keeps
+% the order the debugger's lines were written for.  The line joins the
+% history and transcript as putl/2's does.
+% The cut: standard_io_window's putl/2 is an alternative after this one
+% (as for putt/2, writes_terms); backtracking into it wrote a second
+% newline (OBSERVED, test_coordinator test_kill_and_end, 2026-12-28).
+% LABEL: INTERPOLATED (selector window.md §2.4; the order OURS: the debugger's look SCREENSHOT; that its window wrote so
+% INFERENCE)
+:putl(W, S) :- !, :write_line(W, S), line_ended(W);
+
 % :putt(W, String) -- INTERPOLATED (selector and body OURS; see above):
 % String joins the history and is drawn at the cursor, which stays on its
 % line.
@@ -62,5 +77,7 @@ local
 
 drawn_text(W, S) :- W!pane \== 0, !, :put_string(W!pane, S);
 drawn_text(_, _);
+line_ended(W) :- W!pane \== 0, !, :new_line(W!pane);
+line_ended(_);
 
 end.

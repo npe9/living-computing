@@ -5988,28 +5988,34 @@ class Window(unittest.TestCase):
     # letters, not ended), the window's text read back from the frame, the
     # cursor's cell (col, row)
     SCREENS = {
-        'name': (['local'], ['Enter FEP node name--------->', 'local',
-                             'Enter your PIMOS user name-->', '#', '', '', ''], (0, 3)),
-        'password': (['local', 'pimos', None], ['Enter FEP node name--------->', 'local',
-                                                'Enter your PIMOS user name-->', 'pimos',
-                                                'Enter your PIMOS password--->', '#', ''], (0, 5)),
+        'name': (['local'], ['Enter FEP node name--------->local', '',
+                             'Enter your PIMOS user name-->#', '', '', '', ''], (29, 2)),
+        'password': (['local', 'pimos', None], ['Enter FEP node name--------->local', '',
+                                                'Enter your PIMOS user name-->pimos', '',
+                                                'Enter your PIMOS password--->#', '', ''], (29, 4)),
         'login': (['local', 'pimos', ''], ['Your request is accepted.', 'Login procedure starts.',
                                            'OK. Your initial program starts.', '', 'Good luck!',
-                                           '', '#'], (0, 6)),
+                                           '#', ''], (0, 5)),
     }
+    # re-pinned 2026-12-28: putl/2 writes its newline first
+    # (docs/simpos/putl_order.md): each prompt keeps its typed reply on its
+    # own line, a blank line before the next prompt, the cursor at the end
+    # of the last line written
     # (sha256 of the frame's PBM, set dots), MEASURED 2026-11-25, with the
     # status band (window M6: 97,756 dots more in every stage, the band
     # and its box naming the window (its label since D2, 2026-12-11); then the band's date, 941
-    # dots fewer, M6_PINS before it: see DATE)
+    # dots fewer, M6_PINS before it: see DATE); re-pinned 2026-12-28 (with
+    # M5_PINS, M6_PINS, the BRIDGED and SHOT pins): putl/2 writes its newline
+    # first (docs/simpos/putl_order.md), dot counts unchanged
     PINS = {
-        'name': ('a06089a1212ddd91980654bb11058aa38eeb84d42a23c9c9d8d375773959aa10', 118766),
-        'password': ('25bc240fba0660aca33083d790b85f45ad990508aefdd3866aa5e9f29820787c', 119835),
-        'login': ('cd651e60a34c75b9a8a7ed03f83d8b7b9b3dcaf6fab002f5d05e905c4fdd2fce', 119529),
+        'name': ('5448cb77f1a2494bc9b26ac7d82142d508f5eec53eed1fcc4c34bddd918673d6', 118766),
+        'password': ('15153b317eae64a12e7adcfb0d4dfc84aa62256fcc2b95a2a3c8f058f0187588', 119835),
+        'login': ('3647624f2976012271dc080625224caab5d8561ee08ef431dcbe6d5d1cf34995', 119529),
     }
     M6_PINS = {
-        'name': ('7f491a5f938cd8bf8fd58f8222e5a1839a2b837fc935d142dbac9f6f1c37408a', 119707),
-        'password': ('af4a4e2f8b7cfa001387ac73cf3839ff2080e8be795d83aab84a7af64c480a7e', 120776),
-        'login': ('d25d6387eb924bd9b16db21ee349b971ab8064244298f858ca4307dcdb0231aa', 120470),
+        'name': ('7d2246e48754377fd660039c4d022a690a1c42f1b7c2fd49659f7f02d4543627', 119707),
+        'password': ('8e606abbbfe0221fd4140a10f2c65564c577d23c6f8ea0589f2de4b8d6ac724d', 120776),
+        'login': ('11219ad80d1691884202f6fc2555d05ff7224de11784029ee067b1bb35b2ef68', 120470),
     }
 
     # window M6, the date (status_band.esp): drawn white on black at the
@@ -6035,11 +6041,11 @@ class Window(unittest.TestCase):
     # M5's pins, before the band: the same frames with the band's rows
     # (944-1023) cleared, so the window's own drawing is unchanged
     M5_PINS = {
-        'name': ('f8b16bf015117f4cbb7feda91c0c6977047144493aa1a445df649f5bc284b463', 23244),
+        'name': ('fed2885fdda1afa14c4ee3b2a1d0126b18968ba7c52464a9c061275e4933bdc0', 23244),
         # the same frame as after 'local', 'pimos' alone: the password's
         # letters draw nothing (echo inhibited by the held read/4 @122)
-        'password': ('9b82caf8c30fe82576ff0d3c90c2964ca3321402ba57e27840d8112cc2779626', 24313),
-        'login': ('c4090e7d9f6cfe79cc24c767764e775a722765ab0fdd0f14c7638b3c330db4a7', 24007),
+        'password': ('841fb640c98ad224e4364670c23fad1180b73f599ed206435fe705458fba6b17', 24313),
+        'login': ('d051bcda1c96dd4b1b96a1e85459f7d4dfaa2c0bb877c92ba66d694e4e07497e', 24007),
     }
 
     @staticmethod
@@ -6172,9 +6178,9 @@ class Window(unittest.TestCase):
     # with the status band (window M6): 97,756 dots more than M5's pin,
     # M5_BRIDGED_PIN, which the frame with the band cleared still equals;
     # then the date (DATE): 941 fewer, M6_BRIDGED_PIN before it
-    BRIDGED_PIN = ('42cba30c442a8e1ad9d414a9f75ad00ce242441c7e73633d2e6cde4ed2d1755f', 119547)
-    M6_BRIDGED_PIN = ('facf80ea43c121bc19f05b99fdc6a15c94e29f85c12d84f36d44004b9e6a31c3', 120488)
-    M5_BRIDGED_PIN = ('36cc96137dd3a8ec954ca50075c91a05d1544f1ca570260e363b42a3d380f2cf', 24016)
+    BRIDGED_PIN = ('cf925d59ba536cd1c1117021f9563f111d3c47ebb384ef7366cc96a75ca286ac', 119547)
+    M6_BRIDGED_PIN = ('25829abcf636df98db0914d1713e408c92f1214c0826cbe24ca67e092823da76', 120488)
+    M5_BRIDGED_PIN = ('cc775e7b285ef3385159246a07b64bde462a995bfacaa0671900401662f6bf2d', 24016)
 
     def bridged(self):
         # step 3n's run: the held requester logs into real PIMOS (pimm.py)
@@ -6637,17 +6643,17 @@ end.
 
     SHOT_PINS = {
         'over': ('bb432efc1f3f3023c7cb36767fdcd6a53f1bc37f561df9036ce02d9e92808c63', 121203),
-        'popup': ('8aade7b989c6163e0478a98f8f89decc879bc732010b25ca9d00509c5e0cf032', 119193),
-        'sweep': ('fa15cf6eb8a324518ccd4464dc287452fb7cf456fc9a3879a71a0fa4ab1693fa', 118436),
+        'popup': ('cbbe0c77f0547878e30ad05ce6f9ee7e66f5564b28dec1f1efb7e0f3bafa9528', 119193),
+        'sweep': ('46bf0f84f6196055da27924eebd102d3f3cd8b5139343b68a418ea0066364dab', 118436),
         # window M7, the manipulator (test_win_m7_manip)
         # (window M9: nine items, ATTRIBUTE added; was e7201fee..., 106,491)
-        'manip': ('42a2a8da5b5f72c17e073f4eac0dc3a809f2ed4016a29faf413596cf0f9affbf', 123200),
-        'hidden': ('8168c19d787cdb75f6547982cbfa61c6de16f6ab156f5b38e2e474d2a5e76deb', 120534),
-        'reshaped': ('efc3652b509a93ebdbd9c1a18418846de9793510740a1302a001b85f4f187672', 120572),
+        'manip': ('2bcdc5032179cf1661c392eb8a8abc568080fb3f5395dadb4fedb1141246c7c6', 123200),
+        'hidden': ('27f3ce47008597f076ee54fad6236ed9d08f05bacccfbee3b5bab7a0b3c61752', 120534),
+        'reshaped': ('0f7d782da735df571def97d94b27b6b2eabddaf03336a49699fed802bbe0bf35', 120572),
         # window M7's other items and the notify window
-        'expand': ('e9434f4a7825dbd70e5cb6cb7462bf245d22b4ad8c8f8263ea6dadaa8528a6ac', 116736),
-        'windows': ('c68d5e68d06ccfa9bd37ce2fab6a337b100e0202333faf50aabe82d2b5902c3d', 121696),
-        'notify': ('5e8e71498deb3cbb93ac941140ecdfc46bc23dc64e6b6af78d1c5380b6e9ce75', 122667),
+        'expand': ('300dbfe638d9b7984eaf807680fe7521dee76e5d02db21324802b827908868df', 116736),
+        'windows': ('fd95f74a1eed522c92d786be8c361b11a62f3f62077415a3961a613b7ccae309', 121696),
+        'notify': ('c1f5e0076d7baf02b596b0171d980e1a72cb5bd2b1e3de077908959304fe1431', 122667),
         # window M9, the manipulator's ATTRIBUTE sheet (test_win_m9_attribute)
         'attribute': ('54a093a6d94a5c321af95a8e3eed686976611c80dec4a6ec72a7426609bc7f49', 122735),
     }
@@ -6726,7 +6732,7 @@ end.
         pane = m.get_slot(ws[0], 'pane')
         self.assertEqual([m.get_slot(pane, k) for k in ('x', 'y', 'w', 'h')], [600, 500, 446, 121])
         self.assertEqual(windev.read_cells(fd, 603, 503, 40, 1), ['Pimos remote login 6'])
-        self.assertEqual(windev.read_cells(fd, 603, 520, 40, 2), ['Enter FEP node name--------->', '#'])
+        self.assertEqual(windev.read_cells(fd, 603, 520, 40, 2), ['Enter FEP node name--------->#', ''])
         self.assertEqual(self.band(fd)[2], ['Pimos remote login 6'])
         self.assertEqual(m.get_slot(C, 'placement'), K.NIL)
         # kill: the newest requester dead, its window gone, the first
@@ -6742,7 +6748,7 @@ end.
         self.assertEqual(m.get_slot(C, 'selected'), 0)
         want = winfb.Frame()
         want.rows = list(before.rows)
-        want.command(winfb.FILL << 4 | 2, [758, 578, 11, 14, 0, 0])      # the cursor off
+        want.command(winfb.FILL << 4 | 2, [1077, 564, 11, 14, 0, 0])      # the cursor off
         want.command(winfb.FILL << 4 | 0, [296, 972, 440, 18, 0, 0])     # the box cleared (row 2, F3)
         self.assertEqual(fk.rows, want.rows)
         # the first window lies on the empty screen: no area (save_under's
@@ -6797,7 +6803,7 @@ end.
         # save_memory.esp save_under/6; a third save, slot 0, before)
         self.assertEqual(self.saves(m), ['save 0 640 560 499 135 0', 'restore 0 copy'])
         self.assertEqual(windev.read_cells(before, 758, 564, 40, 2),
-                         ['Enter FEP node name--------->', '#'])
+                         ['Enter FEP node name--------->#', ''])
         # the menu at (700, 500) covers the window's left part: what is
         # under it is not blank (border, label, prompt, cursor; and since
         # 2026-12-11 the empty screen's stipple, F4: 3,005 before)
@@ -7004,8 +7010,8 @@ end.
         w2, w1 = self.manip_check(m, fr, [self.MANIP_W2, self.MANIP_W1])
         self.assertEqual(history(m, w2), then)
         self.assertEqual(history(m, w1), prompt)
-        self.assertEqual(windev.read_cells(fr, 603, 520, 40, 4), ['Enter FEP node name--------->', 'local',
-                                                                  'Enter your PIMOS user name-->', '#'])
+        self.assertEqual(windev.read_cells(fr, 603, 520, 40, 4), ['Enter FEP node name--------->local', '',
+                                                                  'Enter your PIMOS user name-->#', ''])
         # a click on window 1's uncovered part: it comes to the top,
         # selected, and the next line is its own
         m, fr, stop = self.later_run(E['login'], E['two'], self.keys('local'),
@@ -7015,8 +7021,8 @@ end.
         self.assertIs(m.get_slot(C, 'selected'), w1)
         self.assertEqual(history(m, w1), then)
         self.assertEqual(history(m, w2), then)
-        self.assertEqual(windev.read_cells(fr, 758, 564, 40, 4), ['Enter FEP node name--------->', 'local',
-                                                                  'Enter your PIMOS user name-->', '#'])
+        self.assertEqual(windev.read_cells(fr, 758, 564, 40, 4), ['Enter FEP node name--------->local', '',
+                                                                  'Enter your PIMOS user name-->#', ''])
         self.assertEqual(self.band(fr)[2], ['Pimos remote login 5'])
 
     def test_win_m7_manip(self):
@@ -7101,7 +7107,7 @@ end.
         w2, w1 = self.manip_check(m, two, [self.MANIP_W2, self.MANIP_W1])
         p2 = m.get_slot(w2, 'pane')
         cur2 = [m.get_slot(p2, 'cx'), m.get_slot(p2, 'cy'), 11, 14]
-        self.assertEqual(cur2, [603, 534, 11, 14])
+        self.assertEqual(cur2, [922, 520, 11, 14])
         # the manipulator, at the middle button
         m, menu, stop = self.later_run(login, E['two'], E['menu'])
         self.assertEqual(stop.cause, 'would suspend')
@@ -7173,11 +7179,11 @@ end.
         self.assertEqual([m.get_slot(q, k) for k in ('cols', 'rows')], [35, 12])
         self.assertEqual(self._walk(m.get_slot(w2r, 'place')), [100, 100, 401, 201])
         self.assertEqual(windev.read_cells(reshaped, 103, 103, 35, 1), ['Pimos remote login 6'])
-        self.assertEqual(windev.read_cells(reshaped, 103, 120, 35, 2), ['Enter FEP node name--------->', '#'])
+        self.assertEqual(windev.read_cells(reshaped, 103, 120, 35, 2), ['Enter FEP node name--------->#', ''])
         self.assertEqual(self.band(reshaped)[2], ['Pimos remote login 6'])
         want = winfb.Frame()
         want.rows = list(before.rows)
-        want.command(winfb.FILL << 4 | 2, [758, 578, 11, 14, 0, 0])      # window 1's cursor off
+        want.command(winfb.FILL << 4 | 2, [1077, 564, 11, 14, 0, 0])      # window 1's cursor off
         self.paste(want, two, *self.BOX_AT)                              # the box names window 2
         self.paste(want, reshaped, 100, 100, 391, 191)
         self.assertEqual(reshaped.rows, want.rows)
@@ -7321,8 +7327,8 @@ end.
                 m, fr, _ = self.later_run(login, two, perm, late, self.keys('pimos'))
                 self.manip_check(m, fr, [self.MANIP_W2, self.MANIP_W1])
                 self.assertEqual(windev.read_cells(fr, 603, 520, 40, 5),
-                                 ['Enter FEP node name--------->', 'local', 'Enter your PIMOS user name-->',
-                                  'pimos', 'Enter your PIMOS password--->'])
+                                 ['Enter FEP node name--------->local', '', 'Enter your PIMOS user name-->pimos',
+                                  '', 'Enter your PIMOS password--->#'])
             else:
                 M = m.get_slot(C, 'menu_pane')
                 self.assertEqual([K.resolve(m.get_slot(M, k)) for k in ('x', 'y', 'w', 'h', 'items_top')],
@@ -7441,11 +7447,11 @@ end.
         q = m.get_slot(w2, 'pane')
         self.assertEqual([m.get_slot(q, k) for k in ('cols', 'rows')], [115, 37])
         self.assertEqual(windev.read_cells(fr, 3, 3, 40, 1), ['Pimos remote login 6'])
-        self.assertEqual(windev.read_cells(fr, 3, 20, 40, 2), ['Enter FEP node name--------->', '#'])
+        self.assertEqual(windev.read_cells(fr, 3, 20, 40, 2), ['Enter FEP node name--------->#', ''])
         m, two_fr, _ = self.later_run(login, two)
         want = winfb.Frame()
         want.rows = list(before.rows)
-        want.command(winfb.FILL << 4 | 2, [758, 578, 11, 14, 0, 0])      # window 1's cursor off
+        want.command(winfb.FILL << 4 | 2, [1077, 564, 11, 14, 0, 0])      # window 1's cursor off
         self.paste(want, two_fr, *self.BOX_AT)                           # the box names window 2
         self.paste(want, fr, 0, 0, 1271, 541)
         self.assertEqual(fr.rows, want.rows)

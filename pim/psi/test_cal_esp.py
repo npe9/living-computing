@@ -64,6 +64,10 @@ OBSERVED, 7 of 7 caught:
   debugger_not_compiled: test_stop_at_interpreter
 debugger_error and debugger_error_with_retry open the error window and
 wait for a choice; no route reaches them yet, so they have no test.
+
+Re-pinned 2026-12-28: putl/2 writes its newline first (docs/simpos/
+putl_order.md), so each answer starts one line lower and ` 0msec` and
+` yes` are on lines of their own, as users_manual.tex ch. 7 prints them.
 """
 import json
 import os
@@ -159,16 +163,16 @@ class Session(unittest.TestCase):
 
     def test_fig_2_prompt(self):
         _stop, rep = session()
-        self.assertEqual(rep['texts']['cal']['cal'], '?- \n')
+        self.assertEqual(rep['texts']['cal']['cal'], '?- ')
 
     def test_fig_1_goal(self):
         _stop, rep = session()
         t = rep['texts']['fig1']['cal']
-        self.assertEqual(answer(t, 'alg:x^2+y^2 = 2.'), '\n\n    y^2 = -x^2 + 2\n? \n\n 0msec yes\n\n')
+        self.assertEqual(answer(t, 'alg:x^2+y^2 = 2.'), '\n\n    y^2 = -x^2 + 2\n\n? \n 0msec\n yes\n\n')
 
     def test_solver_smplx(self):
         _stop, rep = session()
-        self.assertEqual(answer(rep['texts']['solver']['cal'], 'solver(smplx).'), '\n\nyes\n')
+        self.assertEqual(answer(rep['texts']['solver']['cal'], 'solver(smplx).'), '\n\nyes\n\n')
 
     def test_linear_session(self):
         # ch. 7 "Examples": the printed answers (the values; the line forms
@@ -211,25 +215,25 @@ class Contexts(unittest.TestCase):
     def test_alg2(self):
         _stop, rep = session('contexts')
         a = answer(rep['texts']['alg2']['cal'], 'alg:x+y=3.')
-        self.assertEqual(a, '\n\n    x^2 = 3*x - 7/2\n    y = -x + 3\n? \n\n 0msec yes\n\n')
+        self.assertEqual(a, '\n\n    x^2 = 3*x - 7/2\n    y = -x + 3\n\n? \n 0msec\n yes\n\n')
 
     def test_retrieve_answers_no(self):
         # control.esp:324-328: the held clause asks the string of an
         # unbound variable first; it fails (decision F6-18), so CAL
         # answers " no" (get_term/3) and goes on
         _stop, rep = session('contexts')
-        self.assertEqual(answer(rep['texts']['retrieve']['cal'], 'retrieve.'), '\n no\n\n')
+        self.assertEqual(answer(rep['texts']['retrieve']['cal'], 'retrieve.'), '\n\n no\n\n')
 
     def test_commands(self):
         _stop, rep = session('contexts')
         t = rep['texts']
-        self.assertEqual(answer(t['context']['cal'], 'context(no1).'), '\ntrue\n')
-        self.assertEqual(answer(t['save']['cal'], 'save("ctx").'), '\n')
-        self.assertEqual(answer(t['all_clear']['cal'], 'all_clear.'), '\ntrue\n')
+        self.assertEqual(answer(t['context']['cal'], 'context(no1).'), '\n\ntrue\n')
+        self.assertEqual(answer(t['save']['cal'], 'save("ctx").'), '\n\n')
+        self.assertEqual(answer(t['all_clear']['cal'], 'all_clear.'), '\n\ntrue\n')
         # load/1 reads the saved tree back with gett/2 (decision F6-19:
         # the system operators, for x^2) and answers yes
-        self.assertEqual(answer(t['load']['cal'], 'load("ctx").'), '\n\nyes\n')
-        self.assertEqual(answer(t['context2']['cal'], 'context(no2).'), '\ntrue\n')
+        self.assertEqual(answer(t['load']['cal'], 'load("ctx").'), '\n\nyes\n\n')
+        self.assertEqual(answer(t['context2']['cal'], 'context(no2).'), '\n\ntrue\n')
 
     def test_tree_drawings(self):
         # all_clear leaves the root (3 drawings); load draws the saved

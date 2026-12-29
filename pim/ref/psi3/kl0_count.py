@@ -2839,9 +2839,11 @@ PINS = [
     'held census: Diff 5, Gap 3, exception 102, failure 13, refused 161, step limit 1, success 245; 522 of '
     '522 end alike with no store refused; 30889 instructions of 98 kinds, 208417 held words, 703 '
     'distinct; 0 stores refused',
+    # putl/2 newline first (docs/simpos/putl_order.md, 2026-12-28): the boot's putl on an
+    # empty window draws no newline: 76513 -> 75815, steps 1280 -> 1274, device calls 630 -> 624
     # the printer system (integrate-2, 2026-12-27): the coordinator's start wakes the
     # spooler and the net printer, whose waiting/1 and next_job/5 are models: 4 -> 6
-    "our recreated SIMPOS: 76513 instructions of 107 kinds, 363418 held words, 1109 distinct; combined steps 1280; Python models 6 (device calls 630, guard calls 16); the kernel's new 88; change_process 7 (6 blt 99, 5398 held words, 279 distinct, 336 registers kept); stores refused 0; every clause 1; quiet at 32500 76513; would suspend: no process is ready: <simpos##process> is suspended",
+    "our recreated SIMPOS: 75815 instructions of 107 kinds, 360764 held words, 1109 distinct; combined steps 1274; Python models 6 (device calls 624, guard calls 16); the kernel's new 88; change_process 7 (6 blt 99, 5398 held words, 279 distinct, 336 registers kept); stores refused 0; every clause 1; quiet at 32500 75815; would suspend: no process is ready: <simpos##process> is suspended",
     # (74,017 instructions, 352,335 words, 1,097 distinct before the stand-ins of
     # integrate-1 and TXTSTRCT, GRAPE and ICOTEXT beside it, integrate-2, 2026-12-27)
     # F6 sixteenth (decision F6-33): R07 against the saved R0e

@@ -87,6 +87,16 @@ after:drawings_again(W) :- inverted(W);
 % LABEL: INFERENCE (from MENDELS med_show.esp's use; the wrap OURS)
 :put_line(W, S) :- :write_line(W, S), next_row(W);
 
+% :putl_line(W, String) -- OURS selector: the outer standard_io_window's
+% putl/2 handed to its inferior form (standard_io_window.esp putl/2, THE
+% ORDER; docs/simpos/putl_order.md): the newline FIRST (to column 0 of
+% the next row, past the last whole row back to row 0, as put_line/2's),
+% none while the cursor is home (the form empty), then the string at the
+% cursor, which stays at its end.
+% LABEL: INTERPOLATED (the order SCREENSHOT Giho 8609 p20 Fig. 10 + USAGE;
+% the empty rule INFERENCE; body OURS)
+:putl_line(W, S) :- line_broken(W), :write_line(W, S);
+
 % :put_codes(W, Codes) -- MENDELS's system window (2026-11-27),
 % INTERPOLATED (selector OURS; body INFERENCE and OURS): the selector
 % (the pane protocol editor_text_buffer.esp's redisplay/1 sends,
@@ -358,6 +368,9 @@ next_row(W) :-
         (W!row + 2) * Ch =< Ih, !,
         W!col := 0, W!row := W!row + 1;
 next_row(W) :- W!col := 0, W!row := 0;
+
+line_broken(W) :- W!col == 0, W!row == 0, !;
+line_broken(W) :- next_row(W);
 
 cell_height(W, Ch) :- W!window_font == 0, !, :default_font(#bitmap_display, _, _, Ch);
 cell_height(W, Ch) :- F = W!window_font, Ch = F!height;

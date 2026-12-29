@@ -581,7 +581,7 @@ attribute underlines := [], udrawn := [];
         Y >= Pane!y, Y < Pane!y + Pane!h;
 
 % :new_line(Pane) -- INTERPOLATED (body OURS) from window.md §2.3 (the
-% newline) and §2.4 putl/2 ("then a newline").
+% newline) and §2.4 putl/2 (its newline, docs/simpos/putl_order.md).
 :new_line(Pane) :-
         :uncover(#coordinator, Pane, Lifted),
         cursor_off(Pane),

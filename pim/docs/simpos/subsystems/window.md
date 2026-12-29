@@ -443,7 +443,7 @@ confirms the mechanism: the PIMOS window device is a `pmacs_window` driven throu
 | method | meaning | uses | grade, cite |
 |---|---|---|---|
 | `putl/1` `(S)` | write a newline | 70 | USAGE cal-esp/cal2.12/control.esp:246 |
-| `putl/2` `(S,String)` | write the string, then a newline | 428 | PRINTED Giho 8609 p20 Fig. 8; USAGE |
+| `putl/2` `(S,String)` | write a newline, then the string, the cursor left at its end; no newline on an empty window (`../putl_order.md`) | 428 | SCREENSHOT Giho 8609 p20 Fig. 10 (program PRINTED Fig. 8); USAGE (census, `../putl_order.md`) |
 | `putb/3` `(S,String,Len)` | write the first Len characters, no newline | 79 | USAGE cal-esp/deb2.12/pmod.esp:68 |
 | `putc/2` `(S,Code)` | write one character (`#">"`, `key#lf`) | 27 | PRINTED Giho 8609 p20; PROSE TR-285 p11 |
 | `putt/2` `(S,Term)` | write a term in ESP syntax, honouring the unparsing operators and `unquote_atom` | 148 | USAGE cal-esp/cal2.12/ccwindow.esp:65 |
@@ -1880,7 +1880,7 @@ meaning.
 | `putf/2` | i | 130 | [standard_io_window] :putf(W,Format) with no arguments | USAGE | euod/BUP/bup.esp:1781 (ifs_window) | held 3.x-7.x |
 | `putf/3` | i | 365 | [{with_superior_input_buffer\|with_pmacs_window\|with_border\|as_superior\|reshape_notifier\|as_mouse_input\|with_default_mouse\|inferior_window}] af… | USAGE | kappa.ptf class kappa##pb_status_window (ptf) | ptf 1992 |
 | `putl/1` | i | 70 | [standard_io_window] newline only | USAGE | cal-esp/cal2.12/control.esp:246 (ifs_window) | held 3.x-7.x |
-| `putl/2` | i | 428 | [standard_io_window] write a string (line); held: MATCH | PRINTED | Giho 8609 p19-20 (ipsj) | 2.0 (1986) |
+| `putl/2` | i | 428 | [standard_io_window] newline, then the string (`../putl_order.md`); held: MATCH | PRINTED | Giho 8609 p19-20 (ipsj) | 2.0 (1986) |
 | ″ |  |  | [{with_superior_input_buffer\|with_pmacs_window\|with_border\|as_superior\|reshape_notifier\|as_mouse_input\|with_default_mouse\|inferior_window}] af… | USAGE | kappa.ptf class kappa##pb_status_window (ptf) | ptf 1992 |
 | `putt/2` | i | 148 | [standard_io_buffer] write a term with no separator: putt [1,2] then putt p(1,2) reads back as "[1,2]p(1,2)" | PRINTED | ESPtex/program-e.tex:6736-6745; ESPtex-j/program-j.tex:6470-6480 (sweep2) | 1990 manual |
 | ″ |  |  | [standard_io_window] write a term (honours unparsing operators and unquote_atom) | USAGE | cal-esp/cal2.12/ccwindow.esp:65 (ifs_window) | held 3.x-7.x |

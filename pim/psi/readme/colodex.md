@@ -53,10 +53,11 @@ App-local (`psi/colodex.py`, `psi/pimos_esp.py`):
 | `fade_edaf(Goal)`, 23 uses, replaced by `true`: what the held macro bank gives for its `development` purpose. espc refuses the bank's rule, which tests a slot | HELD-SOURCE, by hand |
 | `pmacs_window` `getc/2`: RETURN is `key#lf`, the code demo.esp waits for after its one-letter answer | INFERENCE |
 
-The line breaks look one step late in both windows (`area :=`, then `MAX`
-on the next line). `putl/2` here writes the string, then the new line, as
-the manual prints it; demo.esp reads as if the new line came first. The
-printed rule is kept: an owner question.
+The line breaks looked one step late in both windows (`area :=`, then `MAX`
+on the next line) while `putl/2` wrote the string, then the new line.
+Settled 2026-12-28 (owner, "do recommended"; `docs/simpos/putl_order.md`):
+the new line comes first, as demo.esp reads (Giho 8609 p20 Fig. 10 shows
+it; the "printed" newline-after was a misreading of Fig. 8, the program).
 
 Not run: `detail` and `continue`, the other samples, Par-Par and Par-Seq
 (no ESP half), the EDAF plot windows (not in the archive).

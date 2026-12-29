@@ -86,8 +86,10 @@
 %   - show/1 also selects: the previously selected window's cursor goes,
 %     this window's block cursor appears (TM-126 p7, PROSE);
 %   - set_title/2: the title in the label strip;
-%   - putl/2: the line at the cursor, then a newline (window_pane.esp
-%     for wrap, scroll, key#lf);
+%   - putl/2: a newline, then the line at the cursor, which stays at its
+%     end; no newline while the window is empty, the cursor home
+%     (docs/simpos/putl_order.md; window_pane.esp for wrap, scroll,
+%     key#lf);
 %   - an echoed code: drawn at the cursor; RETURN (13) as a newline
 %     (INFERENCE: getl/2's line ends there); the password, read with echo
 %     inhibited, draws nothing;
@@ -286,12 +288,27 @@ attribute writes_terms := here;
 
 % :putl(W, Line) -- INTERPOLATED (body OURS) from read/4 @ef: the line
 % joins the transcript (and, step 3m, the history).
+% THE ORDER (2026-12-28, owner decision "do recommended",
+% docs/simpos/putl_order.md): the NEWLINE FIRST, then the line, the
+% cursor left at its end, so what is written next (putt, putb, putc, a
+% prompt's echo) goes on the same line.  SCREENSHOT Giho 8609 PDF p20
+% Fig. 10 (the printed moving_window program, Fig. 8): `Input X>100.`
+% on the window's first row, a blank row, `Input Y>600.`, the cursor
+% under it; HELD USAGE, the census (putl_order.md: label and value
+% pairs, sum's *.wkm tables, colodex demo.esp).  No newline while the
+% window is empty (its cursor home: after create, clear, or a
+% move_cursor to 0,0): Fig. 10's first row holds `Input X`, Fig. 9's
+% empty window has its cursor home (INFERENCE that "empty" is the
+% cursor at home; as standard_io_buffer's putl/2, none on an empty
+% buffer).  Before 2026-12-28 the newline came after the line.
+% LABEL: INTERPOLATED (the order SCREENSHOT + USAGE; the empty-window
+% rule INFERENCE; body OURS)
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :putl(W, Line0) :- inner(W, I), !, drawn_copy(Line0, Line),
         melt(W!transcript, Transcript), freeze([Line | Transcript], TranscriptF),
         W!transcript := TranscriptF, melt(W!history, History),
         freeze([Line | History], HistoryF), W!history := HistoryF,
-        :put_line(I, Line);
+        :putl_line(I, Line);
 :putl(W, Line0) :- drawn_copy(Line0, Line),
         melt(W!transcript, Transcript), freeze([Line | Transcript], TranscriptF),
         W!transcript := TranscriptF,
@@ -545,7 +562,8 @@ attribute text_cursor := on;
 :draw_characters(W, Cs, Op) :- pane_of(W, P), :characters_in(P, Cs, Op, W!font);
 
 % :putl(W) -- INTERPOLATED (selector USAGE MENDELS title.esp:54, window.md
-% §2.14 `putl/1` 20 uses; body OURS): a newline, as putl/2 of "".
+% §2.14 `putl/1` 20 uses; body OURS): a newline, as putl/2 of "" (so
+% none on an empty window: putl_order.md).
 % LABEL: INFERENCE (putl/2 without the string)
 :putl(W) :- :putl(W, "");
 
@@ -1282,7 +1300,7 @@ early(0, W, P) :- #standard_io_window!early_text == on, !,
         melt(W!written, Written), reverse(Written, [], Ws), early_lines(P, Ws);
 early(_, _, _);
 early_lines(_, []) :- !;
-early_lines(P, [{line, S} | Ws]) :- !, :put_string(P, S), :new_line(P), early_lines(P, Ws);
+early_lines(P, [{line, S} | Ws]) :- !, line_broken(P), :put_string(P, S), early_lines(P, Ws);
 early_lines(P, [{string, S} | Ws]) :- :put_string(P, S), early_lines(P, Ws);
 
 hidden_part(Options) :- unbound(Options), !, fail;
@@ -1625,13 +1643,18 @@ reverse([], L, L);
 reverse([X | R], L0, L) :- reverse(R, [X | L0], L);
 
 put_lines(_, []);
-put_lines(P, [L | Ls]) :- :put_string(P, L), :new_line(P), put_lines(P, Ls);
+put_lines(P, [L | Ls]) :- line_broken(P), :put_string(P, L), put_lines(P, Ls);
 
 reselect(W) :- S = #coordinator!selected, S == W, !, :select(W!pane);
 reselect(_);
 
-drawn_line(W, Line) :- W!pane \== 0, !, :put_string(W!pane, Line), :new_line(W!pane);
+drawn_line(W, Line) :- W!pane \== 0, !, P = W!pane, line_broken(P), :put_string(P, Line);
 drawn_line(_, _);
+
+% putl/2's newline, first (putl_order.md): none while the pane's cursor
+% is home (the window empty), else a newline (OURS body)
+line_broken(P) :- P!col == 0, P!row == 0, !;
+line_broken(P) :- :new_line(P);
 
 drawn_string(W, S) :- W!pane \== 0, !, :put_string(W!pane, S);
 drawn_string(_, _);
@@ -1748,7 +1771,7 @@ cursor(W, I) :- W!text_cursor == off, !, :erase_cursor(I);
 cursor(_, _);
 
 rewritten(_, []);
-rewritten(I, [{line, S} | Ws]) :- :put_line(I, S), rewritten(I, Ws);
+rewritten(I, [{line, S} | Ws]) :- :putl_line(I, S), rewritten(I, Ws);
 rewritten(I, [{string, S} | Ws]) :- :write_line(I, S), rewritten(I, Ws);
 
 end.
