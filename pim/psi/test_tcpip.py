@@ -202,6 +202,11 @@ class Net(unittest.TestCase):
         _, c = a.run('socket', 'tcp')
         self.assertEqual(b.run('accept', n)[0], 'would_block')
         self.assertEqual(a.run('connect', c, tcpnet.address(b.ip, 21))[0], 'normal')
+        # the connection is queued on the listener asynchronously: under load
+        # an immediate accept can still answer would_block (quick_checks
+        # 2026-12-29, load ~100), so wait until the listener is readable
+        b.wait(n, 'read', 5, 'l')
+        self.assertEqual(b.ready(5), [('l', 'ready')])
         st, (k, at) = b.run('accept', n)
         self.assertEqual((st, tcpnet.ip_port(at)[0]), ('normal', a.ip))
         a.run('send', c, b'one\r\ntw')
