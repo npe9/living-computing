@@ -729,22 +729,22 @@ psi/standin/hash_index.esp	92	hash_index:get_keys/2	INTERPOLATED	block	-
 psi/standin/hash_index.esp	100	hash_index:count/2	INTERPOLATED	block	-
 psi/standin/hash_index.esp	107	hash_index:stick_tap/2	INTERPOLATED	block	-
 psi/standin/hash_index.esp	110	hash_index:empty/1	INTERPOLATED	block	-
-psi/standin/icotext/imf_dictionary.esp	16	imf_dictionary:class open/3	INFERENCE	block	-
-psi/standin/icotext/imf_dictionary.esp	34	imf_dictionary:gets/4	INFERENCE	block	-
-psi/standin/icotext/imf_dictionary.esp	40	imf_dictionary:get_catinf/3	INFERENCE	block	-
-psi/standin/icotext/imf_dictionary.esp	46	imf_dictionary:get_sid_bitp/3	INFERENCE	block	-
-psi/standin/icotext/imf_dictionary.esp	49	imf_dictionary:get_cid_bitp/3	INFERENCE	block	-
-psi/standin/icotext/imf_dictionary.esp	55	imf_dictionary:get_match_cgbits/4	INFERENCE	block	-
-psi/standin/icotext/imf_dictionary.esp	57	imf_dictionary:decode_bitpL/3	INFERENCE	block	-
-psi/standin/icotext/imf_dictionary.esp	61	imf_dictionary:get_sem/4	INFERENCE	block	-
-psi/standin/icotext/lax_sax.esp	16	lax_sax:class conv/3	INFERENCE	block	-
-psi/standin/icotext/laxinf.esp	26	laxinf:class get_lex_obj/3	INFERENCE	block	-
-psi/standin/icotext/laxinf.esp	29	laxinf:class get_sem_obj/3	INFERENCE	block	-
-psi/standin/icotext/laxinf.esp	37	laxinf:lexs/3	INFERENCE	block	-
-psi/standin/icotext/laxinf.esp	48	laxinf:sems/3	INFERENCE	block	-
+psi/standin/icotext/imf_dictionary.esp	19	imf_dictionary:class open/3	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/icotext/imf_dictionary.esp	40	imf_dictionary:gets/4	INFERENCE	block	-
+psi/standin/icotext/imf_dictionary.esp	46	imf_dictionary:get_catinf/3	INFERENCE	block	-
+psi/standin/icotext/imf_dictionary.esp	52	imf_dictionary:get_sid_bitp/3	INFERENCE	block	-
+psi/standin/icotext/imf_dictionary.esp	55	imf_dictionary:get_cid_bitp/3	INFERENCE	block	-
+psi/standin/icotext/imf_dictionary.esp	67	imf_dictionary:get_match_cgbits/4	RECONSTRUCTED-FROM-MANUAL	block	-
+psi/standin/icotext/imf_dictionary.esp	69	imf_dictionary:decode_bitpL/3	INFERENCE	block	-
+psi/standin/icotext/imf_dictionary.esp	73	imf_dictionary:get_sem/4	INFERENCE	block	-
+psi/standin/icotext/lax_sax.esp	21	lax_sax:class conv/3	INFERENCE	block	-
+psi/standin/icotext/laxinf.esp	32	laxinf:class get_lex_obj/3	INFERENCE	block	-
+psi/standin/icotext/laxinf.esp	35	laxinf:class get_sem_obj/3	INFERENCE	block	-
+psi/standin/icotext/laxinf.esp	43	laxinf:lexs/3	INFERENCE	block	-
+psi/standin/icotext/laxinf.esp	54	laxinf:sems/3	INFERENCE	block	-
 psi/standin/icotext/rdg_v26_4.esp	22	rdg_v26_4:class topic/2	OURS	block	-
 psi/standin/icotext/rdg_v26_4.esp	30	rdg_v26_4:class depend/8	OURS	block	-
-psi/standin/icotext/sax_starter.esp	31	sax_starter:class parse/4	OURS	block	-
+psi/standin/icotext/sax_starter.esp	48	sax_starter:class parse/4	OURS	block	-
 psi/standin/inferior_choice_form.esp	33	inferior_choice_form:class create/4	INTERPOLATED	block	-
 psi/standin/inferior_choice_form.esp	53	inferior_choice_form:set_choices/2	INTERPOLATED	block	-
 psi/standin/inferior_choice_form.esp	57	inferior_choice_form:set_item_value/3	INTERPOLATED	block	-

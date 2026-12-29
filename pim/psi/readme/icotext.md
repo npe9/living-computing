@@ -456,4 +456,31 @@ together; TIMEOUT: the session waits for ever.
 
 `tools/injections/icotext_lax.json`, 2026-12-26: the LAX/SAX part and the
 stand-in rules of "LAX and SAX", 24 injections, all caught; the observed
-sets are in the file.
+sets are in the file. 2026-12-29: four more for the manual's tests ("The LTB 1.1 manual"
+below), all caught.
+
+## The LTB 1.1 manual (2026-12-29)
+
+TM-756, the LTB 1.1 operating manual (1989, disk-only), prints LAX's
+dictionary language and SAX's user interface. The whole comparison, page by
+page, is in `docs/simpos/ltb_lax_sax.md`. What changed:
+
+- **Decided by the manual (RECONSTRUCTED-FROM-MANUAL / PRINTED):**
+  - imf_dictionary's connection test: the left set's matrices are tried in
+    order and the first that connects wins (PDF pp. 256-257). Its "123"
+    example now runs: 4 readings in the plain form, 1 in the ordered form
+    (`test_icotext_lax.py Manual`).
+  - open/3: a name only, no directory (p. 252).
+  - The sentence ends 文頭 and 文末 (p. 255, as trans.esp already had).
+  - `same`'s three cases (p. 255).
+- **Changed:** sax_starter's result vectors follow p. 341,
+  `{tree, [Phrases, Relations], [], [0]}`. ICOTEXT reads only the second,
+  so the session is unchanged.
+- **Not decided:** laxinf (LAX prints no program interface), lax_sax's step
+  and the grammar rdg_v26_4 stay INFERENCE / OURS. ICOTEXT's parse/4 is a
+  later arity than the manual's parse/6 (version difference; the held
+  caller is kept).
+- **A difference of method:** SAX parses bottom-up and deterministically
+  (pp. 351-353), while sax_starter searches with backtracking. Two owner
+  questions are at the end of the doc.
+

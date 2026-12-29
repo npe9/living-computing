@@ -95,7 +95,11 @@ CHUNK = 99                      # rules per class: semdic_div.esp set_class/4 (H
 def items(text):
     """the dictionary's clauses between begin(spec) and end(spec):
     [(category, surface, token, left, right, rule)], `same` replaced by the
-    part of the entry before (INFERENCE: every use reads so)"""
+    part of the entry before.  PRINTED: TM-756 PDF p. 255 (LAX p. 109,
+    READ), the three cases `X :: same.` (all, the meaning rule too),
+    `X :: .. && .. $$ same.` (the rule), `X :: same $$ [..].` (the
+    connections); the token may be left out when it is the surface
+    (PDF p. 256, LAX p. 110)"""
     text = re.sub(r'%[^\n]*', '', text)
     body = text[text.index('begin(spec).') + len('begin(spec).'):]
     out, cat, prev = [], None, None
