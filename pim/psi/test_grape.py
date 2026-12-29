@@ -76,8 +76,12 @@ import fuzclust  # noqa: E402
 
 LIMIT = 300      # s for the whole session (15 s, 2026-12-26)
 
+# same_yes re-pinned 2026-12-29 (integration round 5: 148355 -> 149666, +1311,
+# the same move as master's 148299 -> 149610): putl/2 writes its newline first
+# (docs/simpos/putl_order.md; get_obj.grape:122 putl(Message) then putc(#">"));
+# every other count is cloud/trtm-read's, unchanged by the merge
 DOTS = {'same_1': 149860, 'same_1_next': 151772, 'same_2': 152843, 'same_2_next': 147322,
-        'same_yes': 148355, 'att': 154980, 'att_1': 155810, 'att_1_next': 155728, 'att_2': 158251,
+        'same_yes': 149666, 'att': 154980, 'att_1': 155810, 'att_1_next': 155728, 'att_2': 158251,
         'att_3': 159904, 'att_4': 160413, 'att_2_next': 151631, 'att_yes': 141628, 'ism': 148880,
         'ism_1a': 146673, 'ism_1b': 147837, 'ism_drop': 152656, 'ism_drop_do': 148584,
         'ism_2a': 149971, 'ism_dep': 154702, 'ism_dep_do': 149839, 'ism_2b': 134902,

@@ -376,6 +376,39 @@ All pages were read as page images. "p" is the PDF page.
 - Read: all 8 pages. The system is LINGUA ("LINUGA" is a misprint in the list). LUG grammars on LINGUIST, BUP and Kappa-II; two screens, no
   program. Nothing here bears on our code.
 
+## Against the TR and TM sweeps (integration round 5, 2026-12-29)
+
+This doc (cloud/trtm-read) and the sweeps merged to master the same day
+(`docs/trtm_sweep_TR_2026-12-28.md`, `docs/trtm_sweep_TM_2026-12-28.md`) read 16 of the same
+reports: TM-078, 090, 119, 151, 351, 503, 644, 657, 756, 860, 1021, 1086, 1141 and TR-501, 796, 806.
+Compared claim by claim, none contradicts the other. Where they differ it is in how much was read:
+- **TM-078.** Both: the five 1984 papers are inside (sweep TM row 5; here "TM-078"). The sweep listed the
+  status lines left stale (its (b) 3). This branch corrected FORMATS.md, named_not_held.md and
+  file_system.md (70bf603d4), and the round corrected the 4E-6 lines. The system tracer paper (pp.46-47) is
+  read only here; the 1B firmware series (pp.2-19, sweep row 11) only there.
+- **TM-090.** Both read pp.36-37 the same way: on a collision, the first empty entry after the hashed one
+  (sweep (b) 1, "a lineage difference to record"; here, librarian.py's hashing is listed under "Worth doing
+  next"). Edips (p.52) and kana-kanji (pp.72-73) are read and built only here.
+- **TM-756.** The sweep mapped the volumes and read LAX ch. 3 and SAX ch. 4 by title only (its coverage
+  list). This doc read pp.253-258 and 340-359 in the body and fixed `sax_starter`'s result from p.341. The
+  two volume maps agree on LAX p.142, SAX p.285 and generation p.365; CIL starts at p.44 here and at about
+  p.50 in the sweep ("~50-141", its estimate).
+- **TM-860.** Sweep (b) 4 asks whether `average_matrix/3` only averages. Here, the held matrix.tree
+  gives the printed App. B result on 40 random pairs, and the max-min closure leaves it unchanged. That
+  answers (b) 4: consistent.
+- **TR-796.** The sweep names it only as a PIMOS report. Read whole here: it is MLB's manual, not
+  `ldlib`'s, and `ref/pdss/test_mllb.py` runs its programs.
+- **TM-644, 657, 1086, TR-501, 806.** The sweeps cite this branch's findings for these (KWIC, DISC,
+  TXTSTRCT) and re-label nothing.
+- **TM-119, 151, 351, 503, 1141.** Read in both (here in the parts listed under each); both find nothing
+  that changes the model (TM-503's Table 6.1 is a check still to make, here "Worth doing next").
+  TM-1021 is cited here only as the source our collector follows.
+
+The pmacs_window `line_first` switch (owner question 5 below) was settled meanwhile by the owner's
+putl/2 rule (`docs/simpos/putl_order.md`, 2026-12-28): a newline, then the string, none on an empty
+window, for every program. The round kept `line_first` only for getl/2 (no newline after an empty answer;
+a line read may be rubbed out to its start).
+
 ## Owner questions
 
 1. **Rebuild SAX's parser from TR-200 and TR-367?** RECOMMENDED: no, not now. The algorithm is printed, but the grammar ICOTEXT gave it
@@ -387,7 +420,8 @@ All pages were read as page images. "p" is the PDF page.
 4. **Window titles white on black,** as every GRAPE figure (and TM-1086's and TM-644's) shows? RECOMMENDED: yes, as a window round of its own: a shared
    stand-in and many screens change.
 5. **pmacs_window putl/2 begins a line, for every application?** TR-886 and TM-676 agree that it does; it is a switch (`line_first`), on in
-   those two sessions only. RECOMMENDED: yes, as its own milestone, since other screens will move.
+   those two sessions only. RECOMMENDED: yes, as its own milestone, since other screens will move. SETTLED 2026-12-28 by the owner's
+   putl/2 rule (docs/simpos/putl_order.md), merged in integration round 5.
 6. **The blank before a bracketed operand** (`a=> (a=>b)`), now PRINTED and HELD. RECOMMENDED: change the shared term writer, as its own step.
 7. **Edips's macro and grammar forms,** invented by us; TM-090 prints the real ones. RECOMMENDED: replace ours.
 8. **EUODHILOS's other three switches** (menus centred, middle button to a pane, margins kept) follow a 1994 SIMPOS II. RECOMMENDED: keep them per session.

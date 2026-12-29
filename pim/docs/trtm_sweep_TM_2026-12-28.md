@@ -82,6 +82,9 @@ TM-212, TM-268 and TM-849 were read in this pass.
    "n" in c4/c5 should equal the predicate's arity (`fast-try Next/3` for p/3; the tsv's "arity+1
    in 204 of 1,713 uses" needs that check).
 3. **Status lines that are now stale (documents, not models).**
+   Integration round 5 (2026-12-29, docs/integrate_5.md): the first three were
+   corrected by cloud/trtm-read (70bf603d4), the 4E-6 lines in `simpos/subsystems/gaps.md`
+   and `recreation_plan.md` in the round itself; the TM-849 / TM-212 lines are left.
    - `docs/simpos/layers/FORMATS.md:175-176`: "IPL Scheme of SIMPOS, IPSJ 29th 4E-9 ... **not
      held**". Held: TM-078 PDF pp. 44-45.
    - `docs/named_not_held.md:388-392`: 4E-8, 4E-2 and 4E-7 of 1984 named as not held. They are in
