@@ -1,5 +1,5 @@
 {
- "about": "psi/readme/icotext.md \"LAX and SAX\" (ICOTEXT, IFS No.46, 2026-12-26): the dictionary translation, the OURS LAX/SAX stand-ins and the stand-in rules the session past LAX needed. OBSERVED 2026-12-26 (tools/inject_run.py); the test_icotext_lax.py sets are the union of a run of the whole file and of runs of the five tests added after it (Starter, entry_order, unregistered_word, strict_and_loose) against every injection",
+ "about": "psi/readme/icotext.md \"LAX and SAX\" (ICOTEXT, IFS No.46, 2026-12-26): the dictionary translation, the OURS LAX/SAX stand-ins and the stand-in rules the session past LAX needed. OBSERVED 2026-12-26 (tools/inject_run.py); the test_icotext_lax.py sets are the union of a run of the whole file and of runs of the five tests added after it (Starter, entry_order, unregistered_word, strict_and_loose) against every injection; the last four (TM-756, the LTB 1.1 manual, docs/simpos/ltb_lax_sax.md) OBSERVED 2026-12-29 on a run of the whole file",
  "tests": [
   "psi/test_icotext_lax.py"
  ],
@@ -338,6 +338,65 @@
    ],
    "expect": [
     "test_icon_reopens"
+   ]
+  },
+  {
+   "name": "left_set_order_reversed",
+   "file": "psi/standin/icotext/imf_dictionary.esp",
+   "old": "        Match = [{M, Common}|Match1], match(R, C, Match1);",
+   "new": "        match(R, C, Match1), append(Match1, [{M, Common}], Match);",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_attachments",
+    "test_digits_left_set_order",
+    "test_every_sample_sentence",
+    "test_sentence_after_sentence"
+   ]
+  },
+  {
+   "name": "same_connections_case_lost",
+   "file": "psi/icotext_lax.py",
+   "old": "            new = (prev[0], prev[1], parts[1])",
+   "new": "            new = (prev[0], prev[1], prev[2])",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_attachments",
+    "test_every_sample_sentence",
+    "test_fgcs88_9b2",
+    "test_held_sample",
+    "test_printed_rdg_output",
+    "test_same_three_cases",
+    "test_strict_and_loose",
+    "test_translation",
+    "test_unfilled_cases_named"
+   ]
+  },
+  {
+   "name": "out_score_not_a_list",
+   "file": "psi/standin/icotext/sax_starter.esp",
+   "old": "[P, Relations], [], [0]}|Old]",
+   "new": "[P, Relations], [], 0}|Old]",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_parse_out_vector"
+   ]
+  },
+  {
+   "name": "out_tree_flat",
+   "file": "psi/standin/icotext/sax_starter.esp",
+   "old": "        freeze([{[sentence, [Root]],",
+   "new": "        freeze([{sentence,",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_parse_out_vector"
    ]
   }
  ]

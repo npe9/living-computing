@@ -10,7 +10,12 @@ The oracles, none of them made here:
     the 。 in sur and has voice and neg, so those are not compared;
   - rdg_gram_exp.tex (IFS 44, PRINTED): the output [[SYN...], [REL...]]
     and the example 私が 食べた, whose frames get the number of 私が;
-  - Fig. 4.1 (doc/ipsj-nl-paper, its caption) is the same sentence's.
+  - Fig. 4.1 (doc/ipsj-nl-paper, its caption) is the same sentence's;
+  - TM-756, the LTB 1.1 manual (1989; docs/simpos/ltb_lax_sax.md), READ on
+    the page images: the digits "123" and the left set's order (PDF
+    pp. 256-257, RUNS-MATCHES PRINTED, on a dictionary of those entries
+    alone), `same`'s three cases (PDF p. 255, PRINTED), and SAX's result
+    vector (PDF p. 341, its shape).
 The other sentences (ki_dat.esp) have no held result; what is pinned for
 them is that ICOTEXT's own modules take the structures to the end, and a
 few attachments that Japanese leaves no doubt about.
@@ -225,6 +230,91 @@ class Starter(unittest.TestCase):
         # D4: an arc of rank a may not go round one of rank d
         self.assertEqual(self.structures('d', 3), [((1, 2), (2, 3))])
         self.assertEqual(len(self.structures('a', 3)), 2)
+
+
+# TM-756 (LTB 1.1 manual, 1989), LAX part PDF pp. 256-257 (LAX pp. 110-111),
+# READ on the page image: the digits.  Written the usual way, "123" gives
+# 1・2・3 and also 1/2・3, 1・2/3, 1/2/3 ('・' joined, '/' a phrase break),
+# 2^(N-1) readings; with the left set [合成([数字]), end([文節])], tried from
+# its first matrix, only 1・2・3.  The printed entries lack the `&&` between
+# the two sets (as the general form on p. 110 has it); it is put back.
+DIGITS_PLAIN = """begin(spec).
+begin(数字).
+%s
+end(数字).
+end(spec).
+"""
+DIGITS_1 = DIGITS_PLAIN % '\n'.join(
+    "'%s' :: end([文節]) && [合成([数字]), end([文節])] $$ [[]].\n"
+    "'%s' :: 合成([数字]) && [合成([数字]), end([文節])] $$ [[]]." % (d, d) for d in '123')
+DIGITS_2 = DIGITS_PLAIN % '\n'.join(
+    "'%s' :: [合成([数字]), end([文節])] && [合成([数字]), end([文節])] $$ [[]]." % d for d in '123')
+
+
+def lax_only(dictionary, sentence):
+    """SENTENCE through the held lex_interpreter on DICTIONARY (source.lax
+    text) alone: its readings, each a list of words (surfaces joined)"""
+    import kl0 as K
+    import espc
+    import simpos_live as SL
+    m = SL.Session(SL.Screen(None)).m
+    m.reset()
+    ts = [t for f in L.HELD for t in L.compile_text(L.held_text(f), f)]
+    with open(os.path.join(L.STANDIN, 'imf_dictionary.esp'), encoding='utf-8') as fh:
+        ts += L.compile_text(fh.read(), 'imf_dictionary.esp')
+    for x in L.translate(dictionary):
+        ts += L.compile_text(x, 'dictionary')
+    for t in ts:
+        m.lib.add(t)
+    c, d, li, r = K.ClassRef('laxsys##imf_dictionary'), K.Var(), K.ClassRef('laxsys##lex_interpreter'), K.Var()
+    for _ in m.solve_send(c, 'open', [d, K.Str('source'), c]):
+        break
+    for _ in m.solve_send(li, 'lexs', [K.Str(espc.jis_text(sentence)), r, K.deref(d), li]):
+        break
+    lattice = plain(r)[1:]          # a vector: a count, then each place's words
+
+    def from_(i):
+        if i is None:
+            return [[]]
+        return [[''.join(w[0] for w in word)] + rest
+                for word, _, nxt, _ in lattice[i - 1] for rest in from_(nxt)]
+    return from_(1)
+
+
+class Manual(unittest.TestCase):
+    def test_digits_left_set_order(self):
+        # RUNS-MATCHES (PRINTED): TM-756 PDF pp. 256-257
+        self.assertEqual(sorted(lax_only(DIGITS_1, '123')),
+                         [['1', '2', '3'], ['1', '23'], ['12', '3'], ['123']])
+        self.assertEqual(lax_only(DIGITS_2, '123'), [['123']])
+
+    def test_same_three_cases(self):
+        # RUNS-MATCHES (PRINTED): TM-756 PDF p. 255 (LAX p. 109), `same`:
+        # all of the entry before; its meaning rule; its connections
+        es = L.items("""begin(spec).
+begin(c).
+a :: l([x]) && [r([y])] $$ [[in(I)],p(I)].
+b :: same.
+c :: l([z]) && [r([w])] $$ same.
+d :: same $$ [[out(O)],q(O)].
+end(c).
+end(spec).
+""")
+        self.assertEqual([e[3:] for e in es], [
+            ('l([x])', '[r([y])]', '[[in(I)],p(I)]'),
+            ('l([x])', '[r([y])]', '[[in(I)],p(I)]'),
+            ('l([z])', '[r([w])]', '[[in(I)],p(I)]'),
+            ('l([z])', '[r([w])]', '[[out(O)],q(O)]')])
+
+    def test_parse_out_vector(self):
+        # RECONSTRUCTED-FROM-MANUAL: TM-756 PDF p. 341 (SAX p. 51): each
+        # parse {tree, top node's arguments, delayed conditions, [score]},
+        # the tree and the delayed conditions lists.  The tree is the
+        # dependencies (OURS): 私が and パンを under 食べた。
+        (tree, args, delayed, score), = analysed(S1)['sax_out']
+        self.assertEqual(tree, ['sentence', [[3, [[1, []], [2, []]]]]])
+        self.assertEqual(len(args), 2)
+        self.assertEqual((delayed, score), ([], [0]))
 
 
 def arcs(sentence):

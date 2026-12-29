@@ -69,7 +69,7 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (253 files with methods) | 2049 | 104 | 191 | 3 | 99 | 862 | 396 | 0 | 4 | 0 | 390 | 0 | block 2017, group 31, header 1 |
+| ESP stand-ins (253 files with methods) | 2049 | 104 | 191 | 3 | 101 | 862 | 394 | 0 | 4 | 0 | 390 | 0 | block 2017, group 31, header 1 |
 | Python models | 314 | 5 | 1 | 3 | 37 | 123 | 51 | 0 | 0 | 0 | 94 | 0 | LABELS 246, docstring 47, module 21 |
 
 76 of the 329 stand-in files define no method of their own (natures and slots only).
@@ -639,7 +639,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-format_printer | format_printer: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/format_printer.esp` |
 | SI-frozen_term | frozen_term: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/frozen_term.esp` |
 | SI-hash_index | hash_index: 14 of 14 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 12, INFERENCE 1, READ 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/hash_index.esp` |
-| SI-imf_dictionary | imf_dictionary: 8 of 8 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 8 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/icotext/imf_dictionary.esp` |
+| SI-imf_dictionary | imf_dictionary: 8 of 8 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 2, INFERENCE 6 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/icotext/imf_dictionary.esp` |
 | SI-lax_sax | lax_sax: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/icotext/lax_sax.esp` |
 | SI-laxinf | laxinf: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/icotext/laxinf.esp` |
 | SI-rdg_v26_4 | rdg_v26_4: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | OURS 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/icotext/rdg_v26_4.esp` |

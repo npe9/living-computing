@@ -10,9 +10,14 @@ use_package(sax).
 
 class lax_sax has
 
-% INFERENCE from: ki_h3.esp:169 and the two formats above.  A phrase LAX
-% left with several readings keeps the first (OURS; select/3 has already
-% chosen one).
+% INFERENCE from: ki_h3.esp:169 and the two formats above.  TM-756 (LTB 1.1
+% manual), READ: LAX's output for SAX is `Out = [lex_word([Data])]`, or
+% several lex_word when a phrase has several readings (PDF p. 257, LAX
+% p. 111), and SAX's input may be LAX's result (PDF p. 291, SAX p. 1; read
+% as a "goal sequence" through the LAX interface, PDF p. 301, SAX p. 11).
+% The step between is not printed.  Only the first lex_word is taken: the
+% held caller gives exactly one (sax_data_conv.esp lex_word/4 builds
+% [lex_word([no(Cnt)|T])]), so a second never reaches here.
 :conv(_, Data, Phrases) :- conv(Data, Phrases);
 
 local
