@@ -1,0 +1,126 @@
+# Integration round 5: `cloud/trtm-read` on master (2026-12-29)
+
+Base: master `11cbf1abc`. That is rounds 1 to 4, the TR and TM sweeps
+(`docs/trtm_sweep_T{R,M}_2026-12-28.md`) and putl/2 newline-first
+(`docs/simpos/putl_order.md`). `origin/cloud/trtm-read` (tip `4ddf39cc5`) was
+merged with `--no-ff` as `be243a101`. Round 4 had already taken its first
+three commits. The other 17 land here:
+
+| Commit | What |
+|---|---|
+| `a3bf36af6` | GRAPE: trees, menus and weights as TR-795, TM-860 and TM-997 print them |
+| `432ad0e9b` | GOG: the held searches take the moves TR-720 prints |
+| `0aeef72c3` | ICOTEXT: LAX and SAX read against their own reports; two defects fixed |
+| `373e23333` | CIL: the LTB manual's 51 printed examples on the held CIL 4.0 (TM-756) |
+| `ee2f667d5` | system tracer rebuilt after its own paper (TM-078 pp.46-47) |
+| `8810af77e` | kana-kanji: the conversion keys and learning of TM-090 pp.72-73 |
+| `fff454da7` | Edips: three corrections from its paper (TM-090 pp.52-53) |
+| `ce7c38731` | PIMOS: the multi-level load balancer on its manual's programs (TR-796) |
+| `70bf603d4` | docs: TM-078 holds the five 1984 SIMPOS papers; IPL names, CAL 1.4 |
+| `eb30caea7` | COGITO: the importance evaluation gives the held values |
+| `1033c1f7b` | PAPYRUS: the proof of manual 3.9 against TR-809 fig. 11 |
+| `73d70a67f` | EUODHILOS: the top level and sessions of its own manual (TR-886) |
+| `277ee50b4` | APRICOT/0: the held system on its manual's examples (TM-676) |
+| `b8ae112d1` | docs: `docs/trtm_findings_2026-12-28.md` |
+| `3ef270aff` | run_tests.sh: APRICOT/0 and the TR-796 load balancer |
+| `c08b16fab` | labels and a step pin after the TR/TM stand-in changes |
+| `4ddf39cc5` | ref/psinative: the lexer's `::(` in the native engine too |
+
+After the merge: `e8f71fb5f` (GRAPE re-pin, 6A screens, the TR/TM docs
+reconciled) and the commit that adds this page (euod injection table).
+
+## EUODHILOS was done twice
+
+Master's FGCS'88 demonstration 6A (`aea4c51da`, 2026-12-27) and the cloud's
+TR-886 commit (`73d70a67f`, 2026-12-28) worked on the same program on the
+same days, and they solved several of the same problems in different ways.
+Some of those overlaps merged without a conflict marker. Each was settled
+as follows:
+
+| Overlap | Master (6A) | Cloud (TR-886) | Settled |
+|---|---|---|---|
+| top level | LOGIC menu from the 1989 slides (`intu_type`, `** new **`, `** end **`) | the TR-886 menus: `** new **`, `** font_editor **`, `** calculator **`, `** exit **`, the logics; a logic's manipulation menu | the cloud's, because the manual is the stronger source. The 6A routes were re-aimed at it: the theory's row (60, 92), then `activate` (130, 136) |
+| layout switches | none | `keep_margins`, `later_menus`, `middle_button`, `line_first` | the cloud's. The 6A routes were re-measured: the sheet's rows are 17 dots higher (its name is at its foot), the rule menu's rewriting column is at +300 (it was +250), and the menus that are kept on the screen did not move. The 6A tree reader's box is 5 dots wider. Hoare's first leaf is at x 32 (it was 30) |
+| the calculator | an OURS system-menu item `logic_desk_calculator` | the LOGIC menu's `** calculator **` (TR-886 Fig. 2) | the cloud's way in. The `calculator` route goes through EUODHILOS; `install(calculator=)` and `CALC_ITEM` are left unused (question 2) |
+| the calculator's `read/2` | ADDITIONS: a `read/2` in the class | REPAIRS: `as_input` added to its natures | master's. Both together would answer twice |
+| codes 0x01xx | `esplex.jis_decode` `PUA_USER` (also 0x02xx; ported to psinative) | a regex in `euod.text()` and `espc.USER_ROW` (0x01xx only) | master's. The cloud's code was removed; `espc.py` is master's |
+| `#symbolizer` written | `'#' + cid` | `'#' + name`, package left out | the cloud's (all 47 tests pass with it) |
+| superior window | `as_mouse_input` among the natures | `read_click_with_position/5` of its own | master's. The nature supplies both methods |
+| putl/2 | owner's rule: a newline, then the string, none on an empty window | `line_first`: always a newline | the owner's. The `line_first` putl/2 clause was dropped; its getl/2 parts stay (no newline after an empty answer; rub-out to the line's start) |
+| `F(X)` key | `two_three_tree._one_key` (strings in a structure by their text) | (absent) | master's. With it the `types` route is asked for no place holder or template: the menu TEMPLATE comes at once, as in 6A's `intu_type`. The route was changed so (question 4) |
+| middle button | ADDITIONS: the sheet owns `m`/`mm` (`own_middle`) | the switch `middle_button` (TR-886 folios 18, 47) | both kept, and they agree (question 3) |
+
+`test_euod.py` now runs 47 tests over 15 routes, four at a time
+(`GROUPS`). Starting all 15 at once would not finish inside `LIMIT` on a
+busy machine.
+
+## Other conflicts
+
+| File | Settled |
+|---|---|
+| `psi/test_grape.py` DOTS | the cloud's counts, except `same_yes`: 148355 → 149666 (+1311), the same move master's putl re-pin made (148299 → 149610) |
+| `psi/test_euod.py` `test_figure_45_test_window` | under the owner's putl rule the first prompt is on the window's first line, with no blank above it. The region starts a line higher and `>?` (the prompt and the cursor) is its last line (question 1) |
+| `tools/injections/icotext_lax.json` | master's observed set. It was not re-run here, because another agent owns ICOTEXT (question 5) |
+| `tools/injections/euod.json` | the union by name, 76 entries. Where only the cloud's patch still applied it was taken (6). The cloud's `user_font_row_refused` and `calculator_clicks_not_read` were dropped, because their code was dropped. Re-observed, below |
+| `ref/psinative/loading.py` | `esplex.py` pin recomputed after rebuilding with both ports (`compile.rs` `PUA_USER`, `esp.rs` `::(`); `espc.py` unchanged |
+| `docs/run_everything_plan.md` E:euod | the cloud's text plus master's 6A clause |
+| `docs/gaps.md`, `docs/simpos/standin_audit.tsv` | regenerated (`gaps.py --write`, 759 rows) |
+| `psi/readme/euod.md` | both verdicts in one table, both screen lists |
+
+## The two TR/TM write-ups
+
+`docs/trtm_findings_2026-12-28.md` (cloud) and the two sweeps (master) both
+read 16 reports. They were compared claim by claim: none contradicts the
+other. The new section "Against the TR and TM sweeps" in the findings page
+gives the comparison for each report, citing both pages. Two stale-line
+items of the TM sweep were acted on. 4E-6 is now marked held in
+`simpos/subsystems/gaps.md` and `recreation_plan.md`. The sweep's list now
+says which of its lines were fixed (three by the cloud's `70bf603d4`). The
+findings' owner question 5 (putl/2 for everyone) is marked settled by the
+putl rule.
+
+## Verification
+
+VERIFICATION_PLACEHOLDER
+
+## Owner questions
+
+1. **TR-886 Figure 45's first line.** The cloud pinned a blank line above
+   the first prompt, which its `line_first` putl/2 always wrote. The owner's
+   rule writes none on an empty window, and the pin now follows the rule.
+   RECOMMENDED: keep the rule. If the figure's page image shows a blank first
+   line, record it as an exception for that window, not a change to the rule.
+2. **The OURS calculator item.** `login_com_text(calculator=)` and
+   `CALC_ITEM` are no longer used, since TR-886 gives the real way in.
+   RECOMMENDED: delete them in the next EUODHILOS step.
+3. **Two ways to the middle button.** Master's `own_middle` ADDITION (the
+   sheet owns `m`/`mm`) and the cloud's `middle_button` switch both deliver
+   the click. RECOMMENDED: keep the switch, which cites TR-886, and drop the
+   ADDITION once its injection (`middle_button_not_owned`) is rewritten to
+   plant against the switch.
+4. **The place-holder dialogue.** With master's `_one_key` (an INFERENCE from
+   the held `add_sub/5` / `get_substed/3`), applying `^-I` asks nothing
+   before the menu TEMPLATE. The cloud's route had typed a place holder and
+   a template, but its source gives no figure for that dialogue.
+   RECOMMENDED: keep `_one_key`, and check TR-748 section 4's figures for a
+   printed dialogue when it is next read.
+5. **ICOTEXT's injection table.** The cloud's ICOTEXT commit (LAX/SAX, two
+   defects fixed) lands here, but `icotext_lax.json` keeps master's observed
+   sets, since another agent is reading TM-756 for LAX/SAX.
+   RECOMMENDED: that agent re-observes `icotext_lax.json` when it merges.
+   `test_icotext_lax.py` itself passes on this tree.
+6. **The cloud's own questions** (`trtm_findings_2026-12-28.md`, "Owner
+   questions"; its question 5 is settled). Each is carried over with its
+   recommendation:
+   1. rebuild SAX's parser from TR-200 / TR-367: no, not now;
+   2. lift the "no new LAX/SAX OURS work" rule: yes, citing the pages read;
+   3. GOG's candidate scores (TR-837 p.113) as the next oracle: yes;
+   4. window titles white on black (GRAPE, TM-1086, TM-644): yes, in a window
+      round of its own;
+   6. the blank before a bracketed operand: change the shared term writer,
+      in a step of its own;
+   7. Edips's macro and grammar forms: replace ours with TM-090's;
+   8. EUODHILOS's switches (centred menus, middle button, margins kept): keep
+      them per session;
+   9. delete the old tracer screens `system_tracer_6_instructions`, `_7_redo`
+      and `_10_fail`: yes.
