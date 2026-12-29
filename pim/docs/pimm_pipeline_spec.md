@@ -37,6 +37,8 @@ Lit = `pim/docs/nonlocal/lit/` (disk only, gitignored; see
 | M92 | Nakashima et al., "Architecture and Implementation of PIM/m", FGCS'92 vol. 1, pp. 425-435 | `docs/FGCS92_Volume_1.pdf` | PDF = printed + 33 |
 | OV92 | Taki, "Parallel Inference Machine PIM", FGCS'92 vol. 1 | same | p. 61 [90], p. 62 [91] |
 | thesis | Nakashima, 論理型言語向きプロセッサのアーキテクチャに関する研究, Kyoto, 1991 | Lit `theses/kurenai_2433_168749_nakashima_D_Nakashima_Hiroshi.pdf` | PDF n = printed 2n-8 and 2n-7 (a spread; the gutter is off-centre, so read the whole spread) |
+| TR-709 | Yasuda et al. (Mitsubishi), "An Intelligent Cache Memory Chip Suitable for Logical Inference", ICOT TR-709, 1991-11: the PIM/m CU chip | Lit `trtm/tr0709.pdf` (image only) | PDF = printed + 1 |
+| TR-634 | Machida et al. (Mitsubishi), "A 1.5 MLIPS 40-Bit AI Processor", ICOT TR-634, 1991-03: the PU chip | Lit `trtm/tr0634.pdf` (image only) | PDF = printed + 1 |
 | Giho91 | 古谷 et al., 「並列推論マシン(PIM/m)用VLSI」, 三菱電機技報 65(11) 1991, pp. 1158-1162 (ICOT copy TM-1074) | Lit `journals/mitsubishi_giho/9111.pdf` | printed 106(1158)-110(1162) = PDF 112-116 |
 | Giho92 / TR-733 | 中島 et al., 「並列推論マシンPIMのアーキテクチャ」, 三菱電機技報 66(6) 1992, pp. 682-686 | Lit `journals/mitsubishi_giho/9206.pdf`; ICOT copy Lit `trtm/tr0733.pdf` | 74(682)-78(686) = PDF 80-84; TR-733 PDF p. 4 = 76(684). The repo's older "TR-733 p. 4" is the PDF page |
 | TM-858 | Andou et al., "A 40-bit Microprocessor for Logic Programming Language", 1990 | Lit `trtm/tm0858.pdf` | 2 pp. |
@@ -66,7 +68,7 @@ pp. 214-216 are cited through `ref/pu/readme/f5_cu.md`.
 
 | # | Item | Specification | Label | Source |
 |---|---|---|---|---|
-| 1.1 | Machine cycle | **65 ns** on the fabricated machine. The 1990 design papers give 60 ns (16.7 MHz). 65 ns is 15.4 MHz, the worst case; 60 ns (16.7 MHz) is the typical figure | CITED [m]: Giho9106 Table 2 prints 「65ns(15.4MHz)」, TM-1159 calls 15.4 MHz worst case, TR-799 calls 16.7 MHz typical | Giho91 Table 1, 107(1159): 「動作サイクル 65ns」, for PU, CU and NU alike; Giho92 Table 1, 75(683): サイクル時間 65ns; M92 p. 426; OV92 p. 62 Table 2; TR-659 Table 2; IPSJ24141 Table 1. 60 ns: IPSJ118810 p. 1184 (「マシン・サイクルは60nsであり」, against 200 ns for Multi-PSI/v2 and 155 ns for PSI-II); TR-564 p. 2 [3]; TM-858 Table 1 "Clock 16.7MHz"; TM-862 p. 11 [13]; thesis p. 123 [III]: 「マシン・サイクルは60nsである」; IPSJ4701 p. 453. TM-1159: "15.4 MHz under worst case condition"; TR-799 p. 9: "16.7 MHz under typical condition" (OCR, `literature_gaps.md` App. C 2.1) |
+| 1.1 | Machine cycle | **65 ns** on the fabricated machine. The 1990 design papers give 60 ns (16.7 MHz). 65 ns is 15.4 MHz, the worst case in TM-1159; whether 16.7 MHz is typical or worst case is a conflict between two Mitsubishi papers (§10) | CITED [m]: Giho9106 Table 2 prints 「65ns(15.4MHz)」, TM-1159 calls 15.4 MHz worst case, TR-799 PDF p. 10 calls 16.7 MHz typical, TR-634 PDF p. 4 (printed 3) Table 1 "Frequency (worst condition) 16.7 MHz" (page image read 2026-12-29); TR-709 PDF p. 4 (printed 3): "the CPU board of the PIM/m is now tuned for 16.7 MHz operation" | Giho91 Table 1, 107(1159): 「動作サイクル 65ns」, for PU, CU and NU alike; Giho92 Table 1, 75(683): サイクル時間 65ns; M92 p. 426; OV92 p. 62 Table 2; TR-659 Table 2; IPSJ24141 Table 1. 60 ns: IPSJ118810 p. 1184 (「マシン・サイクルは60nsであり」, against 200 ns for Multi-PSI/v2 and 155 ns for PSI-II); TR-564 p. 2 [3]; TM-858 Table 1 "Clock 16.7MHz"; TM-862 p. 11 [13]; thesis p. 123 [III]: 「マシン・サイクルは60nsである」; IPSJ4701 p. 453. TM-1159: "15.4 MHz under worst case condition"; TR-799 p. 9: "16.7 MHz under typical condition" (OCR, `literature_gaps.md` App. C 2.1) |
 | 1.2 | Clock | A two-phase **non-overlapping** clock is distributed to the flip-flops (what each phase does is not stated). Buffers sit on both sides of the PU chip. Measured clock delay is within 2 ns and skew within 1 ns | CITED [m] | TR-799 p. —5— [6]: "Two phase non-overlapping clocks control many gates of flip-flops"; TM-858 p. 2: "Two phase clocks are distributed ... Less than 1ns skew to control gates of flip-flops was confirmed by simulation"; Giho91 108(1160), Fig. 6, Fig. 7: 「2ns以内のクロックディレイと1ns以内のクロックスキュー」 |
 | 1.3 | "Phase 1 / phase 2" of E | Two register groups of the E stage that work **concurrently**, not the two clock phases of 1.2 | CITED [III][m] | thesis p. 125: 「フェーズ1と…フェーズ2に分かれており，これらは並行動作する」; thesis p. 129; Giho91 108(1160): 「フェーズ1とフェーズ2の並行に動作する二つのブロック」 |
 | 1.4 | PU chip | 0.8 µm double-metal CMOS, cell-based. 384 K transistors (RAM 270 K, PLA 4 K, logic 110 K). 16.3 × 13.6 mm, 2.5 W, 361-pin PGA. 12 K polycells (TM-858: 13 K standard cells and eight macro cells). All five stages on the one chip | CITED [m] | Giho91 Table 1 and 108(1160); TM-858 Table 1; thesis p. 124 [III] (about 380 K, 0.8 µm) |
@@ -190,6 +192,25 @@ Upstream stages hold while E runs a multi-word routine. IPSJ24478 Table 2
 
 ## 8. The cache unit (CU) interface
 
+**Which machine TR-709 describes (settled 2026-12-29 from the report's
+page images).** TR-709 (Yasuda et al., Mitsubishi, 1991-11; disk-only
+`lit/trtm/tr0709.pdf`) is the **PIM/m** CU chip and names no other machine:
+"a VLSI intelligent cache memory chip which constitutes one processor
+element of a Parallel Inference Machine (PIM/m) system" (PDF p. 4, printed
+3, the summary; again PDF p. 5, printed 4, the introduction), "the CPU board
+of the PIM/m is now tuned for 16.7 MHz" (PDF pp. 4, 20). PSI appears only as
+PSI-II, the predecessor in Table 4. It never names PSI-UX or PSI-III. That
+PSI-III (PSI-UX) uses the **same** CU chip is INFERENCE, on two grounds:
+(a) the PU chip is shared, PRINTED: TR-634 PDF p. 4 (printed 3) "The PU chip
+is also a key component of PIM/m" and "The AI workstation, PSI-UX, which
+carries this processor"; (b) every CU parameter the thesis gives for PSI-III
+(p. 123: I-cache 1 Kw, D-cache 4 Kw off-chip, TLBs 64 entries 2 ways, trail
+buffer 16 w) equals TR-709 Table 3's, and the held PSI-III microcode
+(`syspsi`) uses the same D-cache command codes at its trail words (05 undo at
+08c7-08c9, 07 read_TRBAR at 08c4, 18-1b unify_write). So TR-709's codes and
+its 16 x 32-bit trail buffer are applied to both models, labelled PRINTED for
+PIM/m and INFERENCE (shared chip) for PSI-III.
+
 | # | Item | Specification | Label | Source |
 |---|---|---|---|---|
 | 8.1 | Harvard | Separate instruction and data caches, **accessed concurrently** | CITED [III][m] | thesis p. 121: 「命令キャッシュとデータ・キャッシュを分離して、並行にアクセスすることを可能とする」; p. 142; Giho9106 606: 「各ステージは同時に実行されるので,命令キャッシュとデータキャッシュが同時にアクセスされることもあり」; Giho91 Fig. 8 (separate instruction-cache and data-cache blocks with their own comparators and READY lines) |
@@ -197,13 +218,14 @@ Upstream stages hold while E runs a multi-word routine. IPSJ24478 Table 2
 | 8.3 | I-cache | 1 Kw data, 256-word tag memory, **4 words a block**, direct-mapped. I-TLB 2-set, 64 entries. Predicted hit rate 94.4% (TLB 99.83%) | CITED [m] | Giho91 108(1160): 「4ワード/blockのダイレクトマッピング方式の1Kワードのデータメモリと256ワードのタグメモリ」 |
 | 8.4 | D-cache | 4 Kw data (**off-chip**), 1 Kw tag memory, 4 words a block, direct-mapped. D-TLB 2-set, 64 entries. Hit rate 99.2% (TLB 99.88%) | CITED [m] | Giho91 109(1161) |
 | 8.5 | Write policy | A block labelled "Write Back" in the main-memory interface. Its timing is not given. PSI-I chose Store Back (Store Through was simulated 5% slower) | CITED [m] (a figure label); CITED [I] | Giho91 Fig. 8; thesis pp. 72, 210 |
-| 8.6 | Trail buffer | A 32-entry stack caching the top of the trail stack. The address is pushed on a binding write; on backtrack the pops and resets happen inside the CU. The thesis gives 16 w for PSI-III (§10) | CITED [m][III] | Giho91 109(1161); thesis p. 123 |
+| 8.6 | Trail buffer | A stack caching the top of the trail stack, **16 entries x 32 bits** (an entry is an address, not a word). The address is pushed on a binding write (unify_write, D-cache command 18); undo (05) pops it onto the address bus and the CU writes the cell; read_TRBAR (07) reads the count, reset_TRB (06) zeroes it; misc command 09 pops / pushes the buffer by exec_misc_read / _write (TR-709 Tables 1-2, item 8.13). Giho91 says 32 entries (§10) | CITED [m][III] | TR-709 PDF p. 10 (printed 9): "the address of the variable is pushed into the Trail Buffer Data Register ... When backtrack occurres, the address data pops to the address bus from TRBDR, and the variable is reset by the address data"; PDF p. 26 (printed 25) Table 3 "Trail Buffer 16 entry x 32 bit"; TR-799 PDF p. 7 (16 words x 32 bits, repeating TR-709); thesis p. 123 (16 w, PSI-III); Giho91 109(1161) (32 entries). Page images read 2026-12-29 |
 | 8.7 | Miss handling | "The time cache maintenance takes on a miss is the same as PSI-II's". PSI-I's block load was 6 cycles. PSI-III's block-load cycles are 2.5-3 times PSI-II's (f5_cu.md, from thesis pp. 214-215) | CITED [m] (no number); [I]; [III] through `f5_cu.md` | IPSJ24478 p. 59: 「キャッシュがミスヒットした時のメンテナンスに要する時間はPSI IIと同じ」; thesis p. 210 (3.6% × 6 × 19.9%) |
 | 8.8 | D-cache hit latency | Not stated. INFERENCE: one cycle, because R is one stage of the pipeline and the off-chip data RAM is fast enough to give "the same machine cycle as on the chip" (thesis pp. 215-216, as cited in `f5_cu.md`) | INFERENCE | |
 | 8.9 | D-cache users | R reads the D-cache at A's address. E's MAR1/2 also go to the data-cache address path (thesis Fig. 3-21; Giho91 Fig. 4). The priority between R and E on the one D port is **not stated** | CITED (both users); priority not stated | thesis Fig. 3-21 p. 126; M92 p. 428 |
 | 8.10 | Main memory | ECC (1-bit correct, 2-bit detect), DRAM timing, refresh, in the CU | CITED [m] | Giho91 109(1161), Fig. 8 |
 | 8.11 | write_stack | PSI-I: no block load on a write_stack miss. PSI-II: a write_stack not at a line boundary is a normal write | CITED [I][II] | thesis pp. 72, 111 |
 | 8.12 | Queues and buffers between PU and CU | Not stated | (not stated) | |
+| 8.13 | CU command codes | D-cache (5 bits): 00 nop, 05 undo, 06 reset_TRB, 07 read_TRBAR, 08 read, 0e set_misc_command (the code into MCR), 0f cancel, 10 write, 18 unify_write, 1d execute_misc_read, 1f execute_misc_write. I-cache (2 bits): 0 nop, 1 fetch, 2 set_PC, 3 nop. Misc (in MCR; "part of" the set): 00 re_execute_D_Cache, 02 clear_D_Cache (invalidate the line at the address bus, writing it back if dirty), 09 pop / push TRB, 10 re_execute_I_Cache, 12 clear_I_Cache (the ICM line at IPC), 17 read / write ICM, 19 read / write IPC. Against the held words: rassy's CCF names agree code for code (05, 06, 07, 0e, 18, 1d, 1f); rassy's 19-1b, 1c, 1e have no row. new_module's 1edc puts **02** in MCR (MDR1 := EM1 2 at 1eda; observed {INT, 2} at 1edc in f4_count's boot, 2026-12-29), so 1edd-1ede are clear_D_Cache over the module's code, one 4-word line a step: a D-cache write-back so the I-cache, which refills from main memory, sees the new code. Image 2's other set_misc_command operands (static, the nearest MDR1 load): 01 (2007), 03 (0369, 0796), 04 (078c, 078e, 0792), 13 (0788), 19 (077c-078a): only 19 (IPC) has a row | CITED [m] (the codes, PRINTED); HELD (the operands) | TR-709 PDF p. 24 (printed 23) Table 1, p. 25 (printed 24) Table 2, pp. 15-17 (printed 14-16), page images read 2026-12-29; `ref/pu/pu.py` MISC_NOP_WORDS |
 
 ## 9. Timing diagrams and figures
 
@@ -218,7 +240,7 @@ transcribed:
 
 | Configuration | KL1 cycles | ESP/KL0 cycles | Cycle | KLIPS KL1 / KL0 |
 |---|---|---|---|---|
-| PSI-II | 36 | 15 | 155 ns | 179 / 430 |
+| PSI-II | 36 | 15 | 155 ns (TR-634 Table 3: 167 ns; §10) | 179 / 430 |
 | Device speed-up | - | - | about 100 ns | 278 / 667 |
 | Two-phase execution | 37 | 23 | 60 ns | 450 / 725 |
 | Two-stage pipeline | 29 | 19 | 60 ns | 574 / 877 |
@@ -266,7 +288,9 @@ Measured performance [m]: 615 KLIPS append (M92 p. 425); Giho91 Table 2
 | WCS | 32 Kw (most; 15 address pins) | 64 Kw (TM-858 only) | MSTK entries are 16 bits |
 | PU / CU transistors | 384 K, 0.8 µm / 610 K (Giho91, TM-858, M92) | 350 K, 0.9 µm / 510 K (IPSJ118810 Fig. 1, 1990) | the 1990 figure is a design estimate (INFERENCE) |
 | NU transistors | 329 K (Giho91 Table 1) | 320 K (Giho91 Fig. 2) | |
-| Trail buffer | 32 entries (Giho91, PIM/m) | 16 w (thesis p. 123, PSI-III) | |
+| Trail buffer | 32 entries (Giho91 109(1161), PIM/m: 「Trail Buffer という32エントリのスタック」) | 16 entries x 32 bits (TR-709 PDF p. 26 Table 3 and p. 10, the PIM/m CU chip's own paper; TR-799 PDF p. 7, which repeats TR-709; thesis p. 123, PSI-III) | lean to 16: the chip's feature table. The model's depth is not taken from either (`docs/psi3_hw_spec.md` §5) |
+| 16.7 MHz | worst condition (TR-634 PDF p. 4 Table 1 and its text, 1991-03, the PU chip) | typical condition (TR-799 PDF p. 10, 1992-08) | two Mitsubishi papers; row 1.1's 65 ns rule is not touched |
+| PSI-II cycle | 155 ns (IPSJ118810; TR-799 PDF p. 10's factor 1.55 x 2.27) | 167 ns (TR-634 PDF p. 5 Table 3; its factor 1.67 x 2.27 = 3.78) | the KLIPS 179 / 430 agree in both (TR-709 Table 4) |
 | TLB | 64 entries, 2-set (Giho91, thesis) | 32 entries × 2 sets (IPSJ118810) | probably the same thing |
 | Decode-table entry | 54 bits (TM-858) | 50 bits of fields (thesis Fig. 3-22) | |
 | ESP / KL0 append steps on the PU | 11 (TR-799 Table 3) | 13 (TM-862 p. 11; IPSJ118810 Table 1) | |
@@ -285,7 +309,7 @@ between PU and CU; any pipeline timing chart; the meaning of LKF's codes.
 | Item | Would settle | Status |
 |---|---|---|
 | Nakashima et al., "A Pipelined Microprocessor for Logic Programming Languages", ICCD'90 pp. 355-359 (M92's [Nakashima et al. 1990]) | the full paper behind TM-862: possibly a pipeline timing figure | TM-862 is held and read; the proceedings version is not (dblp answered HTTP 202, `LIT_MANIFEST.md`) |
-| Machida et al., "A 1.5 MLIPS 40-bit AI Processor", CICC'91 (M92's [Machida et al. 1991]) | chip-level timing, the critical path, what TR-799 Table 5's chip cycle means | not held. TR-799 and TM-1159 are held and were read: neither names a critical path or has a timing diagram (TM-1159 p. 5, its figure page, was not rendered) |
+| Machida et al., "A 1.5 MLIPS 40-bit AI Processor", CICC'91 (M92's [Machida et al. 1991]) | chip-level timing, the critical path, what TR-799 Table 5's chip cycle means | **held as TR-634** (same title and authors; that it is the CICC'91 paper is INFERENCE, the venue is not printed), disk-only in `lit/trtm/tr0634.pdf`, read 2026-12-28/29: no critical path or timing diagram either; it gives the stage functions, Table 1 (16.7 MHz worst condition) and Table 3 (PSI-II 167 ns, PU 60 ns 11 steps). TR-799 and TM-1159 are held and were read: neither names a critical path or has a timing diagram (TM-1159 p. 5, its figure page, was not rendered) |
 | Nakashima 90c, 90d (the thesis's citations for the pipeline, p. 121; JSPP'90 among them, cited by IPSJ4701) | the pipeline design papers | not held |
 | 中島, 「PIM/m要素プロセッサのアーキテクチャ」, Technical Report 1990 (CiNii stub) | the same | RECORD-ONLY (`LIT_MANIFEST.md`) |
 | A PIM/m PU or CU hardware manual or LSI specification | the interlock flag timing, LKF codes, the port priority, the flush cost | none known |
