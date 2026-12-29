@@ -1632,11 +1632,15 @@
     "test_figure_74_input",
     "test_figures",
     "test_figures_22_to_31",
+    "test_last_step",
     "test_proof",
     "test_rules_drawn",
     "test_screens",
+    "test_steps",
     "test_theorem_saved",
-    "test_undischarged_is_starred"
+    "test_tree",
+    "test_undischarged_is_starred",
+    "test_whole"
    ]
   },
   {
@@ -1790,6 +1794,7 @@
    "new": ":disable_abort(_);",
    "expect": [
     "test_calculator",
+    "test_keyboard",
     "test_screens"
    ]
   },
