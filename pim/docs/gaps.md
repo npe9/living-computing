@@ -13,7 +13,7 @@ the source file has the detail.
 | track | BUILD | RECONSTRUCT | ACQUIRE | all |
 |---|---|---|---|---|
 | boot | 10 | 0 | 48 | 58 |
-| microcode | 17 | 11 | 10 | 38 |
+| microcode | 16 | 12 | 10 | 38 |
 | Bluespec | 5 | 0 | 0 | 5 |
 | PIMOS | 1 | 2 | 1 | 4 |
 | apps PIMOS | 89 | 0 | 0 | 89 |
@@ -28,7 +28,7 @@ the source file has the detail.
 | reconstruction | 4 | 51 | 0 | 55 |
 | not held | 0 | 0 | 10 | 10 |
 | infrastructure | 2 | 0 | 0 | 2 |
-| **all** | **249** | **439** | **71** | **759** |
+| **all** | **248** | **440** | **71** | **759** |
 
 ## What next, in order (across tracks)
 
@@ -156,10 +156,10 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | MC-ACQ-7 | A PSI-II control store | ACQUIRE | INFERENCE readings of held words (ref/pu/STATE.md open fields) | A PSI-II control store (Multi-PSI/V2 firmware, PSI-II ESP firmware). With it, the binary compatibility of PSI-II/PSI-III and Multi-PSI/V2 / PIM/m would make... | `docs/pu_acquisition_targets.md` |
 | MC-ACQ-8 | Patents | ACQUIRE | INFERENCE readings of held words (ref/pu/STATE.md open fields) | Patents, Mitsubishi Electric (and Oki), JP and US, about 1985-1993: tagged-data processing, hardware unification, tag-dependent branching, two-phase microins... | `docs/pu_acquisition_targets.md` |
 | MC-RUN-slice_short | pinned run slice_short ends at a stop | BUILD | slice_short: 16/33, 417 words, stop 16 cell 201 | the stop decoded from the held words and the run carried on | `ref/pu/STATE.md` |
-| MC-RUN-crr_proceed_short | pinned run crr_proceed_short ends at a stop | BUILD | crr_proceed_short: 16/26, 289 words, stop 16 219f: ALU input from a read of memory never written | the stop decoded from the held words and the run carried on | `ref/pu/STATE.md` |
+| MC-RUN-crr_proceed_short | pinned run crr_proceed_short ends at a stop | BUILD | crr_proceed_short: 16/26, 364 words, stop 16 2278: JMPF 8 (bit 26 with this kind not decided) | the stop decoded from the held words and the run carried on | `ref/pu/STATE.md` |
 | MC-RUN-prio | pinned run prio ends at a stop | BUILD | prio: 6/15, 232 words, stop 6 the requeued goal taken up again after the slit switch: pimm.py's order is not the firmware's past it (plan decision 4) | the stop decoded from the held words and the run carried on | `ref/pu/STATE.md` |
 | MC-RUN-U3e_ipl | pinned run U3e ipl ends at a stop | BUILD | U3e ipl (ref/pu/u3e_ipl.py, ipl_loader:load/4): 472/1157, 19663 words, stop 475 new_atom 4e8a: CNDF 1 (condition not known); merger probes at 339 (u3e_merger.py): 31 p... | the stop decoded from the held words and the run carried on | `ref/pu/STATE.md` |
-| MC-OPEN-1 | 203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe, crr_proceed_short). TR-709 Table 1 (PDF p. 24) prints unify_write as 18 only, a w... | BUILD | reading: undecided | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
+| MC-OPEN-1 | 203a CCF 1b unify_write: a plain write of MDR2 at MAR2 at 203a-203d (ECR_FILL) and 2a16 / 2a17 / 2a24 / 2a26 (F4 timer_ecr): INFERENCE, word-scoped... | RECONSTRUCT | reading: INFERENCE, not modelled | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-2 | 1da3 JMPF 1 goto jr = 1d80 / JR & f, jr := 1da1's ALU result at 1da2 (DSTF e, WRBF set; MULTIWAY_JR_WORDS, SPECIAL_DST_WRBF_WORDS: INFERENCE, word-... | RECONSTRUCT | reading: INFERENCE, SYNTHETIC | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-3 | CNDF 1 = carry (a >= b) at CND1_WORDS only: 2981, 1e7e, 502c (discriminated) and 1d94 (the multiply's factor order: NOT discriminated by value, onl... | BUILD | reading: SYNTHETIC | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-4 | 2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003, PMPF-set only; not pinned). ALF 2 EM2 0 / 10 (rassy tag_to_value / value_to_ta... | BUILD | reading: SYNTHETIC, not decoded, not modelled | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |

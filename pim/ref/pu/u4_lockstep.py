@@ -1236,8 +1236,12 @@ def record():
         finally:
             LABEL[0] = '?'
     U3.run = run
+    # MC-OPEN-1 (2026-12-30): u3_goals' ECR fill and the short run's cold
+    # start are not mirrored in the bench (u3_goals.ECR_ON): the script as before
+    U3.ECR_ON[0] = False
     with contextlib.redirect_stdout(io.StringIO()):
         U3.main(['u3_goals.py'])
+    U3.ECR_ON[0] = True
     sweep()
     # check_pu's cases and u2_append's runs (U3e first item): one PU per
     # case, each its own RESET, labelled GROUP.k and pinned as a group
