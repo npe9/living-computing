@@ -236,9 +236,9 @@ ROWS['rlrpar'] = dict(
            'parser_main:lrparser(%s,OCTREE).' % _RLR_SENT], timeout=3000,
     ours_printed=[('OCTREE =', 'the Listener shows OCTREE: the goal finished (OURS check)')],
     note='R-LRPar 1.0 PIMOS version (JAIST, May 1997), gram260 (260 rules, 35 files); the manual prints '
-         'no OCTREE. On 4 PEs the goal never ends: lrparser/2 hands out PEs-2 processor numbers '
-         '(parser_main.kl1 38-46) and each word of input/9 takes one, given back only when the whole '
-         'sentence is read (gram_main.kl1 542-553), so 12 words wait on 2 numbers (DERIVED)')
+         'no OCTREE. On 4 PEs the goal never ends: lrparser/2 hands out the processor numbers 2 to PEs-2 '
+         '(build_lst_num(2,PEs-1), parser_main.kl1 38-46: one on 4 PEs) and each word of input/9 takes one, '
+         'given back only when the whole sentence is read (gram_main.kl1 542-553) (DERIVED)')
 ROWS['rlrpar_20'] = dict(
     ROWS['rlrpar'], alt_of='rlrpar', doc='doc/Manual.pimos (4) [1], [3]',
     typed=ROWS['rlrpar']['typed'][:-1] + ['parser_main:lrparser(%s,OCTREE,20).' % _RLR_SENT],
