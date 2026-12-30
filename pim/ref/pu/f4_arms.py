@@ -297,6 +297,43 @@ def cases():
         # rival row 0 (the freeing walk) frees the shared cell onto R19
         case('pmv_refx_hooko', ins('put_marked_value', 1, 0), {0: (REFx, c1)}, {c1: (HOOK, c2)}),
         case('pmv_refx_into', ins('put_marked_value', 1, 0), {0: (REFx, c1)}, {c1: (INT, 5)}),
+        # MC-F4 (2026-12-30): write_marked_value on a REFx to an INTo, the
+        # other row (f4_count odpf0_refx_wmv_into; the sweep's row, census 3660)
+        case('wmv_refx_into', ins('write_marked_value', 0), {0: (REFx, c1)}, {c1: (INT, 5)},
+             r={2: (LIST, c2)}),
+        # MC-F4 (2026-12-30), the sweep's pimf rows (shapes as the segments'
+        # held effects: census 200707573, 200853491, 201153280, 193124594)
+        case('smv_refx2_undf', ins('set_marked_value', 2, 0), {0: (REFx, c1)},
+             {c1: (REFx, c4), c4: (UNDF, 0)}),
+        case('smv_refx_listo', ins('set_marked_value', 2, 0), {0: (REFx, c1)}, {c1: (LIST, c3)}),
+        case('smv_refx_strgx', ins('set_marked_value', 2, 0), {0: (REFx, c1)}, {c1: (STRGx, c3)}),
+        case('wmv_refx2_atomo', ins('write_marked_value', 0), {0: (REFx, c1)},
+             {c1: (REFx, c4), c4: (ATOM, 7)}, r={2: (LIST, c2)}),
+        case('wmv_refx_listo', ins('write_marked_value', 0), {0: (REFx, c1)}, {c1: (LIST, c3)},
+             r={2: (LIST, c2)}),
+        case('wmv_refx_vect3o', ins('write_marked_value', 0), {0: (REFx, c1)}, {c1: (vect(3), c3)},
+             r={2: (LIST, c2)}),
+        # read_variable on a shared structure (R02 MRB on), the ends of the
+        # sweep's 227-segment row (pimf structs.RV_SHARED_MCF4)
+        case('rvs_vect4x', ins('read_variable', 3), {3: (INT, 0)}, {c2: (vect(4, True), c3)},
+             r={2: (LISTx, c2)}),
+        case('rvs_refo_vectx', ins('read_variable', 3), {3: (INT, 0)},
+             {c2: (REF, c1), c1: (VECT | 1, c3)}, r={2: (LISTx, c2)}),
+        case('rvs_refo_code', ins('read_variable', 3), {3: (INT, 0)},
+             {c2: (REF, c1), c1: (COD, 0x1234)}, r={2: (LISTx, c2)}),
+        case('rvs_refx_mhook', ins('read_variable', 3), {3: (INT, 0)},
+             {c2: (REFx, c1), c1: (0x0c, c4)}, r={2: (LISTx, c2)}),
+        case('wvn3_refx_vect3o', ins('wait_vector_N[03]', 0), {0: (REFx, c1)}, {c1: (vect(3), c3)}),
+        case('sonl_refx_refo_listo', ins('switch_on_non_list', 0, 0, LBL), {0: (REFx, c1)},
+             {c1: (REF, c4), c4: (LIST, c3)}),
+        case('sonl_refx_refo_atomo', ins('switch_on_non_list', 0, 0, LBL), {0: (REFx, c1)},
+             {c1: (REF, c4), c4: (ATOM, 7)}),
+        case('sonl_refx_refo_vect4o', ins('switch_on_non_list', 0, 0, LBL), {0: (REFx, c1)},
+             {c1: (REF, c4), c4: (vect(4), c3)}),
+        case('watom_refo_atomx', (0x23, 0x80 << 24 | 9), {0: (REF, c1)}, {c1: (ATOMx, 9)}),
+        case('watom_refx_atomo_fail', (0x23, 0x81 << 24 | 9), {1: (REFx, c1)}, {c1: (ATOM, 8)}),
+        case('wvect_refx_longo', ins('wait_vector', 0, 0, 4), {0: (REFx, c1)},
+             {c1: (VECT, c2), c2: (VDESC, c2 + 3), c2 + 1: (INT, 4), c2 + 2: (INT, 4)}),
         case('wmv_refo_strgx', ins('write_marked_value', 0), {0: (REF, c1)}, {c1: (STRGx, c3)},
              r={2: (LIST, c2)}),
     ]
@@ -660,13 +697,14 @@ ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held wor
                'eex_walk_c3_absent': 'held-stop',
                # (pmv_mh_x: ODPF 0 on a REFx, owner decision 32)
                }   # undefined-predicate path; ref/pu stops at 4d12         # a ring block not at its variable's head: 0ab8 select d
-ARMS_N = 301            # thirty-third milestone: + 8 code_* / module_* / unbound_* / c2p_*
+ARMS_N = 319            # MC-F4 2026-12-30: + wvn3_refx_vect3o, sonl_refx_refo_listo / _atomo / _vect4o, watom_refo_atomx, watom_refx_atomo_fail, rvs_vect4x, rvs_refo_vectx, rvs_refo_code, rvs_refx_mhook, wmv_refx_listo, wmv_refx_vect3o, wvect_refx_longo, wmv_refx_into, smv_refx2_undf, smv_refx_listo, smv_refx_strgx, wmv_refx2_atomo; thirty-third milestone: + 8 code_* / module_* / unbound_* / c2p_*
 #                                   # tenth milestone: + 9 rvwd_* (the column-5 table), + 4 gv_vv / hook-var
 
 
 def run():
     import copy  # noqa: F401
-    SU.ODPF0_REFX.add(PMV_REFX_INTO)
+    # (PMV_REFX_INTO is f4_count's F4_SETUP 'odpf0_refx_into' since MC-F4,
+    # 2026-12-30: the sweep's segments meet it; no longer laid here)
     cs = cases()
     fns = []
     for name, fn, fl in cs:
@@ -870,9 +908,27 @@ INJECT = {
     'setup:mid_unlink_s2_off': ('gv_mh_mid',),
     # F4 twenty-second milestone (owner decision 32)
     'pimf:pmv_refx_hook_off': ('pmv_refx_hooko',),
-    'setup:odpf0_refx_row0': ('pmv_refx_into',),
-    'setup:odpf0_refx_row3': ('pmv_mh_x', 'pmv_refx_hooko', 'pmv_refx_into', 'wmv_mh_x', 'wmv_refx_unbound'),
-    'setup:odpf0_refx_off': ('pmv_mh_x', 'pmv_refx_hooko', 'pmv_refx_into', 'wmv_mh_x', 'wmv_refx_unbound'),
+    # MC-F4 2026-12-30: + wmv_refx_into in the three below (OBSERVED)
+    'setup:odpf0_refx_row0': ('pmv_refx_into', 'wmv_refx_into'),
+    'setup:odpf0_refx_row3': ('pmv_mh_x', 'pmv_refx_hooko', 'pmv_refx_into', 'wmv_mh_x', 'wmv_refx_unbound',
+                              'wmv_refx_into'),
+    'setup:odpf0_refx_off': ('pmv_mh_x', 'pmv_refx_hooko', 'pmv_refx_into', 'wmv_mh_x', 'wmv_refx_unbound',
+                             'wmv_refx_into'),
+    'f4:odpf0_refx_wmv_into_off': ('wmv_refx_into',),
+    'f4:odpf0_refx_into_off': ('pmv_refx_into',),
+    'pimf:smv_refx2_undf_off': ('smv_refx2_undf',),          # MC-F4 2026-12-30 (OBSERVED)
+    'pimf:wmv_refx2_atomic_off': ('wmv_refx2_atomo',),
+    'pimf:smv_refx_ptr_off': ('smv_refx_listo', 'smv_refx_strgx'),
+    'pimf:wvect_refx_o_off': ('wvect_refx_longo',),
+    'pimf:wmv_refx_ptr_o_off': ('wmv_refx_listo', 'wmv_refx_vect3o'),
+    'pimf:rv_shared_mcf4_off': ('rvs_vect4x', 'rvs_refo_vectx', 'rvs_refo_code', 'rvs_refx_mhook'),
+    'pimf:rv_shared_code_stamp': ('rvs_refo_code',),
+    'pimf:wvn_refx_o_off': ('wvn3_refx_vect3o',),
+    'pimf:sonl_refx_refo_off': ('sonl_refx_refo_listo', 'sonl_refx_refo_atomo', 'sonl_refx_refo_vect4o'),
+    'pimf:watom_refo_atomx_off': ('watom_refo_atomx',),
+    'pimf:watom_refx_atomo_fail_off': ('watom_refx_atomo_fail',),
+    'f4:odpf0_refx_wmv_listo_off': ('wmv_refx_listo',),
+    'f4:odpf0_refx_wmv_vect3o_off': ('wmv_refx_vect3o',),
 }
 
 
@@ -908,6 +964,9 @@ def inject(name):
         F.F4_OFF.add('smv_mhook_r19')
     elif n == 'c2p_const_em2_off':
         F.F4_OFF.add('c2p_const_em2')
+    elif n in ('odpf0_refx_wmv_into_off', 'odpf0_refx_into_off', 'odpf0_refx_wmv_listo_off',
+               'odpf0_refx_wmv_vect3o_off'):
+        F.F4_OFF.add(n[:-len('_off')])          # MC-F4 2026-12-30: f4_count F4_SETUP rows
     else:
         raise SystemExit('f4_arms: no injection %s' % name)
 

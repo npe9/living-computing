@@ -118,6 +118,27 @@ def marked(m, n, unbound=False):
             v = (REFx, w[1])
             m.setA(n, v)
             return v
+    if not unbound and w[0] == REFx and m.M(w[1])[0] == REFx and m.M(m.M(w[1])[1])[0] == UNDF \
+            and 'smv_refx2_undf_off' not in pimf.INJECTED:
+        # MC-F4 (2026-12-30; MODEL-STARTED, the sweep's census 200707573):
+        # set_marked_value of two REFx to an unbound variable, HELD 10
+        # words 32b8 32b9 (32a1 3298 3299) x2 32b2 32b4, the words of the
+        # MHOOK arm above: A[n] := the second REFx, nothing freed.
+        # INFERENCE (word path).  Injection 'smv_refx2_undf_off'
+        v = m.M(w[1])
+        m.setA(n, v)
+        return v
+    if unbound and w[0] == REFx and m.M(w[1])[0] == REFx and m.name == 'write_marked_value' \
+            and m.M(m.M(w[1])[1])[0] & ~1 in (INT, ATOM) and 'wmv_refx2_atomic_off' not in pimf.INJECTED:
+        # MC-F4 (2026-12-30; MODEL-STARTED, census 193124594):
+        # write_marked_value of two REFx to an atomic value, HELD 8 words
+        # 323c (3241 323d 323e) x2 3242: A[n] := the value, MRB off, nothing
+        # freed (as one REFx, below).  INFERENCE; an ATOMo run, the others
+        # by the rule.  Injection 'wmv_refx2_atomic_off'
+        v = m.M(m.M(w[1])[1])
+        v = (v[0] & ~1, v[1])
+        m.setA(n, v)
+        return v
     if unbound and w[0] == REFx and m.M(w[1])[0] == REFx \
             and m.M(m.M(w[1])[1])[0] in (UNDF, HOOK, HOOK | 1, MHOOK) and 'wmv_refx2_off' not in pimf.INJECTED:
         # (two REFx to a variable: A[n] := the second; F4 thirty-third
@@ -175,8 +196,21 @@ def marked(m, n, unbound=False):
     # (a REFx to an MRB-on pointer, put / write_marked_value: the value, its
     # MRB on, nothing freed; F4 thirty-third milestone, OBSERVED ipl:boot/0
     # 199501791, HELD 327c 3281 327d 327e 3283.  Injection 'pmv_refx_ptr_off')
+    # (set_marked_value of a REFx to a pointer, MRB on or off: the value,
+    # its MRB on, nothing freed; MC-F4 2026-12-30, MODEL-STARTED: census
+    # 200853491 a LISTo, HELD 32b8 32b9 32a1 3298 3299 32a8 (A[n] := LISTx),
+    # and 201153280 a STRGx, ... 3299 32a3 (as it stands).  INFERENCE.
+    # Injection 'smv_refx_ptr_off')
+    smv_ptr = m.name == 'set_marked_value' and not unbound and 'smv_refx_ptr_off' not in pimf.INJECTED
+    # (write_marked_value of a REFx to an MRB-off pointer the same: MC-F4
+    # 2026-12-30, SYNTHETIC f4_arms wmv_refx_listo / wmv_refx_vect3o on the
+    # held words with f4_count's odpf0_refx_wmv_listo / _vect3o rows; the
+    # sweep's census 200500310 / 200664795.  INFERENCE.  Injection
+    # 'wmv_refx_ptr_o_off')
+    smv_ptr = smv_ptr or m.name == 'write_marked_value' and unbound and not v[0] & 1 \
+        and 'wmv_refx_ptr_o_off' not in pimf.INJECTED
     if not atomic and not pointer or refs and refs[0][0] == REFx and not atomic \
-            and not (unbound and v[0] & 1 and 'pmv_refx_ptr_off' not in pimf.INJECTED):
+            and not (unbound and v[0] & 1 and 'pmv_refx_ptr_off' not in pimf.INJECTED or smv_ptr):
         raise Unreached('%s of %s' % (m.name, fmt(w)))
     # (an atomic value with its MRB on the same: F4 thirty-third milestone,
     # OBSERVED ipl:boot/0 199282739, write_marked_value of a REFo to an INTx,

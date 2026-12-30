@@ -123,7 +123,7 @@ SEG_PINNED = {
     21088: (21088, 20000, 'START-LIMIT', 'start', '-'),  # F4 twenty-first: past new_string (the sized refills), to the segment limit (was (21088, 6991, 'GAP', 'pimf', 'new_string'));      # the marked moves (5th), 6991 on
     516267: (516267, 20000, 'START-LIMIT', 'start', '-'),  # F4 twenty-third: collect_value of a long vector (cval_long), to the segment limit (was (516267, 2233, 'GAP', 'pimf', 'collect_value')); F4 twenty-first: past b_add (decision 31), read_variable's REFx to a REFo; stop collect_value of a long vector (was (516267, 765, .., 'b_add'));          # get_value's REFo free (5th; was 79 DIFF)
     985: (985, 196, 'GAP', 'pimf', 'put_reused_structure'),       # a hooked variable, no goal: unbound (5th)
-    17429: (17429, 33, 'GAP', 'ref/pu', 'write_marked_value'),  # no goal hooked; execute resets SUSPF (5th)
+    17429: (17429, 526, 'GAP', 'pimf', 'string_operation'),  # MC-F4 (2026-12-30): write_marked_value on a REFx to an INTo, decision 32's other row (f4_count odpf0_refx_wmv_into); to string_operation's element 07 (the suspension) (was (17429, 33, .., 'ref/pu', 'write_marked_value'));  # no goal hooked; execute resets SUSPF (5th)
     67565: (67565, 20000, 'START-LIMIT', 'start', '-'),  # F4 twenty-second: S_OTHER_ROW_MRP (sona_direct_mrp) carries 2442; to the segment limit (was (67565, 74, .., 'ref/pu', 'switch_on_non_atom')); the MAR2 free (5th; was DIFF R19 b4)
     30000: (30514, 20000, 'START-LIMIT', 'start', '-'),  # F4 twenty-first: past new_string, to the segment limit (was (30514, 7145, 'GAP', 'pimf', 'new_string'));      # past switch_on_constant's else (4th), the marked moves (5th)
     69924: (69924, 20000, 'START-LIMIT', 'start', '-'),  # F4 twenty-second: switch_on_non_vector's REFo to an atomic value (sonv_refo_atomic); to the segment limit (was (69924, 110, .., 'pimf', 'switch_on_non_vector')); past get_atom (5th)
@@ -180,7 +180,7 @@ PROJ_INJECT = {
     'r15_int': (),   # crr keeps the boot's INT tag; 14th: proceed keeps crr's tag too (held, the proceed at 212), so no pinned segment differs any more: NOT caught (was 455, 2980, 60000); 12th: execute keeps crr's tag (held, boot/0 63), so the segments that met it only at execute no longer differ (was 100, 185, 455, 942, 2980, 17429, 21088, 30000, 60000, 61000, 67565, 69924)
     'no_ready': (60, 100, 185, 300, 455, 942, 985, 1282, 2000, 2980, 60000, 61000, 67565, 69924, 233500, 516267),  # 18th: + 2000; 10th: + 60, 185 (they reach further)  # 23rd: was (60, 100, 185, 300, 942, 1282, 2000, 2980, 60000, 61000, 67565, 69924, 233500) (OBSERVED: the segments run further after 34a1's reading)
      # no ready chain: the idle goal reached
-    'free_heads_swap': (0, 60, 185, 455, 1282, 2980, 21088, 30000, 60000, 61000, 67565, 69924),   # F4 twenty-second: free_tags_boot's reachable replacement (the projected R19 / R1a heads exchanged)  # OBSERVED 22nd  # 23rd: was (0, 60, 185, 1282, 2980, 21088, 30000, 60000, 61000, 67565, 69924) (OBSERVED: the segments run further after 34a1's reading)
+    'free_heads_swap': (0, 60, 185, 455, 1282, 2980, 17429, 21088, 30000, 60000, 61000, 67565, 69924),  # MC-F4 2026-12-30: + 17429 (it runs further: odpf0_refx_wmv_into)   # F4 twenty-second: free_tags_boot's reachable replacement (the projected R19 / R1a heads exchanged)  # OBSERVED 22nd  # 23rd: was (0, 60, 185, 1282, 2980, 21088, 30000, 60000, 61000, 67565, 69924) (OBSERVED: the segments run further after 34a1's reading)
     'eex_crr_goal': (1282, 2000),   # F4 twenty-second: execute_external's crr - 2 forces GOAL again (pimf)
     # F4 twenty-third milestone: the segment-only arms past 34a1's shared walk
     'wint_refo_intx_off': (942, 985),
@@ -196,8 +196,8 @@ PROJ_INJECT = {
     'rv_shared_1c_off': (1282, 2000),
     'free_tags_boot': (),    # 18th: + 2000          # R19 / R1a keep the boot's REFo tag  # 21st: NOT caught (was (1282, 2000, 61000, 69924)); the likely cause, not isolated: pimf now stamps the R19 / R1a heads VECT0x as the held words do (collect_list 30a8, wait_nil 3981, collect_value 3075), so the projected tag no longer shows.  22nd: ISOLATED (OBSERVED): with pimf's collect_list 30a8 stamp off (pimf clist_stamp_off) it is caught again at all four (1282 +11, 2023 +26, 61113 +24, 69924 +50, DIFF at collect_list); the other two stamps off (cval_head_stamp_off, wait_nil_refo_off) do not bring it back.  Every pinned segment meets collect_list before any word reads R1a's tag, and pimf and the held words then write the same word, so the tag is unobservable here; free_heads_swap replaces it
     # pimf's REFx arms (guards.refx_value, F4 third milestone)
-    'refx_mrb_off': (185, 455, 1282, 2000, 21088, 30000, 61000, 67565, 69924, 233500, 516267),   # 19th: + 1282, 2000 (they run past the copy / the 4001-cell record);          # the arms raise again (wait, switch_on_non_list)  # 22nd: + 69924 (the segments run further)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
-    'refx_mrb_keep': (185, 455, 1282, 2000, 61000, 67565, 69924, 233500, 516267),   # 19th: + 1282, 2000 (they run past the copy / the 4001-cell record);                      # A[x] := the value, its MRB not set  # 22nd: + 69924 (the segments run further)  # 23rd: was (185, 455, 1282, 2000, 67565, 69924, 233500) (OBSERVED: the segments run further after 34a1's reading)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
+    'refx_mrb_off': (185, 455, 1282, 2000, 17429, 21088, 30000, 61000, 67565, 69924, 233500, 516267),  # MC-F4 2026-12-30: + 17429 (it runs further: odpf0_refx_wmv_into)   # 19th: + 1282, 2000 (they run past the copy / the 4001-cell record);          # the arms raise again (wait, switch_on_non_list)  # 22nd: + 69924 (the segments run further)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
+    'refx_mrb_keep': (185, 455, 1282, 2000, 17429, 61000, 67565, 69924, 233500, 516267),  # MC-F4 2026-12-30: + 17429 (it runs further: odpf0_refx_wmv_into)   # 19th: + 1282, 2000 (they run past the copy / the 4001-cell record);                      # A[x] := the value, its MRB not set  # 22nd: + 69924 (the segments run further)  # 23rd: was (185, 455, 1282, 2000, 67565, 69924, 233500) (OBSERVED: the segments run further after 34a1's reading)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
     # F4 fourth milestone (each arm's own cases: ref/pu/f4_arms.py)
     'wait_ref_off': (0, 60, 185, 942, 985, 2980, 17429, 61000, 67565, 69924, 233500, 516267),  # 10th: + 0, 60, 185  # 22nd: + 67565, 69924 (the segments run further)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
                           # the guards raise on a REF again
@@ -219,7 +219,7 @@ PROJ_INJECT = {
     'proj_ring_reverse': (),
     'proj_single_back_off': (),                      # 1c8d's back pointer: f4_arms only
     'notes_stale_keep': (),                          # a reused record address: not seen in the sweep
-    'fp_root_keep': (185, 942, 985, 1282, 2000, 2980, 3353, 60000),   # 19th: + 2000 (they run past the copy / the 4001-cell record);   # 17th: + 1282, 3353                   # {FPREC, 0} not taken as R13: 3de7 again
+    'fp_root_keep': (185, 942, 985, 1282, 2000, 2980, 3353, 17429, 60000),  # MC-F4 2026-12-30: + 17429 (it runs further: odpf0_refx_wmv_into)   # 19th: + 2000 (they run past the copy / the 4001-cell record);   # 17th: + 1282, 3353                   # {FPREC, 0} not taken as R13: 3de7 again
     'fp_child_keep': (),                             # a child shoen's {FPREC, s} kept: the sweep's 3de7 rows (not in the pinned segments)
     # pimf's MHOOK arms (each also in f4_arms.py)
     'suspend_stack_off': (0, 60, 185, 455, 942, 985, 1282, 2000),   # 19th: + 455 (they run past the copy / the 4001-cell record);          # 11th: + 0, 60, 185 (they run past 942's shape)  # 21st: was (0, 60, 185, 455, 942) (the segments run further)
@@ -227,9 +227,9 @@ PROJ_INJECT = {
     'mhook_unlink_off': (0, 60, 185, 942, 985, 1282, 2000, 2980, 3353, 61000),   # 17th: + 3353;   # 12th: + 0, 60, 185  # 21st: was (0, 60, 185, 942, 3353) (the segments run further)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
     'mhook_free_off': (0, 60, 185, 942, 985, 1282, 2000, 2980, 3353, 61000),     # 17th: + 3353;     # 12th: + 0, 60, 185  # 21st: was (0, 60, 185, 942, 3353) (the segments run further)   # F4 twenty-eighth: + 61000 (OBSERVED: segment 61000 runs further)
     # pimf arms of the fifth milestone (each also in f4_arms.py)
-    'gv_free_off': (1282, 2000, 2980, 67565, 69924, 516267),        # 18th: + 2000; 17th: + 1282  # 21st: was (1282, 2000, 516267) (the segments run further)  # 22nd: + 67565, 69924 (the segments run further)
+    'gv_free_off': (1282, 2000, 2980, 17429, 67565, 69924, 516267),  # MC-F4 2026-12-30: + 17429 (it runs further: odpf0_refx_wmv_into)        # 18th: + 2000; 17th: + 1282  # 21st: was (1282, 2000, 516267) (the segments run further)  # 22nd: + 67565, 69924 (the segments run further)
     'reduction_end_suspf_off': (0, 60, 185, 942, 985, 1282, 2000, 17429),   # 12th: + 0, 60, 185  # 21st: was (0, 60, 185, 17429) (the segments run further)
-    'free_stamp_r19': (0, 60, 185, 1282, 2000, 2980, 60000, 67565, 69924, 516267),  # 18th: + 1282, 2000; 11th: + 0; 10th: + 60, 185  # 22nd: + 67565, 69924 (the segments run further)
+    'free_stamp_r19': (0, 60, 185, 1282, 2000, 2980, 17429, 60000, 67565, 69924, 516267),  # MC-F4 2026-12-30: + 17429 (it runs further: odpf0_refx_wmv_into)  # 18th: + 1282, 2000; 11th: + 0; 10th: + 60, 185  # 22nd: + 67565, 69924 (the segments run further)
     # F4 eighteenth milestone: read_variable on a REFx to a STRGx (pimf
     # structs, OBSERVED only in segment 2000)
     'read_refx_strg_off': (2000,),
@@ -244,13 +244,15 @@ PROJ_INJECT = {
     # chain of two to a hooked variable, structs.py read_variable's REFx to
     # a REFo, OBSERVED only in these segments)
     'scsi_copy_jmpf8': (1282, 2000),
+    'odpf0_refx_wmv_into': (17429,),   # MC-F4 2026-12-30: write_marked_value's REFx -> INTo row left out (OBSERVED)
     'scsi_copy_cnd1': (1282, 2000),
     'scsi_copy_off': (1282, 2000),
     'gi_chain2_free_off': (1282, 2000),
     'read_refx_refo_off': (),  # 23rd: NOT caught (was (516267,)): read_variable on a REFx now takes rv_shared (34a1's shared walk), which gives the same A[x] / cell for an INT / ATOM end, so this older arm is not reached
 }
 # the F4_STROP readings left out (f4_count F4_OFF), not pimf arms
-F4OFF_INJECT = ('scsi_copy_jmpf8', 'scsi_copy_cnd1', 'nstr_adf3_0dc4')
+F4OFF_INJECT = ('scsi_copy_jmpf8', 'scsi_copy_cnd1', 'nstr_adf3_0dc4',
+                'odpf0_refx_wmv_into')     # MC-F4 2026-12-30
 PIMF_INJECT = ('wint_refo_intx_off', 'soni_refo_intx_off', 'soni_refx_ptr_off', 'bo_refo_mrb_on_off',   # F4 twenty-third
                'scsi_cmd_vectx_off', 'scsi_copy_out_too', 'gv_vv_xrefx_off', 'gv_xrefx_hook_var_off', 'merger_out_hookx_off', 'rv_shared_1c_off',
                'refx_mrb_off', 'refx_mrb_keep', 'wait_ref_off', 'soc_else_off', 'kept_free',
