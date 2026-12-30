@@ -248,20 +248,43 @@ changed:
   output: its `melt_list` (src/ioutil.kl1) ends a wrapped list with a
   bare `[]`, and PIMOS 3.6's printer wants `atom([])`
   (`utility/ioutls/uparse.kl1` 249): `illegal wrapped term`. Its README
-  names PIMOS 2.502 (INFERENCE that 2.5 took it).
-- **`ldlib_mended`**: unchanged; the two files that refuse are the two
-  that say `:- with_macro loop, klib.` in that order (tsrtc_8p,
-  tsrtc_15p). With the two names turned round in both, in a scratch run
-  and in no row (owner rule: the archives are served as held),
-  `compile_all` ends `Compilation(s) Succeeded` (OBSERVED), so the stop is
-  the order in which PIMOS 3.6 applies macros, and the archive's text.
+  names PIMOS 2.502 (INFERENCE that 2.5 took it). **`ppss_mended`
+  (2026-12-30): RUNS-NO-ORACLE**, README:53-66's three steps to their
+  end. The variant wraps the tail with the file's own `melt_and_wrap`
+  (ioutil.kl1:78, one call renamed, OURS): `[]` becomes `atom([])` and a
+  list `list(..)`, 3.6's form (uparse.kl1 249-258); the read side needs
+  nothing (`unwrap_list`'s otherwise clause, 44-45). `andor_top:go`
+  writes `-TEMP-.KL1` (compute and cycle, OBSERVED), it compiles, and
+  the goals `compute:compute([1,2,3],Z)` and `cycle:cycle(20,Z)` (OURS:
+  README names none) print every world: 2, 20 and 90 (Y*Y + Y^4 for Y
+  in the list), and cycle's five, `{[stop],[256,stop]}` and the four
+  through 16 and 15 or 17, each checked by hand against the `.ar2` text.
+  The plain row keeps the archive's stop.
+- **`ldlib_mended`**: the two files that refuse are the two that say
+  `:- with_macro loop, klib.` in that order (tsrtc_8p, tsrtc_15p); every
+  other sample using both names `klib, loop` (tpm_torus:6, tpm_mesh:5).
+  PIMOS 3.6 applies a with_macro list's macro modules one after another
+  in the order named, each followed by its supers (HELD-SOURCE,
+  `library/compiler/driver.kl1` getAllCodes 1694-1700, callExpandMacro
+  1148-1154, `end` reversed in epilogue 1646-1651); in `loop, klib`
+  order loop's `&res0` reaches pimos's implicit macro undeclared
+  (`implicit.mac` 556-558). **Since 2026-12-30 the variant turns the two
+  lines round as well (OURS; the plain rows serve the archive as held):
+  RUNS-NO-ORACLE**, `compile_all` ends `Compilation(s) Succeeded`, all
+  of INSTALL:11-24 (208,714,427 instructions on ref/native).
 
 **The RUNS-DIFFERS, each a documentation or schedule difference:**
 
 - `gdcc` prints `X^2 = X` where README:56 has `X**2 = X`: the `^` is in
   the held solver's own printer (`Alg/poly_filter.kl1` 159,
   `putb("^")`), so v3.0 as shipped cannot print README's form
-  (HELD-SOURCE). The two answers come in the other order.
+  (HELD-SOURCE). The two answers come in the other order: the same
+  order on 4 PEs under three random schedules (`ifs_native.py --pes --n
+  4 --det 2, 3, 4`, OBSERVED 2026-12-30), so it is v3.0's own, not the
+  schedule's. INFERENCE: README:37-56's example was written for v2.5
+  (Change Log README:18-20: v2.5 Aug 1992, v3.0 Apr 1993, "Revision of
+  ... Algebraic constraint solvers") and kept, `**` and order with it;
+  v3.0's Manual.tex prints no answer for this example to compare.
 - `mgtp_n` prints `Ncalc = 23` or `Ncalc = 18` (INSTALL.j:107's) from run
   to run on 6 PEs: 18 in 1 of 8 runs, 23 in 7 (OBSERVED; reductions 413,805
   then, the print's 385,832). The step at which unsat is seen depends on
@@ -274,9 +297,14 @@ changed:
   384,567, 1,889,067; 2.3, 2.3, 2.4, 2.5 %), so it is a cost per step of
   the search and not a fault met once. Its KL1 code alone reduces
   17,696 times (R9); the rest is the merger's unifier goals, which the
-  model counts as reductions. INFERENCE: the manual's machine counted
-  them otherwise, or its compiler's code differed; the manual names
-  neither.
+  model counts as reductions. The reference counts that work too: VPIM
+  charges a unification with a merger's hook one reduction a cons cell,
+  "the same as merge/3 written by the user" (HELD-SOURCE, `vpim.tar.Z`
+  `functions/f_reduce_merger_unify.psl.c` header, the resource taken at
+  326, 1099, 1532), checked 2026-12-30. So counting the merger is not by
+  itself the difference; how many units each merged element costs may
+  be (VPIM one per cons cell, the model one per unifier goal), or the
+  manual's compiler's code. Open: the manual names neither.
 
 The Listener's ` Error>` rule (2026-12-04, owner: "do your
 recommendation"; `ifs_sweep.LISTENER_ERROR`): the Listener's report of
@@ -533,8 +561,9 @@ from the committed results.
 | multialign_run | 75 | `exper-apps/pimos/multialign.tar.Z` | RUNS-MATCHES | - |  | `setenv task:package=work; take"load.pia"; listener; pia_s2:top(["KLGQGCFGEVWMGTWNGTTRVAIKTLKPGTMSPEAFLQEAQVMKKLRHEKLVQLYAVVSEEPIYIVTEYMSKGSLLDFLK","KLGGGQYGE...` | `Count = 33` (DOC.pia:61); `Energy = -19749` (DOC.pia:62) | 487,315,349,376 instr. on 16 PEs; [2] ; doc DOC.pia:27-60 (the query as printed, its comments dropped, one line), after the load as in multialign+alt |
 | dpool | 86 | `symbolic-proc/klic-apps/d-pool/dpool_pimos.tgz` | RUNS-NO-ORACLE | - |  | `setenv task:package=work; listener; load("obj>owner-migration>dpool.sav").; compile(["dp_bench","dp_bench_main_int"]).; dp_bench:test_pool(2,int,put_cc,10,0,...` | none | 41,944,033 instr. on 3 PEs; [4] ; doc INSTALL:28-35; test/eval_access.com:14 |
 | ldlib | 74 | `symbolic-proc/pimos/ldlib.tar.Z` | STOPS | compile: !ERROR![misc.kl1@0] *** Syntax Error *** | compile: !ERROR![misc.kl1@0] *** Syntax Error *** | `listener; take("Make.com").; compile_all.` | none | 189,801,981 instr.; [32] ; doc INSTALL:11-24 |
-| ldlib_mended | 74 | `symbolic-proc/pimos/ldlib.tar.Z` | STOPS | compile: !ERROR! invalid macro argument: vector({atom( #),atom(res0)}) |  | `listener; take("Make.com").; compile_all.` | none | 207,991,594 instr.; [32] ; doc INSTALL:11-24, with src/util/misc.kl1:10 mended |
+| ldlib_mended | 74 | `symbolic-proc/pimos/ldlib.tar.Z` | RUNS-NO-ORACLE | - |  | `listener; take("Make.com").; compile_all.` | none | 208,714,427 instr.; [32] ; doc INSTALL:11-24, with src/util/misc.kl1:10 mended and tsrtc_8p/15p:6 turned round |
 | ppss | 30 | `solver-prover/pimos/ppss.tar.Z` | STOPS | failure: Error> buffer: output_filter Info> illegal wrapped term in putwt(q)/printwt Data> [] |  | `compile(["a_builtin","andTran2","andor_io","apool","atpimos","ioutil","mode_analyzer","orTran","ppri","rand1024","spcc","tandor","top","utandor"]); listener;...` | none | 197,489,660 instr.;  !! Exception (216 msec)? ; doc INSTALL:45-47; README:53-66 |
+| ppss_mended | 30 | `solver-prover/pimos/ppss.tar.Z` | RUNS-NO-ORACLE | - |  | `compile(["a_builtin","andTran2","andor_io","apool","atpimos","ioutil","mode_analyzer","orTran","ppri","rand1024","spcc","tandor","top","utandor"]); listener;...` | none | 227,072,828 instr.; [5] ; doc INSTALL:45-47; README:53-66, with src/ioutil.kl1:78 mended |
 | colodex | 66 | `exper-apps/pimos/colodex.tar.Z` | RUNS-NO-ORACLE | - | - | `listener; take("s.com").; test_ex:t.` | none | 217,433,807 instr.; [4] ; doc install:23-25; Par-Par/test_ex.kl1:14 |
 | mmi | 71 | `exper-apps/pimos/mmi.tar.Z` | RUNS-NO-ORACLE | - |  | `setenv task:package=work; listener; load("system.sav").; main:go.; 0.; 10.` | none | 644,867,910 instr. on 16 PEs; [3] ; doc README:120-176 |
 | rodin | 70 | `exper-apps/pimos/rodin.tar.Z` | RUNS-NO-ORACLE | - | - | `listener; take("prog>compile>rodin").` | none | 847,808,363 instr.; [28] ; doc INSTALL:122-135; USAGE:31-64 |
@@ -612,7 +641,7 @@ of applications each stands in front of. Generated by `--markdown`
 
 | Rank | First stop | Applications | Each, with its next stop (second try) |
 |---|---|---|---|
-| 1 | `compile: !ERROR![misc.kl1@0] *** Syntax Error ***` | 1 | ldlib (next: compile: !ERROR![misc.kl1@0] *** Syntax Error ***; compile: !ERROR! invalid macro argument: vector) |
+| 1 | `compile: !ERROR![misc.kl1@0] *** Syntax Error ***` | 1 | ldlib (next: compile: !ERROR![misc.kl1@0] *** Syntax Error ***) |
 | 2 | `failure: Error> buffer: output_filter Info> illegal wrapped term in putwt` | 1 | ppss |
 | 3 | `failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'` | 1 | p_chal (next: failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package') |
 | 4 | `fep: FepError: device N: request [801]` | 1 | editalign (next: fep: FepError: device N: request [801]) |
@@ -625,7 +654,6 @@ of applications each stands in front of. Generated by `--markdown`
 undetermined, the budget spent with no stop (17): cbcdss, celplace, cohlex, consort (next: budget), desq (next: budget), examds, gog_kl1 (next: budget), gpsstap, logisim (next: budget), seqanal (next: budget), sme, exreps, kl1graph, strtgysh, argus_v, voronoi, kappa_p
 
 every stop met, first or next (applications it stands in front of):
-- `compile: !ERROR! invalid macro argument: vector`: 1 (ldlib)
 - `compile: Shell>> *** Syntax Error ***`: 1 (h907_nseq)
 
 What each is:

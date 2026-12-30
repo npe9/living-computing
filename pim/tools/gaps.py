@@ -658,8 +658,9 @@ ORDER = [
     ('PIMOS sweep (2026-12-27, ifs_apps.md section 2: run natively, no row outside NEEDS-SIMPOS left at its '
      'budget, the multi-PE rows on their PEs, h907_nseq, aya+alt, multialign_run and p_chal_gdcc3 match): what is left are the '
      'archives\' own stops and the owner questions, a marked path marking the value in pimm.py and the '
-     'Bluespec core (bind_marks) first, then second tries as the archives\' texts need them',
-     ['APP-S:dulcinea', 'APP-S:aya', 'APP-S:ppss', 'APP-S:ldlib']),
+     'Bluespec core (bind_marks) first, then second tries as the archives\' texts need them (aya, '
+     'p_chal, ppss and ldlib done that way 2026-12-30: run_everything.py MENDED)',
+     ['APP-S:dulcinea']),
     ('The multi-core sidequest\'s leftovers (owner 2026-12-10; S0-S5 done, docs/multicore_demo.md): '
      'priorities per PE, the stale-hook rule in the Bluespec core', ['MCORE-1']),
     ('Acquisition, owner letters (no contact by agents): the PU microassembler definition file and '
@@ -668,7 +669,7 @@ ORDER = [
      ['MC-ACQ-1', 'MC-ACQ-2', 'BOOT-02', 'FONT-kanji24']),
     ('Last, by the owner\'s standing order: the board steps (H4 / H7), then the WASM port (the E6 multi-PE '
      'application rows are placed since 2026-12-27; what differs is explained in ifs_apps.md section 2)',
-     ['APP-S:mgtp_n', 'APP-S:p_chal', 'BOARD-H4H7', 'WASM-port']),
+     ['APP-S:mgtp_n', 'BOARD-H4H7', 'WASM-port']),
 ]
 
 
