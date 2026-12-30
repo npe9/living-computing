@@ -219,6 +219,104 @@ ROWS['pdss_bestpath'] = dict(
            'bestpath: test2.', 'bestpath: go(8,8,20).'],
     note='ICOT\'s own driver, as held, on the rebuilt module it calls; it prints nothing')
 
+# ---- PIMOS's own src_util KL1 utilities (2026-12-30) -------------------
+# pimos.tar.Z src_util/parallel (README 4: compile MLB.kl1; STB.kl1 and
+# STB_SOL.kl1) and src_util/plib (its make.com: the plib macro library,
+# compiled, unloaded to "plib", made the macro), then plib's own test.kl1
+UTIL = '../pimos.tar.Z'
+ROWS['util_parallel'] = dict(
+    no='U', archive=UTIL, doc='src_util/parallel/README 4', fidelity='HELD',
+    serve=[(r'^pimos/src_util/parallel/[^/]+\.kl1$', None)],
+    typed=[WORK, 'listener', 'compile(["MLB","STB","STB_SOL"]).', 'relink([stb,stb_solver]).'],
+    note='README 4\'s install; the load balancers themselves need a user\'s stb_solver (STB_SOL.kl1 is a '
+         'dummy) and are not run')
+ROWS['util_parallel_mended'] = dict(
+    ROWS['util_parallel'], alt_of='util_parallel', fidelity='MENDED',
+    mend=[('pimos/src_util/parallel/MLB.kl1', b'        current_processor(_,XY),', b'        current_node(_,XY),')],
+    note='MLB.kl1:197 calls current_processor/2, which its own revision history renames (24-25, '
+         '"1992/07/10 current_processor -> current_node") and PIMOS 3.6 does not define (its source names it '
+         'only in comments, shell/utils/gc.kl1 27-34): the rename made there too (OURS)')
+ROWS['util_plib'] = dict(
+    no='U', archive=UTIL, doc='src_util/plib/make.com', fidelity='HELD', n=1,
+    serve=[(r'^pimos/src_util/plib/[^/]+\.(kl1|mac|com)$', None)],
+    typed=[WORK, 'listener', '{TAKE make.com}', 'compile("test").', 'test:go(W), W=[putl("plib"), getl(L)].', ''],
+    note='make.com whole, then its test.kl1 (plib#windowt) with a line and its return typed (OURS)')
+
+# ---- the PIMOS primer's sample programs (2026-12-30) ------------------
+# manuals/pimos/primer25.tex.Z ("A Primer for PIMOS", PIMOS 2.5): each
+# module the primer prints, served as NAME.kl1 by ref/native/primer_port.py
+# (the verbatim block as printed), compiled with the modules it calls, and
+# run with the primer's own query where it prints one; where it prints
+# none the query is OURS and the row RUNS-NO-ORACLE.  One PE unless the
+# sample places goals on nodes.
+PRIMER = 'manuals/pimos/primer25.tex.Z'
+PR = 'primer25.tex'
+
+
+def _primer(mods, goals, **kw):
+    kw.setdefault('n', 1)
+    return dict(no='P', archive=PRIMER, fidelity='HELD', port='primer_port',
+                typed=[WORK, 'listener', 'compile([%s]).' % ','.join('"%s"' % m for m in mods)] + goals, **kw)
+
+
+ROWS['primer_sample1'] = _primer(
+    ['sample1'], ['sample1:sieve([2,5,6,8,0,9],Even,Odd).', 'sample1:sieve([1,2,3],E,O).'],
+    doc='primer25.tex 590-664, 1343-1345',
+    printed=[('Even = [2,6,8,0]', PR + ' 663, "Even=[2,6,8,0]"'), ('Odd = [5,9]', PR + ' 663, "Odd=[5,9]"'),
+             ('E = [2]', PR + ' 1344'), ('O = [1,3]', PR + ' 1345')])
+ROWS['primer_sample2'] = _primer(
+    ['sample2'], ['sample2:check([1,a,"ds",23.5,{a,b}],X).'], doc='primer25.tex 678-705',
+    note='as printed, the first clause has no full stop (683)')
+ROWS['primer_sample2_mended'] = dict(
+    ROWS['primer_sample2'], alt_of='primer_sample2', fidelity='MENDED',
+    mend=[('sample2.kl1', b'check([], Out):- true | Out = []\n', b'check([], Out):- true | Out = [].\n')],
+    printed=[('X = [integer,atom,string,vector]', PR + ' 702, "X = [integer, atom, string, vector]"')],
+    note='the first clause\'s full stop added (OURS)')
+ROWS['primer_sample3'] = _primer(
+    ['sample1', 'sample3'], ['sample3:go(3,E,O).'], doc='primer25.tex 712-726, 1756-1758',
+    printed=[('E = [2]', PR + ' 1757'), ('O = [1,3]', PR + ' 1758')],
+    note='prints O = [3,1]: generate(3,..) counts down, so the list is [3,2,1] and sieve keeps its order '
+         '(DERIVED from the printed program); the primer\'s own trace of this goal binds O=[3|D] (1476, '
+         '1533), so its printed [1,3] (1487, 1758) is sample1\'s answer for [1,2,3] (1345) repeated')
+ROWS['primer_sample4'] = _primer(
+    ['sample4'], ['sample4:flatten([a,[b,c],[d,[e,f]]],X).'], doc='primer25.tex 792-815',
+    note='the primer types sample3:flatten (810), the module is sample4, and prints X = [ c,a,f,e,d,b ], '
+         'an order it says "cannot be determined" (816): no oracle')
+ROWS['primer_sample5'] = _primer(
+    ['sample5'], ['sample5:flatten([a,[b,c],[d,[e,f]]],X).'], doc='primer25.tex 836-850',
+    note='no query printed: sample4\'s (OURS)')
+ROWS['primer_std_io'] = _primer(
+    ['std_io'], ['std_io:create(I,O,M), O=[putl("to standard output")], M=[putl("to message output")], I=[].'],
+    doc='primer25.tex 874-890', note='the primer\'s `Input=[ ... ]` filled (OURS)')
+ROWS['primer_window'] = _primer(
+    ['window'], ['window:create(W), W=[putl("Hit return to exit."), getl(L)].', ''],
+    doc='primer25.tex 906-933', note='the return typed (OURS)')
+ROWS['primer_file'] = _primer(
+    ['file'], ['file:open("sample1.kl1",r,F,S), F=[getl(L)].'], doc='primer25.tex 949-1000',
+    note='a file of the run read (OURS)')
+ROWS['primer_sample6'] = _primer(
+    ['std_io', 'window', 'file', 'sample6'], ['sample6:demo.', 'sample1.kl1', ''], doc='primer25.tex 1012-1058',
+    note='the file named sample1.kl1, the return typed (OURS)')
+ROWS['primer_sample7'] = _primer(['sample7'], ['sample7:foo.'], n=4, doc='primer25.tex 1109-1118')
+ROWS['primer_sample8'] = _primer(['sample8'], ['sample8:foo(1,2,3).'], n=4, doc='primer25.tex 1123-1133',
+                                 note='nodes 1, 2, 3 (OURS)')
+ROWS['primer_sample9'] = _primer(['sample9'], ['sample9:distribute(8).'], n=4, doc='primer25.tex 1136-1175')
+ROWS['primer_echo'] = _primer(
+    ['echo'], ['echo:go([a,b,c]).', 'echo:go("a b c").'], doc='primer25.tex 1921-1935',
+    printed=[('[a,b,c]', PR + ' 1932'), ('"a b c"', PR + ' 1934')],
+    note='called at the Listener: PIMOS 3.6\'s shell has an echo of its own, so the shell line would not '
+         'show this module')
+ROWS['primer_sample10'] = _primer(
+    ['file', 'sample10'], ['sample10:go("sample10.kl1").', '5.', '7.', '1.', 'exit.'],
+    doc='primer25.tex 2207-2265',
+    printed=[('Number of Lines = 42', PR + ' 2256'), ('5 : go(Name):- true|', PR + ' 2258'),
+             ('7 : std_inter(IO)@priority($,-100),', PR + ' 2260'), ('1 : :- module sample10.', PR + ' 2262')])
+ROWS['primer_timer'] = _primer(['timer'], ['timer:create(T), T=[get_count(C)].'], doc='primer25.tex 2271-2283',
+                               note='the primer\'s `Timer = [...]` filled (OURS)')
+ROWS['primer_alarm'] = _primer(
+    ['timer', 'alarm'], ['alarm:go(0,0,"### Time is up. ###").'], doc='primer25.tex 2322-2345',
+    note='at the Listener, 0:00 in place of 17:30 (OURS)')
+
 # name -> (outcome, the first stop's beginning): OBSERVED
 PINNED = {
     'cmgtp_qg5_7': ('RUNS-MATCHES', '-'),
@@ -239,6 +337,27 @@ PINNED = {
     'bestpath_160x160': ('RUNS-NO-ORACLE', '-'),
     'bestpath_90k': ('RUNS-NO-ORACLE', '-'),
     'pdss_bestpath': ('RUNS-NO-ORACLE', '-'),
+    # the primer's samples (2026-12-30, OBSERVED on ref/native)
+    'util_parallel': ('STOPS', 'compile: !ERROR![MLB.kl1@42] in pes_list_sub/ 2 : undefined predicate found : current_processor/ 2'),
+    'util_parallel_mended': ('RUNS-NO-ORACLE', '-'),
+    'util_plib': ('RUNS-NO-ORACLE', '-'),
+    'primer_sample1': ('RUNS-MATCHES', '-'),
+    'primer_sample2': ('STOPS', 'compile: !ERROR![sample2.kl1@2] *** Syntax Error ***'),
+    'primer_sample2_mended': ('RUNS-MATCHES', '-'),
+    'primer_sample3': ('RUNS-DIFFERS', '-'),
+    'primer_sample4': ('RUNS-NO-ORACLE', '-'),
+    'primer_sample5': ('RUNS-NO-ORACLE', '-'),
+    'primer_std_io': ('RUNS-NO-ORACLE', '-'),
+    'primer_window': ('RUNS-NO-ORACLE', '-'),
+    'primer_file': ('RUNS-NO-ORACLE', '-'),
+    'primer_sample6': ('RUNS-NO-ORACLE', '-'),
+    'primer_sample7': ('RUNS-NO-ORACLE', '-'),
+    'primer_sample8': ('RUNS-NO-ORACLE', '-'),
+    'primer_sample9': ('RUNS-NO-ORACLE', '-'),
+    'primer_echo': ('RUNS-MATCHES', '-'),
+    'primer_sample10': ('RUNS-MATCHES', '-'),
+    'primer_timer': ('RUNS-NO-ORACLE', '-'),
+    'primer_alarm': ('RUNS-NO-ORACLE', '-'),
 }
 
 # the entries with no PIMOS half to run: no -> what was looked at

@@ -26,6 +26,26 @@ value of ours; a value of ours that agrees is said in its own column.
 | bestpath_160x160 | FGCS92 | RECONSTRUCTED | 4 | RUNS-NO-ORACLE |  | `T = {25600,98776845,6997}` (fgcs92_oracle.py: Dijkstra on the same edge costs) | 2,630,365 | 3.1 s |
 | bestpath_90k | FGCS92 | RECONSTRUCTED | 4 | RUNS-NO-ORACLE |  | `T = {90000,795015713,16849}` (fgcs92_oracle.py: Dijkstra on the same edge costs) | 8,614,338 | 12.8 s |
 | pdss_bestpath | FGCS92 | RECONSTRUCTED | 4 | RUNS-NO-ORACLE |  |  | 2,239,064 | 1.6 s |
+| util_parallel | U | HELD | 4 | STOPS: compile: !ERROR![MLB.kl1@42] in pes_list_sub/ 2 : undefined predicate found : current_processor/ 2 |  |  | 6,930 | 0.0 s |
+| util_parallel_mended | U | MENDED | 4 | RUNS-NO-ORACLE |  |  | 13,511 | 0.1 s |
+| util_plib | U | HELD | 1 | RUNS-NO-ORACLE |  |  | 1,897 | 0.0 s |
+| primer_sample1 | P | HELD | 1 | RUNS-MATCHES | 4 lines (primer25.tex 663, "Even=[2,6,8,0]"), from `Even = [2,6,8,0]` |  | 4,498 | 0.0 s |
+| primer_sample2 | P | HELD | 1 | STOPS: compile: !ERROR![sample2.kl1@2] *** Syntax Error *** |  |  | 2,592 | 0.0 s |
+| primer_sample2_mended | P | MENDED | 1 | RUNS-MATCHES | `X = [integer,atom,string,vector]` (primer25.tex 702, X = [integer, atom, string, vector]) |  | 4,720 | 0.0 s |
+| primer_sample3 | P | HELD | 1 | RUNS-DIFFERS | `E = [2]` (primer25.tex 1757); `O = [1,3]` (primer25.tex 1758) |  | 4,189 | 0.0 s |
+| primer_sample4 | P | HELD | 1 | RUNS-NO-ORACLE |  |  | 5,433 | 0.0 s |
+| primer_sample5 | P | HELD | 1 | RUNS-NO-ORACLE |  |  | 5,434 | 0.0 s |
+| primer_std_io | P | HELD | 1 | RUNS-NO-ORACLE |  |  | 10,719 | 0.0 s |
+| primer_window | P | HELD | 1 | RUNS-NO-ORACLE |  |  | 1,897 | 0.0 s |
+| primer_file | P | HELD | 1 | RUNS-NO-ORACLE |  |  | 7,892 | 0.1 s |
+| primer_sample6 | P | HELD | 1 | RUNS-NO-ORACLE |  |  | 1,382 | 0.0 s |
+| primer_sample7 | P | HELD | 4 | RUNS-NO-ORACLE |  |  | 3,197 | 0.0 s |
+| primer_sample8 | P | HELD | 4 | RUNS-NO-ORACLE |  |  | 3,437 | 0.0 s |
+| primer_sample9 | P | HELD | 4 | RUNS-NO-ORACLE |  |  | 3,380 | 0.0 s |
+| primer_echo | P | HELD | 1 | RUNS-MATCHES | `[a,b,c]` (primer25.tex 1932); `"a b c"` (primer25.tex 1934) |  | 4,759 | 0.0 s |
+| primer_sample10 | P | HELD | 1 | RUNS-MATCHES | 4 lines (primer25.tex 2256), from `Number of Lines = 42` |  | 1,284 | 0.0 s |
+| primer_timer | P | HELD | 1 | RUNS-NO-ORACLE |  |  | 5,968 | 0.0 s |
+| primer_alarm | P | HELD | 1 | RUNS-NO-ORACLE |  |  | 5,045 | 0.0 s |
 
 ## Notes
 
@@ -45,6 +65,22 @@ value of ours; a value of ours that agrees is said in its own column.
 - **bestpath_160x160** (TR-531 3.2.1; FGCS'92 pp. 432-433): TR-531's size, whose second phase it prints as 987.7 K reductions on 4 PEs.
 - **bestpath_90k** (TR-531 3.2.1; FGCS'92 pp. 432-433): the FGCS'92 paper's size, 90,000 nodes.
 - **pdss_bestpath** (sample/bestpath.kl1): ICOT's own driver, as held, on the rebuilt module it calls; it prints nothing.
+- **util_parallel** (src_util/parallel/README 4): README 4's install; the load balancers themselves need a user's stb_solver (STB_SOL.kl1 is a dummy) and are not run.
+- **util_parallel_mended** (src_util/parallel/README 4): MLB.kl1:197 calls current_processor/2, which its own revision history renames (24-25, "1992/07/10 current_processor -> current_node") and PIMOS 3.6 does not define (its source names it only in comments, shell/utils/gc.kl1 27-34): the rename made there too (OURS).
+- **util_plib** (src_util/plib/make.com): make.com whole, then its test.kl1 (plib#windowt) with a line and its return typed (OURS).
+- **primer_sample2** (primer25.tex 678-705): as printed, the first clause has no full stop (683).
+- **primer_sample2_mended** (primer25.tex 678-705): the first clause's full stop added (OURS).
+- **primer_sample3** (primer25.tex 712-726, 1756-1758): prints O = [3,1]: generate(3,..) counts down, so the list is [3,2,1] and sieve keeps its order (DERIVED from the printed program); the primer's own trace of this goal binds O=[3|D] (1476, 1533), so its printed [1,3] (1487, 1758) is sample1's answer for [1,2,3] (1345) repeated.
+- **primer_sample4** (primer25.tex 792-815): the primer types sample3:flatten (810), the module is sample4, and prints X = [ c,a,f,e,d,b ], an order it says "cannot be determined" (816): no oracle.
+- **primer_sample5** (primer25.tex 836-850): no query printed: sample4's (OURS).
+- **primer_std_io** (primer25.tex 874-890): the primer's `Input=[ ... ]` filled (OURS).
+- **primer_window** (primer25.tex 906-933): the return typed (OURS).
+- **primer_file** (primer25.tex 949-1000): a file of the run read (OURS).
+- **primer_sample6** (primer25.tex 1012-1058): the file named sample1.kl1, the return typed (OURS).
+- **primer_sample8** (primer25.tex 1123-1133): nodes 1, 2, 3 (OURS).
+- **primer_echo** (primer25.tex 1921-1935): called at the Listener: PIMOS 3.6's shell has an echo of its own, so the shell line would not show this module.
+- **primer_timer** (primer25.tex 2271-2283): the primer's `Timer = [...]` filled (OURS).
+- **primer_alarm** (primer25.tex 2322-2345): at the Listener, 0:00 in place of 17:30 (OURS).
 
 ## No PIMOS half held
 

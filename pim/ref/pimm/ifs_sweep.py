@@ -153,13 +153,19 @@ _tars = {}
 
 
 def archive(path):
-    """{member name: bytes} of the archive IFS/PATH (compress or gzip)"""
+    """{member name: bytes} of the archive IFS/PATH (compress or gzip).
+    A compressed file that is no tar (manuals/pimos/primer25.tex.Z) is
+    one member, its name without the `.Z` (2026-12-30)"""
     if path not in _tars:
         full = os.path.join(IFS, path)
         if path.endswith('.Z'):
             raw = subprocess.run(['uncompress', '-c', full], capture_output=True,
                                  check=True).stdout
-            t = tarfile.open(fileobj=io.BytesIO(raw))
+            try:
+                t = tarfile.open(fileobj=io.BytesIO(raw))
+            except tarfile.ReadError:
+                _tars[path] = {os.path.basename(path)[:-2]: raw}
+                return _tars[path]
         else:
             t = tarfile.open(full)
         files = {}
