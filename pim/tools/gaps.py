@@ -361,7 +361,11 @@ def census_rows():
                             r['report']) for r in printed.get(bare, [])]
             names += [n for n in ((req.get(bare) or {}).get('reports_naming_it') or '').split(',')
                       if n and n not in names]
-            doc = ('no held report documents it; named only in %s' % ', '.join(names[:5]) + (
+            prose = [r for r in printed.get(bare, []) if r['tier'] == 'NAMED'
+                     and r.get('notes', '').startswith('DESCRIBED')]
+            doc = ('described in prose, no method printed: %s PDF p%s; also named in %s' % (
+                prose[0]['report'], prose[0]['pdf_page'], ', '.join(names[:5]))) if prose else \
+                ('no held report documents it; named only in %s' % ', '.join(names[:5]) + (
                 ' (+%d)' % (len(names) - 5) if len(names) > 5 else '')) if names else \
                 'no held report names it'
         others = [x for x in cls_by[q] if x not in CENSUS_APPS]
@@ -381,6 +385,8 @@ def census_rows():
             texts.append('the ESP manual TeX (held)')
         if r.get('in_cil_kl0_builtin_wrapper') == 'yes':
             texts.append("cil's class builtin (HELD COPY)")
+        if b in PRINTED_BUILTINS:
+            texts.append(PRINTED_BUILTINS[b])
         arity = int(b.rsplit('/', 1)[1])
         rows = [s for n_ops, s in kl0.get(name, []) if n_ops == arity]
         other = [s for n_ops, s in kl0.get(name, []) if n_ops != arity]
@@ -402,6 +408,13 @@ def census_rows():
                             'named by neither the ESP manual nor cil\'s class builtin: confirm it is a '
                             'built-in (perhaps an application predicate)', 160), CENSUS_SRC))
     return out, stats
+
+
+# built-ins a held report calls built-ins (組込述語) though neither text above
+# names them; read on the page image (docs/deep_sweep_followup_2026-12-29.md C6)
+PRINTED_BUILTINS = {
+    'absolute_cut/1': 'TM-354 PDF p1 (PSI-II, 1987: absolute-cut(Level), a built-in)',
+}
 
 
 # ---------------------------------------------------------------- recreation entries

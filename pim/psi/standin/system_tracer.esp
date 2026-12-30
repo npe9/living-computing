@@ -1,7 +1,10 @@
 % SCAFFOLDING stand-in for SIMPOS's system tracer, the KL0 tracer (REC-S15,
 % 2026-12-27), compiled by psi/espc.py into the package `simpos`.  It is NOT
-% SIMPOS: the program is lost, and no screen or manual of it is held
-% (psi/readme/system_tracer.md).
+% SIMPOS: the program is lost.  Its 1984 paper IS held (corrected 2026-12-29,
+% deep sweep C2): TM-078 PDF p46-47 (IPSJ 29th, Sato et al.), which prints
+% the trap entry, five trace modes and a trace line `<5> (20) (SUCCESS) (2)
+% test(atom, 1, {0, 0, 0})`; this stand-in is NOT rebuilt on it yet (the
+% table and what differs: psi/readme/system_tracer.md).
 %
 % THE SOURCES
 %   - TR-087 PDF p11 §5.4 (PROSE): "a program also written in ESP.  It runs as

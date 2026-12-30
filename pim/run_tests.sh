@@ -173,6 +173,9 @@ python3 -I psi/esp_census.py --check
 echo "=== PSI side: MENDELS's bind-phase drives (OURS input, quickcheck-style: a fixed net, seeded drives, shrinking), the stops they found pinned ==="
 python3 -I psi/test_mendels_drive.py
 
+echo "=== PSI side: MENDELS's printed Robot set (TR-792 p.24 Fig. 8): net, formulas, the tableau's empty automaton (FINDING), TR-500's form (psi/test_mendels_robot.py) ==="
+python3 -I psi/test_mendels_robot.py
+
 echo "=== PSI side: the SIMPOS top level, the debugger's listener starts a held program in a new process (step 3o) ==="
 python3 -I psi/test_boot_route.py
 python3 -I psi/test_esp_route.py

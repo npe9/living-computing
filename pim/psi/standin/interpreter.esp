@@ -1,6 +1,7 @@
 % SCAFFOLDING stand-in for SIMPOS's class `interpreter`, compiled by
 % psi/espc.py into the package `simpos` (S6, 2026-12-27).  It is NOT
-% SIMPOS: no part of `interpreter` is printed or held.
+% SIMPOS: no part of `interpreter` is held; TM-090 p.48 prints a few of its
+% clauses (below, PRINTED).
 % HELD: its two class methods as programs send them:
 %   - `:interpret(#interpreter, Goal)`: cal-esp cal2.12/control.esp:563-603
 %     (``(:Term), ``(NX)), chal control.esp:505-551, kwic-esp dbUtil.esp:1374,
@@ -21,8 +22,17 @@
 % the list of the depths (level/1) of the interpreted calls it is in, the
 % nearest first, so that a cut is absolute_cut/1 to the interpreted call.
 % The interpreter's own top goal is a call: its cut stays inside it.
-% Not run (refused loudly, psi/interp_simpos.py refused/2): on_backtrack,
-% cut_back_to and the table's built-ins with no witnessed opcode.
+% PRINTED (TM-090 p.48, 4E-5, Ishibashi and Chikayama 1985, read on the page
+% image 2026-12-29): the interpreter's own clauses for `,` `;` and a
+% predicate (interpret/1 then execute/1), and execute's rules for unify,
+% first, on_backtrack and bind_hook: "the goal list of on_backtrack and
+% bind_hook is interpreted"; the call form `:interpret(#interpreter,
+% :goal(#example,Args))` for compiled and interpretive code alike; a pseudo
+% level for the multi-level cut, with level, absolute_cut, relative_cut and
+% succeed.  run/3 below follows that shape (form/5 is interpret/1, call/5
+% execute/1); its spelling is OURS.
+% Not run (refused loudly, psi/interp_simpos.py refused/2): cut_back_to and
+% the table's built-ins with no witnessed opcode.
 
 class interpreter has
 
@@ -78,6 +88,12 @@ form(('``'), {_, G}, 2, Ls, Id) :- !, run(G, Ls, Id);
 form(not, {_, G}, 2, _, Id) :- !, not_provable(G, Id);
 form(('\+'), {_, G}, 2, _, Id) :- !, not_provable(G, Id);
 form(bind_hook, {_, V, G}, 3, _, Id) :- !, bind_hook(V, woken(G, Id));
+% PRINTED, TM-090 p.48 (4E-5, 1985) §3(3): execute(on_backtrack(X)) :- !,
+% on_backtrack(interpret(X)), the goal list interpreted when backtracking
+% passes; the two-argument form with the alternative's Id is PSI-II's
+% built-in (TM-354 p.1), whose rule kl0 blt 89 runs
+form(on_backtrack, {_, G}, 2, _, Id) :- !, on_backtrack(woken(G, Id), _);
+form(on_backtrack, {_, G, B}, 3, _, Id) :- !, on_backtrack(woken(G, Id), B);
 form(predicate_call, G, N, _, _) :- !, second(G, Code), arguments(G, 2, Args),
         apply_code(Code, Args);
 form(method_call, G, N, _, _) :- N > 2, !, second(G, Obj), vector_element(G, 2, M),
@@ -104,6 +120,7 @@ call(relative_cut, {N}, 1, Ls, _) :- !, nth(N, Ls, L), absolute_cut(L);
 call(relative_cut_and_fail, {N}, 1, Ls, _) :- !, nth(N, Ls, L), absolute_cut_and_fail(L);
 call(cut_and_fail, _, 0, [L | _], _) :- !, absolute_cut_and_fail(L);
 call(repeat, _, 0, _, _) :- !, repeat;
+call(reset_on_backtrack, {B}, 1, _, _) :- !, reset_on_backtrack(B);
 call(collect_garbage, {M}, 1, _, _) :- !, :collect_garbage(#memory_manager, M);
 call(collect_stack_garbage, {P, M}, 2, _, _) :- !, :collect_stack_garbage(#memory_manager, P, M);
 call(collect_free_pages, {N}, 1, _, _) :- !, :collect_free_pages(#memory_manager, N);

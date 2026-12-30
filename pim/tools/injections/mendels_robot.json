@@ -1,0 +1,18 @@
+{
+ "about": "psi/test_mendels_robot.py (the printed Robot set, TR-792 p.24 Fig. 8, 2026-12-29); re-run by tools/inject_run.py; 2026-12-29 also tried coordinator.esp first_click_not_only_selects (the double save click): NOT caught by test_printed_run (the recorded tape replays leniently and the final frame and Robot.tsl matched), so dropped",
+ "tests": [
+  "psi/test_mendels_robot.py::test_printed_run,test_next_run"
+ ],
+ "injections": [
+  {
+   "name": "two_byte_operator_in_a_name",
+   "file": "psi/esp_reader.py",
+   "old": "        if k == 'atom' and ops and '<' in v:",
+   "new": "        if False:",
+   "expect": [
+    "test_next_run",
+    "test_printed_run"
+   ]
+  }
+ ]
+}

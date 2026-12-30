@@ -396,6 +396,12 @@ MENDELS_SECTION = ((os.path.join(PIM, 'psi', 'readme', 'mendels_drives.md'),
                     '## The port net'),
                    (os.path.join(PIM, 'psi', 'readme', 'mendels_drives.md'), '## The TSL formula, proved and run'))
 MENDELS_NEXT = [
+    ('robot.json', 'the printed Robot set (TR-792 p.24 Fig. 8, owner decision 2026-12-29: adopt): net drawn flat'
+     ' (INFERENCE; subprocess nets not printed), the printed domain, formulas and EXTERN rows typed; the held'
+     ' tableau gives NO automaton for the printed formulas (FINDING, WAR: TSL graph data not exist; robot.json,'
+     ' 384 exchanges); with TR-500\'s printed alternation form a 5-state automaton, graph and mdl (robot_next.json,'
+     ' 391); psi/test_mendels_robot.py; psi/readme/mendels_drives.md "The Robot set"; owner questions in'
+     ' docs/deep_sweep_followup_2026-12-29.md'),
     ('constrain.json', 'manual.j §4 driven to its end (2026-12-27): RUNS-NO-ORACLE; the TSL panes match the one'
      ' printed screen that shows them (FGCS\'92 demo 18).  In one run on the execute route: t1 edited in the'
      ' method editor (§4 (1) 詳細), `□(t1⇒○(¬t1∪t2))` proved by the tableau on PIMOS, the arbiter made part of'

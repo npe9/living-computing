@@ -35,9 +35,9 @@ DIR]`; live, the system menu's `edips`.
 | a part of `a, b, c` | goes and comes with its separator | INFERENCE |
 | clicks | one makes the token the target, one on the target widens it; a double click stretches a string target | OURS |
 | the mode | changed by a click on the mode line | OURS |
-| the user's grammar | `me:TYPE.grm` for a file of type TYPE (TM-126 p6 shows a `.grm` file); its form in `edips.py` GRAMMAR | OURS |
+| the user's grammar | `me:TYPE.grm` for a file of type TYPE (TM-126 p6 shows a `.grm` file); its form in `edips.py` GRAMMAR. TM-090 p.50-53 (4E-3/4E-4, 1985) prints a BNF with regular right-hand sides (`digit ::= "0" \| ... \| "9"`) and precedence written `relation > operator`; our form is not that one (docs/deep_sweep_followup_2026-12-29.md) | OURS |
 | `exit`, the keys C-f C-b C-n C-p | | OURS |
-| macros | `me:edips.mac`, a line each: `macro(t, [wider, duplicate]).` gives C-t those orders; a string is put in the text; `move` needs a click, so it is not taken | OURS |
+| macros | `me:edips.mac`, a line each: `macro(t, [wider, duplicate]).` gives C-t those orders; a string is put in the text; `move` needs a click, so it is not taken. PRINTED since 2026-12-29 (TM-090 p.53, 4E-3 §5): a macro may not use a meta-command (undo, macro definition, mode change), so `mode` is no macro order; the page writes macros as clauses (`aaa_replace :- search('aaa'), !, replace(@), aaa_replace.`, `@` typed while it runs), which is not built (docs/deep_sweep_followup_2026-12-29.md) | OURS (the line form); PRINTED (no meta-commands) |
 | recovery | C-u takes back the last change, a macro's as one | INFERENCE that this is meant; the key OURS |
 
 ## Findings

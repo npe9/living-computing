@@ -679,7 +679,15 @@ The design:
   `f_ReplicateSupplyResourceDestinations`, `f_shoen_with_fp.psl.c`:
   560-590). When it is reported is OURS: when none is left (VPIM: under
   one supply unit, 2^24, of the bound; the manual leaves it to the
-  processing system, `e-shoen.tex`:224). PIMOS starts a task with
+  processing system, `e-shoen.tex`:224). PRINTED against it (deep
+  sweep C11, read on the page image 2026-12-29): TR-556 PDF p4 (folio
+  3) §2.3, for PIM's KL1 (1990), "when a shoen has consumed resource up
+  to NEAR its limit, a resource-low report is made on its report
+  stream", and reductions are the only resource; PDF p6 §4.1 adds the
+  per-PE cache (a cache unit taken from the foster parent, the state
+  checked when it runs out). How near is not printed; VPIM's supply
+  unit is one reading of it. ref/pimm is NOT changed (owner question in
+  docs/deep_sweep_followup_2026-12-29.md). PIMOS starts a task with
   none and answers its `resource_low` (`kernel/init/init.kl1`:84-89,
   `kernel/task/int_hdl.kl1`:191, 560-566; the Listener's task monitor
   waits for exactly that, `debugger/listener/task_mon.kl1`:13); a

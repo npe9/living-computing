@@ -1,6 +1,10 @@
 % SCAFFOLDING stand-in for SIMPOS's class `priority_channel`, compiled by
 % psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
-% lost and no report names it.  Its selectors are USAGE: seqanal (IFS
+% lost.  PRINTED by name (TM-078 p.33, 4E-3 Fig. 2, 1984; deep sweep C4,
+% read on the page image 2026-12-29): SIMPOS's stream class tree has
+% priority_channel inheriting the part class as_priority_stream, beside
+% channel (the line's style is unreadable at 300 dpi), with priority_port
+% below it; no method is printed.  Its selectors are USAGE: seqanal (IFS
 % No.68) gademo.esp:151-152 `:create(#priority_channel, Dl_Stream, 0, 2)`,
 % :235 `:send_with_priority(Obj!dl_stream, Message1, 1)`, :303 the same
 % with 0, dl_main.esp:71 `:receive(Stream, Message)`.  The nature `channel`

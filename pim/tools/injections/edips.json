@@ -162,6 +162,15 @@
    "expect": [
     "test_reading"
    ]
+  },
+  {
+   "name": "macro_mode_allowed",
+   "file": "psi/edips.py",
+   "old": "'meta_duplicate', 'yank', 'wider')",
+   "new": "'meta_duplicate', 'yank', 'wider', 'mode')",
+   "expect": [
+    "test_reading"
+   ]
   }
  ]
 }

@@ -1887,6 +1887,17 @@ BUILTINS = {
     # the source goal (listed for the census, psi/esp_census.py; goal()
     # compiles it by ClassCompiler.bind_hook into the row above)
     ('bind_hook', 2): ('8a', ('in', 'in')),
+    # on_backtrack(Goal, ID) and reset_on_backtrack(ID) (deep sweep follow-up,
+    # 2026-12-29): blt 89 ON_BACK with the goal's code reference, the vector
+    # of its shared variables and ID out (kl0_opcodes.tsv row 89, KNOWN-
+    # PLAINTEXT kappaLUU_as_kappa_interface @2a5 `89 00 01 00`: code in A0,
+    # vector in A1, ID to A0), emitted from ClassCompiler.on_backtrack as
+    # bind_hook's; blt 8e rstONBK (row 8e, @2ac `8e 00 00 00`).  PRINTED as
+    # built-ins for PSI-II: TM-354 p.1 (on-backtrack(Goals,Id),
+    # reset-on-backtrack(Id))
+    ('$on_backtrack', 3): ('89', ('in', 'in', 'out')),
+    ('on_backtrack', 2): ('89', ('in', 'out')),
+    ('reset_on_backtrack', 1): ('8e', ('in',)),
     # Kappa-II (IFS No.12, 2026-12-26): built-ins its kernel calls, each
     # KNOWN-PLAINTEXT from kappa2's own source against kappa.ptf (the
     # witnesses are in kl0_opcodes.tsv's rows).  and_string/4 is held as
@@ -4046,6 +4057,8 @@ class ClassCompiler:
             return [Goal('unify', left=y, right=('int', 0), vars=self.vcount([y]))] + g
         if f == 'bind_hook' and len(args) == 2 and ('bind_hook', 2) not in self.locals_:
             return [self.bind_hook(t, outside)]
+        if f == 'on_backtrack' and len(args) == 2 and ('on_backtrack', 2) not in self.locals_:
+            return [self.on_backtrack(t, outside)]
         if f == 'relative_cut_and_fail' and len(args) == 1:
             n = num_value(args[0])
             if n is None and args[0][0] in ('var', 'cmp'):
@@ -4223,6 +4236,34 @@ class ClassCompiler:
             raise
         vals = [classify(v, self.unit), ('codepred', (name, 1)), ('vec', [('var', x) for x in shared])]
         return Goal('builtin', name='$bind_hook', args=vals, vars=self.vcount(vals))
+
+    def on_backtrack(self, t, outside):
+        """on_backtrack(Goal, ID) -> blt 89 with a code reference to a new
+        local predicate whose one clause is Goal, the vector of Goal's
+        variables shared with the clause, and ID.  The goal is compiled as
+        bind_hook's (bind_hook above; the same KNOWN-PLAINTEXT form at
+        kappaLUU_as_kappa_interface @2a1-2a5: `a9 00 fd 74` the code
+        reference in A0, `b2 01` the vector in A1, `89 00 01 00`).  PRINTED
+        for PSI-II, TM-354 p.1: the goals run when backtracking passes this
+        point, and a cut does not remove it; ID names it for
+        reset_on_backtrack/1.  OURS: the local predicate's name, as
+        bind_hook's."""
+        g, idv = t[2]
+        shared = [x for x in vars_of(g) if x in outside]
+        parent = self.hook_parent or '?'
+        name = '$%s$%d' % (parent, self.hook_count[parent])
+        self.hook_count[parent] += 1
+        pred = PredDef(name, 1, 0x12)
+        self.locals_.add((name, 1))
+        self.preds[pred.key] = pred
+        head = [('vec', [('var', x) for x in shared])]
+        try:
+            pred.clauses.append(Clause(head, self.goals(g, list(shared)), g))
+        except CompileRefusal as e:
+            pred.refusal = e
+            raise
+        vals = [('codepred', (name, 1)), ('vec', [('var', x) for x in shared]), classify(idv, self.unit)]
+        return Goal('builtin', name='$on_backtrack', args=vals, vars=self.vcount(vals))
 
     # -- clauses -------------------------------------------------------------
     def add_clause(self, section, role, name, head_terms, body, receiver_last):

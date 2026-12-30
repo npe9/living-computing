@@ -387,10 +387,12 @@ held leads too.
 - Komatsu M., Mano T., Konagaya A., Hattori T., 「SIMPOSのファイル・サブシステム」,
   IPSJ 29th national convention (autumn 1984), paper 4E-8 of 1984 (not the
   1988 37th-convention 4E-8 that `simpos/subsystems/notes/ipsj.md` holds).
-  Named in 84jJ06 PDF p9 and TR-180 PDF p11. NOT HELD.
+  Named in 84jJ06 PDF p9 and TR-180 PDF p11. HELD as TM-078 PDF p42-43 (TM-078-21;
+  corrected 2026-12-29, deep sweep C9).
 - Kawakami, Ueda, Horie, Hattori, 「SIMPOSの資源管理」, IPSJ 29th (1984) 4E-2; Takayama,
   Hattori, 「SIMPOSのネットワーク・サブシステム」, IPSJ 29th (1984) 4E-7. Named
-  in 84jJ06 PDF p9. NOT HELD.
+  in 84jJ06 PDF p9. Both HELD: TM-078 PDF p30-31 (4E-2) and p40-41 (4E-7) (corrected
+  2026-12-29, deep sweep C9).
 - Hattori, Yokoi, "Concepts and Facilities of SIMPOS Network System", ICOT
   TR "to appear" (TM-061 reference [8]); no such title in the TR list. NOT
   HELD.

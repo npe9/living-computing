@@ -173,7 +173,8 @@ MEASURED, new (`xxd`). The 256-byte header begins with three little-endian 32-bi
 - Modules are "separately compiled, partially linked and stored in flexible disks". Loading and
   **final linkage are done by the IPL on PSI itself**.
 - The IPL reference is Ueda, Tojo and Kurokawa, *IPL Scheme of SIMPOS*, IPSJ 29th conf. 4E-9, 1984,
-  in Japanese, **not held**.
+  in Japanese. **HELD** as TM-078 PDF p44-45 (TM-078-22; corrected 2026-12-29, deep sweep C9: it was
+  listed as not held); not yet read against this section.
 
 **KNOWN, structure.** OVW lines 1047–1473: the kernel IPL has user, developer and system modes.
 

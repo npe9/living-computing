@@ -14,6 +14,11 @@
 %     in the process management module, of different objects."  So a
 %     process holds its resource objects, and they are cleaned up with it
 %     (the method is not named; not stood in).
+%   - TR-353 PDF p5 (folio 4) §4.2 (Chikayama, 1988), a second print of
+%     the same: a resource a process holds (an open file, a DB lock) is
+%     registered with the process object, and when the process ends
+%     process management sends each the same "release" message, selector
+%     not printed (deep sweep row 31, 2026-12-29).
 % What is HELD:
 %   - pimscsi##pseudo_scsi (natures keyed_message, as_resource,
 %     as_class_with_lock; compiled, source not held): create/4 sends
