@@ -82,6 +82,9 @@ TM-212, TM-268 and TM-849 were read in this pass.
    "n" in c4/c5 should equal the predicate's arity (`fast-try Next/3` for p/3; the tsv's "arity+1
    in 204 of 1,713 uses" needs that check).
 3. **Status lines that are now stale (documents, not models).**
+   Integration round 5 (2026-12-29, docs/integrate_5.md): the first three were
+   corrected by cloud/trtm-read (70bf603d4), the 4E-6 lines in `simpos/subsystems/gaps.md`
+   and `recreation_plan.md` in the round itself; the TM-849 / TM-212 lines are left.
    - `docs/simpos/layers/FORMATS.md:175-176`: "IPL Scheme of SIMPOS, IPSJ 29th 4E-9 ... **not
      held**". Held: TM-078 PDF pp. 44-45.
    - `docs/named_not_held.md:388-392`: 4E-8, 4E-2 and 4E-7 of 1984 named as not held. They are in
@@ -138,3 +141,22 @@ PIM/m microinstruction fields or timing beyond what TM-850 / TM-862 / TM-1022 / 
   - The held PSI-II firmware set listed under (a).
 - Scratch (OCR text, page images) is in this session's scratchpad. It is not kept, and can be
   re-made with `pdftoppm -r 200 | tesseract -l jpn+eng`.
+
+## Follow-up (2026-12-29)
+
+- (b) 2, the choice-point families: settled, and **the other way round** from the inference
+  above. The held PSI-III microcode's mnemonic table (`asm/pu_sysinit.py --mnemonics`,
+  HELD-SOURCE) names e4 FTRYM, e2 FRETRYM, e0 FTRUSTM, e5 FTRY, e3 FRETRY, e1 FTRUST and c4 TRYM,
+  c2 RETRYM, c0 TRUSTM, c5 TRY, c3 RETRY, c1 TRUST: the **e-series** is TM-661's fast family. The
+  held-code test, run 2026-12-29 (`tools/choice_census.py`, all eleven held packages): every
+  one of 5,808 e chains (13,617 clauses but the last) cuts (d0 / d2 / d5) before any allocate,
+  call, execute or proceed, with n equal to the arity in all, and no method has an e chain;
+  of 7,935 c chains only 62 have that shape. That is TM-661 Table 2's first condition (PDF
+  p. 4, page image read); the second (no argument register destroyed before the cut) is
+  espc.py SHALLOW_ARGS's measurement. F = fast stays INFERENCE (TM-661 is PSI-II). The twelve
+  rows of `psi/kl0_opcodes.tsv` now say so.
+- (b) 1, method-table collisions: `docs/simpos/layers/KL0.md` §5 annotated. The PSI-III model's
+  tables are laid as the held dispatch 03a0-03ba reads them, a run of pairs per hash value
+  (chaining, as TH App A for PSI-II); TM-090's open addressing is PSI-I's.
+- TR-709 follow-ups: `docs/pimm_pipeline_spec.md` §8 ("Which machine", 8.6, 8.13) and §10;
+  `docs/psi3_hw_spec.md` §5; `ref/pu/pu.py` MISC_NOP_WORDS (MCR 02 = clear_D_Cache).

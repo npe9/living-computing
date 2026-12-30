@@ -127,6 +127,24 @@ REWRITES = {
          '    :set_state(S,warning,off),\n    :set_state(Spec_compiler,S);',
          'the compiler state set on the compiler'),
     ],
+    # SPEC KL0's method_call/3 (:509, "First argument specifies an object,
+    # second a predicate name, third a stack vector of argument(s)"): espc has
+    # no opcode for its built-in '$$call_method'/3, so the predicate was
+    # refused and a CIL goal that sends a method, print/1 among them, stopped
+    # (OBSERVED 2026-12-28 on TM-756's examples).  The held line under it,
+    # commented out, says what it is: `:refute(Obj,Method,Args)`.  OURS: the
+    # dynamic call itself (call_method4), not a send of refute/3, as in
+    # process_catch_for_specified_throw below
+    SRC_DIR + 'cil_kl0.esp': [
+        ("    '$$call_method'(Obj,Method,Args);\n%    :refute(Obj,Method,Args);",
+         "    :call_method(#simpos##cil_catalogue, Obj, Method, Args);",
+         'the built-in $$call_method/3'),
+        # a method head under `` (deep macro suppression, PRINTED
+        # program-e.tex:7770-7779: the macros in the term are not expanded)
+        # is the method inside; espc took it as a method named ``.  OURS
+        (':(``(method_call(Builtin, _0,_1,_2))):-!,', ':method_call(Builtin, _0,_1,_2):-!,', 'a suppressed method head'),
+        (':(``(code(_, _0,_1))):-!,', ':code(_, _0,_1):-!,', 'a suppressed method head'),
+    ],
     # (bind_hook/2: until 2026-12-16 four bind_hook goals were rewritten
     # here, list_size/2 and min_in_list/2 to run the goal after the call
     # and the interpreters' demon hooks to a loud refusal; kl0 now has
@@ -570,6 +588,7 @@ class builtin has
 end.
 class cil_catalogue has
 :catalogued(C, L);
+:call_method(C, Obj, Method, Args);
 end.
 class with_key_select has
 instance
@@ -1000,6 +1019,22 @@ def catalogued(m):
 
 
 MODELS[('simpos##cil_catalogue', 'class', 'catalogued', 2)] = catalogued
+
+
+def call_method4(m):
+    """cil_catalogue call_method/4 (OURS, REWRITES cil_kl0.esp): the method
+    Method of Obj with the arguments of the vector Args, by the dynamic call
+    (kl0 Machine.refute; TM-388 p.46).  `:m(Obj)` has the vector {}
+    (cil_esp.esp:215-219), which comes here as the atom {}"""
+    import kl0 as K
+    obj, meth, args = m.x[0], m.x[1], K.deref(m.x[2])
+    if isinstance(args, K.Atom) and args.name == '{}':
+        args = K.Vec([])
+    m.x[0], m.x[1], m.x[2] = meth, args, obj
+    return m.refute()
+
+
+MODELS[('simpos##cil_catalogue', 'class', 'call_method', 4)] = call_method4
 
 
 # standard_io_buffer create/3 with a string: a buffer holding that text,
@@ -1571,6 +1606,11 @@ def install_models(m):
     # them elsewhere), the limits not kept.  (set_key_assign/4 is the
     # pmacs_window stand-in's since 2026-12-16: the command menu's click runs
     # do_menu/1)
+    # quote_atom/1, unquote_atom/1 on it (HELD USAGE cil_io.spec:85-89, print/1's
+    # putt, and ms_msm.esp:464-468): whether an atom that needs quotes is
+    # written with them.  OURS: the window writes terms one way
+    for sel in ('quote_atom', 'unquote_atom'):
+        m.models[('simpos##as_inferior', 'instance', sel, 1)] = succeed
     for sel, n in (('set_max_depth', 2), ('set_max_length', 2)):
         m.models[('simpos##as_inferior', 'instance', sel, n)] = succeed
         # and on a string buffer (HELD USAGE es_ins.esp initiate_inspector/1
@@ -1878,6 +1918,48 @@ TRACE = (SPEC_DS
             ('steps', ['type c', 'quiet'] * (TRACE_STEPS - 1)),
             ('answer', ['type c', 'quiet'] + _clicks('workspace_edge'))])
 ROUTES['trace'] = MENU + INSTALL + AFTER + TRACE
+
+# the examples of the LTB manual's CIL volume (TM-756, 1989, CIL 3.6; PRINTED:
+# PDF p.55-57 folios 3-5, pp.115-120 folios 63-68), each typed at CIL> as one
+# goal; test_cil.py Manual has the printed answers.  (2026-12-28)
+MANUAL_GOALS = (
+    'h(X) = h({x/a, y/b}).', '{f/p, a1/x, a2/y} = p(x,y).', '{a/{c/1}, b/X} = {b/2, a/Y}.',
+    '{a/{b/X}} = {a/{b/2}}.', '{a/1} = {a/2}.', 'X = {a/1}, Y = {b/1}, X = Y.',
+    'X = {x/1, y/1}, Y = {z/1, x/1}, X = Y.', '{a/1, b/X}!b = 3.', 'X = {a/1, b/2}, X!c = 3.',
+    'X#{a/1, b/X!a} = Y.', '{a/P, b/2} = {b/Q, a/1}.',
+    'same({a/1, b/2}, {b/2, a/1}).', 'same({a/X}, {a/1}).', 'X = Y, same(X, Y).',
+    'dif(A,B), A = 1, B = 2.', 'dif(A,1), print(ok), A = 1.',
+    'equal(X, Y, false, R, _), X = 1, Y = 4.', 't_equal(I,J,C,R,_), I = 1.',
+    'fullCopy(X#{a/A}, Y), Y!a = 2.', 'partial({a/1, b/X}).', 'X = {a/1, b/2}, role(L, X, 3), L = c.',
+    'locate({a/1, b/2}, b, V).', 'locate({a/1, b/2}, c, V).', 'getRole({a/1, b/2}, L, V).',
+    'setOfKeys({a/1, b/2}, Set).', 'record({a/1, b/2}, Record).', 'buffer({a/1, b/3}, [X,Y,Z,W]).',
+    'P1 = {a/1, b/2}, P2 = {a/X, c/3}, glue(P1, P2).', 'P1 = {a/1, b/X}, P2 = {b/2, c/3}, merge(P1, P2).',
+    't_merge({b/1, a/{c/2, b/3}}, {a/{b/Y}}).', 'd_merge(P1#{a/1, b/2}, P2#{a/X, b/3}).',
+    'delete(a, {a/1, b/2}, P).', 'masked_merge({a/1, b/1, c/1}, {a/_, b/_}, U#{a/2}).',
+    'P1 = {b/1, c/X}, P2 = {a/2, b/Y, c/2, d/2}, subpat(P1, P2, D).',
+    't_subpat({a/{b/Y}}, {b/1, a/{c/2, b/3}}).', 't_subpat({a/{b/Y, c/U}}, {b/1, a/{a/2, b/3}}).',
+    'P1 = {a/1}, P2 = {b/2}, extend(P1, P2, D).', 'meet({a/1, b/2}, {b/3, c/4}, `(L-[])).',
+    'frontier(f(a,g(b)), f(A,B), `(L-[])).', 'frontier(a, b, `(L-[])).', 'match(a, b, `(L-[])).',
+    'freeze(X, print(ok)), print(1), X = f(M), print(2), M = 1.',
+    'when(X, print(ok)), print(1), X = f(M), print(2), M = 1.',
+    'constr(X=1, true, R).', 'constr(X=1, false, R).', 'constr(X=1, false, R), X = 2.',
+    'constr(X=1, false, R), X = 1.', 'constr(X=1, C, R).',
+    'assign(f(A), f(B), T).', 'assign(f(A), f(a), T).', 'assign(f(a), f(A), T).')
+
+
+def manual_goal(i):
+    """example I as typed: its variables numbered (X -> X7), as the
+    workspace keeps a variable's value for the goals after it (OBSERVED;
+    workspace.tex's variable menu).  OURS step"""
+    import re
+    return re.sub(r'\b([A-Z]\w*)\b', lambda m: '%s%d' % (m.group(1), i + 10), MANUAL_GOALS[i])
+
+
+ROUTES['manual'] = (MENU + INSTALL + AFTER + WORKSPACE[:-1]
+                    + [('window', ['click l %d %d' % POS['command_window'], 'quiet'])]
+                    + [('goal_%d' % i, command(manual_goal(i))) for i in range(len(MANUAL_GOALS))]
+                    # one more line, so that the last answer is written
+                    + [('last', command('true.'))])
 
 
 def script(upto=None, route='start'):

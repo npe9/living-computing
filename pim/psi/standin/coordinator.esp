@@ -783,6 +783,15 @@ click(Class, m, X, Y) :- Class!menu_pane == 0, Class!dialogue == [],
 click(Class, B, X, Y) :- middle(B), Class!menu_pane == 0, Class!dialogue == [],
         melt(Class!middles, Middles), Middles \== [], melt(Class!windows, Windows),
         under_mouse(Windows, X, Y, W), owned(Middles, W, B), !, :middle_click(W, B, X, Y);
+% EUODHILOS (2026-12-28): basic_window's switch middle_button on (a session's):
+% the middle button on a pane of the selected window is that pane's input
+% (basic_window.esp takes_middle/3; TR-886 folio 18 "Give the middle click on
+% the icon", folio 47 the assumption to discharge); on its title, or on any other
+% window, the window manipulator, as before
+click(Class, B, X, Y) :- #basic_window!middle_button == on, middle(B),
+        Class!menu_pane == 0, Class!dialogue == [],
+        melt(Class!windows, Windows), under_mouse(Windows, X, Y, W),
+        S = Class!selected, S == W, :takes_middle(W, X, Y), !, :middle_click(W, B, X, Y);
 click(Class, mm, X, Y) :- Class!menu_pane \== 0, melt(Class!dialogue, [temporary_menu, M]),
         :item_at(Class!menu_pane, X, Y, _, {item, Id}), !,
         close_menu(Class), Class!dialogue := [], :chosen(M, {'mouse#mm', Id});

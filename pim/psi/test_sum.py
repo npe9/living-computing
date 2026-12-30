@@ -3,7 +3,9 @@
 sum.tar.Z, ICOT 1992) on kl0 with the SIMPOS stand-ins: psi/sum.py,
 docs/apps_plan.md §4, psi/readme/sum.md.
 
-RUNS-NO-ORACLE: the archive prints no session and no sample output; the
+RUNS-MATCHES for the importance evaluation (2026-12-28: the values the samples
+CRAY and COMPUTER hold, test_saved_evaluation); RUNS-NO-ORACLE for the
+analysis: the archive prints no session; the
 route is MAN.j's (1 (2) example of operation, 2 (1), 3 (1)), described
 also by the FGCS'88 R&D report §4.5 (psi/readme/sum.md).
 
@@ -60,13 +62,13 @@ LIMIT = 300      # s for a session (about 10 s, 2026-12-10)
 _RUN = {}
 
 
-def session(name, route='con'):
+def session(name, route='con', sample='GOLF'):
     """(stop, report) of one session, run once in a child process killed
     after LIMIT s (psi/test_disc.py's form)"""
-    key = (name, route)
+    key = (name, route, sample)
     if key not in _RUN:
         args = [sys.executable, '-I', os.path.join(HERE, 'sum.py'), 'run',
-                '--session', name, '--route', route, '--report']
+                '--session', name, '--route', route, '--text', sample, '--report']
         try:
             p = subprocess.run(args, capture_output=True, text=True, timeout=LIMIT)
         except subprocess.TimeoutExpired:
@@ -136,6 +138,30 @@ class Session(unittest.TestCase):
         self.assertEqual(rep['eval'][0], ['tanbun', 1, 4])
         self.assertTrue(rep['debugger'][-1].endswith('> Success !!:- '))
         self.assertEqual(rep['awindow'][0].count('単文番号 = '), 16)
+
+    def test_saved_evaluation(self):
+        # 2026-12-28.  HELD: CRAY.mea and COMPUTER.mea hold, after the text, the
+        # analysis and the values a PSI gave it (sum.saved).  The importance
+        # evaluation run again here on that analysis gives the same value for
+        # every simple sentence, 20 and 23.  CRAY is the article TM-751 works
+        # through (its Fig. 6, PDF p.26; the names blanked there)
+        for name, n in (('CRAY', 20), ('COMPUTER', 23)):
+            stop, rep = session('evaluate', sample=name)
+            self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+            values, links = S.saved(name)
+            self.assertEqual(len(values), n)
+            self.assertEqual({no: v for _t, no, v in rep['eval']}, values)
+            self.assertEqual(len(rep['eval']), n)
+            # the analysis read whole, as the file has it
+            self.assertEqual(rep['coherence'], links)
+
+    def test_evaluation_is_made_again(self):
+        # IF1000.mea holds values but no analysis: 0 for each sentence, where the
+        # held evaltest.v32 gives 1 to a sentence with a unit (first_sentence/2);
+        # so the values above are not just the ones read
+        _stop, rep = session('evaluate', sample='IF1000')
+        self.assertEqual(set(S.saved('IF1000')[0].values()), {0})
+        self.assertEqual([v for _t, _no, v in rep['eval']], [1] * 18)
 
     def test_show_frames(self):
         stop, rep = session('show')

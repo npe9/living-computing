@@ -4,6 +4,19 @@
 % Known: `:parse(#sax##sax_starter, Grammar, Sax_In, ^Sax_Out)`
 % (ki_h3.esp:170,324) and what kkr_data_make.esp data_make/2 reads from
 % Sax_Out: a list of {_, [Phrases, Relations], _, _}, one per structure.
+% PRINTED (TM-756, SAX volume folios 50-51, PDF pp.340-341): sax_starter is
+% the class that starts a parser class, `:parse(Class, Exe, Input, Info,
+% ^Out, ^Time)` in LTB 1.1 (also parse/7 with an order for the delayed
+% goals, and parse_no_eval/6; none is called here, and ICOTEXT's parse/4 is
+% a later form without Info and Time); Out is a list with one element a
+% result, a stack vector of four:
+%   {syntax trees, a list of n-ary trees; the top node's arguments, a list;
+%    delayed goals, trees of the same shape; [the top node's score, ...,
+%    begin's score]}
+% So [Phrases, Relations] are the two arguments of the grammar's top node.
+% PRINTED (folio 55): a tree is [node, ...].  PRINTED (folio 67): with no
+% priority rule a tree's score is the sum of its subtrees'; a leaf's is not
+% stated (OURS: 0).
 % PRINTED (IFS No.44 DOC/rdg_gram_exp.tex 2.1 and 2.2.2): the output
 % [[SYN1, ..., SYNn], [REL1, REL2, ...]]; and the conditions on a
 % structure, D1-D5, that the search keeps:
@@ -13,6 +26,23 @@
 %       ends where it begins (a stronger than b, c, d);
 %   D5  a topic phrase may depend on several.
 % (D3, an arc is not both modif and coord, holds as the grammar gives one.)
+%
+% TM-756 (LTB 1.1 manual, 1989), SAX part, READ on the page images:
+% - PDF p. 340-341 (SAX pp. 50-51), sax_starter :parse/6 and /7: Out is a
+%   list, one element per parse, each a 4-element stack vector
+%   {tree, the top node's arguments, the delayed extra conditions,
+%   the preference score}: the tree and the delayed conditions are
+%   "n-ary tree structure lists", the score is [top node's score - begin's
+%   score].  The vectors below follow that (RECONSTRUCTED-FROM-MANUAL);
+%   kkr_data_make.esp reads only the second, [Phrases, Relations].
+% - The arity is not the manual's: ICOTEXT (1991-92) sends parse/4
+%   (Exe, Input, ^Out), the 1989 class parse/6 (Exe, Input, Info, ^Out,
+%   ^Time).  The held caller is kept; Info (CIL) and Time are absent.
+% - PDF pp. 351-353 (SAX pp. 61-63): SAX parses bottom-up from the left
+%   corner, all rules at once, deterministically, extra conditions
+%   evaluated once and never re-tried.  The search below backtracks: a
+%   CONTRADICTION in method, not in what a grammar without side effects
+%   accepts (docs/simpos/ltb_lax_sax.md).
 use_package(sax).
 
 class sax_starter has
@@ -21,7 +51,9 @@ class sax_starter has
 attribute found := [], count := 0;
 
 % INFERENCE from: ki_h3.esp:170, kkr_data_make.esp:39-46,60-66.  Every
-% structure; the first found, which has the nearest dependencies, is last,
+% structure; the first found, which has the nearest dependencies (PRINTED,
+% TM-434 folio 7 (PDF p.1) 3.2, ICOTEXT's authors: a modifier goes to the nearest word
+% it can modify, and that structure is shown first to be corrected), is last,
 % as kkr_data_make shows the last one first (its add_first/2 and rev/2).
 % First with every case found in its verb's frame (strict); when that
 % gives no structure, again with cases no frame has allowed (loose;
@@ -41,8 +73,9 @@ search(Class, Grammar, Mode, Phrases, Last) :-
         depend(1, Last, {Grammar, Mode}, Phrases, [], P, Arcs),
         reverse(Arcs, [], Relations),
         Class!count := Class!count + 1,
+        tree(Last, Relations, Root),
         melt(Class!found, Old),
-        freeze([{sentence, [P, Relations], [], Class!count}|Old], New),
+        freeze([{[sentence, [Root]], [P, Relations], [], [0]}|Old], New),
         Class!found := New,
         fail;
 search(_, _, _, _, _);
@@ -72,6 +105,20 @@ arc(I, J, Last, Grammar, P0, Arcs, P, Arc) :-
         Grammar = {G, Mode}, :depend(G, Mode, S1, S2, Near, End, S2New, Arc),
         first(Arc, Rank), ranked(Arcs, I, J, Rank),
         replace(J, P0, S2New, P), !;
+
+% The tree (TM-756 PDF p. 341, an n-ary tree list; its node labels, the
+% grammar's rule number and category as in the tree window, PDF p. 305,
+% Fig. 2.18, `[2:s, [[9:np, ..], [3:vp, ..]]]`): here a phrase's number
+% and the trees of the phrases that depend on it, the last phrase at the
+% root under `sentence` (OURS: a dependency grammar has no categories).
+% The score: [0], as no rule of this grammar computes one (OURS; with no
+% preference rule a subtree takes the sum of its subtrees', PDF p. 357).
+tree(N, Relations, [N, Subtrees]) :- subtrees(Relations, N, Relations, Subtrees);
+subtrees([], _, _, []) :- !;
+subtrees([Arc|R], N, All, [T|Ts]) :-
+        vector_element(Arc, 2, N), !, second(Arc, M),
+        tree(M, All, T), subtrees(R, N, All, Ts);
+subtrees([_|R], N, All, Ts) :- subtrees(R, N, All, Ts);
 
 % D2
 uncrossed([], _, _) :- !;

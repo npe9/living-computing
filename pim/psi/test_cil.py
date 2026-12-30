@@ -120,6 +120,7 @@ And putf_window_pool_unused (pmacs_window putf/3, the same day):
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import unittest
@@ -516,6 +517,67 @@ class Session(unittest.TestCase):
         # waiting for the next goal: every process waits
         self.assertTrue((self.stop or '').startswith('would suspend: no process is ready'), self.stop)
 
+
+
+@unittest.skipUnless(have_archive(), 'the CIL archive is not here')
+class Manual(unittest.TestCase):
+    """The examples of the LTB manual's CIL volume (TM-756, CIL 3.6, 1989:
+    PDF pp.55-57, folios 3-5, and pp.115-120, folios 63-68) typed at the
+    workspace of the held CIL 4.0 (route `manual`, one install).  PRINTED: the
+    answers.  `_` is a variable without a value (the workspace writes A, B..);
+    a goal's variables are numbered (cil.manual_goal, OURS).
+
+    Two answers are the printed ones in another order (4.0 against 3.6, held
+    code): subpat's and frontier's lists.  Not typed: the examples that need
+    a program or `;`.
+
+    What the examples needed: method_call/3 and code/2 of the held
+    kl0##builtin (cil.py REWRITES), quote_atom/1 of the window.
+
+    Injections: tools/injections/cil.json, 2026-12-28 round."""
+    ANSWERS = [
+        ({'X': '{x/a,y/b}'}, 1), ({}, 0), ({'X': '2', 'Y': '{c/1}'}, 1), ({'X': '2'}, 1), ({}, 0),
+        ({'X': '{a/1,b/1}', 'Y': '{a/1,b/1}'}, 1), ({'X': '{x/1,y/1,z/1}', 'Y': '{x/1,y/1,z/1}'}, 1),
+        ({'X': '3'}, 1), ({'X': '{a/1,b/2,c/3}'}, 1), ({'X': '{a/1,b/1}', 'Y': '{a/1,b/1}'}, 1),
+        ({'P': '1', 'Q': '2'}, 1),
+        ({}, 1), ({}, 0), ({'X': '_', 'Y': '_'}, 1),
+        ({'A': '1', 'B': '2'}, 1), ({}, 0, 'ok'),
+        ({'R': 'false', 'X': '1', 'Y': '4'}, 1), ({'C': 'true', 'I': '1', 'J': '1', 'R': 'true'}, 1),
+        ({'A': '_', 'X': '{a/_}', 'Y': '{a/2}'}, 1), ({'X': '_'}, 1), ({'L': 'c', 'X': '{a/1,b/2,c/3}'}, 1),
+        ({'V': '2'}, 1), ({}, 0), ({'L': 'a', 'V': '1'}, 1),
+        ({'Set': '[a,b]'}, 1), ({'Record': '[(a,1),(b,2)]'}, 1), ({'X': 'a,1', 'Y': 'b,3', 'Z': 'end', 'W': '_'}, 1),
+        ({'X': '1', 'P1': '{a/1,b/2}', 'P2': '{a/1,c/3}'}, 1), ({'X': '2', 'P1': '{a/1,b/2}', 'P2': '{a/1,b/2,c/3}'}, 1),
+        ({'Y': '3'}, 1), ({'X': '1', 'P1': '{a/1,b/2}', 'P2': '{a/1,b/3}'}, 1),
+        ({'P': '{b/2}'}, 1), ({'U': '{a/2,c/1}'}, 1),
+        # printed [(b,1,Y),(c,X,2)|Z]-Z
+        ({'P1': '{b/1,c/_}', 'P2': '{a/2,b/_,c/2,d/2}', 'X': '_', 'Y': '_', 'D': '[(c,_,2),(b,1,_)|_]-_'}, 1),
+        ({'Y': '_'}, 1), ({}, 0),
+        ({'P1': '{a/1}', 'P2': '{a/_,b/2}', 'D': '[(a,1,_)|_]-_'}, 1), ({'L': '[(b,2,3)]'}, 1),
+        ({'A': '_', 'B': '_', 'L': '[g(b)=_,a=_]'}, 1),         # printed [(a=A),(g(b)=B)]
+        ({}, 0), ({'L': '[a=b]'}, 1),
+        # when a hook runs: freeze's goal at the binding, before the goal
+        # after it; when's only when no variable is left
+        ({'X': 'f(1)', 'M': '1'}, 1, '1ok2'), ({'X': 'f(1)', 'M': '1'}, 1, '12ok'),
+        ({'X': '1', 'R': 'true'}, 1), ({'X': '_', 'R': '_'}, 1), ({'X': '2', 'R': 'false'}, 1), ({}, 0),
+        ({'X': '_', 'C': '_', 'R': '_'}, 1),
+        ({'A': '_', 'B': '_', 'T': 'true'}, 1), ({'A': '_', 'T': '_'}, 1), ({'A': 'a', 'T': 'true'}, 1)]
+
+    def test_printed_examples(self):
+        import cil
+        _, rep = session('manual')
+        said = rep['workspace'].split('CIL> ')[1:]
+        self.assertEqual(len(self.ANSWERS), len(cil.MANUAL_GOALS))
+        for i, want in enumerate(self.ANSWERS):
+            lines = [x for x in said[i].split('\n') if x.strip()]
+            self.assertEqual(lines[0], cil.manual_goal(i))
+            values, text = {}, ''
+            for x in lines[1:-1]:
+                m = re.match(r'(\w+)%d => (.*)$' % (i + 10), x)
+                if m:                                   # a variable is written as a capital
+                    values[m.group(1)] = re.sub(r'\b[A-Z]\b', '_', m.group(2))
+                else:
+                    text += x
+            self.assertEqual((values, int(lines[-1] == '成功'), text), (want + ('',))[:3], lines[0])
 
 
 @unittest.skipUnless(have_archive(), 'the CIL archive is not here')

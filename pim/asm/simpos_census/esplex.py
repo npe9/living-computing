@@ -443,6 +443,12 @@ def tokenize(text):
                 # `:add_operator(OPP,::,xfx,900)`: the atom `::`
                 elif len(parts) > 1 and re.compile(r'\s*[,)\]}|]').match(text, j):
                     parts = [s]
+                # nor `::` with `(` at once: a functor (APRICOT/0 in IFS No.21,
+                # 2026-12-28: trans.esp:172-196 `translate(::(ID,->(A,C)),Iv,Obj)`,
+                # the rule `ID :: A -> C` as gett/4 reads it with the file's own
+                # operator, trans.esp:27)
+                elif s == '::' and text.startswith('(', j):
+                    parts = [s]
             first = True
             for p in parts:
                 toks.append(('atom', p, line, ws if first else False))

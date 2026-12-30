@@ -43,6 +43,7 @@ fuzclust.tar.Z) is read in memory only; nothing from it is written to the
 repository.
 """
 import os
+import re
 import sys
 import time
 
@@ -97,12 +98,24 @@ MARK_RAW = b'\xa0\xa0'
 MARK_AS = b'\x1b$B!!\x1b(B'
 
 
+# the help item of the tree windows' menus, "{" and "  {  " in the archive
+# (menu.graph:85, 101, 117; ahp_menu.comp:82, 98, 114), is the GRAPE mark:
+# ICOT TM-997 Figs. 12 to 14 (PDF p.19-21, folios 18-20) show the mark
+# there, and grape_16 holds it (13 x 16) at 0x237b, a code with no JIS
+# character, which a conversion of row 0x23 to ASCII by the low byte makes
+# `{` (DERIVED: the letters and digits of the archive are ASCII, the held
+# compiled strings' row 0x23).  `<237b>` is kl0's token for the code
+# (kl0._letter).
+HELP_MARK = re.compile(r'"( *)\{( *)",common,help')
+
+
 def text(member):
     import espc
     raw = archive()[member]
     if MARK_RAW in raw:
         raw = raw.replace(MARK_RAW, MARK_AS)
-    return espc.esplex.decode(raw)[0].replace('\x00', '')
+    s = espc.esplex.decode(raw)[0].replace('\x00', '')
+    return HELP_MARK.sub(r'"\1<237b>\2",common,help', s)
 
 
 def sources():
@@ -409,19 +422,25 @@ AVERAGE_TREE_NAME = 'OURS:average_tree (INTERPOLATED)'
 #    6), the others unnamed fork nodes (node_data_input/7, type d); an arc
 #    joins a cluster to the cluster of the level above that holds its
 #    first name.
-# So (INTERPOLATED where the documents stop): the matrix made symmetric
-# (each pair's larger value) and closed max-min transitively (the input
-# already is, so this changes nothing there; matrix.tree's average may
-# not be); one level per distinct value between two objects (0.0 among
-# them), from the smallest up, its clusters the alpha-cut's classes, so
-# the first level is every object in one cluster, the tree's root
-# (Zadeh's partition tree has a level at each value of the relation; the
-# brief's option (a) "its level cuts from 1.0 down"; open decision 9);
-# then the objects one a cluster.  The order of objects is Objlist's
-# with each cluster kept together, so no arc crosses another (OURS).
-# One object: the last level alone.  Labels: the method
-# RECONSTRUCTED-FROM-MANUAL, the level and order rules INTERPOLATED, the
-# body OURS.
+#  - PRINTED since 2026-12-28 (GRAPE's own reports, page images read):
+#    ICOT TR-795 (Ueda and Kunifuji, 1992) Fig. 1 (PDF p.10, folio 9): a
+#    5 x 5 matrix and its tree, a level at each value of the matrix, its
+#    1.0 among them: 1 and 3, alike 1.0, are one leaf.  Fig. 4 (p.13, folio
+#    12): GRAPE's screens of a four-object matrix, the first object
+#    leftmost.  TM-860 Appendix A: at most n values in an n x n matrix.
+#    psi/test_grape_printed.py runs them.
+# So: the matrix made symmetric (each pair's larger value) and closed
+# max-min transitively (the input already is, so this changes nothing
+# there; matrix.tree's average may not be); one level per distinct value,
+# 0.0 and 1.0 among them, from the smallest up, its clusters the
+# alpha-cut's classes: the first level is every object in one cluster when
+# 0.0 occurs, the last the classes of equivalents (Fig. 1).  A level's
+# clusters are listed from the right: the held sketch.graph lays a level
+# out from the right, and Fig. 4 has the first object leftmost.  The order
+# of objects is Objlist's with each cluster kept together, so no arc
+# crosses another.  Labels: the method, the levels and the direction
+# PRINTED (the figures above); making a one-sided matrix symmetric OURS;
+# the body OURS.
 FUZZY_CLUSTERING = '''
 class fuzzy_clustering has
 instance
@@ -430,12 +449,10 @@ instance
         larger_rows(Matrix, T, S),
         count(S, N),
         closure(S, 0, N, C),
-        values(C, 0, [], Alphas),
+        values(C, 0, [1.0], Alphas),
         indices(0, N, All),
         order(All, C, Alphas, Order),
-        cuts(Alphas, Order, C, Objlist, Levels),
-        singles(Order, Objlist, Last),
-        append(Levels, [Last], List), !;
+        cuts(Alphas, Order, C, Objlist, List), !;
 local
     count([], 0) :- !;
     count([_ | T], N) :- count(T, M), N = M + 1;
@@ -506,13 +523,11 @@ local
 
     cuts([], _, _, _, []) :- !;
     cuts([A | As], L, C, Ns, [Lv | Lvs]) :-
-        split(L, C, A, Gs), named_all(Gs, Ns, Lv), cuts(As, L, C, Ns, Lvs);
-    named_all([], _, []) :- !;
-    named_all([G | Gs], Ns, [H | Hs]) :- named(G, Ns, H), named_all(Gs, Ns, Hs);
+        split(L, C, A, Gs), named_all(Gs, Ns, [], Lv), cuts(As, L, C, Ns, Lvs);
+    named_all([], _, Lv, Lv) :- !;
+    named_all([G | Gs], Ns, Hs, Lv) :- named(G, Ns, H), named_all(Gs, Ns, [H | Hs], Lv);
     named([], _, []) :- !;
     named([I | Is], Ns, [N | Rest]) :- nth(Ns, I, N), named(Is, Ns, Rest);
-    singles([], _, []) :- !;
-    singles([I | Is], Ns, [[N] | Rest]) :- nth(Ns, I, N), singles(Is, Ns, Rest);
 end.
 '''
 FUZZY_CLUSTERING_NAME = 'OURS:fuzzy_clustering (RECONSTRUCTED-FROM-MANUAL)'

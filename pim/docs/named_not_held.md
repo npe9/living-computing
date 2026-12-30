@@ -158,8 +158,9 @@ the row says otherwise).
   - It runs on PSI-II, SIMPOS 5.1.
   - So APRICOT/0, previously recorded as not held (TR-363, TM-667, TM-676
     with no copy), is held as embedded in KNOV.
-  - Whether these 14 files are the complete system that TM-676 documents
-    was not checked.
+  - **Complete** (checked 2026-12-28): TM-676 PDF p20 lists 22 files. The 14
+    are those KNOV uses; the other 8 and the manual's two examples are in the same
+    directory. It runs and gives the printed results (`psi/readme/apricot.md`).
 - **SAX** = IFS 41 "The Syntactic Analyzer" (`synana.tar.Z`, `PARSER/sax`;
   abstract 041).
 - **LAX** = IFS 37 "Morphological Analyzing Program" (`morphana.tar.Z`
@@ -387,12 +388,12 @@ held leads too.
 - Komatsu M., Mano T., Konagaya A., Hattori T., 「SIMPOSのファイル・サブシステム」,
   IPSJ 29th national convention (autumn 1984), paper 4E-8 of 1984 (not the
   1988 37th-convention 4E-8 that `simpos/subsystems/notes/ipsj.md` holds).
-  Named in 84jJ06 PDF p9 and TR-180 PDF p11. HELD as TM-078 PDF p42-43 (TM-078-21;
-  corrected 2026-12-29, deep sweep C9).
+  Named in 84jJ06 PDF p9 and TR-180 PDF p11. **HELD since 2026-12-28**: TM-078
+  PDF p42-43.
 - Kawakami, Ueda, Horie, Hattori, 「SIMPOSの資源管理」, IPSJ 29th (1984) 4E-2; Takayama,
   Hattori, 「SIMPOSのネットワーク・サブシステム」, IPSJ 29th (1984) 4E-7. Named
-  in 84jJ06 PDF p9. Both HELD: TM-078 PDF p30-31 (4E-2) and p40-41 (4E-7) (corrected
-  2026-12-29, deep sweep C9).
+  in 84jJ06 PDF p9. **HELD since 2026-12-28**: TM-078 PDF p30-31 and p40-41 (4E-6, windows,
+  is p38-39; 4E-9, the IPL, p44-45).
 - Hattori, Yokoi, "Concepts and Facilities of SIMPOS Network System", ICOT
   TR "to appear" (TM-061 reference [8]); no such title in the TR list. NOT
   HELD.
@@ -415,4 +416,6 @@ review's ranked list is done (owner, 2026-12-27, "Do recommended").
 - The dialogue-model system, CIL on PSI-II (10B). The operating-guidance dialogue system, using LAX (11A).
 - The logic-device architecture design system (11B). Map retrieval by cooperating agents (19A).
 - QR/ESP, qualitative reasoning in ESP, Tokyo University of Science (19B).
-- LINUGA, an integrated environment for language analysis (not in the booklet: TM-1051, not on disk).
+- LINGUA (the TM list's "LINUGA" is a misprint), an integrated environment for language analysis (not in the
+  booklet: TM-1051, read 2026-12-28): LUG grammars on LINGUIST, BUP and Kappa-II, PSI-II; two screens, no program text.
+- DO-l, a layered deductive database (TM-1126 PDF p65-68, seen 2026-12-28 on its title page only).

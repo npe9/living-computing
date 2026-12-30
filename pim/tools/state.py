@@ -71,7 +71,9 @@ PU_SECTION = ((PU_F4, '## F4, second milestone: boot0 to 257, boot to 27 (2026-1
               (PU_F4, '## F4, fifteenth milestone, second part: owner decision 18, the runs to the boot goal\'s record (2026-12-10)'))  # an item's key in any
 PU_OPEN = [
     ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
-     ' crr_proceed_short)'),
+     ' crr_proceed_short). TR-709 Table 1 (PDF p. 24) prints unify_write as 18 only, a'
+     ' write plus an unconditional push of the address (PDF p. 16); rassy\'s 19-1b have'
+     ' no row, and an ECR cell is not a CU resource TR-709 names: not decided by it'),
     ('1da3', '1da3 JMPF 1 goto jr = 1d80 | JR & f, jr := 1da1\'s ALU result at 1da2 (DSTF e,'
      ' WRBF set; MULTIWAY_JR_WORDS, SPECIAL_DST_WRBF_WORDS: INFERENCE, word-scoped,'
      ' discriminated by the product); OR vs + NOT told apart; SYNTHETIC 364d / 3601 / 3664'

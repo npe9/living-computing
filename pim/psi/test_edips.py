@@ -121,7 +121,10 @@ class Edits(unittest.TestCase):
     def test_the_steps(self):
         self.assertIn('stay(Obj,X,Y),', pane('6_duplicate')[2])
         self.assertEqual(pane('6_duplicate')[3], 'Y,N);')           # the longer line goes on
-        self.assertEqual(pane('7_kill')[2].replace('?', ':'), E.DENWA.split('\n')[2])
+        # the conjunct after the one killed is the target, reversed (TM-090 p52)
+        first, second = ':number(Obj,X,N) :- :stay(Obj,X,Y),', ':denwa(Obj,Y,N)'
+        self.assertEqual(first + second + ';', E.DENWA.split('\n')[2])
+        self.assertEqual(pane('7_kill')[2][1:], first[1:] + '?' * len(second) + ';')
         self.assertEqual(pane('8_move')[4], ':stay(Obj,X,X);')
 
     def test_the_text_at_the_end(self):
@@ -192,7 +195,8 @@ macro(w, [mode, "(a,b)", mode]).
     def test_undo_of_each_change(self):
         t = text('f(a,b,c)', 'b')
         t.step(t.order, 'kill')
-        t.step(t.insert, 'x')
+        t.step(t.key, 0x2378)                   # x typed: string mode, before the target c
+        self.assertEqual((t.text, t.mode, t.target), ('f(a,xc)', 'string', None))
         t.step(t.order, 'kill')                 # no target: no change, nothing to take back
         self.assertEqual(len(t.undone), 2)
         t.undo()
@@ -230,6 +234,20 @@ class Transducer(unittest.TestCase):
             t = text(s, at)
             self.assertEqual((t.order('kill'), t.text), ('done', want))
             self.assertEqual(t.kills, [at[0]])
+
+    def test_the_printed_deletions(self):
+        """TM-090 PDF p52 Fig. 1: `1+2*3`, the target 2; deleted rightwards
+        `1+3`, the target 3; leftwards `1*3`, the target 1; undone"""
+        for delete, want, target in ((lambda t: t.order('kill'), '1+3', '3'), (lambda t: t.key(127), '1*3', '1')):
+            t = text('1+2*3', '2')
+            self.assertEqual(t.text[slice(*t.target)], '2')
+            t.step(delete, t)
+            self.assertEqual((t.text, t.text[slice(*t.target)]), (want, target))
+            t.undo()
+            self.assertEqual((t.text, t.text[slice(*t.target)]), ('1+2*3', '2'))
+        t = text('f(a)', 'a)')              # no neighbour: no target
+        t.order('kill')
+        self.assertEqual((t.text, t.target), ('f()', None))
 
     def test_string_mode_kills_the_range(self):
         t = text('f(a,b,c)', 'b', 'string')

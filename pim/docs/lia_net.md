@@ -43,9 +43,13 @@ is the code on both sides of it:
 | PIMOS `server/login/login/login.kl1` 957-993 (source) | PIMOS asks for the lia service with `io(0,"lia")` |
 
 Not held, named: the LIA interface specification of 1985 (TM-401 reference
-[3]); Takayama and Hattori, IPSJ 29th 4E-7 (1984), the network subsystem
-(`named_not_held.md`); the "Down-sized PSI/SIMPOS PSI Network System Manual"
+[3]); the "Down-sized PSI/SIMPOS PSI Network System Manual"
 (`e-network.tex`).
+
+Read 2026-12-28: Takayama and Hattori, IPSJ 29th 4E-7 (1984), the network
+subsystem (TM-078 PDF p40-41). Node, socket, cable and plug, sockets found by path name, and the
+three processes (user, network manager, LIB handler) are as the later papers have
+them. It prints no packet format. In 1984 the remote object mode was still being made.
 
 ## 2. The hardware
 

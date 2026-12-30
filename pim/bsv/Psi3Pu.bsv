@@ -207,8 +207,7 @@ module mkPsi3Pu#(Psi3MBox mbox)(Psi3Pu);
     done[0] <= Invalid;
   endrule
 
-  // undo needs the newest entry's old word: it waits for one still due
-  rule doE (busy && !isValid(pend[1]) && !isValid(done[1]) && (fCCF(f.word(False).x) != 5 || mbox.ready));
+  rule doE (busy && !isValid(pend[1]) && !isValid(done[1]));
     let g = rf.view;
     let m = f.word(g.mode.chg);
     PRes z = PRes { cycle: sq.cycle, upc: m.upc, reads: replicate(Invalid), wr: replicate(Invalid),

@@ -16,6 +16,12 @@
 % ^SemResult,SemType,LEX)`) run on the held dictionary src/source.lax,
 % translated by psi/icotext_lax.py.  This class only joins ICOTEXT's
 % later interface to them.
+%
+% TM-756 (the LTB 1.1 manual, 1989) does not decide it: its LAX part
+% (PDF pp. 142-284) is the operation of LAX's windows and the dictionary
+% language, with no method for a user program (contents PDF p. 144 and
+% English index PDF p. 284, READ).  Only SAX has such a chapter (PDF
+% pp. 337-350).  docs/simpos/ltb_lax_sax.md.
 use_package(lax).
 
 class laxinf has

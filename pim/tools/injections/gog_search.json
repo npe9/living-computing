@@ -1,0 +1,28 @@
+{
+ "about": "psi/readme/gog_esp.md 'The printed problems' (2026-12-28): the held ladder and capture searches on TR-720's problems; expect is the OBSERVED set",
+ "tests": [
+  "psi/test_gog_search.py"
+ ],
+ "injections": [
+  {
+   "name": "path_marks_not_cleared",
+   "file": "psi/espc.py",
+   "old": "xor_string_elements(_, _, N, _, _) :- N =< 0, !;",
+   "new": "xor_string_elements(_, _, N, _, _) :- !;",
+   "expect": [
+    "test_capture",
+    "test_shicho"
+   ]
+  },
+  {
+   "name": "or_for_xor",
+   "file": "psi/espc.py",
+   "old": "        xor(A, B, C), set_string_element(D, P, C),\n        xor_string",
+   "new": "        C = A \\/ B, set_string_element(D, P, C),\n        xor_string",
+   "expect": [
+    "test_capture",
+    "test_shicho"
+   ]
+  }
+ ]
+}

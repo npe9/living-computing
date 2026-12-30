@@ -403,8 +403,8 @@ and the stand-in audit, so no hand-kept row is added here.
 | TR-180 (the 1986 shared file system; TR-524 ref. [46] misprints it "TR-108", checked on TR-524 PDF p33) | NEW, HELD: fetched 2026-12-14, `lit/trtm/tr0180.pdf` (`LIT_MANIFEST.md` addendum 2026-12-14) |
 | TM-985 (Fileman) | NEW, HELD: fetched 2026-12-14, `lit/trtm/tm0985.pdf` |
 | Yoshida, "Remote Object Access Mechanism", J. Inf. Proc. 14(1), 1991 (TR-524 ref. [47]) | NEW, HELD disk-only: `lit/ipsj/59715_IPSJ-JIP1401006.pdf` |
-| Komatsu, Mano, Konagaya, Hattori, 「SIMPOSのファイル・サブシステム」, IPSJ 29th convention (1984) 4E-8 | HELD as TM-078 PDF p42-43 (corrected 2026-12-29, deep sweep C9; named in 84jJ06 PDF p9 and TR-180 PDF p11 [小松84]); not yet read against this page |
-| Kawakami, Ueda, Horie, Hattori, 「SIMPOSの資源管理」, IPSJ 29th (1984) 4E-2; Takayama, Hattori, 「SIMPOSのネットワーク・サブシステム」, 29th (1984) 4E-7 | HELD: TM-078 PDF p30-31 and p40-41 (corrected 2026-12-29, deep sweep C9) |
+| Komatsu, Mano, Konagaya, Hattori, 「SIMPOSのファイル・サブシステム」, IPSJ 29th convention (1984) 4E-8 | HELD since 2026-12-28: TM-078 PDF p42-43. Read: binary, heap (variable-length), table (fixed) and index files; the "file file" is the VTOC, one a mounted volume; a directory is a file from names to record pointers. It adds nothing to §1 that a later source does not have |
+| Kawakami, Ueda, Horie, Hattori, 「SIMPOSの資源管理」, IPSJ 29th (1984) 4E-2; Takayama, Hattori, 「SIMPOSのネットワーク・サブシステム」, 29th (1984) 4E-7 | HELD since 2026-12-28: TM-078 PDF p30-31, p40-41 |
 | Hattori, Yokoi, "Concepts and Facilities of SIMPOS Network System", ICOT TR "to appear" | NOT HELD; no such title in the TR list (TM-061 ref. [8]) |
 | 「SIMPOSプログラミング説明書(II) 入出力編」 (1987), MELCOM PSI manuals MP3002-* | NOT HELD; no new catalogue hit 2026-12-14 (NDL Search, CiNii Research) |
 | SIMPOS使用説明書 / 操作説明書 / (1.5版)変更点 (1985) | RECORD-ONLY (JAIST library catalogue, `LIT_MANIFEST.md`) |

@@ -56,7 +56,7 @@ The specs add meaning, from reading call sites, that the fact rows do not record
 
 | rank | unknown | subsystem | dependence | settles it |
 |---|---|---|---|---|
-| 1 | Which mixin owns each window protocol (TM-125 lists ~45 methods without owners; 369 required window methods are documented only by name) | window (G3) | 3,320 uses | 「SIMPOSプログラミング説明書(II) 入出力編」 (ICOT 1987, not held), or its successor 「小型化PSI/SIMPOS プログラミング説明書 (SIMPOS 8.0版)」 (ICOT 1992, cited INFO/cesp.j:118, not held); IPSJ 29th conv. 4E-6 (HELD: TM-078 PDF p38, deep sweep C9; title read, the body not yet read against this row) |
+| 1 | Which mixin owns each window protocol (TM-125 lists ~45 methods without owners; 369 required window methods are documented only by name) | window (G3) | 3,320 uses | 「SIMPOSプログラミング説明書(II) 入出力編」 (ICOT 1987, not held), or its successor 「小型化PSI/SIMPOS プログラミング説明書 (SIMPOS 8.0版)」 (ICOT 1992, cited INFO/cesp.j:118, not held); IPSJ 29th conv. 4E-6 (held since 2026-12-28, TM-078 pp.38-39; does not answer it) |
 | 2 | The `#` constants' values (`key#`, `mouse#`, `pf#`, `control#`...) as the macro expander turns them into integers | window (G2) | every read site, >600 uses | the expander's tables (cil `cil_esp.esp` re-implements the families, not the numbers); kl0.py on a held `.ptf` that compares a read code against a constant |
 | 3 | `putf` directive set (only kwic's re-implementation describes it) | window (G1) | 495 uses | the I/O manual above |
 | 4 | Generic object protocol booked on `as_program`: `class_object/2`, `refute/3`, `method/3`. **Owner of `get_slot/3`/`set_slot/3` settled**: class `class`, with `Obj!slot` as their macro (ESPtex/program-e.tex:5987-5988, PROSE). Their exact failure behaviour is still open | shell (1) | 338 uses (322 of them get/set_slot) | TM-388; the ESP manual has nothing on the other three |
@@ -113,7 +113,7 @@ These are the unknowns, ranked by how much depends on them. Weight is in uses (h
 - **IOM**: 「SIMPOSプログラミング説明書(II) 入出力編」 (1987).
 - **ESP-IO**: 「ESPプログラミング説明書－入出力管理編」.
 - **USE**: SIMPOS使用説明書.
-- **4E-6**: IPSJ 29th national convention 4E-6 (Iima), 「SIMPOSのウインドウサブシステム」. HELD as TM-078 PDF p38-39 (deep sweep C9, 2026-12-29).
+- **4E-6**: IPSJ 29th national convention 4E-6 (Iima), 「SIMPOSのウインドウサブシステム」. HELD since 2026-12-28: TM-078 PDF pp.38-39 (docs/trtm_sweep_TM_2026-12-28.md row 12; docs/trtm_findings_2026-12-28.md "TM-078"); read, it names the output modes of a hidden window and does not say which mixin owns a protocol, so it does not settle G3, G4 or G11.
 - **JAIST**: JAIST manuals MP3001-1, MP3002-1.
 
 | # | unknown | weight | what would settle it |

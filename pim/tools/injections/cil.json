@@ -633,6 +633,42 @@
     "test_printed_trace",
     "test_putf_window_operators"
    ]
+  },
+  {
+   "name": "call_method_empty_vector",
+   "file": "psi/cil.py",
+   "old": "    if isinstance(args, K.Atom) and args.name == '{}':\n",
+   "new": "    if False:\n",
+   "tests": [
+    "psi/test_cil.py::Manual"
+   ],
+   "expect": [
+    "test_printed_examples"
+   ]
+  },
+  {
+   "name": "method_call_head_suppressed",
+   "file": "psi/cil.py",
+   "old": "        (':(``(method_call(Builtin, _0,_1,_2))):-!,', ':method_call(Builtin, _0,_1,_2):-!,', 'a suppressed method head'),\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::Manual"
+   ],
+   "expect": [
+    "test_printed_examples"
+   ]
+  },
+  {
+   "name": "quote_atom_missing",
+   "file": "psi/cil.py",
+   "old": "    for sel in ('quote_atom', 'unquote_atom'):\n",
+   "new": "    for sel in ():\n",
+   "tests": [
+    "psi/test_cil.py::Manual"
+   ],
+   "expect": [
+    "test_printed_examples"
+   ]
   }
  ]
 }

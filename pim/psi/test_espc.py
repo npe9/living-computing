@@ -3849,7 +3849,8 @@ end.''', 'simpos')
         # with_lock locked/2 fails on an object not locked (KWIC's held lock/3,
         # cloud/integrate-3; every changed row listed): the three rows of
         # the printer system's above, success -> failure
-        self.assertEqual((len(rows), out), (1777, {'success': 614, 'failure': 295, 'refused': 537, 'exception': 330,
+        # EUODHILOS (2026-12-28): 1 row more, pmacs_window takes_middle/3, a failure
+        self.assertEqual((len(rows), out), (1778, {'success': 614, 'failure': 296, 'refused': 537, 'exception': 330,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         # 29 since LIA-net (2026-12-27): remote_pimfep_invoker's
@@ -4124,7 +4125,8 @@ end.''', 'simpos')
         # with_lock locked/2 fails on an object not locked (KWIC's held lock/3,
         # cloud/integrate-3; every changed row listed): test_fep_census's
         # three rows
-        self.assertEqual((len(rows), out), (1777, {'success': 684, 'failure': 369, 'refused': 381,
+        # EUODHILOS (2026-12-28): 1 row more, pmacs_window takes_middle/3, a failure
+        self.assertEqual((len(rows), out), (1778, {'success': 684, 'failure': 370, 'refused': 381,
                                                    'exception': 342, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -4407,7 +4409,7 @@ end.''', 'simpos')
             # (2026-12-09): 1; the shell's as_program get_arguments/2
             # (2026-12-10): 28; Pmacs's features (2026-12-11): 50;
             # Pmacs's convert_region/1 (2026-12-12): 1
-            self.assertEqual(len(fwd), 1777)       # 1,767 before the printer system's as_resource assign/2 and with_lock locked/2 (2026-12-27; resign/1 of pimos_socket_manager failure -> success), 1,766 before GRAPE's resign_window/1 (2026-12-27), 1,756 before LIA-net's as_server_program (2026-12-27), 1,749 before EUODHILOS's, KWIC's and COGITO's 7 (2026-12-26), 1,748 before TXTSTRCT's stops_on_last_line/1 (2026-12-27), 1,747 before cbcdss's set_superior/2 (2026-12-27), 1,746 before the MENDELS method editor's editor_waits/1 (2026-12-27; pimos_window, failure), 1,691 before Pmacs's further commands (2026-12-26), 1,686 before CIL's 5 (2026-12-16), 1,685 before live fault (g)'s buffer_pool/2, 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
+            self.assertEqual(len(fwd), 1778)       # 1,777 before EUODHILOS's pmacs_window takes_middle/3, which fails (2026-12-28), 1,767 before the printer system's as_resource assign/2 and with_lock locked/2 (2026-12-27; resign/1 of pimos_socket_manager failure -> success), 1,766 before GRAPE's resign_window/1 (2026-12-27), 1,756 before LIA-net's as_server_program (2026-12-27), 1,749 before EUODHILOS's, KWIC's and COGITO's 7 (2026-12-26), 1,748 before TXTSTRCT's stops_on_last_line/1 (2026-12-27), 1,747 before cbcdss's set_superior/2 (2026-12-27), 1,746 before the MENDELS method editor's editor_waits/1 (2026-12-27; pimos_window, failure), 1,691 before Pmacs's further commands (2026-12-26), 1,686 before CIL's 5 (2026-12-16), 1,685 before live fault (g)'s buffer_pool/2, 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound

@@ -7,10 +7,11 @@
   {
    "name": "separator_left",
    "file": "psi/edips.py",
-   "old": "        s, e = sep[1] if sep else t\n        self.kills.insert(0, part)",
-   "new": "        s, e = t\n        self.kills.insert(0, part)",
+   "old": "        self.kills.insert(0, part)\n        self.deleted(t, sep)",
+   "new": "        self.kills.insert(0, part)\n        self.deleted(t, None)",
    "expect": [
     "test_kill_takes_the_separator",
+    "test_the_printed_deletions",
     "test_the_steps",
     "test_the_text_at_the_end",
     "test_undo_of_each_change"
@@ -33,6 +34,7 @@
    "new": "",
    "expect": [
     "test_kill_takes_the_separator",
+    "test_the_printed_deletions",
     "test_the_text_at_the_end"
    ]
   },
@@ -64,6 +66,7 @@
     "test_kill_takes_the_separator",
     "test_move",
     "test_six_categories",
+    "test_the_printed_deletions",
     "test_the_steps",
     "test_the_text_at_the_end",
     "test_tokens",
@@ -77,6 +80,7 @@
    "old": "        :marks(#transducer, E!handle, Ms), marked(B, Ms),\n",
    "new": "        :marks(#transducer, E!handle, _),\n",
    "expect": [
+    "test_the_steps",
     "test_the_target_is_reversed"
    ]
   },
@@ -142,6 +146,7 @@
    "new": "            self.text, self.point, _t = self.undone.pop()",
    "expect": [
     "test_run_and_undo",
+    "test_the_printed_deletions",
     "test_undo_of_each_change"
    ]
   },
@@ -170,6 +175,25 @@
    "new": "'meta_duplicate', 'yank', 'wider', 'mode')",
    "expect": [
     "test_reading"
+   ]
+  },
+  {
+   "name": "no_target_after",
+   "file": "psi/edips.py",
+   "old": "        self.target, self.point = after, after[0]",
+   "new": "        after = None\n        self.target, self.point = after, after[0]",
+   "expect": [
+    "test_the_printed_deletions",
+    "test_the_steps"
+   ]
+  },
+  {
+   "name": "never_leftwards",
+   "file": "psi/edips.py",
+   "old": "self.separator(t, True)",
+   "new": "self.separator(t)",
+   "expect": [
+    "test_the_printed_deletions"
    ]
   }
  ]

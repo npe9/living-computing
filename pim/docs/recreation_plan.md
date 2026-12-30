@@ -1209,6 +1209,8 @@ for a witness.
   Network System Manual" (`Eman/e-network.tex:56,80`). Recorded in
   `sweep_2026-11-24.md`; not searched.
 - a5. IPSJ 29th convention paper 4E-6 (window classes, `gaps.md` rank 1).
+  HELD since 2026-12-28 (TM-078 PDF pp.38-39; trtm_sweep_TM row 12): it does
+  not name the mixins' owners, so rank 1 stays open.
   The IPSJ repository was searched by keyword
   (`web_search2_2026-11-24.md:181`), not for this paper's number.
 

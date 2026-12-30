@@ -70,7 +70,7 @@ module mkPsi3PuTb(Empty);
       'h17: pu.start;                                // the instruction boundary
       'h18: pu.run(w[15:0], w[47:16]);
       'h19: mbox.trbClear;
-      'h1a: mbox.trbPush(memA, v);
+      'h1a: mbox.trbPush(memA);
       default: begin $display("BAD script op %h", op); $finish(1); end
     endcase
   endrule

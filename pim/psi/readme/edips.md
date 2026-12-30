@@ -6,8 +6,8 @@ screen (TM-143 PDF p3), and two more screens (TM-126 PDF p6, TM-125 PDF p4).
 All in `docs/nonlocal/lit/trtm/`, read on the image.
 
 Files: `psi/edips/program.esp` (the kernel), `psi/edips.py` (the text, the
-transducer, the drive), `psi/test_edips.py` (20 tests),
-`tools/injections/edips.json` (16). Run: `python3 -I psi/edips.py run [--png
+transducer, the drive), `psi/test_edips.py` (21 tests),
+`tools/injections/edips.json` (18). Run: `python3 -I psi/edips.py run [--png
 DIR]`; live, the system menu's `edips`.
 
 ## What the sources give (RECONSTRUCTED-FROM-MANUAL)
@@ -32,7 +32,9 @@ DIR]`; live, the system menu's `edips`.
 | Point | Choice | Label |
 |---|---|---|
 | `meta_` | the same order on the structure around the target | INFERENCE |
-| a part of `a, b, c` | goes and comes with its separator | INFERENCE |
+| a part of `a, b, c` | goes with its separator, and its neighbour is the target then: `1+2*3`, target 2, gives `1+3` (target 3) or leftwards `1*3` (target 1) | PRINTED, TM-090 PDF p52 Fig. 1; comes with it: INFERENCE |
+| which way | the menu's kill rightwards, the DEL key leftwards | the two ways PRINTED; which is which INFERENCE |
+| typing | puts the editor in string mode, the characters before the target | PRINTED, TM-090 PDF p53 §4; the place INFERENCE |
 | clicks | one makes the token the target, one on the target widens it; a double click stretches a string target | OURS |
 | the mode | changed by a click on the mode line | OURS |
 | the user's grammar | `me:TYPE.grm` for a file of type TYPE (TM-126 p6 shows a `.grm` file); its form in `edips.py` GRAMMAR. TM-090 p.50-53 (4E-3/4E-4, 1985) prints a BNF with regular right-hand sides (`digit ::= "0" \| ... \| "9"`) and precedence written `relation > operator`; our form is not that one (docs/deep_sweep_followup_2026-12-29.md) | OURS |
@@ -46,6 +48,17 @@ DIR]`; live, the system menu's `edips`.
    TM-125 p4's window shows 27 rows under `[46,27]`.
 2. The menu's fourth item reads `visit_file` at x4, not `insert_file` as
    `notes/trtm_progsys.md` had it (corrected there).
+
+## The editor's own papers (read 2026-12-28)
+
+TM-090 PDF p52-53 (「エディタ」) and p50-51 (「トランスデューサ」), IPSJ 30th
+convention, 1985. Used above. Printed there and **not built**, because each would replace a
+form of ours that works (owner question, `docs/trtm_findings_2026-12-28.md`):
+
+- a macro is a Prolog-like clause over the editor's commands: `aaa_replace :-
+  search("aaa"), !, replace(@), aaa_replace.` and `aaa_replace.`, where `@` asks the user;
+- a grammar defines its tokens in BNF (`digit ::= "0" | "1"`) and its precedence by pairs,
+  `relation > operator`; `>>` for a precedence the editor itself keeps.
 
 ## The graphics editor of REC-S20
 

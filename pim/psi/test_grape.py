@@ -5,7 +5,8 @@ phases").  psi/test_fuzclust.py has the routes before it.
 
 test_whole_route: the similar attributes, attributes, Extended ISM and AHP
 phases driven as their held windows ask (texts, values and clicks OURS),
-then 終了.  RUNS-NO-ORACLE: no held figure shows GRAPE's screens; the
+then 終了.  RUNS-NO-ORACLE for these texts and clicks (the printed
+screens of another session: test_grape_printed.py); the
 pinned dots are OBSERVED, and the decision tree's numbers are checked
 against the arithmetic of the values entered.  The rest are units: the
 GRAPE-local average_tree's messages (INTERPOLATED), the held Extended ISM
@@ -75,18 +76,20 @@ import fuzclust  # noqa: E402
 
 LIMIT = 300      # s for the whole session (15 s, 2026-12-26)
 
-# same_yes re-pinned 2026-12-28 (148299 -> 149610): putl/2 writes its newline first
-# (docs/simpos/putl_order.md; get_obj.grape:122 putl(Message) then putc(#">"))
-DOTS = {'same_1': 149805, 'same_1_next': 151716, 'same_2': 152787, 'same_2_next': 147266,
-        'same_yes': 149610, 'att': 154925, 'att_1': 155755, 'att_1_next': 155672,
-        'att_2': 158195, 'att_3': 159848, 'att_4': 160357, 'att_2_next': 151575,
-        'att_yes': 141572, 'ism': 148825, 'ism_1a': 146618, 'ism_1b': 147781, 'ism_drop': 152600,
-        'ism_drop_do': 148528, 'ism_2a': 149915, 'ism_dep': 154646, 'ism_dep_do': 149783,
-        'ism_2b': 134846, 'ahp': 160210, 'pair_1': 160879, 'name_1': 158938, 'table_1': 161492,
-        'bar_1': 179948, 'value_1': 181817, 'weights_1': 165588, 'close_1': 160687,
-        'all_weights': 160754, 'ahp_1_end': 161583, 'pair_2': 161533, 'table_2': 162458,
-        'bar_2': 175695, 'value_2': 177564, 'weights_2': 165903, 'close_2': 160934,
-        'decision': 147710, 'end_all': 147511}
+# same_yes re-pinned 2026-12-29 (integration round 5: 148355 -> 149666, +1311,
+# the same move as master's 148299 -> 149610): putl/2 writes its newline first
+# (docs/simpos/putl_order.md; get_obj.grape:122 putl(Message) then putc(#">"));
+# every other count is cloud/trtm-read's, unchanged by the merge
+DOTS = {'same_1': 149860, 'same_1_next': 151772, 'same_2': 152843, 'same_2_next': 147322,
+        'same_yes': 149666, 'att': 154980, 'att_1': 155810, 'att_1_next': 155728, 'att_2': 158251,
+        'att_3': 159904, 'att_4': 160413, 'att_2_next': 151631, 'att_yes': 141628, 'ism': 148880,
+        'ism_1a': 146673, 'ism_1b': 147837, 'ism_drop': 152656, 'ism_drop_do': 148584,
+        'ism_2a': 149971, 'ism_dep': 154702, 'ism_dep_do': 149839, 'ism_2b': 134902,
+        'ahp': 160321, 'pair_1': 160990, 'name_1': 159049, 'table_1': 161603, 'bar_1': 180059,
+        'value_1': 181928, 'weights_1': 165699, 'close_1': 160798, 'all_weights': 160865,
+        'ahp_1_end': 161694, 'pair_2': 161644, 'table_2': 162569, 'bar_2': 175806,
+        'value_2': 177675, 'weights_2': 166014, 'close_2': 161045, 'decision': 147879,
+        'end_all': 147680}
 
 
 def live(grape=True):
@@ -179,17 +182,20 @@ class Session(unittest.TestCase):
         self.assertEqual(rep['stages'][-len(own):], own)
         self.assertEqual({k: rep['dots'][k] for k in own}, DOTS)
         # the forks' children, and the group's weight of each child in its
-        # fork: 4 to 1 for rice over noodles, 4 to 1 for bread over the
-        # fork above those two (the values entered on the bar)
-        self.assertEqual(rep['decision'], {'0': [[1, 0.2], [5, 0.8]], '1': [[3, 0.8], [4, 0.2]]})
+        # fork: 4 to 1 for noodles over rice, 4 to 1 for the fork above
+        # those two over bread (the values entered on the bar; the first
+        # object is the tree's rightmost since 2026-12-28)
+        self.assertEqual(rep['decision'], {'0': [[3, 0.2], [2, 0.8]], '2': [[4, 0.8], [5, 0.2]]})
 
 
 class Tree(Unit):
     # a-b 0.8, c with both 0.3, d 0.0: the cluster of c and of d repeated
     # at every level down to the objects
     ROWS = [[1, .8, .3, 0], [.8, 1, .3, 0], [.3, .3, 1, 0], [0, 0, 0, 1]]
-    LEVELS = [[['a', 'b', 'c', 'd']], [['a', 'b', 'c'], ['d']], [['a', 'b'], ['c'], ['d']],
-              [['a'], ['b'], ['c'], ['d']]]
+    # (since 2026-12-28 a level's clusters come from the right, as TR-795
+    # Fig. 4 and 6 show; test_grape_printed.py)
+    LEVELS = [[['d', 'c', 'b', 'a']], [['d'], ['c', 'b', 'a']], [['d'], ['c'], ['b', 'a']],
+              [['d'], ['c'], ['b'], ['a']]]
 
     def setUp(self):
         import kl0 as K
@@ -222,53 +228,54 @@ class Tree(Unit):
         return got[0] if got else None
 
     def test_oyako_relation(self):
-        # nodes: 0 the root; 1 abc, 2 d; 3 ab, 4 c, 5 d; 6-9 the objects.
-        # 2, 4 and 5 have one child, so 8 and 9 stand for them
-        self.assertEqual(self.made(), [(0, [1, 9]), (1, [3, 8]), (3, [6, 7]),
+        # nodes: 0 the root; 1 d, 2 abc; 3 d, 4 c, 5 ab; 6-9 d, c, b, a.
+        # 1, 3 and 4 have one child, so 6 and 7 stand for them
+        self.assertEqual(self.made(), [(0, [6, 2]), (2, [7, 5]), (5, [8, 9]),
                                        (6, []), (7, []), (8, []), (9, [])])
 
     def test_node_tree(self):
         self.made()
         n = {i: self.node(i) for i in range(10)}
-        self.assertEqual([i for i in n if n[i] is None], [2, 4, 5])
-        self.assertEqual({n[i].cid for i in (0, 1, 3, 6)}, {'user##node'})
-        self.assertEqual([self.m.get_slot(n[i], 'id') for i in (0, 3, 9)], [0, 3, 9])
-        self.assertIs(self.m.get_slot(n[3], 'oya'), n[1])
+        self.assertEqual([i for i in n if n[i] is None], [1, 3, 4])
+        self.assertEqual({n[i].cid for i in (0, 2, 5, 6)}, {'user##node'})
+        self.assertEqual([self.m.get_slot(n[i], 'id') for i in (0, 5, 9)], [0, 5, 9])
+        self.assertIs(self.m.get_slot(n[5], 'oya'), n[2])
         ko = self.m.get_slot(self.t, 'ko_index')
         import kl0 as K
         v = K.Var()
-        got = [py(v) for _ in self.m.solve_send(ko, 'get_contents_at', [v, 1, ko])]
-        self.assertEqual(got, [[3, 8]])
+        got = [py(v) for _ in self.m.solve_send(ko, 'get_contents_at', [v, 2, ko])]
+        self.assertEqual(got, [[7, 5]])
         # the held node.tree get_child_name_list/2: an object has its name
-        self.assertEqual(py(self.ask(n[8], 'get_daitaian_name')), 'c')
-        self.assertEqual(py(self.ask(n[3], 'get_child_name_list')), [(6, 'a'), (7, 'b')])
+        self.assertEqual(py(self.ask(n[7], 'get_daitaian_name')), 'c')
+        self.assertEqual(py(self.ask(n[5], 'get_child_name_list')), [(8, 'b'), (9, 'a')])
 
     def test_name_tree(self):
-        # fuzzy/4's own form, which get_rui.att change_data/3 numbers
+        # the levels in fuzzy/4's form, which get_rui.att change_data/3
+        # numbers; the names of a cluster in the tree's order
         self.assertEqual(py(self.ask(self.t, 'get_name_tree')), self.LEVELS)
 
     def test_index_contents(self):
         import kl0 as K
         self.made()
-        for i, att in ((1, 'warm'), (1, 'soft'), (3, 'sweet')):
+        for i, att in ((2, 'warm'), (2, 'soft'), (5, 'sweet')):
             self.assertTrue(self.once(self.node(i), 'set_same_attribute', K.Str(att), K.Str('psi')))
-        self.assertTrue(self.once(self.node(3), 'set_attribute', K.Str('price'), K.Str('low'),
+        self.assertTrue(self.once(self.node(5), 'set_attribute', K.Str('price'), K.Str('low'),
                                   K.Str('high'), K.Str('psi')))
         self.assertEqual(py(self.ask(self.t, 'get_same_att_index_contents')),
-                         [('sweet', 3), ('warm', 1), ('soft', 1)])
-        self.assertEqual(py(self.ask(self.t, 'get_att_index_contents')), [('price', 3)])
+                         [('sweet', 5), ('warm', 2), ('soft', 2)])
+        self.assertEqual(py(self.ask(self.t, 'get_att_index_contents')), [('price', 5)])
         # only a fork with a sub tree is compared (get_ahp(N) needs one)
         self.assertEqual(py(self.ask(self.t, 'get_fork_node_id')), [])
-        for i in (3, 0):
+        for i in (5, 0):
             self.m.set_slot(self.node(i), 'sub_tree', K.Atom('made'))
-        self.assertEqual(py(self.ask(self.t, 'get_fork_node_id')), [3, 0])
+        self.assertEqual(py(self.ask(self.t, 'get_fork_node_id')), [5, 0])
 
     def test_write_priority(self):
         import kl0 as K
         self.made()
         self.assertEqual(self.send(self.t, 'init_priority'), 1)
         index = self.m.get_slot(self.t, 'id_priority_list')
-        for i, kos in ((0, ((1, .25), (9, .75))), (1, ((3, .5), (8, .5)))):
+        for i, kos in ((0, ((2, .25), (6, .75))), (2, ((5, .5), (7, .5)))):
             li = self.new('simpos##list_index')
             for k, w in kos:
                 self.assertEqual(self.send(li, 'add_at', K.Flt.of(w), k), 1)
@@ -282,10 +289,10 @@ class Tree(Unit):
             if not list(self.m.solve_send(s, 'try_to_get', [v, s])):
                 break
             got.append(py(v))
-        # composed from the root; fork 3 has no list, so its objects none
+        # composed from the root; fork 5 has no list, so its objects none
         self.assertEqual([str(g) for g in got], [
             "('dmng', ('write_priority', %d, '%s'))" % x for x in
-            ((0, '100'), (1, '25'), (3, '13'), (8, '13'), (9, '75'))])
+            ((0, '100'), (6, '75'), (2, '25'), (7, '13'), (5, '13'))])
 
 
 class Ism(Unit):

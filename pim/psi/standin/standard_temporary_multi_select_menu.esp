@@ -14,4 +14,10 @@ class standard_temporary_multi_select_menu has
 nature
         standard_popup_multi_select_scrolling_menu;
 
+instance
+
+% it does not scroll: its items centred under later_menus (as_menu.esp
+% text_x/7; PRINTED TR-886 Figure 40, folio 27; 2026-12-28)
+attribute centred := yes;
+
 end.
