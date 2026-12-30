@@ -26,6 +26,8 @@ value of ours; a value of ours that agrees is said in its own column.
 | bestpath_160x160 | FGCS92 | RECONSTRUCTED | 4 | RUNS-NO-ORACLE |  | `T = {25600,98776845,6997}` (fgcs92_oracle.py: Dijkstra on the same edge costs) | 2,630,365 | 3.1 s |
 | bestpath_90k | FGCS92 | RECONSTRUCTED | 4 | RUNS-NO-ORACLE |  | `T = {90000,795015713,16849}` (fgcs92_oracle.py: Dijkstra on the same edge costs) | 8,614,338 | 12.8 s |
 | pdss_bestpath | FGCS92 | RECONSTRUCTED | 4 | RUNS-NO-ORACLE |  |  | 2,239,064 | 1.6 s |
+| rlrpar | R | HELD | 4 | RUNS-DIFFERS |  | `OCTREE =` (the Listener shows OCTREE: the goal finished (OURS check)) | 9,484 | 0.1 s |
+| rlrpar_20 | R | HELD | 20 | RUNS-DIFFERS |  | `OCTREE =` (the Listener shows OCTREE: the goal finished (OURS check)) | 53,763 | 0.1 s |
 | util_parallel | U | HELD | 4 | STOPS: compile: !ERROR![MLB.kl1@42] in pes_list_sub/ 2 : undefined predicate found : current_processor/ 2 |  |  | 6,930 | 0.0 s |
 | util_parallel_mended | U | MENDED | 4 | RUNS-NO-ORACLE |  |  | 13,511 | 0.1 s |
 | util_plib | U | HELD | 1 | RUNS-NO-ORACLE |  |  | 1,897 | 0.0 s |
@@ -65,6 +67,8 @@ value of ours; a value of ours that agrees is said in its own column.
 - **bestpath_160x160** (TR-531 3.2.1; FGCS'92 pp. 432-433): TR-531's size, whose second phase it prints as 987.7 K reductions on 4 PEs.
 - **bestpath_90k** (TR-531 3.2.1; FGCS'92 pp. 432-433): the FGCS'92 paper's size, 90,000 nodes.
 - **pdss_bestpath** (sample/bestpath.kl1): ICOT's own driver, as held, on the rebuilt module it calls; it prints nothing.
+- **rlrpar** (doc/Manual.pimos (4) [1]-[2]): R-LRPar 1.0 PIMOS version (JAIST, May 1997), gram260 (260 rules, 35 files); the manual prints no OCTREE. On 4 PEs the goal never ends: lrparser/2 hands out PEs-2 processor numbers (parser_main.kl1 38-46) and each word of input/9 takes one, given back only when the whole sentence is read (gram_main.kl1 542-553), so 12 words wait on 2 numbers (DERIVED).
+- **rlrpar_20** (doc/Manual.pimos (4) [1], [3]): the manual's query [3]: 20 processors. It prints `EPos = 10`, `Length = 11` (illformed_process: the main pass did not take the sentence whole) and then never ends; whether the model or the program is the cause is open.
 - **util_parallel** (src_util/parallel/README 4): README 4's install; the load balancers themselves need a user's stb_solver (STB_SOL.kl1 is a dummy) and are not run.
 - **util_parallel_mended** (src_util/parallel/README 4): MLB.kl1:197 calls current_processor/2, which its own revision history renames (24-25, "1992/07/10 current_processor -> current_node") and PIMOS 3.6 does not define (its source names it only in comments, shell/utils/gc.kl1 27-34): the rename made there too (OURS).
 - **util_plib** (src_util/plib/make.com): make.com whole, then its test.kl1 (plib#windowt) with a line and its return typed (OURS).

@@ -188,7 +188,7 @@ def uncovered_table():
     runs, none = {}, {}
     for line in s.split('\n'):
         c = [x.strip() for x in line.split('|')[1:-1]]
-        if len(c) == 9 and (c[1].isdigit() or c[1] in ('P', 'U')):
+        if len(c) == 9 and (c[1].isdigit() or c[1] in ('P', 'U', 'R')):
             runs.setdefault(int(c[1]) if c[1].isdigit() else c[1], []).append(
                 dict(row=c[0], text=c[2], pes=c[3], out=c[4], printed=c[5], red=c[7]))
     sec = s.split('## No PIMOS half held')[1] if '## No PIMOS half held' in s else ''
@@ -763,6 +763,27 @@ def build():
     cat_claims += [NL + x for x in EXTRA_CLAIMS]
 
     # R: contract research, one row per project
+    R_READ = {
+        ('95', 'DH7-16'): ('NEEDS-OTHER',
+            'read 2026-12-30: DeepForest 0.71\'s PIMOS half (pimos/contour.kl1, traverse.kl1, Readme 6, 8) reads its '
+            'data through file:open/4, a module neither the archive nor PIMOS 3.6\'s source defines; nucleotide data only '
+            '(Readme 6), and the held sample.pl is the UNIX half\'s',
+            'a file module (OURS stand-in) and a nucleotide data set'),
+        ('95', 'DH7-6'): ('NEEDS-OTHER',
+            'read 2026-12-30: the PIMOS engines (pim/MGTPst.kl1, DLGst.kl1; documents/manual.tex 310-330: '
+            'compile(["DLGst.kl1","foo.kl1"]), dlg:do(128,10,Ans,N)) run a problem made by mg2kl1, which is KLIC '
+            '(src/mg2kl1.kl1, unix/klicio I/O); KLIC is not a target (owner decision 8)',
+            'mg2kl1 output for hase2.mg (a KLIC run) or an OURS port of mg2kl1'),
+        ('96', 'DH8-12'): ('UNCOVERED', 'rlrpar', 'why the 20-PE parse stops at EPos 10 and never ends (ifs_uncovered.md note)'),
+        ('96', 'DH8-16'): ('NEEDS-OTHER',
+            'read 2026-12-30: DeepForest 0.72 (Readme 3-6) is KLIC (src/unix, test.com); its src/pimos holds the same '
+            'contour/traverse as 95/DH7-16, with file:open/4 undefined on PIMOS',
+            'as 95/DH7-16'),
+        ('98', 'DH10-18'): ('NOT-TARGET',
+            'read 2026-12-30: DeepForest 1.0 as a web service (Readme: httpd, cgi-bin, make in version1_0), '
+            'KLIC and C on UNIX (version1_0/Makefile: KLIC = klic); no PIMOS half',
+            'none (UNIX-KLIC, owner decision 8)'),
+    }
     cr = NL + 'ifs/contract-research/'
     projs = sorted({tuple(p[len(cr):].split('/')[:2]) for p in all_tracked
                     if p.startswith(cr) and p.count('/') >= cr.count('/') + 2
@@ -793,6 +814,27 @@ def build():
         else:
             env, cls, nxt, bar = 'other', 'NOT-TARGET', 'none (not KL1/ESP)', 'n/a'
         counts = ' '.join(f'{x}:{n}' for x, n in (('kl1', nk), ('sav', ns), ('esp', ne), ('c', nc), ('java', nj)) if n)
+        if (yr, d) in R_READ:
+            # 2026-12-30: README and code read, the run recorded or the reason none applies
+            cls, why, nxt = R_READ[(yr, d)]
+            if cls == 'UNCOVERED':
+                us = {x['row']: x for x in unc_runs.get('R', [])}
+                r0 = us.get(why)
+                alts = [x for k, x in sorted(us.items()) if k.startswith(why + '_')]
+                ok = [x for x in [r0] + alts if x and x['out'] in ('RUNS-MATCHES', 'RUNS-NO-ORACLE')]
+                if ok:
+                    cls, nxt = 'DONE', 'none (done bar met)'
+                    st = f"{ok[0]['row']} ({ok[0]['pes']} PEs): {ok[0]['out']} (ifs_uncovered.md)"
+                else:
+                    cls = 'PARTIAL'
+                    st = '; '.join(f"{x['row']} ({x['pes']} PEs): {x['out'][:100]}" for x in [r0] + alts if x) + ' (ifs_uncovered.md)'
+            else:
+                st = why
+            if cls == 'NOT-TARGET':
+                env, bar = 'UNIX-KLIC', 'n/a'
+            rows.append(Row(f'R:{yr}/{d}', f'contract research {yr}/{d}', f'`ifs/contract-research/{yr}/{d}/`', env, cls,
+                            f'{st}; members {counts or "-"}', nxt, bar, [d], files))
+            continue
         rows.append(Row(f'R:{yr}/{d}', f'contract research {yr}/{d}', f'`ifs/contract-research/{yr}/{d}/`', env, cls,
                         f'not run; README names {",".join(tags) or "-"}; members {counts or "-"} (cr_scan.py)', nxt, bar, [d], files))
 

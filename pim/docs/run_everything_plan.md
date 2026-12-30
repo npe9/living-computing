@@ -226,7 +226,7 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | R:95/DH7-13 | contract research 95/DH7-13 | `ifs/contract-research/95/DH7-13/` | other | NOT-TARGET | not run; README names prolog,sicstus; members - (cr_scan.py) | none (not KL1/ESP) | n/a | unnamed |
 | R:95/DH7-14 | contract research 95/DH7-14 | `ifs/contract-research/95/DH7-14/` | UNIX-KLIC | NOT-TARGET | not run; README names klic,prolog; members kl1:22 (cr_scan.py) | none (not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported)) | n/a | unnamed |
 | R:95/DH7-15 | contract research 95/DH7-15 | `ifs/contract-research/95/DH7-15/` | other | NOT-TARGET | not run; README names prolog,sicstus; members c:12 (cr_scan.py) | none (not KL1/ESP) | n/a | unnamed |
-| R:95/DH7-16 | contract research 95/DH7-16 | `ifs/contract-research/95/DH7-16/` | PIMOS | NOT-RUN | not run; README names pimos,klic; members kl1:19 (cr_scan.py) | read README; add a sweep row (apps_plan.md §7 candidate) | RUNS-NO-ORACLE |  |
+| R:95/DH7-16 | contract research 95/DH7-16 | `ifs/contract-research/95/DH7-16/` | PIMOS | NEEDS-OTHER | read 2026-12-30: DeepForest 0.71's PIMOS half (pimos/contour.kl1, traverse.kl1, Readme 6, 8) reads its data through file:open/4, a module neither the archive nor PIMOS 3.6's source defines; nucleotide data only (Readme 6), and the held sample.pl is the UNIX half's; members kl1:19 | a file module (OURS stand-in) and a nucleotide data set | RUNS-NO-ORACLE |  |
 | R:95/DH7-17 | contract research 95/DH7-17 | `ifs/contract-research/95/DH7-17/` | other | NOT-TARGET | not run; README names -; members c:1 (cr_scan.py) | none (not KL1/ESP) | n/a | unnamed |
 | R:95/DH7-18 | contract research 95/DH7-18 | `ifs/contract-research/95/DH7-18/` | other | NOT-TARGET | not run; README names prolog,sicstus; members c:19 (cr_scan.py) | none (not KL1/ESP) | n/a | unnamed |
 | R:95/DH7-19 | contract research 95/DH7-19 | `ifs/contract-research/95/DH7-19/` | UNIX-KLIC | NOT-TARGET | not run; README names klic; members kl1:2 (cr_scan.py) | none (not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported)) | n/a | unnamed |
@@ -237,7 +237,7 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | R:95/DH7-3 | contract research 95/DH7-3 | `ifs/contract-research/95/DH7-3/` | other | NOT-TARGET | not run; README names klic; members - (cr_scan.py) | none (not KL1/ESP) | n/a | unnamed |
 | R:95/DH7-4 | contract research 95/DH7-4 | `ifs/contract-research/95/DH7-4/` | UNIX-KLIC | NOT-TARGET | not run; README names klic; members kl1:13 (cr_scan.py) | none (not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported)) | n/a | unnamed |
 | R:95/DH7-5 | contract research 95/DH7-5 | `ifs/contract-research/95/DH7-5/` | UNIX-KLIC | NOT-TARGET | not run; README names klic; members kl1:76 c:150 (cr_scan.py) | none (not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported)) | n/a | unnamed |
-| R:95/DH7-6 | contract research 95/DH7-6 | `ifs/contract-research/95/DH7-6/` | PIMOS | NOT-RUN | not run; README names pim/m,klic; members kl1:9 (cr_scan.py) | read README; add a sweep row (apps_plan.md §7 candidate) | RUNS-NO-ORACLE |  |
+| R:95/DH7-6 | contract research 95/DH7-6 | `ifs/contract-research/95/DH7-6/` | PIMOS | NEEDS-OTHER | read 2026-12-30: the PIMOS engines (pim/MGTPst.kl1, DLGst.kl1; documents/manual.tex 310-330: compile(["DLGst.kl1","foo.kl1"]), dlg:do(128,10,Ans,N)) run a problem made by mg2kl1, which is KLIC (src/mg2kl1.kl1, unix/klicio I/O); KLIC is not a target (owner decision 8); members kl1:9 | mg2kl1 output for hase2.mg (a KLIC run) or an OURS port of mg2kl1 | RUNS-NO-ORACLE |  |
 | R:95/DH7-7 | contract research 95/DH7-7 | `ifs/contract-research/95/DH7-7/` | other | NOT-TARGET | not run; README names prolog; members - (cr_scan.py) | none (not KL1/ESP) | n/a | unnamed |
 | R:95/DH7-8 | contract research 95/DH7-8 | `ifs/contract-research/95/DH7-8/` | other | NOT-TARGET | not run; README names prolog; members - (cr_scan.py) | none (not KL1/ESP) | n/a | unnamed |
 | R:95/DH7-9 | contract research 95/DH7-9 | `ifs/contract-research/95/DH7-9/` | other | NOT-TARGET | not run; README names prolog; members c:1 (cr_scan.py) | none (not KL1/ESP) | n/a | unnamed |
@@ -252,11 +252,11 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | R:96/DH8-09 | contract research 96/DH8-09 | `ifs/contract-research/96/DH8-09/` | UNIX-KLIC | NOT-TARGET | not run; README names klic,java; members kl1:13 c:6 java:21 (cr_scan.py) | none (not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported)) | n/a | unnamed |
 | R:96/DH8-10 | contract research 96/DH8-10 | `ifs/contract-research/96/DH8-10/` | UNIX-KLIC | NOT-TARGET | not run; README names klic; members kl1:1 (cr_scan.py) | none (not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported)) | n/a | unnamed |
 | R:96/DH8-11 | contract research 96/DH8-11 | `ifs/contract-research/96/DH8-11/` | UNIX-KLIC | NOT-TARGET | not run; README names klic; members kl1:24 (cr_scan.py) | none (not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported)) | n/a | unnamed |
-| R:96/DH8-12 | contract research 96/DH8-12 | `ifs/contract-research/96/DH8-12/` | PIMOS | NOT-RUN | not run; README names pimos,prolog,sicstus; members kl1:77 c:12 (cr_scan.py) | read README; add a sweep row (apps_plan.md §7 candidate) | RUNS-NO-ORACLE |  |
+| R:96/DH8-12 | contract research 96/DH8-12 | `ifs/contract-research/96/DH8-12/` | PIMOS | PARTIAL | rlrpar (4 PEs): RUNS-DIFFERS; rlrpar_20 (20 PEs): RUNS-DIFFERS (ifs_uncovered.md); members kl1:77 c:12 | why the 20-PE parse stops at EPos 10 and never ends (ifs_uncovered.md note) | RUNS-NO-ORACLE |  |
 | R:96/DH8-13 | contract research 96/DH8-13 | `ifs/contract-research/96/DH8-13/` | other | NOT-TARGET | not run; README names -; members c:2 (cr_scan.py) | none (not KL1/ESP) | n/a | unnamed |
 | R:96/DH8-14 | contract research 96/DH8-14 | `ifs/contract-research/96/DH8-14/` | other | NOT-TARGET | not run; README names -; members - (cr_scan.py) | none (not KL1/ESP) | n/a | unnamed |
 | R:96/DH8-15 | contract research 96/DH8-15 | `ifs/contract-research/96/DH8-15/` | UNIX-KLIC | NOT-TARGET | not run; README names klic,java; members kl1:69 java:22 (cr_scan.py) | none (not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported)) | n/a | unnamed |
-| R:96/DH8-16 | contract research 96/DH8-16 | `ifs/contract-research/96/DH8-16/` | PIMOS | NOT-RUN | not run; README names pimos,klic; members kl1:39 (cr_scan.py) | read README; add a sweep row (apps_plan.md §7 candidate) | RUNS-NO-ORACLE |  |
+| R:96/DH8-16 | contract research 96/DH8-16 | `ifs/contract-research/96/DH8-16/` | PIMOS | NEEDS-OTHER | read 2026-12-30: DeepForest 0.72 (Readme 3-6) is KLIC (src/unix, test.com); its src/pimos holds the same contour/traverse as 95/DH7-16, with file:open/4 undefined on PIMOS; members kl1:39 | as 95/DH7-16 | RUNS-NO-ORACLE |  |
 | R:96/DH8-17 | contract research 96/DH8-17 | `ifs/contract-research/96/DH8-17/` | UNIX-KLIC | NOT-TARGET | not run; README names -; members kl1:21 (cr_scan.py) | none (not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported)) | n/a | unnamed |
 | R:96/DH8-18 | contract research 96/DH8-18 | `ifs/contract-research/96/DH8-18/` | other | NOT-TARGET | not run; README names -; members c:41 (cr_scan.py) | none (not KL1/ESP) | n/a | unnamed |
 | R:96/DH8-19 | contract research 96/DH8-19 | `ifs/contract-research/96/DH8-19/` | other | NOT-TARGET | not run; README names java; members java:32 (cr_scan.py) | none (not KL1/ESP) | n/a | unnamed |
@@ -307,7 +307,7 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | R:98/DH10-15 | contract research 98/DH10-15 | `ifs/contract-research/98/DH10-15/` | UNIX-KLIC | NOT-TARGET | not run; README names klic,java; members kl1:13 c:20 java:15 (cr_scan.py) | none (not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported)) | n/a | unnamed |
 | R:98/DH10-16 | contract research 98/DH10-16 | `ifs/contract-research/98/DH10-16/` | UNIX-KLIC | NOT-TARGET | not run; README names klic; members kl1:57 (cr_scan.py) | none (not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported)) | n/a | unnamed |
 | R:98/DH10-17 | contract research 98/DH10-17 | `ifs/contract-research/98/DH10-17/` | UNIX-KLIC | NOT-TARGET | not run; README names klic; members kl1:119 c:120 (cr_scan.py) | none (not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported)) | n/a | unnamed |
-| R:98/DH10-18 | contract research 98/DH10-18 | `ifs/contract-research/98/DH10-18/` | PIMOS | NOT-RUN | not run; README names -; members kl1:23 sav:1 c:25 (cr_scan.py) | read README; add a sweep row (apps_plan.md §7 candidate) | RUNS-NO-ORACLE |  |
+| R:98/DH10-18 | contract research 98/DH10-18 | `ifs/contract-research/98/DH10-18/` | UNIX-KLIC | NOT-TARGET | read 2026-12-30: DeepForest 1.0 as a web service (Readme: httpd, cgi-bin, make in version1_0), KLIC and C on UNIX (version1_0/Makefile: KLIC = klic); no PIMOS half; members kl1:23 sav:1 c:25 | none (UNIX-KLIC, owner decision 8) | n/a |  |
 | R:98/DH10-19 | contract research 98/DH10-19 | `ifs/contract-research/98/DH10-19/` | other | NOT-TARGET | not run; README names java; members java:15 (cr_scan.py) | none (not KL1/ESP) | n/a | unnamed |
 | K:1996/SRC/FREE/GIJUTSU/kl1httpd.tar.gz | KL1 contest 1996/SRC/FREE/GIJUTSU/kl1httpd.tar.gz | `icot-other/pub/contest/1996/SRC/FREE/GIJUTSU/kl1httpd.tar.gz` | UNIX-KLIC | NOT-TARGET | not run; 7 .kl1 (KLIC era, apps_plan.md §7 "oracle only") | none (not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported)) | n/a | unnamed |
 | K:1996/SRC/FREE/KASAKU/qtickl.tar.gz | KL1 contest 1996/SRC/FREE/KASAKU/qtickl.tar.gz | `icot-other/pub/contest/1996/SRC/FREE/KASAKU/qtickl.tar.gz` | UNIX-KLIC | NOT-TARGET | not run; 7 .kl1 (KLIC era, apps_plan.md §7 "oracle only") | none (not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported)) | n/a | unnamed |
@@ -542,21 +542,21 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 |---|---|---|---|---|---|---|---|---|---|
 | DONE | 84 | 15 | 8 | 18 | 0 | 2 | 127 | 62 | 17 |
 | IN-FLIGHT | 0 | 2 | 0 | 0 | 0 | 1 | 3 | 0 | 0 |
-| PARTIAL | 1 | 0 | 12 | 0 | 0 | 1 | 14 | 0 | 0 |
+| PARTIAL | 2 | 0 | 12 | 0 | 0 | 1 | 15 | 0 | 0 |
 | RUNS-DIFFERS | 18 | 3 | 0 | 0 | 0 | 0 | 21 | 14 | 1 |
 | STOPS | 36 | 0 | 0 | 3 | 0 | 0 | 39 | 39 | 0 |
 | BUDGET | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | NEEDS-SIMPOS | 0 | 7 | 0 | 0 | 0 | 0 | 7 | 0 | 0 |
-| NEEDS-OTHER | 3 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 |
-| NOT-RUN | 5 | 0 | 1 | 0 | 0 | 0 | 6 | 0 | 0 |
+| NEEDS-OTHER | 6 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0 |
+| NOT-RUN | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | KLIC-PORT | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | ORACLE | 0 | 0 | 0 | 21 | 0 | 4 | 25 | 4 | 0 |
 | VARIANT | 2 | 0 | 0 | 0 | 2 | 0 | 4 | 3 | 0 |
 | SEE-ROW | 3 | 0 | 0 | 0 | 0 | 0 | 3 | 1 | 0 |
-| NOT-TARGET | 0 | 0 | 0 | 85 | 70 | 0 | 155 | 4 | 125 |
+| NOT-TARGET | 0 | 0 | 0 | 86 | 70 | 0 | 156 | 4 | 125 |
 | LOST | 1 | 0 | 1 | 0 | 1 | 0 | 3 | 0 | 0 |
 | RUNS-NO-ORACLE | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| **total** | 153 | 27 | 23 | 127 | 73 | 8 | 411 | 127 | 143 |
+| **total** | 152 | 27 | 23 | 128 | 73 | 8 | 411 | 127 | 143 |
 
 <!-- END run_everything.py counts -->
 

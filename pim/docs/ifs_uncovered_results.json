@@ -2442,6 +2442,208 @@
 "window": "\n...\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[window.kl1@0] Compile Module : window\n=>  :- module window .\nCompile Succeeded : window\n\n\"work:: window\" Loaded\nTotal Number of Warning : 1\nCompilation Time = 105 [MSEC]\n\n[2] Hit return to exit.\n L =\"\"\n W =[putl(\"Hit return to exit.\"),getl(\"\")]\n\n[3] ",
 "written": {}
 },
+"rlrpar": {
+"instructions": 4208879942,
+"n": 4,
+"name": "rlrpar",
+"reductions": 257642882,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.433
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.025
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.061
+},
+{
+"line": "compile([\"parser_main\",\"gram_main\",\"gram1\",\"gram2\",\"gram3\",\"gram4\",\"gram5\",\"gram",
+"reductions": [
+257194562,
+0,
+0,
+0
+],
+"secs": 125.632
+},
+{
+"line": "parser_main:lrparser([[prp,i],[md,would],[vb,like],[to,to],[vb,ask],[nn,somethin",
+"reductions": [
+9222,
+208,
+54,
+0
+],
+"secs": 0.103
+}
+],
+"stop": "nothing left to run, 1015 goals waiting",
+"window": "\n...\n\"work:: gram19\" Loaded\n\"work:: gram18\" Loaded\n\"work:: gram8\" Loaded\n\"work:: gram4\" Loaded\n\"work:: gram29\" Loaded\n\"work:: gram30\" Loaded\n\"work:: gram28\" Loaded\n\"work:: gram31\" Loaded\n\"work:: gram10\" Loaded\n\"work:: gram14\" Loaded\nTotal Number of Warning : 1\nCompilation Time = 620522 [MSEC]\n\n[2] ",
+"written": {}
+},
+"rlrpar_20": {
+"instructions": 4209452061,
+"n": 20,
+"name": "rlrpar_20",
+"reductions": 257688105,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417777,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51
+],
+"secs": 0.216
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0
+],
+"secs": 0.03
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0
+],
+"secs": 0.051
+},
+{
+"line": "compile([\"parser_main\",\"gram_main\",\"gram1\",\"gram2\",\"gram3\",\"gram4\",\"gram5\",\"gram",
+"reductions": [
+257194562,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0
+],
+"secs": 98.953
+},
+{
+"line": "parser_main:lrparser([[prp,i],[md,would],[vb,like],[to,to],[vb,ask],[nn,somethin",
+"reductions": [
+41537,
+2095,
+795,
+257,
+1038,
+673,
+459,
+495,
+514,
+306,
+1194,
+440,
+470,
+452,
+400,
+508,
+537,
+668,
+503,
+422
+],
+"secs": 0.146
+}
+],
+"stop": "nothing left to run, 2013 goals waiting",
+"window": "\n...\n\"work:: gram8\" Loaded\n\"work:: gram4\" Loaded\n\"work:: gram29\" Loaded\n\"work:: gram30\" Loaded\n\"work:: gram28\" Loaded\n\"work:: gram31\" Loaded\n\"work:: gram10\" Loaded\n\"work:: gram14\" Loaded\nTotal Number of Warning : 1\nCompilation Time = 620523 [MSEC]\n\n[2] EPos = 10\nLength = 11\n",
+"written": {}
+},
 "rnasa": {
 "instructions": 115573194535,
 "n": 4,
