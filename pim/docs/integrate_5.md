@@ -191,7 +191,7 @@ Verification on the merged head (`315265e27`), in one run:
 - **Full suite: PASS (21 expected FAIL lines)**, `tools/suite_verdict.py
   ~/pim-suites/round5/suite_merged.log` (8908 lines, ends `=== pim suite:
   PASS ===`). The 2026-12-29 two-part run above is superseded by this one.
-- `tools/quick_checks.sh`: PASS (`~/pim-suites/round5/qc2.log`).
+- `tools/quick_checks.sh`: PASS, 144 checks (`~/pim-suites/round5/qc3.log`; an earlier run under load 188 hit its own 3000 s timeout).
   `tools/gaps.py`, `tools/state.py` and `tools/run_everything.py --check`:
   PASS.
 - `psi/test_icotext_lax.py` 28 OK, `psi/test_euod.py` 47 OK,
