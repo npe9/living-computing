@@ -106,7 +106,8 @@ INJECT = {
     # model before the step (was cu_i_stale, the other way round); the clear off; the clear's
     # write-back dropped (the line still dropped)
     'cu_i_through_d': (C, "ln[i] = unpackCell(c);", "ln[i] = dLineI && idm.wv[i] ? dData[i].sub(idx) : unpackCell(c);"),
-    'cu_clear_off': (C, "          if (mcr == 2) begin", "          if (False) begin"),
+    'cu_clear_off': (C, "Bool held = mcr == 3 ? dm.v : dLine;", "Bool held = False;"),
+    'cu_clear_idx_tag': (C, "Bool held = mcr == 3 ? dm.v : dLine;", "Bool held = dLine;"),
     'cu_clear_no_wb': (C, "if (dm.dirty) begin\n                let h <- storeLine(dx, dm);",
                        "if (dm.dirty) begin\n                Bit#(2) h = 0;"),
     'cu_i_stale_kept': (C, "if (iLineD) begin iDrop = tagged Valid dix; inc[cIInvD]", "if (False) begin iDrop = tagged Valid dix; inc[cIInvD]"),
@@ -129,11 +130,13 @@ INJECT = {
 # 2026-12-22; f5_cu.md "Injections")
 UNCAUGHT = {'fama3_row_off', 'cu_timing_only', 'cu_i_stale_kept', 'cu_i_through_d', 'cu_stack_part_off',
             # F5 clear_D_Cache (f5_cu.md "clear_D_Cache"): the clear off, 52 stretches equal
-            # (2026-12-30): the boot's new_module (stretch 800,000) leaves 15 of its 826 lines
-            # dirty and the I-cache refills none of them before a flush writes them back; the
-            # directed test bsv/run_cu_clear.sh catches it.  cu_clear_no_wb IS caught there
-            # (58 cells lost)
-            'cu_clear_off',
+            # (2026-12-30), though the boot runs new_module hundreds of times (most 1M
+            # stretches have some): no I refill meets a line a clear would have written back
+            # before the bench's flush does (count 18 is 0 in every piece); the directed test
+            # bsv/run_cu_clear.sh catches it.  cu_clear_no_wb IS caught (stretch 800,000, 58
+            # cells lost).  cu_clear_idx_tag (MCR 03 tag-matched, as 02): 52 equal too, for the
+            # same reason; the directed test's case F catches it
+            'cu_clear_off', 'cu_clear_idx_tag',
             # F5 pipeline: no E write met a cell D had read ahead, on the 52 stretches
             # (f5_pipeline.md "Injections")
             'pipe_d_snoop_off',

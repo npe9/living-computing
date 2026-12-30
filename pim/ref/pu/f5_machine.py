@@ -133,13 +133,27 @@ CU_BOUNDED = {'first': dict(i_miss=1941, d_read_miss=1855, d_read_stack_part=3, 
                            cu_dual=10776, cu_both_miss=82, i_mem_wait=12658, d_mem_wait=8063)}
 
 
+def cu_checks(c):
+    """F5 clear_D_Cache (readme/f5_cu.md "clear_D_Cache"): the CU's counts that
+    fail any run, whatever its pins -> the failures.  Count 18: an I refill
+    got a word older than a dirty D line held (the I-cache refills from main
+    memory; the software's clear_D_Cache must have written new code back);
+    count 27: an execute_misc_write with an MCR code the CU does not model"""
+    bad = []
+    if c.get('i_from_dirty_d', 0):
+        bad.append('i_from_dirty_d: %d I-refill words stale against a dirty D line' % c['i_from_dirty_d'])
+    if c.get('cu_misc_other', 0):
+        bad.append('cu_misc_other: %d execute_misc_write with an MCR code not modelled' % c['cu_misc_other'])
+    return bad
+
+
 def cu_pinned(which, c):
     """the bounded check's counts against CU_BOUNDED -> the differences
     (F5_PIN_SOFT=1: printed, not failed, while a timing change is made);
-    a misc command with an MCR code the CU does not model always fails"""
-    if c.get('cu_misc_other', 0):
-        return ['%s cu_misc_other: %d execute_misc_write with an MCR code not modelled'
-                % (which, c['cu_misc_other'])]
+    cu_checks' failures always fail"""
+    hard = ['%s %s' % (which, b) for b in cu_checks(c)]
+    if hard:
+        return hard
     if os.environ.get('F5_PIN_SOFT'):
         for k, v in CU_BOUNDED[which].items():
             if c.get(k, 0) != v:
@@ -394,9 +408,10 @@ CU_NAMES = ('i_hit', 'i_miss', 'd_read_hit', 'd_read_miss', 'd_read_stack_part',
             # I / D miss waited for main memory held by the other cache
             'cu_dual', 'cu_both_miss', 'i_mem_wait', 'd_mem_wait',
             # F5 clear_D_Cache (readme/f5_cu.md "clear_D_Cache"): clear_D_Cache commands
-            # (new_module's 1edd / 1ede, MCR 02), those that wrote a dirty line back,
-            # set_misc_command, execute_misc_write with an MCR code not modelled (must be 0)
-            'cu_clear_d', 'cu_clear_d_wb', 'cu_misc_set', 'cu_misc_other')
+            # (new_module's 1edd / 1ede, MCR 02 or 03), those that wrote a dirty line back,
+            # set_misc_command, execute_misc_write with an MCR code not modelled (must be 0),
+            # of the clears those with MCR 03 (the line at the index, INFERENCE)
+            'cu_clear_d', 'cu_clear_d_wb', 'cu_misc_set', 'cu_misc_other', 'cu_clear_idx')
 CUCNT = 0x26
 # F5 pipeline: PimKl1Pu.bsv's pipeline counts (count(i), NPipeCount), after the CU's
 PIPE_NAMES = ('p_cycles', 'p_words', 'p_stall_read', 'p_spare', 'p_reads', 'p_cond_test',
@@ -440,8 +455,9 @@ def cu_text(c):
             + '; Harvard: %d cycles served an I and a D request, %d both wanted main memory (D first);'
             ' main-memory waits: I %d cycles, D %d' % (
                 c.get('cu_dual', 0), c.get('cu_both_miss', 0), c.get('i_mem_wait', 0), c.get('d_mem_wait', 0))
-            + '; misc: %d set_misc_command, %d clear_D_Cache (%d wrote a dirty line back), %d not modelled' % (
-                c.get('cu_misc_set', 0), c.get('cu_clear_d', 0), c.get('cu_clear_d_wb', 0),
+            + '; misc: %d set_misc_command, %d clears (%d by index, MCR 03; %d wrote a dirty line back),'
+            ' %d not modelled' % (
+                c.get('cu_misc_set', 0), c.get('cu_clear_d', 0), c.get('cu_clear_idx', 0), c.get('cu_clear_d_wb', 0),
                 c.get('cu_misc_other', 0))
             + '; ' + pipe_text(c))
 
@@ -793,6 +809,7 @@ def piece(job):
             e.count, e.why, stop_text(e))]
         bad += compare(F, sim, e, x)
         PIECE_CU[0] = sim.cu()
+        bad += cu_checks(PIECE_CU[0])
         sim.done()
         return a, e.count, e.words - out0['words'], bad, dt, time.time() - t, e.pc
     except Exception:
@@ -967,9 +984,13 @@ def counted(check, resume, to):
     print('%d instruction kinds; %.0f s in the simulator; the console ends %r' % (
         len({names[0x200 + i] for i in k}), busy, text[-60:]))
     bad = 0
+    hard = cu_checks(cu_add(CU_BASE[0], sim.cu()))
+    if hard:
+        print('FAIL the CU: %s' % '; '.join(hard))
+        bad = len(hard)
     if check and to is None:
         x = waiting.get()
-        why = compare(F, sim, e, x)
+        why = compare(F, sim, e, x) + hard
         if e.why != 'idle' or not x['stop'] or x['stop'][0] != 'idle' or 'Shell>> ' not in text \
                 or (e.count, e.words, len(k)) != (summ['matched'], summ['words'], summ['kinds']):
             why.append('the stop: ref %r %r' % (x['stop'], (summ['matched'], summ['words'], summ['kinds'])))
@@ -1010,6 +1031,9 @@ def main(argv):
     print('f5 machine: PASS: instructions %d to %d on the Bluespec machine (no tape): %d microinstructions'
           ' equal record by record, then the whole state and memory' % (start, e.count, k))
     print('f5 machine: %s' % cu_text(e.cu))
+    if cu_checks(e.cu):
+        print('FAIL f5 machine from %d: %s' % (start, '; '.join(cu_checks(e.cu))))
+        return 1
     if not tr and start == 0 and n == BOUNDED:
         bad = cu_pinned('first', e.cu)
         if bad:

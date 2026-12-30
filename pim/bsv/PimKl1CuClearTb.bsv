@@ -29,16 +29,27 @@
 //   D  another tag at the line's index: nothing (the held line stays, dirty,
 //      main memory old).
 //   E  an MCR code the CU does not model (19, IPC): count 27, nothing else.
+//   F  MCR 03 (the long new_module's, 2026-12-30; INFERENCE: the line at the
+//      address's index whatever its tag): a dirty line of another tag at
+//      the index is written back and dropped (counts 24, 25, 28); then the
+//      I fetch of that line gets its new words from main memory.
 //
-// Injections, OBSERVED (bsv/run_cu_clear.sh --inject, 2026-12-29; every
+// Injections, OBSERVED (bsv/run_cu_clear.sh --inject, 2026-12-30; every
 // other check passed):
-//   cu_clear_off    (the clear does nothing): 13 FAIL: A's counts 24, 25, 13
-//                   and its main-memory word, A's 4 I fetches (the old
-//                   words), A's count 18 (4), A's D read (a hit); C's count
-//                   24, C's D read (a hit); D's count 24
-//   cu_clear_no_wb  (the line dropped, not written back): 6 FAIL: A's
+//   cu_clear_off    (the clear finds no line: a silent no-op, 02 and 03):
+//                   18 FAIL: A's counts 25 and 13, its main-memory word, its
+//                   4 I fetches (the old words), its count 18 (4), its
+//                   D-read miss (a hit); C's D-read miss; F's count 25, its
+//                   main-memory word, its 4 I fetches, its count 18 (4), its
+//                   D-read miss
+//   cu_clear_no_wb  (the line dropped, not written back): 12 FAIL: A's
 //                   main-memory word, A's 4 I fetches, A's D read (the old
-//                   word); count 18 does not see it (the dirty line is gone)
+//                   word); F's main-memory word, its 4 I fetches, its D read
+//                   (the old word); count 18 does not see it (the dirty
+//                   line is gone)
+//   cu_clear_idx_tag (MCR 03 tag-matched, as 02): 8 FAIL: F's count 25, its
+//                   main-memory word, its 4 I fetches, its count 18 (4), its
+//                   D-read miss
 //   cu_i_through_d  (the I refill through the D-cache, the model before this
 //                   step): 4 FAIL: B's 4 I fetches (the new words)
 package PimKl1CuClearTb;
@@ -54,7 +65,7 @@ module mkPimKl1CuClearTb(Empty);
   Reg#(UInt#(16)) fails <- mkReg(0);
   Reg#(UInt#(16)) passes <- mkReg(0);
   Reg#(Bit#(32)) i <- mkReg(0);
-  Vector#(28, Reg#(Bit#(64))) c0 <- replicateM(mkReg(0));   // counts at a case's start
+  Vector#(29, Reg#(Bit#(64))) c0 <- replicateM(mkReg(0));   // counts at a case's start
 
   function PV oldW(Bit#(32) a) = pv('h10, 'hA000_0000 | a);
   function PV newW(Bit#(32) a) = pv('h11, 'hB000_0000 | a);
@@ -85,7 +96,7 @@ module mkPimKl1CuClearTb(Empty);
   Reg#(UInt#(6)) j <- mkReg(0);
   // the counts, one a cycle (count is one port)
   Stmt snap = seq
-    for (j <= 0; j < 28; j <= j + 1) action c0[j] <= cu.count(pack(truncate(j))); endaction
+    for (j <= 0; j < 29; j <= j + 1) action c0[j] <= cu.count(pack(truncate(j))); endaction
   endseq;
 
   // main memory: the line at a holds the old words
@@ -122,6 +133,7 @@ module mkPimKl1CuClearTb(Empty);
   Bit#(32) lc = 'h0001_4020;    // C
   Bit#(32) ld = 'h0001_5030;    // D, and ld + 'h1000: the same index, another tag
   Bit#(32) le = 'h0001_6040;    // E
+  Bit#(32) lf = 'h0001_7050;    // F, cleared by index from lf + 'h3000 (another tag)
 
   mkAutoFSM(seq
     pu_mem_clear;
@@ -186,6 +198,24 @@ module mkPimKl1CuClearTb(Empty);
       checkD("E not modelled counted (27)", cMiscOther, 1);
       checkD("E no clear", cClrD, 0);
       checkD("E nothing written back", cClrWb, 0);
+
+    // F: MCR 03, the line at the index, whatever its tag
+    oldLine(lf);
+    dWriteLine(lf);
+    snap;
+    clearAt(3, lf + 'h3000);
+    checkD("F a clear counted (24)", cClrD, 1);
+    checkD("F by index (28)", cClrIdx, 1);
+    checkD("F the other tag's dirty line written back (25)", cClrWb, 1);
+    action
+      Bit#(64) m <- pu_mem_read(lf + 2);
+      check("F main memory holds the new word", m == packCell(newW(lf + 2)));
+    endaction
+    snap;
+    iFetch("F I fetch after the index clear gets the new code", lf, True);
+    checkD("F no stale I-refill word (18)", cIFromD, 0);
+    dRead("F D read after the clear", lf, newW(lf));
+    checkD("F that D read is a miss: the line was dropped", cDRMiss, 1);
 
     $display("cu_clear: %0d checks passed, %0d failed", passes, fails);
     if (fails == 0) $display("cu_clear: PASS");

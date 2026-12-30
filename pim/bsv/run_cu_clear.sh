@@ -7,8 +7,9 @@
 #       exit 1 if one is not caught
 # Objects in build/cu_clear (gitignored), or $CU_CLEAR_OBJ.
 #
-# Injections, OBSERVED 2026-12-29: cu_clear_off 13 FAIL lines, cu_clear_no_wb
-# 6, cu_i_through_d 4 (each listed in PimKl1CuClearTb.bsv's header).
+# Injections, OBSERVED 2026-12-30: cu_clear_off 18 FAIL lines, cu_clear_no_wb
+# 12, cu_clear_idx_tag 8, cu_i_through_d 4 (each listed in
+# PimKl1CuClearTb.bsv's header).
 set -eu
 cd "$(dirname "$0")/.."
 BSC=${BSC_BIN:-}
@@ -64,9 +65,10 @@ EOF
   if [ "$n" -gt 0 ]; then echo "$name: caught, $n FAIL lines:"; echo "$out" | grep '^FAIL' | sed 's/^/  /'
   else echo "$name: NOT caught"; bad=1; fi
 }
-inject cu_clear_off "          if (mcr == 2) begin" "          if (False) begin"
+inject cu_clear_off "Bool held = mcr == 3 ? dm.v : dLine;" "Bool held = False;"
 inject cu_clear_no_wb "              if (dm.dirty) begin
                 let h <- storeLine(dx, dm);" "              if (dm.dirty) begin
                 Bit#(2) h = 0;"
+inject cu_clear_idx_tag "Bool held = mcr == 3 ? dm.v : dLine;" "Bool held = dLine;"
 inject cu_i_through_d "          ln[i] = unpackCell(c);" "          ln[i] = dLineI && idm.wv[i] ? dData[i].sub(idx) : unpackCell(c);"
 exit $bad

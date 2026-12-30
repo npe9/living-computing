@@ -57,8 +57,9 @@ printed pages; read from the page images); M92, OV92, TR659 as
 | A write miss | the microinstruction goes on; the D-cache is busy for the block load (since 2026-12-25 the D-cache alone, not the I-cache: H2) | INFERENCE | PSI-I: a miss stops the microinstruction only at the use of the data or the next memory access (pp. 72-73) |
 | A read | the commit waits for the answer (the PU is not pipelined yet) | OURS | the held CCF codes `wait_mdr1`, `wait_mdr2`, `wait` (HELD-SOURCE, rassy ccf/2) show that the hardware lets a read run under later words; that is the pipeline milestone's |
 | Hit | answered the next cycle (1 machine cycle) | INFERENCE | the R stage is one stage of the 65 ns pipeline (M92 p. 428); the external D-cache data RAM (15 ns) gives "the same machine cycle as on the chip" (thesis pp. 215-216) |
-| I-cache miss refill | from main memory only (since 2026-12-29; before it, through the D-cache: a word the D-cache held came from it, OURS) | CITED (no coherence protocol: TR659 / OV92 Table 4; the software's own write-back below) | the held software keeps the two caches coherent itself: new_module's 1edc-1ede issue clear_D_Cache (MCR 02) over the module's code, so the I-cache refills new code from main memory ("clear_D_Cache" below). Count 18 (`i_from_dirty_d`) is the check: the I-refill words for which the D-cache held a dirty word different from main memory (the stale word the refill got) |
+| I-cache miss refill | from main memory only (since 2026-12-29; before it, through the D-cache: a word the D-cache held came from it, OURS) | INFERENCE from the held microcode (TR659 / OV92 Table 4 say only "no coherence protocol"; no source says what an I miss reads) | the held software keeps the two caches coherent itself: new_module's 1edc-1ede issue clear_D_Cache (MCR 02) over the module's code, so the I-cache refills new code from main memory ("clear_D_Cache" below). Count 18 (`i_from_dirty_d`) is the check: the I-refill words for which the D-cache held a dirty word different from main memory (the stale word the refill got) |
 | clear_D_Cache (MCR 02, executed by execute_misc_write, CCF 1f) | the D line holding the address dropped, written back first if dirty; a line not held: nothing; the I-cache untouched | CITED | TR-709 PDF p. 17 (printed 16): "invalidate date of DCM according to data of address bus, if the data of the block is renewed, the data is written back to main memory"; code 00010, Table 2 (PDF p. 25); set_misc_command "set misc_command code in Command Register (MCR)" (PDF p. 15, printed 14); execute_misc_write "execute command which is set in MCR using address data from address bus and data from data bus" (PDF p. 16, printed 15) |
+| MCR 03 (the long new_module's) | the D line at the address's index dropped, whatever its tag, written back first if dirty | INFERENCE | code 00011 is not in TR-709 Table 2; 1024 of them a 4-word step apart cover the 4 K-word D-cache ("clear_D_Cache" below) |
 | clear_D_Cache's cycles | a dirty line: the store-back holds main memory and the D-cache for 15 cycles (as a victim's); a clean or absent line: one cycle | INFERENCE | TR-709 gives no cycles for a misc command (pp. 13-18 read); the store-back's cost is the victim row's (itself INFERENCE / OURS) |
 | A D write over an I-cache line | the I line dropped | OURS | as above |
 | A device's write (the driver at the idle goal) | to main memory; the lines holding the cell dropped | OURS | the devices are Python at the idle goal (owner decision 39) |
@@ -290,8 +291,8 @@ model:
 | Part | What | Label |
 |---|---|---|
 | `PimKl1Pu.bsv` | at `wMiscNop` words (pu.MISC_NOP_WORDS, the fam group's 1edc-1ede), CCF 0e sends `MSetMisc` with MDR1, CCF 1f `MExecMiscW` with MAR2 and MDR2, the values before the word (as a write's). These go on the D port in the commit, in a write's place. They are not in `PuRes.memw`: no cell changes, as in ref/pu | CITED (the commands); the operands HELD |
-| `PimKl1Cu.bsv` | `mcr` (5 bits) loaded by `QSetMisc`; `QExecMiscW` with MCR 02: the D line at the address, if held, is written back if dirty and dropped. A line not held: nothing. Any other MCR code: count 27, no effect, and `f5_machine` fails the run (TR-709 names others; the held words issue only 02 here) | CITED; the "other code" rule OURS |
-| The I-cache refill | from main memory only (it took a word the D-cache held from the D-cache before) | CITED as the parameters table says |
+| `PimKl1Cu.bsv` | `mcr` (5 bits) loaded by `QSetMisc`; `QExecMiscW` with MCR 02: the D line at the address, if held, is written back if dirty and dropped. A line not held: nothing. MCR 03: the line at the index, whatever its tag (count 28; INFERENCE, below). Any other MCR code: count 27, no effect, and `f5_machine` fails the run (TR-709 names others; the held words issue only 02 and 03 here) | CITED (02); INFERENCE (03); the "other code" rule OURS |
+| The I-cache refill | from main memory only (it took a word the D-cache held from the D-cache before) | INFERENCE: new_module's clear_D_Cache over new code is needed only if an I miss reads main memory, not the D-cache |
 | The cycles | a dirty line's store-back holds main memory and the D-cache for 15 cycles (`storeBack`); a clean or absent line one cycle | INFERENCE (TR-709 gives none) |
 | `mkPuMemFlat` (the U4a lockstep), `mkFitCu` (the fit) | a misc command is nothing (no cache) | OURS |
 
@@ -310,52 +311,90 @@ its first, and a D read is then a miss that reads the new word. (B) The same
 without the clear: the I fetch gets main memory's old words, and count 18
 counts the 4. (C) A clean line is dropped with no write-back. (D) A line
 with another tag at the index is left alone. (E) MCR 19 counts as not
-modelled. 32 checks, PASS.
+modelled. (F) MCR 03 at another tag's address with the same index writes the
+held dirty line back and drops it; the I fetch then gets its new words. 43
+checks, PASS.
 
 Injections into a private copy of `PimKl1Cu.bsv` (`bsv/run_cu_clear.sh
---inject`, OBSERVED 2026-12-29):
+--inject`, OBSERVED 2026-12-30 with case F; each line's full FAIL set is in
+`PimKl1CuClearTb.bsv`'s header):
 
 | Injection | What it plants | Observed |
 |---|---|---|
-| `cu_clear_off` | the clear does nothing | caught, 13 FAIL: A's 4 fetches get the old words, count 18 is 4, A's counts 24 / 25 / 13 and main-memory word, A's D read is a hit; C's count 24 and D read (a hit); D's count 24 |
-| `cu_clear_no_wb` | the line dropped, not written back | caught, 6 FAIL: A's main-memory word, A's 4 fetches (old words), A's D read (the old word). Count 18 does not see it: the dirty line is gone before the fetch |
+| `cu_clear_off` | the clear finds no line (a silent no-op, 02 and 03; the commands still counted) | caught, 18 FAIL: A's counts 25 / 13, main-memory word, 4 fetches (the old words), count 18 (4), D-read miss (a hit); C's D-read miss; F's count 25, main-memory word, 4 fetches, count 18 (4), D-read miss |
+| `cu_clear_no_wb` | the line dropped, not written back | caught, 12 FAIL (F's 6 as A's): A's main-memory word, A's 4 fetches (old words), A's D read (the old word). Count 18 does not see it: the dirty line is gone before the fetch |
+| `cu_clear_idx_tag` | MCR 03 tag-matched, as 02 | caught, 8 FAIL: F's count 25, main-memory word, 4 fetches (old words), count 18 (4), D-read miss |
 | `cu_i_through_d` | the I refill through the D-cache (the model before this step) | caught, 4 FAIL: B's 4 fetches get the new words |
 
-**On the boot.** The boot's one new_module is in the stretch 800,000-900,000
-(`f5_machine.piece` from the checkpoint, the caches empty at its start,
-2026-12-30): equal to ref/pu (the whole state, every cell). The CU counted 1
-set_misc_command and 826 clear_D_Cache, 15 of which wrote a dirty line back,
-none with an MCR code not modelled, and 0 stale I-refill words (count 18). A
-traced run of the same 100,000 instructions (663,871 microinstructions,
-every record equal) gives ref/pu's side: 1ed6 XR = 0ce5 (the code length
-less one), 1edb MDR2 = 339, 1edc's MDR1 = {00, 2}, and 826 execute_misc_write
-words at 1edd / 1ede. Their MAR2 runs from e00156b1 to e0016395 in
-steps of 4, one per 4-word line of the module's code: count for count what
-the CU served. The stretch takes 1,259,491 Bluesim cycles, against
-1,259,319 on master 3c0b56507 (+172: the 15 store-backs, partly hidden). Its
-I misses are equal (3,745). The bounded check's two stretches (0-10,000 and
-200,200,000 to the stop) issue no misc command: every `CU_BOUNDED` pin is
-unchanged (suite on 99fcd9ea7, 2026-12-30, PASS), so nothing was re-pinned.
-The whole counted boot was not re-run: its cycles differ from the pinned
-run by the new_module stretch's +172 only if nothing else issues a misc
-command. That was checked for the first million instructions only (ten
-pieces of 100,000: one set_misc_command, all in 800,000-900,000).
+**MCR 03, the long new_module (2026-12-30).** A new_module whose code is
+1000h words or longer (the 1ed7 carry test) leaves 1ed9's MDR1 = {00, 3}
+in MCR, and 1ed8's count 400h makes 1edd / 1ede issue 1025
+execute_misc_write: from the code's first word, a 4-word step apart, over
+4096 words, the D-cache's whole size (4 K words, CITED). Observed on the
+machine (a private copy printing the commands): stretch 9,000,000, one
+set_misc_command {00, 3}, 1025 commands from e0072336 to e0073336. Code
+00011 is not in TR-709 Table 2, which is "part of" the set (PDF p. 16).
+The model reads it as **clear the D line at the address's index, whatever
+its tag** (written back if dirty, dropped): **INFERENCE**. The reason: a
+sweep of 1024 indexes then clears the whole D-cache, which a module larger
+than the cache needs, while a tag-matched clear of the first 4096 code
+words would leave the rest of the code in the D-cache. Count 28
+(`cu_clear_idx`). The first version of this step (99fcd9ea7) counted
+these as "not modelled", and the whole boot in pieces failed there.
 
-Count 18 was 0 over the whole boot before this step too: the bench's flush
-before each event writes every dirty line back, and only 15 of the module's
-826 lines were still dirty at the clear. So on the boot count 18 is a
-must-stay-0 check, and the directed test is what discriminates.
-Injections on the boot (`F5_INJECT_LIFE=1200 pypy3 ref/pu/f5_inject.py --jobs 3
-split_r_any_answer split_s_takes_late none cu_clear_off cu_clear_no_wb
-cu_i_through_d misc_nop_off`, 2026-12-30, on the suite's checkpoint set):
+**On the boot** (the whole boot in pieces, `f5_machine.piece` over all 230
+checkpoint stretches, each with the caches empty at its start, 2026-12-30,
+on the MCR 03 code): **PASS, all 230 stretches equal to ref/pu** (the
+whole state, every cell, the devices). No piece has an MCR code not
+modelled, and count 18 is 0 in every piece. `piece` now fails on either
+(`f5_machine.cu_checks`, also in the traced and counted runs). The boot
+runs 502 set_misc_command (one per new_module, most stretches have some)
+and 171,606 clears, 65,871 of which wrote a dirty line back. The bounded
+check's two stretches (0-10,000 and 200,200,000 to the stop) have none:
+every `CU_BOUNDED` pin is unchanged (the suite on 99fcd9ea7, and the
+pieces), so nothing was re-pinned.
+
+Cycles: the 230 pieces take 2,102,911,238 Bluesim cycles, against
+2,102,282,168 on master 3c0b56507's build (+629,070, +0.03%). 159 pieces
+are slower, none faster; the most is +13,249 (stretch 43,000,000), and the
+long new_module's stretch 9,000,000 is +6,338. These are pieces (cold
+caches at each start), not the counted boot. The counted boot
+(`--counted --check`, about 3 hours) was not re-run: `STATE.md`'s
+whole-boot Bluesim figure (2,101,497,746) is from before this step.
+
+ref/pu's side of the first new_module (stretch 800,000, traced: 663,871
+records equal): 1ed6 XR = 0ce5 (the code length less one), 1edb MDR2 = 339,
+1edc's MDR1 = {00, 2}, 826 execute_misc_write at 1edd / 1ede with MAR2 from
+e00156b1 to e0016395 in steps of 4. The CU served the same 826 addresses,
+in order (a private copy printing each clear's address, compared with the
+list). The stretch is +172 Bluesim cycles over master (15 of the 826 lines
+were dirty).
+
+Count 18 stays 0 whether or not the clears are modelled: the bench's flush
+before each event writes every dirty line back, and no I refill meets a
+line the clear would have written back before that. On the boot count 18
+is a must-stay-0 check; the directed test is what discriminates. Why the
+clear is an arm of `serve` and not a rule of its own: a misc command is a
+D-cache command (TR-709 Table 1's 5-bit D-cache code), and `serve` takes one
+D-cache request a cycle (H5), as it does the bench's snoop and flush. A
+separate rule would write the same D arrays, `dBusyTo` and `memFree` and
+could never fire with `serve`.
+
+Injections on the boot (`F5_INJECT_LIFE=1200 pypy3 ref/pu/f5_inject.py
+NAME ...`, on the suite's checkpoint set; the 52 stretches of
+`f5_machine.md` "Injections"). First run 2026-12-30 on 99fcd9ea7, again on the
+MCR 03 code with `cu_checks` in `piece` (`split_r_any_answer
+split_s_takes_late none cu_clear_off cu_clear_idx_tag cu_clear_no_wb`), and
+`cu_clear_off` once more after its text became a silent no-op:
 
 | Injection | Observed |
 |---|---|
-| `cu_clear_no_wb` | caught, stretch 800,000: 58 memory cells differ, the first e0016395 (the dirty lines' new code lost: the write-back is needed for main memory, not only for the I-cache) |
-| `cu_clear_off` | NOT caught, 52 stretches equal; now in `UNCAUGHT` (the reason above; the directed test catches it) |
-| `cu_i_through_d` | NOT caught, 52 stretches equal, as `cu_i_stale` was the other way round (`UNCAUGHT`) |
+| `cu_clear_no_wb` | caught, stretch 800,000: 58 memory cells differ, the first e0016395 (the dirty lines' new code lost: the write-back is needed for main memory, not only for the I-cache). Both runs |
+| `cu_clear_off` | the first run (`if (mcr == 2)` made false): NOT caught, 52 equal. On the MCR 03 code, with the commands then counted as not modelled, caught by `cu_checks` at 800,000; with the silent no-op text: NOT caught, 52 equal (as expected: `UNCAUGHT`) (1023 s) |
+| `cu_clear_idx_tag` | NOT caught, 52 equal (`UNCAUGHT`; case F of the directed test catches it) |
+| `cu_i_through_d` | NOT caught, 52 equal, as `cu_i_stale` was the other way round (`UNCAUGHT`) |
 | `misc_nop_off` | caught, stretch 800,000: the stop at 1edc (bits #70, CCF 0e not modelled) |
-| `split_s_takes_late`, `split_r_any_answer`, `none` | as before: caught by the pins in stretch 0 (Bluesim 419,420 -> 419,787), caught in stretch 200,100,000, 52 equal |
+| `split_s_takes_late`, `split_r_any_answer`, `none` | both runs as before: caught by the pins in stretch 0 (Bluesim 419,420 -> 419,787), caught in stretch 200,100,000, 52 equal: the split 3 of 3 |
 
 ## Open
 

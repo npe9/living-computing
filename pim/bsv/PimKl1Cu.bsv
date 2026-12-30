@@ -24,7 +24,9 @@
 // line"); the devices' writes to main memory (the driver's, at
 // the idle goal) drop the lines holding them; flush (the bench, before the
 // driver looks at memory) and invalidate-all (a memory loaded whole).
-// F5 clear_D_Cache (2026-12-29): the I-cache refills from main memory only.
+// F5 clear_D_Cache (2026-12-29): the I-cache refills from main memory only
+// (INFERENCE: no source says what an I miss reads; the held software's
+// clear_D_Cache over new code is needed only if it reads main memory).
 // The held software keeps the two caches coherent itself: new_module's
 // 1edc-1ede put 02 in the misc command register (MCR) and issue
 // execute_misc_write over the module's code, a line a command; MCR 02 is
@@ -34,6 +36,14 @@
 // command and its effect.  INFERENCE: its cycles (a dirty line's store-back
 // takes main memory for storeBack cycles, as a victim's; a clean or absent
 // line one cycle, as a hit), which TR-709 does not give.
+// MCR 03 (2026-12-30): a new_module whose code is 1000h words or longer
+// puts 03 in MCR (1ed9's MDR1, EM2 3) and issues 1024 execute_misc_write a
+// 4-word step apart: 4096 words, the D-cache's whole size (4 K words), from
+// the code's first word.  Code 00011 is not in TR-709's Table 2 ("part of
+// the miscellaneous command set").  INFERENCE: 03 clears the D line at the
+// address's index whatever its tag (written back if dirty, dropped), so
+// that 1024 of them clear the whole D-cache; a tag-matched clear over only
+// the first 4096 of the code's words would leave the rest.
 //
 // Main memory is the Bluesim C store of PimKl1PuMem.c (OURS), read and
 // written a line at a time by the CU only.  The functional effect of a
@@ -104,11 +114,13 @@ Integer cIFromD = 18; Integer cWait = 19;
 // main memory (the D-cache's went first); 22 / 23 the cycles an I / D miss
 // waited for main memory held by the other cache's miss
 Integer cDual = 20; Integer cBothMiss = 21; Integer cIMemWait = 22; Integer cDMemWait = 23;
-// F5 clear_D_Cache: 24 clear_D_Cache commands; 25 of them that wrote a dirty
-// line back; 26 set_misc_command; 27 execute_misc_write with an MCR code not
-// modelled (no effect; f5_machine fails a run where it is not 0)
+// F5 clear_D_Cache: 24 clear commands (MCR 02 or 03); 25 of them that wrote
+// a dirty line back; 26 set_misc_command; 27 execute_misc_write with an MCR
+// code not modelled (no effect; f5_machine fails a run where it is not 0);
+// 28 of count 24, those with MCR 03 (the line at the index, INFERENCE)
 Integer cClrD = 24; Integer cClrWb = 25; Integer cMiscSet = 26; Integer cMiscOther = 27;
-typedef 28 NCount;
+Integer cClrIdx = 28;
+typedef 29 NCount;
 
 interface PimCU;
   interface PuMemPort iport;        // the D stage: instruction cells
@@ -364,11 +376,14 @@ module mkPimCU(PimCU);
         QSetMisc: begin mcr <= q.d.v[4:0]; inc[cMiscSet] = 1; end
         // execute_misc_write (CCF 1f): MCR's command at the address bus.
         // MCR 02, clear_D_Cache (TR-709 PDF p. 17): the line at a dropped,
-        // written back first if dirty; a line not held: nothing
+        // written back first if dirty; a line not held: nothing.  MCR 03
+        // (INFERENCE, above): the line at a's index, whatever its tag
         QExecMiscW: begin
-          if (mcr == 2) begin
+          if (mcr == 2 || mcr == 3) begin
             inc[cClrD] = 1;
-            if (dLine) begin
+            if (mcr == 3) inc[cClrIdx] = 1;
+            Bool held = mcr == 3 ? dm.v : dLine;          // MCR 03: whatever its tag
+            if (held) begin
               Bool vict = False;
               if (dm.dirty) begin
                 let h <- storeLine(dx, dm);
