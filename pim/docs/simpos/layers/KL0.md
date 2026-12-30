@@ -265,6 +265,15 @@ KNOWN (TH App A pp.241–245):
 - The descriptor holds the method-table base and mask and the slot-table base and mask.
 - The method key is `n·2^24 + a + n` and the slot key is the atom number; collisions use direct
   chaining.
+- Lineage note (2026-12-29): TM-090 PDF p. 37 (1C-1, page image read in the 2026-12-28 TM
+  sweep) says that PSI-I in 1985 used **the first empty entry after the hashed one** (open
+  addressing). The PSI-III model follows the held words, not either paper: `ref/psi3/kl0_count.py`
+  `fill` lays each table as the held dispatch 03a0-03ba reads it, a header word per hash value
+  (`count << 16 | offset`) pointing at that value's run of (key, value) pairs. A run per hash
+  value is chaining (as TH App A says, PSI-II), not open addressing, so this line stands for
+  PSI-II / PSI-III and TM-090's rule is PSI-I's. That the held words search a bucket so is
+  HELD-derived (the model's layout runs on them in `kl0_count --check`); the hash width (16
+  buckets in the model) stays UNKNOWN below.
 - The lookup from object to code is done in microcode.
 - Methods are cut through `load_choice_point`/`method_cut`.
 

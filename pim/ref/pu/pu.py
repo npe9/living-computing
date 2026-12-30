@@ -135,12 +135,20 @@ CCF_NAMES = {0x04: 'wait', 0x05: 'undo', 0x06: 'reset_TRB', 0x07: 'read_TRB_top 
 # names (the 6c7d trap dump to the console processor, the 0367-036c loop;
 # "the device side is not established").  new_module's 1edc-1ede issue
 # one command per step of 4 (1edd's with_constant EM2 4) for
-# (length + 2) >> 2 steps (1edb) over the module's code: read as a per-line
-# command after code is written (an instruction-cache purge would fit;
-# UNPROVEN).  NOT discriminated against the rival (mekbn's strobe
-# reading, a read / write of [MAR2++] each step): the counted run's pimf
-# new_module was written from the same trace; only 'off_nm_misc' (the
-# held words stop at 1edc) is caught.
+# (length + 2) >> 2 steps (1edb) over the module's code.  The command is
+# PRINTED (2026-12-29): TR-709 Table 1 (PDF p. 24) names CCF 0e
+# set_misc_command (the code into MCR) and 1f execute_misc_write; 1edc's
+# MDR1 is 1eda's EM1, 02 (observed {INT, 2} at 1edc in f4_count's boot),
+# and Table 2 (PDF p. 25) row 00010 under exec_misc_write is clear_D_Cache:
+# "invalidate data of DCM according to data of address bus, if the data of
+# the block is renewed, the data is written back to main memory" (PDF
+# p. 17).  So new_module writes the D-cache lines holding the new code back
+# to main memory, for the I-cache to refill from (not an I-cache purge,
+# the earlier guess).  ref/pu has no cache, so the reading "no memory cell
+# and no register changes" is exact here, not INFERENCE; only a cache model
+# (F5's CU) sees the command.  The rival (mekbn's strobe reading, a read /
+# write of [MAR2++] each step) is excluded by the printed command, not by
+# a run: only 'off_nm_misc' (the held words stop at 1edc) is caught.
 MISC_NOP_WORDS = set()
 # F4 thirty-third milestone: CCF 1b, rassy's 'unify_write mar2 mdr2', at
 # these words is a plain write of MDR2 at MAR2 (both as loaded by the words

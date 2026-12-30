@@ -1,8 +1,14 @@
 // Psi3MBox.bsv -- the memory box: E's split-phase port onto the memory unit,
 // with the trail buffer (docs/psi3_hw_spec.md 5).  A binding write (CCF 18-1b,
-// unify_write) pushes the buffer, undo (05) takes the newest entry back,
-// reset_TRB (06) empties it.  An entry holds the cell's address and the word
-// it held before (OURS, as kl0_count.py: the papers name the address alone).
+// unify_write) pushes the cell's ADDRESS, undo (05) pops it and writes the
+// cell a word made from the address, reset_TRB (06) empties it.  Address
+// entries are PRINTED for the PIM/m CU (TR-709 PDF p. 26 Table 3 "Trail
+// Buffer 16 entry x 32 bit"; PDF p. 10 "the address data pops to the address
+// bus from TRBDR, and the variable is reset by the address data"), which
+// PSI-III shares by INFERENCE (docs/pimm_pipeline_spec.md section 8).  The
+// reset word's tag is not printed: lundf in the local stack, gundf elsewhere
+// (INFERENCE, as ref/psi3/kl0_count.py trb_reset_word).  Until 2026-12-29 an
+// entry also held the cell's old word (OURS).
 package Psi3MBox;
 
 import FIFOF::*;
@@ -10,14 +16,20 @@ import RegFile::*;
 import PimKl1Pu::*;
 import Psi3Types::*;
 
-// OURS: the papers print 16 entries (thesis, PSI-III) and 32 (PIM/m).  The
-// counted boot never holds more than 10; one method of the held census, which
-// kl0_count lets run with no reset, holds 1,818
+// OURS: the papers print 16 entries (TR-709 and the thesis) and 32 (Giho91).
+// The counted boot never holds more than 10; one method of the held census,
+// which kl0_count lets run with no reset, holds 1,818
 typedef Bit#(11) TIx;
 typedef 2048 TrbSize;
 
-// the memory unit behind the box: XRead answers the cell, XUnify writes and
-// answers the word the cell held; writes answer nothing
+// the word undo writes at a (kl0_count.trb_reset_word): {lundf, a} in the
+// local stack c0000000 up to the trail e0000000, {gundf, a} elsewhere
+function PV trbResetWord(Bit#(32) a);
+  Bit#(8) t = (a >= 'hc0000000 && a < 'he0000000) ? 'h05 : 'h04;   // lundf : gundf
+  return pv(t, a);
+endfunction
+
+// the memory unit behind the box: XRead answers the cell; writes answer nothing
 interface Psi3MemPort;
   method Action req(XOp op, Bit#(32) a, PV d);
   method ActionValue#(PV) resp;
@@ -27,58 +39,33 @@ interface Psi3MBox;
   method Action req(XOp op, Bit#(32) a, PV d);
   method ActionValue#(PV) data;                       // a read's answer
   method Bit#(16) depth;                               // read_TRB_top
-  method Maybe#(Tuple2#(Bit#(32), PV)) newest;        // what undo would write (its word known)
-  method Bool ready;                                  // no unify_write's old word is outstanding
+  method Maybe#(Tuple2#(Bit#(32), PV)) newest;        // what undo would write
   method Action trbClear;
-  method Action trbPush(Bit#(32) a, PV old);
+  method Action trbPush(Bit#(32) a);
 endinterface
 
 module mkPsi3MBox#(Psi3MemPort mem)(Psi3MBox);
   RegFile#(TIx, Bit#(32)) ta <- mkRegFileFull;
-  RegFile#(TIx, PV) td <- mkRegFileFull;
-  // the latest old word to arrive, on its way into td: the word that undoes a
-  // write right after it finds it here
-  Array#(Reg#(Maybe#(Tuple2#(TIx, PV)))) hold <- mkCReg(3, Invalid);
   Reg#(Bit#(16)) n <- mkReg(0);
-  FIFOF#(Maybe#(TIx)) order <- mkUGFIFOF;         // the answers due: a read's, or an entry's old word
-  Array#(Reg#(Bit#(2))) due <- mkCReg(2, 0);          // old words outstanding
   TIx top = truncate(n - 1);
-  PV newestOld = hold[1] matches tagged Valid {.i, .v} &&& i == top ? v : td.sub(top);
 
-  rule oldWord (order.notEmpty && isValid(order.first));
-    let v <- mem.resp;
-    hold[0] <= tagged Valid tuple2(validValue(order.first), v);
-    order.deq;
-    due[0] <= due[0] - 1;
-  endrule
-  rule fill (hold[2] matches tagged Valid {.i, .v});
-    td.upd(i, v);
-  endrule
-
-  method Action req(XOp op, Bit#(32) a, PV d) if (order.notFull);
+  method Action req(XOp op, Bit#(32) a, PV d);
     case (op)
-      XRead: begin mem.req(op, a, d); order.enq(tagged Invalid); end
-      XWrite, XWriteStack: mem.req(op, a, d);
-      XUnify: begin
-        mem.req(op, a, d);
-        ta.upd(truncate(n), a); n <= n + 1;
-        order.enq(tagged Valid truncate(n)); due[1] <= due[1] + 1;
-      end
-      XUndo: begin mem.req(XWrite, ta.sub(top), newestOld); n <= n - 1; end
+      XRead, XWrite, XWriteStack: mem.req(op, a, d);
+      XUnify: begin mem.req(XWrite, a, d); ta.upd(truncate(n), a); n <= n + 1; end
+      XUndo: begin mem.req(XWrite, ta.sub(top), trbResetWord(ta.sub(top))); n <= n - 1; end
       XReset: n <= 0;
     endcase
   endmethod
-  method ActionValue#(PV) data if (order.notEmpty && !isValid(order.first));
-    order.deq;
+  method ActionValue#(PV) data;
     let v <- mem.resp;
     return v;
   endmethod
   method Bit#(16) depth = n;
-  method Maybe#(Tuple2#(Bit#(32), PV)) newest = n == 0 ? Invalid : tagged Valid tuple2(ta.sub(top), newestOld);
-  method Bool ready = due[1] == 0;
+  method Maybe#(Tuple2#(Bit#(32), PV)) newest = n == 0 ? Invalid : tagged Valid tuple2(ta.sub(top), trbResetWord(ta.sub(top)));
   method Action trbClear = n._write(0);
-  method Action trbPush(Bit#(32) a, PV old);
-    ta.upd(truncate(n), a); hold[1] <= tagged Valid tuple2(truncate(n), old); n <= n + 1;
+  method Action trbPush(Bit#(32) a);
+    ta.upd(truncate(n), a); n <= n + 1;
   endmethod
 endmodule
 
@@ -92,7 +79,7 @@ endfunction
 module mkPsi3MemFlat(Psi3MemPort);
   FIFOF#(PV) rs <- mkFIFOF;
   method Action req(XOp op, Bit#(32) a, PV d);
-    if (op == XRead || op == XUnify) begin
+    if (op == XRead) begin
       let o <- psi3_mem_read(a);
       rs.enq(PV { k: unpack(o[42:40]), tag: o[39:32], v: o[31:0] });
     end

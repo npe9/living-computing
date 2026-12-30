@@ -165,3 +165,17 @@ OCR'd at the end: a parallel cooperative design method (618), an attribute and t
 **Scratch** (volatile, not committed: `/private/tmp/claude-501/s/027026293201/scratchpad/trsweep/`):
 `titles.txt` and `list.txt` (the title list marked held / cited), `ocr/NNNN/p-*.txt` (all
 OCR), `notes.md`. The TR-797 check is restated in full above, so it can be redone without it.
+
+## Follow-up (2026-12-29)
+
+- TR-709 is the PIM/m CU chip and names no other machine; PSI-III sharing it is INFERENCE
+  (`docs/pimm_pipeline_spec.md` §8 "Which machine"). C1, C3, C4, C5 recorded in that spec
+  (rows 1.1, 8.6, the append table, §10, §11).
+- Row 4 / §3's MISC_NOP_WORDS question: the held words put **02** in MCR at 1edc (1eda's EM1;
+  observed {INT, 2} at 1edc in f4_count's boot), so 1edd-1ede are clear_D_Cache (a D-cache
+  write-back over the new module's code), not clear_I_Cache (12). `ref/pu/pu.py` relabelled; no
+  behaviour change (ref/pu has no cache).
+- C2: the PSI-III model's trail entries are now addresses and undo writes {lundf | gundf,
+  address} (`ref/psi3/kl0_count.py` trb_reset_word, `bsv/Psi3MBox.bsv`). At the undo words
+  08c7-08c9 the MDR select picks MDR1, which holds 08c4's read_TRBAR count: the PU does not
+  drive the old word, so the reset word is built from the address (tag rule INFERENCE).
