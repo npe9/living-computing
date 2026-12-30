@@ -135,7 +135,11 @@ CU_BOUNDED = {'first': dict(i_miss=1941, d_read_miss=1855, d_read_stack_part=3, 
 
 def cu_pinned(which, c):
     """the bounded check's counts against CU_BOUNDED -> the differences
-    (F5_PIN_SOFT=1: printed, not failed, while a timing change is made)"""
+    (F5_PIN_SOFT=1: printed, not failed, while a timing change is made);
+    a misc command with an MCR code the CU does not model always fails"""
+    if c.get('cu_misc_other', 0):
+        return ['%s cu_misc_other: %d execute_misc_write with an MCR code not modelled'
+                % (which, c['cu_misc_other'])]
     if os.environ.get('F5_PIN_SOFT'):
         for k, v in CU_BOUNDED[which].items():
             if c.get(k, 0) != v:
@@ -388,7 +392,11 @@ CU_NAMES = ('i_hit', 'i_miss', 'd_read_hit', 'd_read_miss', 'd_read_stack_part',
             # F5 CU Harvard step (readme/f5_cu.md "Harvard"): cycles an I and a D-cache
             # request were both served, cycles both caches wanted main memory, cycles an
             # I / D miss waited for main memory held by the other cache
-            'cu_dual', 'cu_both_miss', 'i_mem_wait', 'd_mem_wait')
+            'cu_dual', 'cu_both_miss', 'i_mem_wait', 'd_mem_wait',
+            # F5 clear_D_Cache (readme/f5_cu.md "clear_D_Cache"): clear_D_Cache commands
+            # (new_module's 1edd / 1ede, MCR 02), those that wrote a dirty line back,
+            # set_misc_command, execute_misc_write with an MCR code not modelled (must be 0)
+            'cu_clear_d', 'cu_clear_d_wb', 'cu_misc_set', 'cu_misc_other')
 CUCNT = 0x26
 # F5 pipeline: PimKl1Pu.bsv's pipeline counts (count(i), NPipeCount), after the CU's
 PIPE_NAMES = ('p_cycles', 'p_words', 'p_stall_read', 'p_spare', 'p_reads', 'p_cond_test',
@@ -420,7 +428,7 @@ def cu_text(c):
     dw = c.get('d_write_hit', 0), c.get('d_write_miss', 0) + c.get('d_write_stack_noload', 0)
     return ('CU: I %d hits / %d misses (%s); D reads %d / %d (%s); D writes %d / %d (%s, %d write_stack'
             ' without a block load); %d store-backs (+%d at flushes); %d I lines dropped by D writes;'
-            ' %d by device writes; %d I-refill words from a dirty D line; %d busy cycles (%d waited on) of %d'
+            ' %d by device writes; %d I-refill words stale against a dirty D line; %d busy cycles (%d waited on) of %d'
             ' requests; %d Bluesim cycles; snoop of a dirty'
             ' line %d, lines stored with words never written %d (%d over a cell holding a value)' % (
                 c.get('i_hit', 0), c.get('i_miss', 0), rate(c.get('i_hit', 0), c.get('i_miss', 0)),
@@ -432,6 +440,9 @@ def cu_text(c):
             + '; Harvard: %d cycles served an I and a D request, %d both wanted main memory (D first);'
             ' main-memory waits: I %d cycles, D %d' % (
                 c.get('cu_dual', 0), c.get('cu_both_miss', 0), c.get('i_mem_wait', 0), c.get('d_mem_wait', 0))
+            + '; misc: %d set_misc_command, %d clear_D_Cache (%d wrote a dirty line back), %d not modelled' % (
+                c.get('cu_misc_set', 0), c.get('cu_clear_d', 0), c.get('cu_clear_d_wb', 0),
+                c.get('cu_misc_other', 0))
             + '; ' + pipe_text(c))
 
 def pipe_text(c):

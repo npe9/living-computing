@@ -96,12 +96,19 @@ INJECT = {
     'cu_d_tag_off': (C, "Bool dLine = dm.v && dm.t == dTag(a);", "Bool dLine = dm.v;"),
     'cu_i_tag_off': (C, "Bool iLine = im.v && im.t == iTag(ia);", "Bool iLine = im.v;"),
     'cu_line_base': (C, "Bit#(32) base = lineOf(a);", "Bit#(32) base = a;"),
-    'cu_store_back_dropped': (C, "            let h <- storeLine(dx, dm);", "            Bit#(2) h = 0;"),
+    'cu_store_back_dropped': (C, "if (dm.v && dm.dirty) begin\n              let h <- storeLine(dx, dm);",
+                              "if (dm.v && dm.dirty) begin\n              Bit#(2) h = 0;"),
     'cu_dirty_not_set': (C, "nm.wv[o] = True; nm.dirty = True;", "nm.wv[o] = True;"),
     'cu_flush_off': (T, "rs.abortRedo; cu.flush; st <= MFlushW;", "rs.abortRedo; st <= MFlushW;"),
     'cu_snoop_off': (T, "if (a[32] == 1) begin cu.snoop(a[31:0]); ds.snoop(a[31:0]); end else",
                      "if (a[32] == 1) begin ds.snoop(a[31:0]); end else"),
-    'cu_i_stale': (C, "ln[i] = dLineI && idm.wv[i] ? dData[i].sub(idx) : unpackCell(c);", "ln[i] = unpackCell(c);"),
+    # F5 clear_D_Cache (f5_cu.md "clear_D_Cache"): the I refill through the D-cache, the
+    # model before the step (was cu_i_stale, the other way round); the clear off; the clear's
+    # write-back dropped (the line still dropped)
+    'cu_i_through_d': (C, "ln[i] = unpackCell(c);", "ln[i] = dLineI && idm.wv[i] ? dData[i].sub(idx) : unpackCell(c);"),
+    'cu_clear_off': (C, "          if (mcr == 2) begin", "          if (False) begin"),
+    'cu_clear_no_wb': (C, "if (dm.dirty) begin\n                let h <- storeLine(dx, dm);",
+                       "if (dm.dirty) begin\n                Bit#(2) h = 0;"),
     'cu_i_stale_kept': (C, "if (iLineD) begin iDrop = tagged Valid dix; inc[cIInvD]", "if (False) begin iDrop = tagged Valid dix; inc[cIInvD]"),
     # F5 CU Harvard step (f5_cu.md "Harvard"): a D write's drop of an I line looks at
     # the I-cache as it stood before this cycle's I refill (a line refilled in the
@@ -115,11 +122,12 @@ INJECT = {
 # fama3_row_off: the boot never takes the row (f5_machine.md); cu_timing_only:
 # the stretches compare values, not cycles (run_pu_machine.sh's pinned
 # counts catch it); cu_i_stale_kept: no D write meets an I line in the boot;
-# cu_i_stale: no I refill meets a dirty D line that differs from memory;
+# cu_i_through_d (was cu_i_stale, 2026-12-22, the other way round): no I refill
+# meets a dirty D line that differs from memory;
 # cu_stack_part_off: the boot's reads of a write_stack line's unwritten word
 # change no register, stop or checkpoint cell (all three: 230 stretches equal with --whole,
 # 2026-12-22; f5_cu.md "Injections")
-UNCAUGHT = {'fama3_row_off', 'cu_timing_only', 'cu_i_stale_kept', 'cu_i_stale', 'cu_stack_part_off',
+UNCAUGHT = {'fama3_row_off', 'cu_timing_only', 'cu_i_stale_kept', 'cu_i_through_d', 'cu_stack_part_off',
             # F5 pipeline: no E write met a cell D had read ahead, on the 52 stretches
             # (f5_pipeline.md "Injections")
             'pipe_d_snoop_off',
@@ -313,7 +321,7 @@ def late():
             ('prev_alu_untagged', "jr <= aluRes.k != KNone ? aluRes : pvStale;",
              "jr <= aluRes.k != KNone ? pv(0, aluRes.v) : pvStale;"),
             ('zero_nop_off', "else if (x == 0 && !wZeroNop(rdg, upc)) s", "else if (x == 0) s"),
-            ('misc_nop_off', "&& !(wMiscNop(rdg, upc) && (", "&& !(False && ("),
+            ('misc_nop_off', "Bool miscW = wMiscNop(rdg, upc) && (", "Bool miscW = False && ("),
             ('alf_carry_off', "else if (em1 == 2 && rdg[3] == 1 && la == alf &&", "else if (False &&")):
         if pu.count(old) != 1:
             raise SystemExit('injection %s: the text is not in %s once' % (name, P))

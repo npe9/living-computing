@@ -57,7 +57,9 @@ printed pages; read from the page images); M92, OV92, TR659 as
 | A write miss | the microinstruction goes on; the D-cache is busy for the block load (since 2026-12-25 the D-cache alone, not the I-cache: H2) | INFERENCE | PSI-I: a miss stops the microinstruction only at the use of the data or the next memory access (pp. 72-73) |
 | A read | the commit waits for the answer (the PU is not pipelined yet) | OURS | the held CCF codes `wait_mdr1`, `wait_mdr2`, `wait` (HELD-SOURCE, rassy ccf/2) show that the hardware lets a read run under later words; that is the pipeline milestone's |
 | Hit | answered the next cycle (1 machine cycle) | INFERENCE | the R stage is one stage of the 65 ns pipeline (M92 p. 428); the external D-cache data RAM (15 ns) gives "the same machine cycle as on the chip" (thesis pp. 215-216) |
-| I-cache miss refill | through the D-cache: a word the D-cache holds comes from it | OURS | no coherence protocol is documented. The held software keeps the two coherent itself: new_module's 1edc-1ede issue clear_D_Cache (MCR 02, TR-709 Table 2, PDF p. 25: invalidate the line, writing it back if dirty) over the module's code, so on the real CU the I-cache refills new code from main memory. That command is not modelled here (`pu.py` MISC_NOP_WORDS; `docs/pimm_pipeline_spec.md` 8.13); modelling it would let this row become "from main memory", with counter 18 (I words from a dirty D line) as its check |
+| I-cache miss refill | from main memory only (since 2026-12-29; before it, through the D-cache: a word the D-cache held came from it, OURS) | CITED (no coherence protocol: TR659 / OV92 Table 4; the software's own write-back below) | the held software keeps the two caches coherent itself: new_module's 1edc-1ede issue clear_D_Cache (MCR 02) over the module's code, so the I-cache refills new code from main memory ("clear_D_Cache" below). Count 18 (`i_from_dirty_d`) is the check: the I-refill words for which the D-cache held a dirty word different from main memory (the stale word the refill got) |
+| clear_D_Cache (MCR 02, executed by execute_misc_write, CCF 1f) | the D line holding the address dropped, written back first if dirty; a line not held: nothing; the I-cache untouched | CITED | TR-709 PDF p. 17 (printed 16): "invalidate date of DCM according to data of address bus, if the data of the block is renewed, the data is written back to main memory"; code 00010, Table 2 (PDF p. 25); set_misc_command "set misc_command code in Command Register (MCR)" (PDF p. 15, printed 14); execute_misc_write "execute command which is set in MCR using address data from address bus and data from data bus" (PDF p. 16, printed 15) |
+| clear_D_Cache's cycles | a dirty line: the store-back holds main memory and the D-cache for 15 cycles (as a victim's); a clean or absent line: one cycle | INFERENCE | TR-709 gives no cycles for a misc command (pp. 13-18 read); the store-back's cost is the victim row's (itself INFERENCE / OURS) |
 | A D write over an I-cache line | the I line dropped | OURS | as above |
 | A device's write (the driver at the idle goal) | to main memory; the lines holding the cell dropped | OURS | the devices are Python at the idle goal (owner decision 39) |
 | Flush before an event | the bench stores back every dirty D line so the driver reads main memory | OURS | the bench; it changes no hit or miss, but a flushed line later leaves clean, so the timed store-backs and busy cycles are low by up to 555,562 x 15 cycles over the boot (the flushes' store-backs are counted apart) |
@@ -264,6 +266,63 @@ check's pinned counts. `cu_both_miss_i_first` being slower than H4 on the
 first stretch (+51 Bluesim cycles over its 10 both-miss cycles) is a small
 measured point for D first, not a source.
 
+## clear_D_Cache (2026-12-29)
+
+Owner decision 2026-12-29 ("do recommended"): model TR-709's clear_D_Cache
+in the CU. TR-709 is the PIM/m cache chip (`docs/pimm_pipeline_spec.md`
+8.13). Its misc unit, as printed:
+
+- set_misc_command (D-cache code 01110, CCF 0e): "set misc_command code in
+  Command Register (MCR)" (PDF p. 15, printed 14; Table 1, PDF p. 24).
+- execute_misc_write (11111, CCF 1f): "execute command which is set in MCR
+  using address data from address bus and data from data bus" (PDF p. 16,
+  printed 15).
+- MCR 00010, clear_D_Cache (Table 2, PDF p. 25): "invalidate date of DCM
+  according to data of address bus, if the data of the block is renewed,
+  the data is written back to main memory" (PDF p. 17, printed 16).
+  Its exec_misc_read column is "(nop)".
+
+The held new_module puts 02 in MCR at 1edc (MDR1 = {INT, 2}, observed in
+f4_count's boot) and runs execute_misc_write at MAR2 at 1edd (a loop, MAR2
++= 4) and 1ede, once for each 4-word line of the module's code. In the
+model:
+
+| Part | What | Label |
+|---|---|---|
+| `PimKl1Pu.bsv` | at `wMiscNop` words (pu.MISC_NOP_WORDS, the fam group's 1edc-1ede), CCF 0e sends `MSetMisc` with MDR1, CCF 1f `MExecMiscW` with MAR2 and MDR2, the values before the word (as a write's). These go on the D port in the commit, in a write's place. They are not in `PuRes.memw`: no cell changes, as in ref/pu | CITED (the commands); the operands HELD |
+| `PimKl1Cu.bsv` | `mcr` (5 bits) loaded by `QSetMisc`; `QExecMiscW` with MCR 02: the D line at the address, if held, is written back if dirty and dropped. A line not held: nothing. Any other MCR code: count 27, no effect, and `f5_machine` fails the run (TR-709 names others; the held words issue only 02 here) | CITED; the "other code" rule OURS |
+| The I-cache refill | from main memory only (it took a word the D-cache held from the D-cache before) | CITED as the parameters table says |
+| The cycles | a dirty line's store-back holds main memory and the D-cache for 15 cycles (`storeBack`); a clean or absent line one cycle | INFERENCE (TR-709 gives none) |
+| `mkPuMemFlat` (the U4a lockstep), `mkFitCu` (the fit) | a misc command is nothing (no cache) | OURS |
+
+Counts added (24-27, `f5_machine.CU_NAMES`): `cu_clear_d`, `cu_clear_d_wb`
+(of them, a dirty line written back), `cu_misc_set`, `cu_misc_other`.
+Count 18 (`i_from_dirty_d`) now counts the I-refill words for which the
+D-cache held the word dirty and different from main memory: the stale words
+the refill got.
+
+**The directed test** (`bsv/run_cu_clear.sh`, `bsv/PimKl1CuClearTb.bsv`, in
+`run_tests.sh`): the CU alone, no bench flush in between. (A) old code in
+main memory; the new code written through the D-cache; set_misc_command 02;
+execute_misc_write at the line; then four I fetches get the new words.
+Count 18 stays 0, the clear wrote the line back with 14 busy cycles beyond
+its first, and a D read is then a miss that reads the new word. (B) The same
+without the clear: the I fetch gets main memory's old words, and count 18
+counts the 4. (C) A clean line is dropped with no write-back. (D) A line
+with another tag at the index is left alone. (E) MCR 19 counts as not
+modelled. 32 checks, PASS.
+
+Injections into a private copy of `PimKl1Cu.bsv` (`bsv/run_cu_clear.sh
+--inject`, OBSERVED 2026-12-29):
+
+| Injection | What it plants | Observed |
+|---|---|---|
+| `cu_clear_off` | the clear does nothing | caught, 13 FAIL: A's 4 fetches get the old words, count 18 is 4, A's counts 24 / 25 / 13 and main-memory word, A's D read is a hit; C's count 24 and D read (a hit); D's count 24 |
+| `cu_clear_no_wb` | the line dropped, not written back | caught, 6 FAIL: A's main-memory word, A's 4 fetches (old words), A's D read (the old word). Count 18 does not see it: the dirty line is gone before the fetch |
+| `cu_i_through_d` | the I refill through the D-cache (the model before this step) | caught, 4 FAIL: B's 4 fetches get the new words |
+
+**On the boot** (MACHINE_RESULTS)
+
 ## Open
 
 - (2026-12-22, `f5_pipeline.md`: E runs a word a cycle; a read is answered
@@ -275,7 +334,11 @@ measured point for D first, not a source.
 - (Done 2026-12-25, "Harvard" above.) The I and D ports shared one request
   queue, served one a cycle; now the I-cache and the D-cache each serve a
   request a cycle, over a shared main memory.
-- Load-through, the store-back's own cycles, and the I/D coherence are OURS.
+- Load-through and the store-back's own cycles are OURS. The I/D coherence is
+  the software's (clear_D_Cache, since 2026-12-29) but for one OURS rule
+  left: a D write drops the I line holding the cell (count 0 over the boot).
+  The real CU's rule is not documented; new_module issues no clear_I_Cache
+  (MCR 12), so an I line holding old code at a re-used address would stay.
 - Next (the owner's order, 2026-12-20): the PU pipeline, D/A/R/S/E at one
   microinstruction a 65 ns cycle (M92 p. 428). The CU's ports are ready for
   it: the A stage's address goes to the D port a cycle ahead of S, the

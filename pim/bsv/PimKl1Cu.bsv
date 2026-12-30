@@ -19,12 +19,21 @@
 // write_stack (CCF 16 / 17) at a line's first word allocates the line with
 // no block load, elsewhere it is a plain write; a block load of BLOCK
 // machine cycles; the victim's store-back after the block load.
-// What is OURS: hits answer the next cycle; the I-cache refills through the
-// data cache and a data-cache write drops the I-cache line holding the
-// address (the coherence the held software would otherwise have to do,
-// f5_cu.md "I / D"); the devices' writes to main memory (the driver's, at
+// What is OURS: hits answer the next cycle; a data-cache write drops the
+// I-cache line holding the address (f5_cu.md "A D write over an I-cache
+// line"); the devices' writes to main memory (the driver's, at
 // the idle goal) drop the lines holding them; flush (the bench, before the
 // driver looks at memory) and invalidate-all (a memory loaded whole).
+// F5 clear_D_Cache (2026-12-29): the I-cache refills from main memory only.
+// The held software keeps the two caches coherent itself: new_module's
+// 1edc-1ede put 02 in the misc command register (MCR) and issue
+// execute_misc_write over the module's code, a line a command; MCR 02 is
+// clear_D_Cache, "invalidate date of DCM according to data of address bus,
+// if the data of the block is renewed, the data is written back to main
+// memory" (TR-709 PDF p. 17, printed 16; Table 2, PDF p. 25).  CITED: the
+// command and its effect.  INFERENCE: its cycles (a dirty line's store-back
+// takes main memory for storeBack cycles, as a victim's; a clean or absent
+// line one cycle, as a hit), which TR-709 does not give.
 //
 // Main memory is the Bluesim C store of PimKl1PuMem.c (OURS), read and
 // written a line at a time by the CU only.  The functional effect of a
@@ -74,7 +83,8 @@ function Bit#(64) packCell(PV d);
   return {20'b0, kk, d.tag, d.v};
 endfunction
 
-typedef enum { QIRead, QDRead, QDWrite, QDWriteStack, QSnoop, QFlush, QInvAll, QClear, QSRead } QK deriving (Bits, Eq);
+typedef enum { QIRead, QDRead, QDWrite, QDWriteStack, QSnoop, QFlush, QInvAll, QClear, QSRead,
+               QSetMisc, QExecMiscW } QK deriving (Bits, Eq);
 typedef struct { QK k; Bit#(32) a; PV d; } Q deriving (Bits);
 
 // the counts (count(i)); f5_cu.md "Counts"
@@ -83,8 +93,9 @@ Integer cDRPart = 4; Integer cDWHit = 5; Integer cDWMiss = 6; Integer cDWStk = 7
 Integer cWb = 8;    Integer cFlushWb = 9; Integer cIInvD = 10; Integer cSnoop = 11;
 Integer cSnoopDirty = 12; Integer cStall = 13; Integer cStkHole = 14; Integer cServed = 15;
 Integer cStkLive = 16; Integer cBlock = 17;
-// 18: I-refill words taken from a dirty D line that differ from main memory
-// (what a refill from memory alone would have got wrong); 19: busy cycles
+// 18: I-refill words where the D-cache held the word dirty and different
+// from main memory (the I-cache refills from main memory: the word it got is
+// stale; 0 when the software's clear_D_Cache wrote the code back); 19: busy cycles
 // with a request or an answer waiting (the cycles a requester waits beyond
 // a hit's); 13: the busy cycles beyond a request's first
 Integer cIFromD = 18; Integer cWait = 19;
@@ -93,7 +104,11 @@ Integer cIFromD = 18; Integer cWait = 19;
 // main memory (the D-cache's went first); 22 / 23 the cycles an I / D miss
 // waited for main memory held by the other cache's miss
 Integer cDual = 20; Integer cBothMiss = 21; Integer cIMemWait = 22; Integer cDMemWait = 23;
-typedef 24 NCount;
+// F5 clear_D_Cache: 24 clear_D_Cache commands; 25 of them that wrote a dirty
+// line back; 26 set_misc_command; 27 execute_misc_write with an MCR code not
+// modelled (no effect; f5_machine fails a run where it is not 0)
+Integer cClrD = 24; Integer cClrWb = 25; Integer cMiscSet = 26; Integer cMiscOther = 27;
+typedef 28 NCount;
 
 interface PimCU;
   interface PuMemPort iport;        // the D stage: instruction cells
@@ -161,6 +176,9 @@ module mkPimCU(PimCU);
   Reg#(Bit#(2)) sweep <- mkReg(2);          // invalid at reset: the arrays are not cleared
   Reg#(DIx) sx <- mkReg(0);
   Vector#(NCount, Reg#(Bit#(64))) cnt <- replicateM(mkReg(0));
+  // the misc command register (TR-709 PDF p. 15, printed 14: set_misc_command
+  // "set misc_command code in Command Register (MCR)"); 5 bits (Table 2)
+  Reg#(Bit#(5)) mcr <- mkReg(0);
 
   // the line of D-cache index ix with its words, stored back to memory ->
   // {a word never written (write_stack's line), and one over a cell that
@@ -342,6 +360,35 @@ module mkPimCU(PimCU);
             inc[cDMemWait] = wD;
           end
         end
+        // set_misc_command (CCF 0e): the data bus's code into MCR
+        QSetMisc: begin mcr <= q.d.v[4:0]; inc[cMiscSet] = 1; end
+        // execute_misc_write (CCF 1f): MCR's command at the address bus.
+        // MCR 02, clear_D_Cache (TR-709 PDF p. 17): the line at a dropped,
+        // written back first if dirty; a line not held: nothing
+        QExecMiscW: begin
+          if (mcr == 2) begin
+            inc[cClrD] = 1;
+            if (dLine) begin
+              Bool vict = False;
+              if (dm.dirty) begin
+                let h <- storeLine(dx, dm);
+                inc[cClrWb] = 1;
+                if (h != 0) inc[cStkHole] = 1;
+                if (h[1] == 1) inc[cStkLive] = 1;
+                vict = True;
+              end
+              dMeta.upd(dx, DMeta { v: False, t: 0, dirty: False, wv: replicate(False) });
+              // the store-back holds main memory and the D-cache (INFERENCE: a victim's cycles)
+              if (vict) begin
+                dk = 1;
+                dBusyTo <= atD[1];
+                inc[cStall] = stD[1];
+                inc[cDMemWait] = wD;
+              end
+            end
+          end
+          else inc[cMiscOther] = 1;
+        end
         QSnoop: begin
           if (iLineD) begin iDrop = tagged Valid dix; inc[cSnoop] = 1; end
           if (dLine) begin
@@ -369,7 +416,9 @@ module mkPimCU(PimCU);
       if (dGo && sweep == 0) inc[cDual] = 1;
       if (iLine) begin iResp.enq(iData[io].sub(ix)); inc[cIHit] = 1; end
       else begin
-        // the block load, each word from the D-cache when it holds it (OURS coherence)
+        // the block load from main memory (F5 clear_D_Cache: the held
+        // software writes new code back with clear_D_Cache before running it);
+        // count 18 the words a dirty D line held otherwise
         DIx idx = dIdx(ia);
         let idm = dMeta.sub(idx);
         Bool dLineI = idm.v && idm.t == dTag(ia);
@@ -377,7 +426,7 @@ module mkPimCU(PimCU);
         Vector#(LineW, PV) ln = newVector;
         for (Integer i = 0; i < valueOf(LineW); i = i + 1) begin
           let c <- pu_mem_read(ibase | fromInteger(i));
-          ln[i] = dLineI && idm.wv[i] ? dData[i].sub(idx) : unpackCell(c);
+          ln[i] = unpackCell(c);
           if (dLineI && idm.wv[i] && idm.dirty && packCell(dData[i].sub(idx)) != c) inc[cIFromD] = inc[cIFromD] + 1;
           iData[i].upd(ix, ln[i]);
         end
@@ -408,7 +457,8 @@ module mkPimCU(PimCU);
     return (interface PuMemPort;
       method Action req(MemReq r);
         QK k = pt == 1 ? QIRead : pt == 2 ? QSRead
-               : case (r.op) MRead: QDRead; MWrite: QDWrite; default: QDWriteStack; endcase;
+               : case (r.op) MRead: QDRead; MWrite: QDWrite; MWriteStack: QDWriteStack;
+                             MSetMisc: QSetMisc; default: QExecMiscW; endcase;
         if (pt == 1) rqI.enq(Q { k: k, a: r.a, d: r.d });
         else if (pt == 2) rqS.enq(Q { k: k, a: r.a, d: r.d });
         else rq.enq(Q { k: k, a: r.a, d: r.d });
