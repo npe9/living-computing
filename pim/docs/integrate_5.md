@@ -119,12 +119,17 @@ Re-pins, each with its cause:
 
 ## Owner questions
 
-1. **TR-886 Figure 45's first line.** The cloud pinned a blank line above
+Decided 2026-12-29 under "do recommended" (relayed by the coordinator):
+question 1 keep the putl rule, question 2 delete the calculator item (done
+after the master merge, below), question 4 keep `_one_key`. Question 3 was
+settled in the merge. Question 5 is done in the master merge below.
+
+1. **TR-886 Figure 45's first line (DECIDED: keep the rule).** The cloud pinned a blank line above
    the first prompt, which its `line_first` putl/2 always wrote. The owner's
    rule writes none on an empty window, and the pin now follows the rule.
    RECOMMENDED: keep the rule. If the figure's page image shows a blank first
    line, record it as an exception for that window, not a change to the rule.
-2. **The OURS calculator item.** `login_com_text(calculator=)` and
+2. **The OURS calculator item (DECIDED: deleted).** `login_com_text(calculator=)` and
    `CALC_ITEM` are no longer used, since TR-886 gives the real way in.
    RECOMMENDED: delete them in the next EUODHILOS step.
 3. **Two ways to the middle button (settled here).** Master's `own_middle`
@@ -134,13 +139,13 @@ Re-pins, each with its cause:
    the merged tree. Both were dropped, together with their injections.
    RECOMMENDED: nothing more to do. If the owner prefers master's
    mechanism, reverting `16ca7ac06`'s euod.py hunk restores it.
-4. **The place-holder dialogue.** With master's `_one_key` (an INFERENCE from
+4. **The place-holder dialogue (DECIDED: keep `_one_key`).** With master's `_one_key` (an INFERENCE from
    the held `add_sub/5` / `get_substed/3`), applying `^-I` asks nothing
    before the menu TEMPLATE. The cloud's route had typed a place holder and
    a template, but its source gives no figure for that dialogue.
    RECOMMENDED: keep `_one_key`, and check TR-748 section 4's figures for a
    printed dialogue when it is next read.
-5. **ICOTEXT's injection table.** The cloud's ICOTEXT commit (LAX/SAX, two
+5. **ICOTEXT's injection table (DONE in the master merge).** The cloud's ICOTEXT commit (LAX/SAX, two
    defects fixed) lands here, but `icotext_lax.json` keeps master's observed
    sets, since another agent is reading TM-756 for LAX/SAX.
    RECOMMENDED: that agent re-observes `icotext_lax.json` when it merges.
@@ -160,3 +165,40 @@ Re-pins, each with its cause:
       them per session;
    9. delete the old tracer screens `system_tracer_6_instructions`, `_7_redo`
       and `_10_fail`: yes.
+
+## Merging master `3c0b56507` (2026-12-29)
+
+Master moved while the round was verified. It brought the paper, the deep
+sweep doc, ICOTEXT LAX/SAX against TM-756 (`7988b9b98`) and the microcode
+findings (`f748bf502`, trail entries address-only in `kl0_count` and
+Psi3MBox, the psi3 sweep re-pinned). Master was merged into this branch.
+
+| File | Settled |
+|---|---|
+| `psi/standin/icotext/sax_starter.esp` | master's result vector `{[sentence, [Root]], [P, Relations], [], [0]}`. Both sides read TM-756 p.341. The cloud (`0aeef72c3`) took slot 1 as a list of trees `[[sentence]]`. Master took it as one tree `[node, Subtrees]`, as the execution window prints it (`docs/simpos/ltb_lax_sax.md`), and builds it with `tree/3`. Both header readings are kept |
+| `psi/test_icotext_lax.py` | both oracle lists in the docstring. The cloud's `test_printed_result_vector` now checks master's shape (`trees[0] == 'sentence'`, a subtree list), and `test_parse_out_vector` pins it |
+| `psi/icotext_lax.py` | one docstring with both readings of `same` (p.255) and the omitted token (p.256) |
+| `psi/readme/icotext.md` | master's "The LTB 1.1 manual" section, with the cloud's count line kept |
+| `tools/injections/icotext_lax.json` | the union: master's 28 and the cloud's 7. The cloud's `result_vector_unprinted` now plants against master's vector. Re-observed on the merged tree, below |
+| `docs/gaps.md`, `docs/simpos/standin_audit.tsv` | regenerated with `tools/gaps.py --write` |
+| `ref/psi3/kl0_count.py`, `kl0_bsv.py` | auto-merged: master's trail-word change beside this branch's simpos pins |
+
+Also done on the merged tree: the OURS calculator item (`CALC_ITEM`,
+`login_com_text(calculator=)`, `install(calculator=)`) was deleted from
+`psi/euod.py` (question 2).
+
+Verification on the merged head (`315265e27`), in one run:
+- **Full suite: PASS (21 expected FAIL lines)**, `tools/suite_verdict.py
+  ~/pim-suites/round5/suite_merged.log` (8908 lines, ends `=== pim suite:
+  PASS ===`). The 2026-12-29 two-part run above is superseded by this one.
+- `tools/quick_checks.sh`: PASS (`~/pim-suites/round5/qc2.log`).
+  `tools/gaps.py`, `tools/state.py` and `tools/run_everything.py --check`:
+  PASS.
+- `psi/test_icotext_lax.py` 28 OK, `psi/test_euod.py` 47 OK,
+  `ref/psi3/kl0_count.py --check` PASS.
+- `tools/inject_run.py tools/injections/icotext_lax.json`: 35 injections,
+  all caught (`~/pim-suites/round5/icotext_inject.log`). Each `expect` is
+  the observed set.
+- No pin moved in the master merge: kl0_count simpos stays 75858 and the
+  psi3 lockstep simpos stays 77210. Master's trail-word change leaves both
+  unchanged, and master's own sweep re-pin came in unchanged.
