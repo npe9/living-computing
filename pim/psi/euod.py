@@ -169,7 +169,7 @@ MENU_ITEM = '{"EUODHILOS", euodhilos}'              # INSTALL 2 (HELD item and c
 FONTS = ('font.font', 'icon.font', 'ifr_icon.font', 'key_font.font')
 
 
-def login_com_text(held, calculator=False):
+def login_com_text(held):
     """this session's login.com (INSTALL 2): the define after the held last
     one, `package :- euodhilos.` for the held `package :- user.`, the item
     after the second column's last (OURS places)"""
@@ -181,8 +181,7 @@ def login_com_text(held, calculator=False):
     assert held.count(pkg) == 1, 'login.com: the package line moved'
     held = held.replace(last, last + ',\n        ' + DEFINE)
     held = held.replace(pkg, 'package :- %s .' % PACKAGE)
-    items = MENU_ITEM + (',\n           ' + CALC_ITEM if calculator else '')
-    return held.replace(anchor, anchor + ',\n           ' + items)
+    return held.replace(anchor, anchor + ',\n           ' + MENU_ITEM)
 
 
 def place_file(m, path, name, data):
@@ -258,8 +257,8 @@ def f822_of(data, substitutes=None):
     return struct.pack('>%dH' % len(words), *words)
 
 
-def install(m, calculator=False):
-    """INSTALL 1-4 on machine M; CALCULATOR: with its menu item"""
+def install(m):
+    """INSTALL 1-4 on machine M"""
     import chal
     import mendels
     import simpos_fs as FS
@@ -271,7 +270,7 @@ def install(m, calculator=False):
         m.lib.add(t)
         m.catalogue[t.id] = dict(text=None, file=None, version=None, object=True)
     f = chal.file_entry(m, 'login.com')             # 2
-    chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes()), calculator))
+    chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
     mendels.install_fonts(m)
     for name in FONTS:                              # README: the Font directory
         place_file(m, HOME + '>Font', name,
@@ -976,11 +975,12 @@ INTU_TYPE = [('intu_type', ['click l 60 92', 'quiet']),
              # the to-click on the last judgement, RETURN: the COMMAND menu
              ('command', _l(POS['sheet_text']) + _l((330, 698)) + ['key enter', 'quiet']),
              ('structure', _l((495, 774)))]
-# 6A-3's other two input tools: SOFT_KEYBOARD, and logic_desk_calculator,
-# a program of its own (CALC/calc.esp lc_logic_calculator, HELD) that no held
-# menu starts: a system menu item below EUODHILOS (OURS)
+# 6A-3's other two input tools: SOFT_KEYBOARD, and logic_desk_calculator
+# (CALC/calc.esp lc_logic_calculator, HELD), reached through the LOGIC menu's
+# ** calculator ** as TR-886 prints it (CALCULATOR below).  The OURS system
+# menu item that once started it was deleted in integration round 5 (owner,
+# "do recommended", docs/integrate_5.md question 2)
 KEYBOARD = INTU_TYPE[:2] + [('keyboard', _l((80, 293), 2))]
-CALC_ITEM = '{"logic_desk_calculator", lc_logic_calculator}'
 
 
 # The calculator's keys as its key window draws them (CALC/calc.esp's code
