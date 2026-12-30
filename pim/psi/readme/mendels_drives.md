@@ -2282,7 +2282,11 @@ or executed here (CONSTRAIN did that for example1).
 - (b) ROBOT_NEXT, the printed domain and formula 1 with 2-3 in TR-500's
   printed alternation form.
 
-**Recommendation: keep both pinned, (b) as the route of record.** (a) is
+**Owner's decision, 2026-12-30 ("do recommended"): keep both pinned;
+later TSL phases follow ROBOT_NEXT (TR-500's form).** No hierarchical
+Robot net for now (the subprocess nets of TR-741 Fig. 6 are Ver. 4.0).
+
+**Recommendation (as made): keep both pinned, (b) as the route of record.** (a) is
 the page's text and shows the held tableau's verdict; (b) uses only
 printed forms, and is the run that goes on to [6]-[8].
 

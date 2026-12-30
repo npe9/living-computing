@@ -1,0 +1,26 @@
+{
+ "about": "ref/pimm/test_resource_near.py: resource_low near the limit (TR-556 PDF p4; deep sweep C11, 2026-12-30); 2026-12-30 also tried near_outermost (the outermost near shoen, not the innermost): NOT caught (no script nests two near shoens), dropped",
+ "tests": [
+  "ref/pimm/test_resource_near.py"
+ ],
+ "injections": [
+  {
+   "name": "near_not_checked",
+   "file": "ref/pimm/pimm.py",
+   "old": "                elif not near and left < RSC_NEAR:\n                    near = sh",
+   "new": "                elif False:\n                    near = sh",
+   "expect": [
+    "test_shoen3_reference"
+   ]
+  },
+  {
+   "name": "near_flag_ignored",
+   "file": "ref/pimm/pimm.py",
+   "old": "        if not f & RSC_REPORT_DISALLOWED:\n            self.mem[sh + SH_RSC_FLAGS] = (INT, f | RSC_REPORT_DISALLOWED)",
+   "new": "        if True:\n            self.mem[sh + SH_RSC_FLAGS] = (INT, f | RSC_REPORT_DISALLOWED)",
+   "expect": [
+    "test_shoen3_reference"
+   ]
+  }
+ ]
+}

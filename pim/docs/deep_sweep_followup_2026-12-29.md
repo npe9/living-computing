@@ -40,7 +40,7 @@ says "not re-read".
 | 25 | TM-232 p.2 | LABEL | `docs/pu_acquisition_targets.md` target 1: a PSI-II assembler built on the general one existed. Fig. 1 shows a machine definition as its input. Read on the page image |
 | 26 | TM-572 p.1 | LABEL | `psi/kl0_opcodes.tsv` row blt f4: added the PSI-II mnemonic, from Fig. 3 `jump_unless_less_than X1 X0 Else`. Read on the page image |
 | 27 | TM-090 p.54-55, p.44-45, p.42-43 | LISTED | 1985 login menu and compiler. History for the login stand-in, not compared |
-| 28 | TR-556 PDF p.4 §2.3, p.6 §4.1 | LABEL | `docs/pimm_semantics.md`, the resource_low paragraph: the report comes NEAR the limit (PRINTED). ref/pimm is not changed (C11, owner question 3) |
+| 28 | TR-556 PDF p.4 §2.3, p.6 §4.1 | FIXED (2026-12-30) | `docs/pimm_semantics.md`, the resource_low paragraph: the report comes NEAR the limit (PRINTED). ref/pimm is not changed (C11, owner question 3) |
 | 29 | TR-327 p.8-9 | LISTED | A cross-check for the TR-709 CU codes, which is another agent's item (ref/pu) |
 | 30 | TR-741 p.10, TR-879 p.25/28 | LISTED | Used as context for row 1: TR-741 Fig. 6 shows the Ver. 4.0 subprocesses. The deadlock trace is not run |
 | 31 | TR-353 p.5 §4.2 | LABEL | `psi/standin/as_resource.esp` header cites it as a second print; the file subsystem's code does the registering. Read on the page image |
@@ -63,7 +63,7 @@ says "not re-read".
 | C8 | LABEL | row 20. The CLS-permanent_directory evidence was regenerated |
 | C9 | LABEL | 4E-2, 4E-6, 4E-7, 4E-8 and 4E-9 are marked held in TM-078 at PDF pp.30, 38, 40, 42 and 44 (titles read on the page images). Files: `docs/simpos/subsystems/gaps.md:59,116`, `FORMATS.md:175`, `named_not_held.md:388-392`, `file_system.md:406-407` |
 | C10 | NO CHANGE | The contradiction is mistaken. In `named_not_held.md`, CITED-ONLY means "only the reports name it", and the row already counts TR-061 as on disk ("1/1"). The Coordinator program itself is not held |
-| C11 | LABEL | row 28. Owner question 3 |
+| C11 | FIXED (2026-12-30) | row 28; see "Decisions" below |
 | C12 | LISTED | TM-078 p.11 does not fix the operand order. Left undecided in `kl0_opcodes.tsv:176` |
 | C13 | LISTED | The held `object_mdl.esp`'s 8-argument form against the printed 9-argument form. Not checked |
 | C14 | LISTED | An older release. No change |
@@ -100,7 +100,29 @@ A second run, resumed from the font-sweep setup (`run_tests.sh:104`), stopped at
 
 `tools/quick_checks.sh` on 2f9f2e93a: `quick_checks: PASS (142 checks)` (`~/pim-suites/deepfix/quick2.log`).
 
-## Owner questions
+## Decisions (owner, 2026-12-30: "do recommended")
+
+1. No hierarchical Robot net now.
+2. Both Robot runs stay pinned; later TSL phases follow ROBOT_NEXT (recorded in `psi/readme/mendels_drives.md`).
+3. resource_low is now reported near the limit, in all four models:
+   - `ref/pimm/pimm.py` `near_report` (and the priority path in `pimm_pe.py`);
+   - `ref/native/src/machine.rs`;
+   - `bsv/PimmShBox.bsv` check12/check13.
+
+   The margin `RSC_NEAR` = 10000h (`asm/pimm_layout.py`, generated into the Bluespec) is the held firmware's quota (10 : c3) from the F4 run. Using it as one PE's margin is INFERENCE; VPIM's 2^24 is the alternative reading. The rule itself is PRINTED (TR-556). The multi-PE foster-parent path (`pimm_pe` request/supply, `pe.rs`) is unchanged: it already reports when a request cannot be supplied.
+
+   Tests and pins:
+   - `lockstep_shoen3.py`: `add_resource` (funded 1000) now reports `[started, resource_added, resource_low]`. Two new parts, "resource: near the limit" and ", bound". Re-pinned from 22 parts and 13,283 lines to 24 parts and 13,876 lines; WAITING went from 18 to 20.
+   - New `ref/pimm/test_resource_near.py`.
+
+   Injections:
+   - `tools/injections/resource_near.json`: `near_not_checked` and `near_flag_ignored` were both caught by test_shoen3_reference. `near_outermost` was NOT caught (no script nests two near shoens), so it was dropped and recorded.
+   - In Bluespec, by hand: the near check in check8 was replaced by `False`. `run_pimm_lockstep.sh shoen3` then failed at part 15 (add_resource), line 177 of its trace. The file was restored from a copy and cmp'd.
+   - ref/native's change is a port of pimm.py with no trace test of its own; `cargo test` passes.
+
+   Bluesim lockstep passes for shoen, shoen2, shoen3, prio and atom. synth_shoen `--suite` and m4_shoen pass, and native cargo test is 0 failed. No ref/pu file changed, so pim-inject-rediff was not needed.
+
+## Owner questions (answered 2026-12-30, above)
 
 1. **The hierarchical Robot net.** Should Robot be built with four subprocess classes and M-plug links, taking the subprocess nets from TR-741 Fig. 6 (Ver. 4.0)? *Recommendation:* not now. Those internals belong to another version, and nothing in Fig. 8 depends on them.
 2. **The route of record for TSL [4].** Option (a) is the printed formulas, giving the empty automaton. Option (b) is ROBOT_NEXT, using TR-500's ○ form. *Recommendation:* keep both pinned and use (b) for later phases.

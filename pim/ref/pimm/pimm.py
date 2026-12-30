@@ -120,7 +120,7 @@ from pimm_layout import (SH_MASK, STOPPED, REPORT_ABORTED,  # noqa: E402
                          EXC_REDUCTION_FAILURE, EXC_RAISED, REPORT_RESOURCE_ADDED,
                          REPORT_RESOURCE_REPORT_ALLOWED)
 from pimm_layout import (SH_RSC_HI, SH_RSC_LO, SH_RSC_FLAGS,  # noqa: E402
-                         RSC_REPORT_DISALLOWED, REPORT_RESOURCE_LOW)
+                         RSC_REPORT_DISALLOWED, REPORT_RESOURCE_LOW, RSC_NEAR)
 
 
 class Unimplemented(Exception):
@@ -1230,14 +1230,20 @@ class Machine:
         `start` alone), so its first goal reports resource_low: the
         Listener's task monitor waits for exactly that
         (debugger/listener/task_mon.kl1:13)."""
-        park = 0
+        park = near = 0
         for sh in self.chain_of(self.shoen):
             st = self.mem[sh + SH_STATUS][1]
             if st in (TERMINATED, REMOVED):
                 return 'aborted'
-            if not park and (st == STOPPED or self.rsc_left(sh) <= 0):
-                park = sh
+            if not park:
+                left = self.rsc_left(sh)
+                if st == STOPPED or left <= 0:
+                    park = sh
+                elif not near and left < RSC_NEAR:
+                    near = sh
         if not park:
+            if near:
+                self.near_report(near)
             return 'run'
         if self.mem[park + SH_STATUS][1] != STOPPED \
                 and not self.mem[park + SH_RSC_FLAGS][1] & RSC_REPORT_DISALLOWED:
@@ -1249,6 +1255,29 @@ class Machine:
         self.mem[park + SH_GOAL] = (INT, g)
         self.nsusp += 1
         return 'park'
+
+    def near_report(self, sh):
+        """Near the limit (deep sweep C11, the owner's decision 2026-12-30):
+        a goal taken to run, no shoen at or above it stopped or exhausted,
+        and the innermost of them with some resource left but less than
+        RSC_NEAR is shoen sh; if its reports are allowed, the flag is set
+        and resource_low (6) reported to it, and the goal runs.
+        PRINTED: TR-556 PDF p4 (folio 3) §2.3, PIM's KL1 (1990): "when a
+        shoen has consumed resource up to near its limit, a resource-low
+        report is made on its report stream".  How near is not printed;
+        RSC_NEAR = 10000h is the held firmware's quota, (10 : c3) in the
+        F4 counted run, where a shoen that cannot cover a quota from its
+        limit reports resource_low instead of supplying it (ref/pu/readme/
+        f4.md, OBSERVED, the multi-PE path); its use as one PE's margin is
+        INFERENCE (VPIM's supply unit, 2^24, is the other reading).  Checked when
+        a goal is taken, as exhaustion is, and only the innermost such
+        shoen: OURS.  A shoen that runs out parks its goal as before; its
+        report was made here if it passed through the margin with its
+        reports allowed."""
+        f = self.mem[sh + SH_RSC_FLAGS][1]
+        if not f & RSC_REPORT_DISALLOWED:
+            self.mem[sh + SH_RSC_FLAGS] = (INT, f | RSC_REPORT_DISALLOWED)
+            self.report(sh, REPORT_RESOURCE_LOW)
 
     def hook(self, g, var):
         """Add goal record g to the goals waiting on the unbound cell.
