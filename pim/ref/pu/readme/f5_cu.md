@@ -338,7 +338,8 @@ I misses are equal (3,745). The bounded check's two stretches (0-10,000 and
 unchanged (suite on 99fcd9ea7, 2026-12-30, PASS), so nothing was re-pinned.
 The whole counted boot was not re-run: its cycles differ from the pinned
 run by the new_module stretch's +172 only if nothing else issues a misc
-command, which the 230 pieces did not check.
+command. That was checked for the first million instructions only (ten
+pieces of 100,000: one set_misc_command, all in 800,000-900,000).
 
 Count 18 was 0 over the whole boot before this step too: the bench's flush
 before each event writes every dirty line back, and only 15 of the module's
