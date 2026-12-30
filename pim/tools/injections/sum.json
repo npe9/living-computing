@@ -194,6 +194,16 @@
    "expect": [
     "test_edit_printed"
    ]
+  },
+  {
+   "name": "evaluation_drops_a_link_kind",
+   "file": "psi/sum.py",
+   "old": "    return espc.esplex.decode(archive()[member])[0]\n",
+   "new": "    return espc.esplex.decode(archive()[member])[0].replace('Val31 + Val32 + Val33 + Val34', 'Val31 + Val32 + Val34')\n",
+   "expect": [
+    "test_analyse",
+    "test_saved_evaluation"
+   ]
   }
  ]
 }

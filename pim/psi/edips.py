@@ -317,21 +317,25 @@ class Text:
     def put(self, s, e, new):
         self.text = self.text[:s] + new + self.text[e:]
 
-    def separator(self, t):
+    def separator(self, t, left=False):
         """for a part of a chain (`a, b, c`): the operator between it and a
         neighbour, as the text to put between two copies, and the range to
-        take out with it (structure mode; INFERENCE: TR-057 p9, editing
-        follows the text expression)"""
+        take out with it (structure mode).  PRINTED, TM-090 PDF p52 §3 and
+        Fig. 1 (TM-090-26, "the editor", 1985): deleting the target `2` of
+        `1+2*3` alone would leave `1+*3`, so the operator goes with it:
+        rightwards `1+3`, leftwards `1*3`.  At an end of the chain, the one
+        neighbour there is (INFERENCE)"""
         up = [n for n in around(parse(self.grammar, self.text), *t) if (n.s, n.e) != tuple(t)]
         kids = up[0].kids if up else []
         i = next((k for k, n in enumerate(kids) if (n.s, n.e) == tuple(t)), None)
         if i is None or len(kids) < 2:
             return None
-        a, b = (kids[i], kids[i + 1]) if i + 1 < len(kids) else (kids[i - 1], kids[i])
+        right = i + 1 < len(kids) and not (left and i)
+        a, b = (kids[i], kids[i + 1]) if right else (kids[i - 1], kids[i])
         gap = self.text[a.e:b.s]
         if self.grammar.category(gap.strip()) != 'infix':
             return None
-        return gap, ((t[0], b.s) if i + 1 < len(kids) else (a.e, t[1]))
+        return gap, ((t[0], b.s) if right else (a.e, t[1]))
 
     def order(self, name):
         meta, what = name.startswith('meta_'), name.replace('meta_', '')
@@ -354,11 +358,21 @@ class Text:
             self.moving = (t, sep)
             self.target = t
             return 'where'
-        s, e = sep[1] if sep else t
         self.kills.insert(0, part)
-        self.put(s, e, '')
-        self.target, self.point = None, min(s, len(self.text))
+        self.deleted(t, sep)
         return 'done'
+
+    def deleted(self, t, sep):
+        """the target T taken out; its neighbour on that side is the target
+        then (PRINTED, TM-090 PDF p52 Fig. 1 (D) and (E))"""
+        s, e = sep[1] if sep else t
+        after = None
+        if sep and self.mode == 'structure':
+            up = next(n for n in around(parse(self.grammar, self.text), *t) if (n.s, n.e) != tuple(t))
+            after = next(((n.s - (e - s), n.e - (e - s)) if n.s == e else (n.s, n.e)
+                          for n in up.kids if n.s == e or n.e == s), None)
+        self.put(s, e, '')
+        self.target, self.point = after, after[0] if after else min(s, len(self.text))
 
     def move_to(self, p):
         (t, sep), self.moving = self.moving, None
@@ -391,8 +405,16 @@ class Text:
             at = q + len(gap)
         self.target, self.point = (at, at + len(part)), at
 
-    def insert(self, s):
-        if self.mode == 'structure' and self.target:    # the target is replaced (INFERENCE)
+    def insert(self, s, typed=False):
+        if typed and self.mode == 'structure':
+            # PRINTED, TM-090 PDF p53 §4: "when characters are typed while
+            # editing, Edips goes into string mode; back in structure mode
+            # the text typed is parsed".  Where they go: before the target
+            # (INFERENCE); replacing it is a command, replace(X) (§5)
+            if self.target:
+                self.point = self.target[0]
+            self.change_mode()
+        if self.mode == 'structure' and self.target:    # a macro's string, a yank: replace(X)
             a, b = self.target
             self.put(a, b, s)
             self.target, self.point = (a, a + len(s)), a + len(s)
@@ -404,16 +426,16 @@ class Text:
 
     def key(self, code):
         if code in (8, 127):
-            if self.target:
-                self.put(*self.target, '')
-                self.point, self.target = self.target[0], None
+            if self.target:                     # leftwards (the key INFERENCE)
+                t = self.target
+                self.deleted(t, self.separator(t, True) if self.mode == 'structure' else None)
             elif self.point:
                 self.put(self.point - 1, self.point, '')
                 self.point -= 1
         elif code == 13 or code == 10:
-            self.insert('\n')
+            self.insert('\n', True)
         elif code >= 0x2121:
-            self.insert(D.text_of([code]))
+            self.insert(D.text_of([code]), True)
         elif code in (6, 2, 14, 16):            # C-f C-b C-n C-p, as Pmacs's (OURS)
             ls, r = self.lines(), self.row_of(self.point)
             c = self.point - ls[r][0]

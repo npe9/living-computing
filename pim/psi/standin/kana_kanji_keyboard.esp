@@ -27,11 +27,24 @@
 %     (SCREENSHOT, eyed at 600 dpi) the same band in full:
 %     `>MENU(PF16) PF10=ON_OFF, PF0-PF6=MANAGE_KEY, PF7=CANCEL.`
 %
+%   - TM-090 PDF p72-73 (TM-090-36, 1985, PRINTED, read 2026-12-28), the paper
+%     of the lost module: in the kanji input mode the keyboard handler's data
+%     are buffered by the module until the user orders a conversion with a
+%     function key; the converted text then goes to the window system, "as if
+%     typed on a virtual kanji keyboard"; the last three lines of the screen
+%     are the system's, the first two of them this module's (line 1 the echo
+%     and the homonyms, line 2 the guidance); Fig. 2 `>TORU   0.取る;1.採る;
+%     2.執る ……` and `pf0=KANJI、pf1=TANGO、……`; the seven kinds of
+%     conversion and the learning, last in, first out
+%     (kana_kanji_dictionary.esp THE KINDS OF CONVERSION).  Here line 1 is as
+%     the later 2.x screens above have it (the reading in hiragana).
+%
 % THE HANDLER (INFERENCE unless marked):
 %   - PF10 (`PF10=ON_OFF`) turns it on and off.  While it is off, or the
 %     selected window is a Pmacs window, every key goes to the window as
 %     typed (coordinator.esp key/3);
-%   - on, a letter typed is kept by the handler, not given to the window,
+%   - on, a letter or a digit typed is kept by the handler, not given to the
+%     window (PRINTED, TM-090 PDF p72),
 %     and the band shows `>` and the letters and `_` (the video); DEL or
 %     BS takes the last letter back; PF7 (`PF7=CANCEL`) drops them; with
 %     no letters kept, every other key goes to the window as typed;
@@ -49,10 +62,14 @@
 %     until an option is taken, so the band is where it is seen);
 %   - while choosing: SPACE the next option (IPSJ 114007's "next
 %     candidate"), a digit takes that numbered option, RETURN takes the
-%     one shown, PF7 goes back to the letters, PF0 PF3 PF4 the kanji,
-%     hiragana, katakana conversion (standard_editor.esp manage_key/2:
-%     the kinds IPSJ 36239 p6's screen lists), PF1 PF2 PF5 PF6 beep, any
-%     other key takes the one shown and is then handled as typed;
+%     one shown, PF7 goes back to the letters, any other key takes the one
+%     shown and is then handled as typed;
+%   - PF0-PF6 (`PF0-PF6=MANAGE_KEY`), on the letters or while choosing, are
+%     the seven kinds of conversion: PF0 kanji and PF1 word (PRINTED, TM-090
+%     PDF p73 Fig. 2), PF2 phrase, PF3 hiragana, PF4 katakana (INFERENCE: the
+%     order of 36239 p6's screen, whose first two are Fig. 2's), PF5 row-cell
+%     code, PF6 JIS code (INFERENCE: the two kinds and two keys left, in
+%     TM-090's order).  A kind that finds nothing beeps (OURS);
 %   - RETURN with letters kept and no conversion gives the window the
 %     reading (the romaji read as kana), not converted;
 %   - what is taken goes to the window code by code, as keys typed
@@ -77,7 +94,7 @@ attribute switch := off, letters := [], reading := [], opts := [], index := 0, t
 :key(Class, W, pf#10) :- !, switched(Class, W);
 :key(Class, _, _) :- Class!switch == off, !, fail;
 :key(Class, W, Code) :- Class!opts \== [], !, choosing(Class, W, Code);
-:key(Class, _, Code) :- letter(Code), !,
+:key(Class, _, Code) :- kept(Code), !,
         melt(Class!letters, Letters), appended(Letters, [Code], L), to_slot(L, LettersF),
         Class!letters := LettersF,
         typed_band(Class);
@@ -102,6 +119,7 @@ cleared(Class) :- Class!letters := [], Class!reading := [], Class!opts := [],
 
 % a key while letters are kept and no conversion is shown
 kept_key(Class, _, Code) :- space_code(Code), !, converted(Class);
+kept_key(Class, W, Code) :- kind_key(Code, Kind), !, kind_converted(Class, W, Kind);
 kept_key(Class, _, Code) :- rubout(Code), !,
         melt(Class!letters, Letters), dropped_last(Letters, L), to_slot(L, LettersF),
         Class!letters := LettersF, typed_band(Class);
@@ -118,31 +136,55 @@ choosing(Class, _, Code) :- space_code(Code), !,
         shown(Class, K);
 choosing(Class, W, Code) :- digit_value(Code, K), melt(Class!opts, Opts), count(Opts, 0, N),
         K < N, !,
-        melt(Class!opts, Opts1), nth(Opts1, K, S), codes_of(S, Cs), taken(Class, W, Cs);
-choosing(Class, W, key#cr) :- !, melt(Class!text, Text), taken(Class, W, Text);
+        melt(Class!opts, Opts1), nth(Opts1, K, S), codes_of(S, Cs), learnt(Class, Cs), taken(Class, W, Cs);
+choosing(Class, W, key#cr) :- !, melt(Class!text, Text), learnt(Class, Text), taken(Class, W, Text);
 choosing(Class, _, pf#7) :- !,
         Class!opts := [], Class!reading := [], Class!text := [], typed_band(Class);
-choosing(Class, _, pf#0) :- !, shown(Class, 0);
-choosing(Class, _, pf#3) :- !, melt(Class!reading, Reading), to_slot(Reading, TextF),
-        Class!text := TextF, choice_band(Class);
-choosing(Class, _, pf#4) :- !,
-        melt(Class!reading, Reading), :katakana(#kana_kanji_dictionary, Reading, K),
-        to_slot(K, TextF), Class!text := TextF,
-        choice_band(Class);
+choosing(Class, W, Code) :- kind_key(Code, Kind), !, kind_converted(Class, W, Kind);
 choosing(_, W, Code) :- beeped_key(Code), !, :beep(W);
 choosing(Class, W, Code) :-
-        melt(Class!text, Text), taken(Class, W, Text),
+        melt(Class!text, Text), learnt(Class, Text), taken(Class, W, Text),
         again(Class, W, Code);
 
 % after a conversion taken by another key, the key as if typed now
 again(Class, W, Code) :- :key(Class, W, Code), !;
 again(_, W, Code) :- :typed(W, Code);
 
-beeped_key(pf#1);
-beeped_key(pf#2);
-beeped_key(pf#5);
-beeped_key(pf#6);
 beeped_key(pf#16);
+
+% what was chosen comes first the next time (TM-090 PDF p73); not the
+% reading itself, which is always last
+learnt(Class, Text) :- melt(Class!reading, Reading), Text \== Reading, :loaded(#kana_kanji_dictionary), !,
+        string_of(Text, S), :learn(#kana_kanji_dictionary, Reading, S);
+learnt(_, _);
+
+% PF0-PF6 (see THE HANDLER)
+kind_key(pf#0, kanji);
+kind_key(pf#1, word);
+kind_key(pf#2, phrase);
+kind_key(pf#3, hiragana);
+kind_key(pf#4, katakana);
+kind_key(pf#5, kuten);
+kind_key(pf#6, jis);
+
+kind_converted(Class, _, Kind) :-
+        melt(Class!letters, Letters), reading_of(Letters, R),
+        kind_options(Kind, Letters, R, Opts), !,
+        to_slot(R, ReadingF), Class!reading := ReadingF, to_slot(Opts, OptsF),
+        Class!opts := OptsF, shown(Class, 0);
+kind_converted(_, W, _) :- :beep(W);
+
+kind_options(hiragana, _, R, [S]) :- !, string_of(R, S);
+kind_options(katakana, _, R, [K, S]) :- !, :katakana(#kana_kanji_dictionary, R, Kc),
+        string_of(Kc, K), string_of(R, S);
+kind_options(kuten, Letters, _, [S]) :- !, :character(#kana_kanji_dictionary, kuten, Letters, S);
+kind_options(jis, Letters, _, [S]) :- !, :character(#kana_kanji_dictionary, jis, Letters, S);
+kind_options(Kind, _, R, Opts) :- :loaded(#kana_kanji_dictionary),
+        kind_candidates(Kind, R, Cs), string_of(R, S), appended(Cs, [S], Opts);
+
+kind_candidates(kanji, R, Cs) :- :kanji(#kana_kanji_dictionary, R, Cs);
+kind_candidates(word, R, Cs) :- :words(#kana_kanji_dictionary, R, Cs);
+kind_candidates(phrase, R, Cs) :- :phrase(#kana_kanji_dictionary, R, Cs);
 
 % SPACE on the letters: the reading and its options, the first shown
 converted(Class) :-
@@ -207,6 +249,9 @@ band_row([S | Ss], K, [L | Ps]) :-
         band_row(Ss, K + 1, Ps);
 
 digit_string(K, D) :- new_string(D, 1, 16), value(16#"2330" + K, C), set_string_element(D, 0, C);
+
+kept(C) :- letter(C), !;
+kept(C) :- digit_value(C, _);
 
 % the letters kept: letters, `-` and `'` (the romaji table's), as the
 % keyboard gives them (JIS: 16#2341 .. 16#235A, 16#2361 .. 16#237A,

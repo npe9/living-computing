@@ -61,6 +61,16 @@ with two OURS route steps (below):
 The session waits at `CIL>` for the next goal (the stop is the workspace's
 getl/2: no more input in the route).
 
+**The LTB manual's examples (2026-12-28): RUNS-MATCHES.** TM-756's CIL volume (CIL 3.6, 1989) prints about fifty goals with their
+answers (PDF pp.55-57, 115-120). The route `manual` types 51 of them at `CIL>` of the held CIL 4.0
+(`test_cil.py` Manual): 49 answer as printed, and two (subpat's and frontier's lists) give the printed elements in another
+order (the held code, 4.0 against 3.6).
+- `freeze(X, print(ok)), print(1), X = f(M), print(2), M = 1` writes `1ok2`, and `when` writes `12ok`: when a hook
+  runs, OURS in kl0 until now, is PRINTED.
+- **Two gaps of ours it found:** a CIL goal that sends a method (`print/1` does) stopped, because espc refused the held kl0##builtin's
+  method_call/3 (its built-in `$$call_method/3` has no known opcode; the held comment says it is refute/3) and read a method head under
+  ` `` ` as a method of that name. 78 predicates of kl0##builtin are refused now, 103 before.
+
 ### OURS route steps
 
 - (Until 2026-12-16 「モジュール」 → 「環境を設定する」 was typed as
@@ -77,8 +87,8 @@ getl/2: no more input in the route).
 spec_ds 43, kl0 2, esp_call 4, meta 4, user 2), 0 dropped, 0 failed and 151
 predicates refused (2026-12-15).  Since 2026-12-16 (bind_hook/2, below): 150
 classes (spec_es 53: the OURS cil_bind_hook is gone) and 113 refused.
-Since 2026-12-18 (code/3 and location/1, "The inspector" below): 103, all
-in kl0##builtin: this capsule wraps ESP's built-ins one by one for SPEC
+Since 2026-12-18 (code/3 and location/1, "The inspector" below): 103, and
+since 2026-12-28 (method_call/3 and its callers): 78, all in kl0##builtin: this capsule wraps ESP's built-ins one by one for SPEC
 programs, and the refused ones are the machine built-ins espc has no opcode
 for (or_string_elements/5, and_string_elements/5,
 complement_string_elements/3, apply/2, word/3, type/2, the register and

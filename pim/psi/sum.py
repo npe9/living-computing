@@ -282,6 +282,9 @@ def item(name):
 SESSIONS = {
     'extract': ['menu', 'debugger', 'analyzer', 'load', 'textname', 'unknown', 'unregistered', 'end'],
     'analyse': ['menu', 'debugger', 'analyzer', 'load', 'textname', 'analysis', 'end'],
+    # 2026-12-28: the load, then :eval with no new analysis, for the samples
+    # whose .mea holds an analysis and its evaluation already (saved_eval)
+    'evaluate': ['menu', 'debugger', 'analyzer', 'load', 'textname', 'end'],
     'show': ['menu', 'summarizing', 'load', 'textname', 'analysis',
              'show_frames', 'frames_list', 'frames_one', 'frames_leave', 'end'],
     # MAN 2 (2)'s example of operation (操作例), whole, 2026-12-27: the text
@@ -320,7 +323,7 @@ EDIT = {
 }
 
 
-def stage_lines(name):
+def stage_lines(name, sample=None):
     if name in EDIT:
         return EDIT[name]
     if '_' in name and name.split('_', 1)[1] in TYPED:
@@ -330,13 +333,13 @@ def stage_lines(name):
     if name in COMMANDS:
         return [('text', COMMANDS[name]), 'key enter', 'quiet']
     if name == 'textname':
-        return [('text', TEXT), 'key enter', 'quiet']
+        return [('text', sample or TEXT), 'key enter', 'quiet']
     return item(name)
 
 
-def script(upto=None, session='analyse'):
+def script(upto=None, session='analyse', sample=None):
     """[(stage, lines)] of SESSION (simpos_live script lines)"""
-    out = [(n, stage_lines(n)) for n in SESSIONS[session]]
+    out = [(n, stage_lines(n, sample)) for n in SESSIONS[session]]
     if upto:
         names = [n for n, _ in out]
         if upto in names:
@@ -389,13 +392,13 @@ def error_text(sess):
     return rows[-1] if rows else ''
 
 
-def run(upto=None, route='held', session='analyse'):
+def run(upto=None, route='held', session='analyse', sample=None):
     """Run SESSION (disc.run's form) on ROUTE (ROUTES).  -> (session,
     stop, {stage: frame rows})"""
     import simpos_live as SL
     import tutorial
     events, t, pos, marks = [], 0, None, []
-    for name, lines in script(upto, session):
+    for name, lines in script(upto, session, sample):
         ev, t, pos = tutorial.compile_lines(lines, t, pos)
         events += ev
         marks.append((len(events), name))
@@ -483,8 +486,39 @@ def report(sess, stop):
             rows[cls] = []
     _pm, db = utter.window_texts(sess)
     return dict(stop=str(stop), where=where(sess)[:6], stages=getattr(sess, 'sum_stages', []),
-                warnings=sess.sum_warnings, counts=counts, eval=ev, awindow=rows['awindow'],
+                warnings=sess.sum_warnings, counts=counts, eval=ev, coherence=coherences(m), awindow=rows['awindow'],
                 fwindow=rows['fwindow'], debugger=db, wk_bak=wk_bak(m), printed=printed(m))
+
+
+def coherences(m):
+    """[[from, to, direction, relation, type]] of #dynamic's coherence/5"""
+    import kl0 as K
+    out = []
+    for e in K.dynamic_store(m.lib).get((PACKAGE + '##dynamic', 'coherence', 5), []):
+        t = K.resolve(e[1])
+        if isinstance(t, K.Vec):
+            a = [K.deref(x) for x in t.args[1:]]
+            out.append([x if isinstance(x, int) else plain(getattr(x, 'name', x)) for x in a])
+    return out
+
+
+def plain(name):
+    """an atom's name, its two-byte characters (<hhhh>) as text"""
+    import re
+    import knov
+    return re.sub('<([0-9a-f]{4})>', lambda c: knov.jis_text([int(c.group(1), 16)]), str(name))
+
+
+def saved(name):
+    """(eval, coherence) as the sample NAME's .mea holds them: {sentence:
+    value} and [[from, to, direction, relation, type]].  HELD, the 1989 PSI's own
+    results: `putt` clauses of #dynamic saved after an analysis (MAN.j 1 (2)
+    (i)) left in the archive's CRAY.mea and COMPUTER.mea (IF1000.mea: eval)"""
+    import re
+    t = text('src/%s.mea' % name)
+    return ({int(a): int(b) for a, b in re.findall(r'^eval\(tanbun,(\d+),(\d+)\)', t, re.M)},
+            [[int(a), int(b), c, d, e] for a, b, c, d, e in
+             re.findall(r"^coherence\((\d+),(\d+),'(.)',([^,]*),(\w+)\)", t, re.M)])
 
 
 def wk_bak(m):
@@ -527,7 +561,8 @@ def main(argv):
         route = argv[argv.index('--route') + 1] if '--route' in argv else 'held'
         assert route in ROUTES, route
         session = argv[argv.index('--session') + 1] if '--session' in argv else 'analyse'
-        sess, stop, frames = run(upto, route, session)
+        sample = argv[argv.index('--text') + 1] if '--text' in argv else None
+        sess, stop, frames = run(upto, route, session, sample)
         print('stop:', stop)
         if '--report' in argv:
             import json

@@ -2872,7 +2872,10 @@ PINS = [
     # empty window draws no newline: 76513 -> 75815, steps 1280 -> 1274, device calls 630 -> 624
     # the printer system (integrate-2, 2026-12-27): the coordinator's start wakes the
     # spooler and the net printer, whose waiting/1 and next_job/5 are models: 4 -> 6
-    "our recreated SIMPOS: 75815 instructions of 107 kinds, 360764 held words, 1109 distinct; combined steps 1274; Python models 6 (device calls 624, guard calls 16); the kernel's new 88; change_process 7 (6 blt 99, 5398 held words, 279 distinct, 336 registers kept); stores refused 0; every clause 1; quiet at 32500 75815; would suspend: no process is ready: <simpos##process> is suspended",
+    # APRICOT/0 (cloud/trtm-read, integration round 5, 2026-12-29): a new
+    # standard_input_file has its parsing_op_pool from the start (TM-676,
+    # trans.esp:27): 75815 -> 75858, steps 1274 -> 1279, the kernel's new 88 -> 89
+    "our recreated SIMPOS: 75858 instructions of 107 kinds, 359672 held words, 1109 distinct; combined steps 1279; Python models 6 (device calls 624, guard calls 16); the kernel's new 89; change_process 7 (6 blt 99, 5398 held words, 279 distinct, 336 registers kept); stores refused 0; every clause 1; quiet at 32543 75858; would suspend: no process is ready: <simpos##process> is suspended",
     # (74,017 instructions, 352,335 words, 1,097 distinct before the stand-ins of
     # integrate-1 and TXTSTRCT, GRAPE and ICOTEXT beside it, integrate-2, 2026-12-27)
     # F6 sixteenth (decision F6-33): R07 against the saved R0e

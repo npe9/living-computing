@@ -1,21 +1,59 @@
 % SCAFFOLDING stand-in for SIMPOS's class `temporary_multiple_select_menu`,
 % compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
 % the class is lost (docs/simpos/subsystems/window.md §0.3; §1.4
-% as_multiple_select, the selection policy).  ICOTEXT (IFS No.46),
-% 2026-12-09: imi_main.esp:264-268 create_w/1 makes one with
-% `items_list([])`, its font, label font and title ("子ノード選択"), and
-% keeps it in select_child_menu; :131-137 and :158-160 then clear_items/1,
-% add_items/3, set_title/2, show/1, read/2, deactivate/1.
+% as_multiple_select, the selection policy).
 %
-% THE NATURE LIST IS INFERENCE: temporary_menu.esp's menu (the name is
-% temporary_menu's with the multiple-select policy of as_multiple_select,
-% window.md §1.4).  NOT STOOD IN: choosing several items; read/2 answers
-% the one item chosen, as temporary_menu's (OURS), until a held caller
-% shows what the multiple answer looks like.
+% THE ANSWER IS A LIST (2026-12-28; until then read/2 gave the one item
+% clicked, OURS).  Three held programs read it so:
+%   - APRICOT/0 (IFS No.21) ap.esp:88-100, 291-331: pick_up items and a do_it
+%     item; `:show(M2), :read(M2,L), execute_browse(L,Obj)`, whose clauses take
+%     [], abort and [network|L], [in|L], ...  Its manual (TM-676 PDF p17,
+%     PRINTED) names the class: "**BROWSE; $temporary_multiple_select_menu";
+%   - Kappa-II FMP.ESP:970-1008: pick_up, do_it, abort and common items; the
+%     answer `all`, `abort` or a list of volumes;
+%   - ICOTEXT (IFS No.46) imi_main.esp:131-140, 158-163: `(Code = abort,!,Child
+%     = [];Child = Code)`, then append(Child,C1,ChildList).
+% The policy is multiple_select_scrolling_menu.esp's (its head).
+% THE NATURE LIST IS INFERENCE; at the mouse and taken off when read/2 answers
+% as temporary_menu.esp (ap.esp never hides it).  NOT STOOD IN: `abort` when
+% the mouse leaves the menu (TM-125 p18).
 
 class temporary_multiple_select_menu has
 
 nature
-        temporary_menu;
+        standard_popup_multi_select_scrolling_menu;
+
+instance
+
+% OURS: the window selected before the menu, selected again when it goes, as
+% temporary_menu.esp's menus never take the selection.  Kappa-II shows it:
+% FMP.ESP:978-985 activates the menu, reads and kills it, then "Hit any key !"
+% is read by the window under it.
+attribute before_it := 0;
+% INTERPOLATED (demons on activate/1 and show/1, TM-125 p16; body OURS, above)
+% LABEL: OURS
+before:activate(M) :- noted(M);
+% INTERPOLATED (as activate/1)
+% LABEL: OURS
+before:show(M) :- noted(M);
+
+% :read(M, ^Codes) -- INTERPOLATED (selector and answer USAGE, the head; body
+% OURS): the answer, the menu taken off and its items off for the next time.
+% LABEL: INFERENCE
+:read(M, Codes) :-
+        :get(M!buffer, {_, Codes, _, _, _}), :deactivate(M),
+        melt(M!items, Items), cleared(M, Items),
+        ( M!before_it \== 0, !, W = M!before_it, M!before_it := 0,
+          ( W!pane \== 0, !, :select_window(#coordinator, W) ; true ) ; true );
+
+local
+
+noted(M) :- M!active == 1, !;
+noted(M) :- W = #coordinator!selected, ( W \== M, !, M!before_it := W ; true );
+
+cleared(_, []) :- !;
+cleared(M, [I | Is]) :- vector_element(I, 1, pick_up), !,
+        vector_element(I, 2, Id), :set_item_status(M, Id, off), cleared(M, Is);
+cleared(M, [_ | Is]) :- cleared(M, Is);
 
 end.

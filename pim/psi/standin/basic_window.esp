@@ -139,6 +139,18 @@ attribute hide_keeps_active := off;
 % bind mouse#r to their from-click (RULED/ruled1.esp:987, PROOF/proof1.esp:
 % 1120); psi/euod.py install sets it
 attribute right_button := off;
+% 2026-12-28, OURS: a session's switch for the look of a later SIMPOS's menus
+% (as_menu.esp text_x/6): on, a scrolling menu's size(ch(C), ch(R)) is the room
+% of its items' text, with two cells free on each side (menu_free/2).  MEASURED
+% on TR-886's figures (SIMPOS II A20, 1994), whose menus the held euod makes:
+% Figure 59 (folio 42), the held `size(ch(20),ch(10))` of PROOF/proof2.esp:
+% 2782, is 24.5 of its own characters wide, Figure 60 (folio 43, ch(20),
+% proof1.esp:78) 24, Figure 53 (folio 40, ch(10) by get_menu_size/4) 15; the text
+% starts two characters in.  A row and a bit more than R are left in height:
+% not modelled
+attribute later_menus := off;
+% 2026-12-28, OURS: the same for the middle button (takes_middle/3)
+attribute middle_button := off;
 
 instance
 
@@ -177,6 +189,7 @@ attribute superior := 0, x := 0, y := 0, w := 0, h := 0, sized := no,
           % fuzclust (2026-12-10, OURS): a size(ch(C), ch(R)) option kept
           % as [C, R] until the window is sized (sized/1)
           size_ch := 0,
+          centred := yes,       % as_menu.esp text_x/6
           % examds (2026-12-27, OURS): 1 once hide/1 is sent under the
           % switch hide_keeps_active, until deactivate/1
           hidden := 0;
@@ -407,7 +420,8 @@ attribute was_up := no;
 :set_size(W, Wd, Ht) :- ch_count(Wd, C), ch_count(Ht, R), !,
         ch_cell(W!window_font, Cw, Ch),
         insets(W, L, T, Ri, B),
-        moved(W, W!x, W!y, C * Cw + L + Ri, R * (Ch + 2) + T + B);
+        menu_free(W, Fr),
+        moved(W, W!x, W!y, (C + Fr) * Cw + L + Ri, R * (Ch + 2) + T + B);
 :set_size(W, Wd, Ht) :- moved(W, W!x, W!y, Wd, Ht);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p15; body
@@ -503,6 +517,11 @@ attribute was_up := no;
 % each margin in dots, 0 when the margins are off.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16 and Table 1; the getter
 % INFERENCE from the CESP substitute)
+% EUODHILOS (2026-12-28): the margins given (set_margins/5, or margin/4 under
+% keep_margins) are answered; before, one dot or none whatever was given, so
+% that the held rule window's panes (RULED/ruled1.esp:709-717) came out a row
+% short and the rule's conclusion was not drawn
+:get_margins(W, L, R, T, B) :- W!margins \== 0, !, melt(W!margins, Ms), Ms = [L, R, T, B];
 :get_margins(W, M, M, M, M) :- flag(W!margin_flag, 1, M);
 
 % INTERPOLATED (selector USAGE window.md §2.14, MENDELS mendel_win.esp:309,
@@ -820,6 +839,22 @@ attribute label_dots := 0;
 % LABEL: OURS (the coordinator protocol)
 :middle_click(W, B, X, Y) :- under(W, X, Y, U), !, inside_origin(U, AX, AY), middle_code(B, C),
         delivered(U, C, C, X - AX, Y - AY);
+% :takes_middle(W, X, Y) -- EUODHILOS (2026-12-28; selector and body OURS): a
+% window with no menu whose own pane is under (X, Y) takes the middle button
+% (only asked under the switch middle_button; coordinator.esp click/4)
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS (the coordinator protocol)
+:takes_middle(W, X, Y) :- W!menu \== yes, under(W, X, Y, U), !, U \== W;
+% :disable_abort_key(W), :disable_help_key(W) -- EUODHILOS (2026-12-28).
+% INTERPOLATED (selectors HELD USAGE euod DEF/def.esp:2246-2248, "added by
+% kyoko.(H3.11.6)", on the soft keyboard's window): by the names the ABORT and
+% HELP keys do nothing in W.  Neither key does anything in a window here
+% (OURS), so there is nothing to turn off
+% LABEL: INFERENCE (the names)
+:disable_abort_key(_);
+% INTERPOLATED (see disable_abort_key/1)
+% LABEL: INFERENCE (the names)
+:disable_help_key(_);
 % INTERPOLATED (selector and body OURS, kl1graph 2026-12-03): double_click,
 % the left button's double click on a selected top window: the code
 % 'mouse#ll' (window.md §3.5) to the window under it, deepest first, with
@@ -863,7 +898,11 @@ attribute label_dots := 0;
 % changed), an inferior drawn whole.
 % INTERPOLATED (selector and body OURS): see the head.
 % LABEL: OURS
-:redraw(W) :- W!superior == 0, W!pane \== 0, !, moved(W, W!x, W!y, W!w, W!h);
+% 2026-12-28 (EUODHILOS): in the place where it is.  A pop-up drawn again, an
+% item of it turned on or off, went to the mouse's place of that moment
+% (at_mouse/1), so each click moved the menu from under the mouse
+:redraw(W) :- W!superior == 0, W!pane \== 0, !, A = W!at_mouse, W!at_mouse := no,
+        moved(W, W!x, W!y, W!w, W!h), W!at_mouse := A;
 :redraw(W) :- again(W);
 
 % :redraw_rows(W, Rows) -- TXTSTRCT (2026-12-27), OURS (selector and
@@ -973,6 +1012,12 @@ options(W, [{size, Wd, Ht} | Os]) :- !,
 options(W, [{title, T} | Os]) :- !, W!title := T, options(W, Os);
 options(W, [{label_flag, F} | Os]) :- !, W!label_flag := F, options(W, Os);
 options(W, [{border_flag, F} | Os]) :- !, W!border_flag := F, options(W, Os);
+% label_position(top | bottom) as set_label_position/2 (labeled_sash.esp), on an
+% inferior.  HELD USAGE euod PROOF/proof1.esp:154 (kappa2 and kwic-esp too), the
+% sheet's name; PRINTED TR-886 Figures 19 and 22 (folios 17-18): `sheet_1` in a
+% strip along the sheet's foot (2026-12-28; the option was passed over)
+% LABEL: RECONSTRUCTED-FROM-MANUAL
+options(W, [{label_position, P} | Os]) :- !, W!label_position := P, options(W, Os);
 options(W, [{margin_flag, F} | Os]) :- !, W!margin_flag := F, options(W, Os);
 % margin(Left, Right, Top, Bottom) in dots (STRTGYSH, IFS No.8, 2026-12-27:
 % USAGE display2.esp `margin(50,0,25,0)`, `margin(10,0,25,0)` beside the
@@ -1014,7 +1059,8 @@ sized(W) :- W!sized == yes, !;
 sized(W) :- melt(W!size_ch, SizeCh), SizeCh = [C, R], !,
         ch_cell(W!window_font, Cw, Ch),
         insets(W, L, T, Ri, B),
-        W!w := C * Cw + L + Ri, W!h := R * (Ch + 2) + T + B, W!sized := yes;
+        menu_free(W, Fr),
+        W!w := (C + Fr) * Cw + L + Ri, W!h := R * (Ch + 2) + T + B, W!sized := yes;
 sized(W) :- W!menu == yes, !,
         :natural_size(W, Iw0, Ih), titled(W, Iw0, Iw),
         insets(W, L, T, R, B),
@@ -1025,6 +1071,10 @@ sized(W) :- W!superior == 0, !,
 sized(W) :-
         :get_inside_size(W!superior, Iw, Ih),
         W!w := Iw - W!x, W!h := Ih - W!y;
+
+% the cells free beside a scrolling menu's text (later_menus above)
+menu_free(W, 4) :- #basic_window!later_menus == on, W!menu == yes, W!centred == no, !;
+menu_free(_, 0);
 
 % the inside as wide as the title, in a run that set the label's height
 titled(W, Iw, Jw) :- W!label_dots > 0, string(W!title, N, _),

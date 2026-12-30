@@ -433,7 +433,10 @@ class Census(unittest.TestCase):
         # and one each of as_graphics hardcopy/1, /2, /5, expand/9,
         # draw_graph/2, process parent/2, as_output text_into/3; none gone,
         # none changed
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11680, 280))
+        # EUODHILOS (2026-12-28): 39 rows more, three new methods of
+        # basic_window inherited by 13 classes: takes_middle/3,
+        # disable_abort_key/1, disable_help_key/1
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11719, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -557,7 +560,8 @@ class Census(unittest.TestCase):
         # with_lock locked/2 fails on an object not locked (KWIC's held lock/3,
         # cloud/integrate-3; every changed row listed): 2 rows, success ->
         # failure, nothing else
-        self.assertEqual(dict(out), {'success': 3340, 'failure': 1480, 'refused': 5802, 'step limit': 32,
+        # EUODHILOS (test_totals' 39 new rows): success +24, failure +15
+        self.assertEqual(dict(out), {'success': 3364, 'failure': 1495, 'refused': 5802, 'step limit': 32,
                                      'exception': 1026})
 
     def test_categories(self):
@@ -678,7 +682,8 @@ class Census(unittest.TestCase):
         # stand-in, so the one send of it no model answers is `standin`, not
         # `simpos` (the rows are the same but for that refusal's words)
         # F6-47 (test_totals' 990 rows): run +126, artefact -120, files -6
-        self.assertEqual(dict(cats), {'run': 5846, 'artefact': 5563, 'standin': 55, 'machine': 8,
+        # EUODHILOS (test_totals' 39 new rows): run +39
+        self.assertEqual(dict(cats), {'run': 5885, 'artefact': 5563, 'standin': 55, 'machine': 8,
                                       'simpos': 60, 'files': 126, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

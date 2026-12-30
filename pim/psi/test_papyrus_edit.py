@@ -90,6 +90,19 @@ def result(route):
     return r
 
 
+# TR-809 (June 1992) Fig. 11, PDF p.19 (folio 18), "The Proof of a=>(a=>b)=>b",
+# PRINTED: its lines, their indents left out (the scan does not give them exactly)
+FIG_11 = """1. | a=> (a=>b)=>b. | since by imp_intro.
+1;1. | assume a; | (a=>b)=>b. | since by imp_intro.
+1;1;1. | assume a=>b; | b. | since by imp_elim.
+1;1;1;1. | a=>b. | since by assumption. | end_since.
+1;1;1;2. | a. | since by assumption. | end_since. | end_since. | end_since. | end_since."""
+
+
+def lines(text):
+    return [ln.strip() for ln in text.split('\n') if ln.strip()]
+
+
 def goal(tree, *path):
     """the subgoal of TREE at PATH (1 up), (its place, its reason)"""
     for i in path:
@@ -145,6 +158,40 @@ class Edit(unittest.TestCase):
         a, b = goal(new_format(r['held'][TREE]), 1, 1)[1][5]
         self.assertEqual(r['saved'][STRING], old[:a] + old[b:])
         self.assertEqual(goal(r['saved'][TREE], 1, 1)[1], 'nil')
+
+
+class Figure11(unittest.TestCase):
+    """manual 3.9's proof, printed in TR-809 (2026-12-28)"""
+
+    WANT = [x.strip() for ln in FIG_11.split('\n') for x in ln.split('|')]
+
+    def test_the_proof_icot_saved(self):
+        self.assertEqual(lines(result('save')['held'][STRING]), self.WANT)
+
+    def test_the_proof_made_here(self):
+        # manual 3.9 run whole: the held nj prover's proof, pressed as it comes,
+        # opened and saved.  The figure's, but for the blank SIMPOS's writer puts
+        # before a bracketed operand (FINDING, readme/papyrus.md, decision 8)
+        import concurrent.futures as cf
+        with cf.ProcessPoolExecutor(1) as ex:
+            stop, text = ex.submit(proved).result()
+        self.assertEqual(stop, WAIT)
+        self.assertEqual(lines(text), [w.replace('=> (', '=>(') for w in self.WANT])
+
+
+def proved():
+    """(stop, the text of the proof saved) of the route `proved`"""
+    import kl0 as K
+    import papyrus as P
+    got, install = {}, P.install
+
+    def installed(m, *a, **kw):
+        install(m, *a, **kw)
+        got['m'] = m
+    P.install = installed
+    _sess, stop, _frames = P.run(None, 'proved')
+    clause = K.dynamic_store(got['m'].lib)[('cap_proof##implication', 'data', 1)][-1][1]
+    return str(stop), plain(K.deref(clause).args[1])[STRING]
 
 
 class Regions(unittest.TestCase):

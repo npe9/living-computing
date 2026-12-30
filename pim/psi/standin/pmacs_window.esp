@@ -70,6 +70,7 @@
 class pmacs_window has
 
 attribute font_refit := off;    % OURS (fitted_again/1)
+attribute line_first := off;    % 2026-12-28, OURS: a session's switch (getl/2)
 
 % INTERPOLATED from: the pimfep `:create(#pmacs_window, Opts, W)` sends;
 % the editor option from pimos_window create_pimos_window/3 (step 3e).
@@ -724,6 +725,11 @@ attribute label_font := 0;
 :hide(Window) ;
 % INTERPOLATED from: window.md §2.3 beep/1 (USAGE, 69 uses).
 :beep(Window) ;
+% :takes_middle(W, X, Y) -- EUODHILOS (2026-12-28): never (basic_window.esp)
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS (the coordinator protocol)
+:takes_middle(Window, X, Y) :- fail;
+
 
 % :putl(W, Line) -- Window M4, INTERPOLATED (body OURS) from window.md
 % §2.4 putl/2 and the census's pimfep_message_log dump_log/1 stop: a
@@ -753,6 +759,20 @@ attribute label_font := 0;
 % end, so its text is the one it was (until then every write went to the
 % end of the buffer).  After a user moved the cursor, output goes in where
 % the cursor is (OURS).
+%
+% THE LINE BEGUN, NOT ENDED (EUODHILOS, 2026-12-28; integration round 5,
+% 2026-12-29): TR-886 (1994, Figure 1 `SIMPOS II Version A20`) Figure 45
+% (folio 31) shows the answer on the prompt's own line, `>formula`, after
+% euod's `:putl(W,">"), :getl(W,Wff)` (DEF/def.esp:646-648; so the held
+% `:putl(W,"t?> "), :getl(W,A)`, RULED/ruled2.esp:40-42).  The cloud branch
+% had a putl/2 of its own for this under the switch line_first (a newline
+% always, then the line); the owner's rule since (docs/simpos/putl_order.md,
+% 2026-12-28: a newline, then the string, none on an empty window) gives the
+% same but on an empty window, so it is the one putl/2 below.  What stays
+% under line_first is getl/2's: Figure 45 has a blank line after each answer
+% and none after an empty answer, so an empty answer writes no newline
+% (line_ended/2 below; INFERENCE), and the line read may be rubbed out to its
+% start (rubbed/4).
 :putl(Window, Line) :-
         buffer(Window, B),
         line_broken(B),
@@ -789,7 +809,7 @@ attribute label_font := 0;
         line_typed(Window, B, From, 0),
         :current_position(B, P),
         :see_position(B, From, P - From, Line),
-        :insert_code(B, 10), :redisplay(B), :refresh(Window);
+        line_ended(P - From, B), :redisplay(B), :refresh(Window);
 
 % :gett(W, ^Term, Vi, ^Vo) -- kl1graph (IFS No.7, 2026-12-02).
 % INTERPOLATED (selector and arguments USAGE kl1graph screen.esp:340
@@ -1475,7 +1495,7 @@ line_key(Window, B, From, N, X) :- melt(Window!key_assigns, KeyAssigns),
         :refute(Window!interpreter!editor, M, {}),
         :redisplay(B),
         after_command(Window, B, From, N);
-line_key(Window, B, From, N, X) :- rubout(X), N > 0, !,
+line_key(Window, B, From, N, X) :- rubout(X), rubbed(Window, B, From, N), !,
         :current_position(B, P), :delete(B, P - 1, P), :redisplay(B),
         line_typed(Window, B, From, N - 1);
 line_key(Window, B, From, N, X) :- typable(X), !,
@@ -1485,6 +1505,16 @@ line_key(Window, B, From, N, _) :- line_typed(Window, B, From, N);
 
 rubout(8);
 rubout(127);
+
+% under line_first (putl/2) the line read may be rubbed out to its start, the
+% text put there for editing too: TR-886 folio 37 "the input window appears on
+% which the old expression is displayed.  We are supposed to modify the
+% expression"
+rubbed(_, _, _, N) :- N > 0, !;
+rubbed(_, B, From, _) :- #pmacs_window!line_first == on, :current_position(B, P), P > From;
+
+line_ended(0, _) :- #pmacs_window!line_first == on, !;
+line_ended(_, B) :- :insert_code(B, 10);
 
 assigned(L, _, _) :- unbound(L), !, fail;
 assigned([{X, M} | _], X, M) :- !;

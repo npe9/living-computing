@@ -55,7 +55,7 @@ Every number here has a PDF link in the held lists and is not on disk.
 
 | Report | Pages | What it covers | Evidence | Affects | Severity |
 |---|---|---|---|---|---|
-| **TM-078** IPSJ 29th convention, 37 papers (1984) | 74 | ICOT's and its contractors' papers of that convention. We list five 1984 SIMPOS papers of the 29th as NOT HELD: 4E-2 resources, 4E-6 windows, 4E-7 network, 4E-8 files, 4E-9 IPL. That they are inside is an **INFERENCE** from the title; its contents page was not found | LIST | network (S16, LIA-net), file system (S9), window system (S10), IPL | HIGH |
+| **TM-078** IPSJ 29th convention, 37 papers (1984) | 74 | ICOT's and its contractors' papers of that convention. We list five 1984 SIMPOS papers of the 29th as NOT HELD: 4E-2 resources, 4E-6 windows, 4E-7 network, 4E-8 files, 4E-9 IPL. That they are inside was an INFERENCE from the title. **CONFIRMED 2026-12-28 on the page images: all five are** (PDF p30-31, 38-45), with 4E-3 to 4E-5 (p32-37) and the system tracer (p46-47) | LIST | network (S16, LIA-net), file system (S9), window system (S10), IPL | HIGH |
 | **TM-090** IPSJ 30th convention (1985-01) | 75 | The series 「SIMPOSのプログラミング・システム」: overview, coordinator, window manipulator, editor, debugger/interpreter, library, compiler, error handling and help, kana-kanji conversion. Also PSI performance evaluation (1) and (2) | LIST, INDEX | S1-S6, S21, the kana-kanji input, E1 | HIGH |
 | **TM-756** LTB操作説明書 (1989-07) | **469** | The operating manual of the Language Tool Box. TM-755 (48 pp.) is its functional description | LIST | ICOTEXT's LAX and SAX (now OURS), KWIC, CIL | HIGH |
 | TR-362 LAX; TR-200 SAX; TR-367 and TM-556 SAX's debugging and development environment | 11, 16, 7, - | LAX: the dictionary's connection rules and format, and the sequential algorithm. TM-556: how SAX links to LAX and CIL | LIST, INDEX (TR-362, TM-556) | the ICOTEXT stand-ins of cloud/simpos-icotext | HIGH |
@@ -131,7 +131,7 @@ not searched for them in this pass.
 | Logic-device architecture design (datapath editor, pipeline simulator) | 11B | screens show SIMPOS's Pmacs |
 | Map retrieval by cooperating agents (blackboard) | 19A | not stated |
 | QR/ESP, qualitative reasoning (Tokyo University of Science); named once before, as a paper's platform | 19B | ESP |
-| LINUGA (TM-1051, INDEX) | - | not stated |
+| LINGUA (TM-1051; "LINUGA" in the INDEX is a misprint) | - | not stated |
 
 ## 4. Other sources
 

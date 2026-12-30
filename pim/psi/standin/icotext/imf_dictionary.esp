@@ -41,6 +41,9 @@ attribute dic, cat, id, sem, trie_len := 64,
         SurL = [Key|Rest], and(Key, Obj!trie_len-1, N),
         :dict_class(#laxobj##source_control, N, Dict), !,
         ( :entries(Dict, Key, L), !, pick(L, Rest, Entries) ; Entries = [] );
+% a character no class covers has no entries (a small dictionary: the
+% printed sample of TM-755 fills 12 of the 64; source.lax fills them all)
+:gets(_, _, _, []);
 
 % INFERENCE from: lex_inter.esp transfer/4.
 :get_catinf(_, No, Inf) :-

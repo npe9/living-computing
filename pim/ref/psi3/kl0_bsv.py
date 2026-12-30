@@ -574,7 +574,7 @@ def jmpf9_f():
 PINNED = {
     'check': (4775, 4775, 13984, 78, 0, 0, 14062, 0),
     'synth': (1142, 1142, 21843, 190, 0, 0, 22033, 0),
-    'simpos': (1, 77161, 371681, 0, 0, 0, 371693, 3476),  # putl newline first (2026-12-28): 77865 -> 77161, as kl0_count's 76513 -> 75815
+    'simpos': (1, 77210, 370610, 0, 0, 0, 370622, 3476),  # standard_input_file's parsing_op_pool (APRICOT/0, integration round 5, 2026-12-29): 77161 -> 77210, as kl0_count's 75815 -> 75858; putl newline first (2026-12-28): 77865 -> 77161
     'held': (530, 31433, 211549, 92, 0, 0, 211660, 0),
     'sweep': (1, 48821, 199492, 17390, 51, 64, 219742, 0),  # trail entries are addresses (2026-12-29): a unify_write no longer reads the cell's old word, so 635 harness stops (memory never written) run on; was 198119 words, 17389 stops, 686 harness, 218372 cycles
     'rest': (60, 2761, 23758, 14, 0, 28, 23772, 7379),

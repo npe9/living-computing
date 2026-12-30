@@ -173,7 +173,14 @@ MEASURED, new (`xxd`). The 256-byte header begins with three little-endian 32-bi
 - Modules are "separately compiled, partially linked and stored in flexible disks". Loading and
   **final linkage are done by the IPL on PSI itself**.
 - The IPL reference is Ueda, Tojo and Kurokawa, *IPL Scheme of SIMPOS*, IPSJ 29th conf. 4E-9, 1984,
-  in Japanese, **not held**.
+  in Japanese: **held since 2026-12-28**, TM-078 PDF p44-45. PRINTED there, for the PSI-I of 1984:
+  - the CSP looks in the flexible disk's directory (IBM format) for the booter's file `SYSIPL` and loads it;
+  - the file `IPLLIST` names the class files to load; `PATCHLST` names the patch class files, which
+    may be on another disk;
+  - a class file is a header, the code, and the indirect words, as pairs of an entry position and a value;
+  - the top two bits of a word's tag say what the loader does: 00 as it is, 10 relocate, 01 the position of an
+    entry in the indirect word table;
+  - after the kernel starts, the operator is asked whether to start the system tracer.
 
 **KNOWN, structure.** OVW lines 1047–1473: the kernel IPL has user, developer and system modes.
 

@@ -22,8 +22,10 @@ docs/simpos/subsystems/pmacs.md §9.2 row J / §9.6.
     `kbd` harness, a standard_io_window reading lines); the letters wait
     in the band (`>jinnkou_`, simpos.wmv@108-113), SPACE converts, the
     options in the band, a digit or RETURN gives the window the text as
-    typed keys; PF0 PF3 PF4 the kanji, hiragana and katakana conversion
-    (MANAGE_KEY, INFERENCE from IPSJ 36239 p6's list), in Pmacs too.
+    typed keys; PF0-PF6 the seven kinds of conversion of TM-090 PDF p72-73
+    (PF0 KANJI and PF1 TANGO PRINTED, the other keys INFERENCE), PF0-PF4 in
+    Pmacs too; what was chosen last comes first the next time (PRINTED,
+    ibid.; both share the dictionary's memory).
 (c) THE LABEL FONT (pmacs_window.esp set_label_font/2): a pmacs_window
     made with superior(S), as Utter's dialogue window (tour WIN.esp:76)
     and ICOTEXT's p_window (select_win.esp:67-74), hands the font to its
@@ -49,7 +51,7 @@ import test_pmacs as T  # noqa: E402
 import test_pmacs_kanji as KJ  # noqa: E402
 from test_pmacs_kanji import jis, CONV, PF10, RET  # noqa: E402
 
-PF0, PF1, PF3, PF4, PF7 = 0x8100, 0x8101, 0x8103, 0x8104, 0x8107
+PF0, PF1, PF2, PF3, PF4, PF5, PF6, PF7 = range(0x8100, 0x8108)
 SCREENS = KJ.SCREENS
 
 
@@ -213,16 +215,23 @@ class PmacsFollowups(KJ.PmacsKanji):
 
     # -- (b) MANAGE_KEY in Pmacs -------------------------------------------------
     def test_manage_keys_pmacs(self):
-        # PF3: the reading じんこう; PF4: ジンコウ; PF0 back to 人工; PF1
-        # beeps and the choice goes on (RETURN takes what is shown)
+        # PF3: the reading じんこう; PF4: ジンコウ; PF1 (TANGO, TM-090 PDF p73)
+        # the words again, from 人口 back to 人工; PF0 (KANJI) its one single
+        # kanji, 樒; none for とうきょう: it beeps and the choice goes on
         m, fr = self.kana('jinnkou', *CONV, PF3, RET)
         self.assertEqual(self.kstate(m)[:2], (jis('じんこう'), 4))
         m, fr = self.kana('jinnkou', *CONV, PF4, RET)
         self.assertEqual(self.kstate(m)[:2], (jis('ジンコウ'), 4))
-        m, fr = self.kana('jinnkou', *CONV, ' ', PF0, RET)
+        m, fr = self.kana('jinnkou', *CONV, ' ', PF1, RET)
         self.assertEqual(self.kstate(m)[:2], (jis('人工'), 2))
-        m, fr = self.kana('jinnkou', *CONV, PF1, ' ', RET)
-        self.assertEqual(self.kstate(m)[:2], (jis('人口'), 2))
+        m, fr = self.kana('jinnkou', *CONV, PF0, RET, 'toukyou', *CONV, PF0, RET)
+        self.assertEqual(self.kstate(m)[:2], (jis('樒東京'), 3))
+
+    def test_learning_pmacs(self):
+        # TM-090 PDF p73, last in, first out: 人口 chosen once is the first
+        # candidate the next time
+        m, fr = self.kana('jinnkou', *CONV, ' ', RET, 'jinnkou', *CONV, RET)
+        self.assertEqual(self.kstate(m)[0], jis('人口人口'))
 
     # -- (b) the keyboard handler -----------------------------------------------
     def test_handler_off_by_default(self):
@@ -259,6 +268,32 @@ class PmacsFollowups(KJ.PmacsKanji):
         self.assertEqual(self.kbd_lines(m), [jis('じんこうか')])
         m, fr = self.kbd(PF10, 'abc', PF7, 'a', RET, RET)
         self.assertEqual(self.kbd_lines(m), [jis('あ')])
+
+    def test_handler_kinds(self):
+        # TM-090 PDF p73 §4 and Fig. 2: a function key converts what is
+        # buffered.  PF0 KANJI: 山; PF1 TANGO: the first word, 耶麻; とうきょう
+        # is no single kanji (it beeps and the letters stay); PF2 a phrase,
+        # its particle kept
+        m, fr = self.kbd(PF10, 'yama', PF0, RET, 'yama', PF1, RET, 'toukyou', PF0, PF1, RET, RET)
+        self.assertEqual(self.kbd_lines(m), [jis('山耶麻東京')])
+        m, fr = self.kbd(PF10, 'sakurani', PF2, RET, 'sakura', PF4, RET, RET)
+        self.assertEqual(self.kbd_lines(m), [jis('桜にサクラ')])
+
+    def test_handler_codes(self):
+        # by row-cell code (PF5: 亜 is row 16 cell 1) and by JIS code (PF6:
+        # 3021), JIS X 0208; the digits are buffered, not given to the window
+        m, fr = self.kbd(PF10, '1601', PF5, RET, '3021', PF6, RET, '30', PF5, PF7, RET)
+        self.assertEqual(self.kbd_lines(m), [jis('亜亜')])
+
+    def test_handler_learning(self):
+        # last in, first out (TM-090 PDF p73): 人口, then 沈香, chosen (the digit
+        # takes it, so the RETURN after it ends the window's line): the next
+        # time 沈香, 人口, 人工; the reading is never moved up
+        m, fr = self.kbd(PF10, 'jinnkou', ' ', ' ', RET, 'jinnkou', ' ', '2', RET,
+                         'jinnkou', ' ', RET, 'jinnkou', ' ', ' ', RET, RET)
+        self.assertEqual(self.kbd_lines(m), [jis('人口沈香'), jis('沈香人口')])
+        m, fr = self.kbd(PF10, 'jinnkou', PF3, RET, 'jinnkou', ' ', RET, RET)
+        self.assertEqual(self.kbd_lines(m), [jis('じんこう人工')])
 
     def test_handler_other_key_and_off(self):
         # another key takes the option shown and is then typed (`.`); PF10

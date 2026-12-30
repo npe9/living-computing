@@ -71,6 +71,30 @@ sections before 2026-12-26's keep their history.
   get_lex_obj/3`: the SIMPOS classes of LAX and SAX are in no archive (the
   archive's BUGS, 1994-01-11, says IFS has LAX in CESP and SAX in Prolog).
 
+## What the LAX and SAX reports say (2026-12-28)
+
+TM-756 (the LTB 1.1 manual, 1989), TM-755, TR-362, TR-200, TR-367, TM-556, and ICOTEXT's authors' own TM-434 and
+TM-1163 were read against the parts below (docs/trtm_findings_2026-12-28.md has the pages).
+
+- **LAX on ICOT's own printed example: RUNS-MATCHES.** TM-755 prints a whole sample dictionary (PDF p.21) and LAX's
+  screen for くるまではとこをはこぶかね。 (PDF p.19). The dictionary, translated and run with the held interpreter, gives the
+  screen's graph, every word and every link (test_icotext_lax PrintedDictionary). Three words of the screen (と, 歯, 粉) are not in the
+  appendix and are added in the test.
+- **Corrected by it:** `laxsys##imf_dictionary` gets/4 failed for a character whose class of 64 is empty, which stopped the
+  analysis; now it has no entries. The translator refused an entry without a meaning part, which the manual allows.
+- `same`, read three ways by INFERENCE, is PRINTED (TM-756 PDF p.255).
+- **`sax_starter` is PRINTED** as SAX's start class (TM-756 PDF pp.340-341). Its result is a list of
+  `{syntax trees, the top node's arguments, delayed goals, scores}`, so ICOTEXT's `[Phrases, Relations]` are the top
+  node's two arguments. The stand-in had `{sentence, .., [], N}`; it now has that form. The tree inside is still OURS.
+- **The structure shown first is PRINTED**: a modifier goes to the nearest word it can modify (TM-434 PDF p.1, 3.2).
+- **Figs. 3.1 and 3.2 of TM-1163** (私がパンを食べる, 彼が来ないので会議を中止する): nodes, arcs, 原因理由 and 否定 match
+  (test_printed_semantic_graphs). Difference: the figure gives 中止する a subject X; source.lax has no frame for it.
+  Figs. 3.3 and 3.4 stop at LAX's select step here: one word is not in source.lax, 持てるだけ finds no path.
+- Of TR-362's 30 printed segmentations eight were tried. Three have every word in source.lax, and their phrases match (test_printed_segmentation).
+- LAX's dictionary set `lax##laxinf` get_lex_obj/3 is in none of these reports; it stays INFERENCE. SAX's algorithm is now
+  known (TR-200, TR-367: identifiers passed between the words, left corner, bottom up); `sax_starter`'s search is still
+  OURS, as the DCG grammar rdg_v23/v26_4 that SAX would run is not held.
+
 ## LAX and SAX (2026-12-26)
 
 The owner, 2026-12-26: "It's fine to add capabilities", and stand-ins
@@ -88,7 +112,7 @@ every step for a sentence.
 | `lax##laxinf` | get_lex_obj/3, get_sem_obj/3, lexs/3, sems/3 | INFERENCE from its seven callers; joins them to IFS 37's lexs/4, sems/5 |
 | `laxobj##select` | ICOTEXT's own my_select.esp | HELD |
 | `sax##lax_sax` conv/3 | the phrases' feature lists taken out | INFERENCE (both ends held) |
-| `sax##sax_starter` parse/4 | a left-to-right search under the printed conditions D1, D2, D4, D5 (IFS 44 DOC/rdg_gram_exp.tex) | OURS; not SAX's algorithm |
+| `sax##sax_starter` parse/4 (class, result form PRINTED since 2026-12-28) | a left-to-right search under the printed conditions D1, D2, D4, D5 (IFS 44 DOC/rdg_gram_exp.tex) | OURS; not SAX's algorithm |
 | `saxobj##rdg_v26_4` | the printed table of ranks over ICOTEXT's features | OURS; which phrase may depend on which. The case check and frame filling are the held `saxobj##check_gr_sem` |
 
 So LAX here is ICOT's program on ICOT's dictionary; the syntax between it
@@ -456,8 +480,12 @@ together; TIMEOUT: the session waits for ever.
 
 `tools/injections/icotext_lax.json`, 2026-12-26: the LAX/SAX part and the
 stand-in rules of "LAX and SAX", 24 injections, all caught; the observed
-sets are in the file. 2026-12-29: four more for the manual's tests ("The LTB 1.1 manual"
-below), all caught.
+sets are in the file. 2026-12-28: seven more, from the LAX and SAX reports
+(31). 2026-12-29: four more for the manual's tests ("The LTB 1.1 manual"
+below), all caught. 2026-12-29, integration round 5: the two tables are
+joined, 35 injections, all caught on the merged tree, each `expect` the
+observed set. The cloud's `result_vector_unprinted` now plants against
+the vector of p.341 that `test_parse_out_vector` pins, `{[sentence, [Root]], ..}`.
 
 ## The LTB 1.1 manual (2026-12-29)
 

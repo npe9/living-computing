@@ -11,6 +11,9 @@ The oracles, none of them made here:
   - rdg_gram_exp.tex (IFS 44, PRINTED): the output [[SYN...], [REL...]]
     and the example 私が 食べた, whose frames get the number of 私が;
   - Fig. 4.1 (doc/ipsj-nl-paper, its caption) is the same sentence's;
+  - TM-755 (PRINTED): LAX's sample dictionary (PDF p.21) and the pretty
+    printer's screen for くるまではとこをはこぶかね。 (PDF p.19), word for word;
+  - TR-362 appendix 1 (PRINTED): the phrases of three texts.
   - TM-756, the LTB 1.1 manual (1989; docs/simpos/ltb_lax_sax.md), READ on
     the page images: the digits "123" and the left set's order (PDF
     pp. 256-257, RUNS-MATCHES PRINTED, on a dictionary of those entries
@@ -194,6 +197,130 @@ class Oracles(unittest.TestCase):
         self.assertNotIn('sax_out', r)
 
 
+    def test_printed_result_vector(self):
+        # TM-756 PDF p.341 (SAX volume, folio 51): a result is {trees, the top
+        # node's arguments, delayed goals, scores}, the 1st, 2nd and 4th lists
+        # with members; a tree is a list from its node (folio 55).  Slot 1 is
+        # one tree [node, Subtrees], as the execution window lists it (TM-756
+        # SAX ch. 2, docs/simpos/ltb_lax_sax.md; round 5 took that reading,
+        # test_parse_out_vector, over this test's earlier list of trees)
+        for s in (S1, '彼はパンを食べたので会社を休んだ。'):
+            out = analysed(s)['sax_out']
+            self.assertGreater(len(out), 0)
+            for trees, arguments, delayed, scores in out:
+                self.assertEqual(trees[0], 'sentence')
+                self.assertIsInstance(trees[1], list)
+                self.assertEqual(len(arguments), 2)
+                self.assertIsInstance(delayed, list)
+                self.assertEqual(scores, [0])
+
+    def test_printed_ambiguity(self):
+        # TM-755 PDF pp.18-19 (folios 16-17): 食べていく。 has two readings,
+        # one word or 食べて and いく (there 食・べ, here one morpheme 食べ)
+        places = analysed('食べていく。')['lexr']
+        first = {tuple(x[0] for x in r[0]): r[2] for r in places[1]}
+        self.assertEqual(first[('食べ', 'て')], 4)          # goes on at い
+        self.assertIn(['い', 'く', '。'], [[x[0] for x in r[0]] for r in places[4]])
+        self.assertTrue(any(k[0] == '食べ' and k[-1] == '。' for k in first), first.keys())
+
+
+# TM-755 PDF p.21 (folio 20), appendix A, "Sample morphological dictionary
+# for LAX", its definitions.  Three entries are added at ADDED: と as a case
+# particle, 歯 and 粉, which the screen of p.19 shows and the appendix lacks.
+SAMPLE = """
+conn_matrix([連接,句読点]).
+classes(1).
+begin(spec).
+begin(名詞).
+くるま(車) :: end([文節]) && [ end([文節]), 連接([格助詞]), 句読点([読点,句点]) ].
+はとこ(鳩子) :: same.
+かね(金) :: same.
+は(葉) :: same.
+こ(子) :: same.
+とこ(床) :: same.
+%s end(名詞).
+begin(格助詞).
+が :: 連接([格助詞]) && [ end([文節]), 句読点([読点,句点]) ].
+で :: same.
+を :: same.
+に :: same.
+%s end(格助詞).
+begin(動詞).
+はこぶ(運ぶ) :: end([文節]) && [ end([文節]), 連接([終助詞,副用助詞]), 句読点([読点,句点]) ].
+くる(繰る) :: same.
+くる(来る) :: same.
+end(動詞).
+begin(副用助詞).
+まで :: 連接([副用助詞]) && [ end([文節]), 句読点([読点,句点]) ].
+end(副用助詞).
+begin(句読点).
+。 :: 句読点([句点]) && [ end([文末]) ].
+、 :: 句読点([読点]) && [ end([文節]) ].
+end(句読点).
+begin(終助詞).
+かね :: 連接([終助詞]) && [ end([文節]), 句読点([句点]) ].
+end(終助詞).
+end(spec).
+"""
+ADDED = ('は(歯) :: same.\nこ(粉) :: same.\n', 'と :: same.\n')
+
+
+class PrintedDictionary(unittest.TestCase):
+    """LAX (the held interpreter, the translator and dictionary object OURS)
+    on ICOT's printed sample dictionary, against ICOT's printed screen."""
+
+    @staticmethod
+    def words(added):
+        """{(place, word, next place)} of くるまではとこをはこぶかね。, a
+        word's morphemes joined by ・ as the screen has them; 。 left off (the
+        screen draws it as the end)"""
+        import espc
+        import kl0 as K
+        held = L.templates()
+        counts = L.translate.counts                     # source.lax's, for test_translation
+        texts = L.translate(SAMPLE % added)
+        L.translate.counts = counts
+        L._PARTS = dict(held, dictionary=[t for x in texts for t in L.compile_text(x, 'SAMPLE')])
+        try:
+            m = L.machine()
+        finally:
+            L._PARTS = held
+        c, d, v = K.ClassRef('laxsys##imf_dictionary'), K.Var(), K.Var()
+        for _ in m.solve_send(c, 'open', [d, K.Str('source'), c]):
+            break
+        c = K.ClassRef('laxsys##lex_interpreter')
+        for _ in m.solve_send(c, 'lexs', [K.Str(espc.jis_text('くるまではとこをはこぶかね。')), v, K.deref(d), c]):
+            break
+        return {(i, '・'.join(x[0] for x in r[0] if x[0] != '。'), r[2])
+                for i, place in enumerate(plain(v)) for r in (place or [])}
+
+    def test_printed_screen(self):
+        # TM-755 PDF p.19 (folio 18), screen 2, the pretty printer's graph
+        got = self.words(ADDED)
+        self.assertEqual({w for w in got if w[0] < 5},
+                         {(1, '車・で', 5), (1, '来る・まで', 5), (1, '繰る・まで', 5)})
+        self.assertEqual({w for w in got if 5 <= w[0] < 9},
+                         {(5, '鳩子・を', 9), (5, '歯・と', 7), (5, '葉・と', 7), (5, '歯', 6), (5, '葉', 6),
+                          (6, '床・を', 9), (7, '子・を', 9), (7, '粉・を', 9)})
+        self.assertEqual({w[:2] for w in got if w[0] >= 9},
+                         {(9, '運ぶ・かね'), (9, '運ぶ'), (12, '金')})
+
+    def test_printed_dictionary_alone(self):
+        # the appendix as printed: no と particle, so 葉 goes on only by 床
+        got = self.words(('', ''))
+        self.assertEqual({w for w in got if 5 <= w[0] < 9}, {(5, '鳩子・を', 9), (5, '葉', 6), (6, '床・を', 9)})
+
+    def test_same_three_ways(self):
+        # TM-756 PDF p.255 (LAX volume, folio 109), the three uses of same
+        text = ('begin(spec).\nbegin(n).\na :: e([x]) && [e([y])] $$ [[in(A)],p(A)].\nb :: same.\n'
+                'c :: e([z]) && [e([w])] $$ same.\nd :: same $$ [[in(B)],q(B)].\n'
+                'f :: e([v]) && [e([u])].\nend(n).\nend(spec).\n')
+        self.assertEqual([(e[1],) + e[3:] for e in L.items(text)], [
+            ('a', 'e([x])', '[e([y])]', '[[in(A)],p(A)]'), ('b', 'e([x])', '[e([y])]', '[[in(A)],p(A)]'),
+            ('c', 'e([z])', '[e([w])]', '[[in(A)],p(A)]'), ('d', 'e([z])', '[e([w])]', '[[in(B)],q(B)]'),
+            ('f', 'e([v])', '[e([u])]', None)])
+
+
 TOY = """
 use_package(ict4).
 class toy_grammar has
@@ -343,6 +470,52 @@ class Sentences(unittest.TestCase):
         self.assertEqual(arcs('私がパンを食べたので彼がケーキを食べた。'),
                          [((1, 3, 'obj_rel'), (2, 3, 'obj_rel'), (3, 6, 'rel_rel'),
                            (4, 6, 'obj_rel'), (5, 6, 'obj_rel'))])
+
+    def test_printed_segmentation(self):
+        # TR-362 PDF pp.9-10 (folios 8-9), appendix 1, texts 13, 14 and 17: the
+        # three of the eight tried whose words source.lax all has.  Compared:
+        # the phrases, with the comma joined to the one before and the
+        # auxiliary いる / みる joined to its verb, as source.lax has them (the 1988
+        # dictionary cut there; those places are underlined as ambiguous)
+        for text in ('森と/いう/環境を/例に/とって-みよう。', '森には、/いろいろな/動物が/住んで-いる。',
+                     '森の/植物は、/動物たちに/食物を/提供して-いる。'):
+            want = text.replace('-', '').split('/')
+            places = analysed(text.replace('-', '').replace('/', ''))['lexr']
+            self.assertNotIn('未登録語', str(places))
+            ends = [sum(map(len, want[:k + 1])) + 1 for k in range(len(want))]
+            at, got = 1, []
+            for end in ends:                            # a chain of words ends at each printed end
+                seen, todo = set(), {at}
+                while todo:
+                    i = todo.pop()
+                    seen.add(i)
+                    todo |= {len(places) - 1 if r[2] is None else r[2] for r in (places[i] or [])
+                             if i < end} - seen
+                got.append(end in seen or end == ends[-1] and len(places) - 1 in seen)
+                at = end
+            self.assertEqual(got, [True] * len(want), text)
+
+    def test_printed_semantic_graphs(self):
+        # TM-1163 PDF p.3 (folio 2), figs. 3.1 and 3.2, by ICOTEXT's authors:
+        # the graphs of these two sentences.  Fig. 3.2 has a node X more, the
+        # subject of 中止する, which source.lax gives no case frame for
+        r = analysed('私がパンを食べる。')
+        self.assertEqual([n[1] for n in r['nodes']], ['私', 'パン', '食べる'])
+        self.assertEqual([(k[0], a[0][1], a[1]) for k in r['kakari'] for a in k[1]], [(1, 'が', 3), (2, 'を', 3)])
+        r = analysed('彼が来ないので会議を中止する。')
+        self.assertEqual([n[1] for n in r['nodes']], ['彼', '来る', '会議', '中止する'])
+        self.assertEqual([(k[0], a[0][1], a[1]) for k in r['kakari'] for a in k[1]],
+                         [(1, 'が', 2), (2, 'ので', 4), (3, 'を', 4)])
+        self.assertIn('原因理由', r['kakari'][1][1][0][0][2])   # the arc's name in the figure
+        self.assertEqual([(x[1], x[2]) for x in r['style']], [('否定', 2)])     # and 来る's 否定
+
+    def test_printed_nearest_first(self):
+        # TM-434 PDF p.1 (folio 7) 3.2: a modifier goes to the nearest word it
+        # can modify, and that structure is the one shown (kkr_data_make.esp
+        # shows the last): the others have no shorter arcs in sum
+        for s in ('彼はパンを食べたので会社を休んだ。', '彼は本とか鉛筆を買った。', '彼が食べたようなケーキを食べた。'):
+            total = [sum(b - a for a, b, _ in x) for x in arcs(s)]
+            self.assertEqual(total[-1], min(total), (s, total))
 
     def test_topic_may_depend_twice(self):
         # D5 (PRINTED): は may modify both verbs
