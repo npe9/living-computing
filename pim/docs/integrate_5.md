@@ -27,7 +27,9 @@ three commits. The other 17 land here:
 | `4ddf39cc5` | ref/psinative: the lexer's `::(` in the native engine too |
 
 After the merge: `e8f71fb5f` (GRAPE re-pin, 6A screens, the TR/TM docs
-reconciled) and the commit that adds this page (euod injection table).
+reconciled), `5a8a9bf0f` (this page), `16ca7ac06` (euod injection table
+re-observed, two duplicate mechanisms dropped), `ad35ce4f5` (kl0_count and
+psi3 lockstep re-pinned) and the commit that fills in the verification.
 
 ## EUODHILOS was done twice
 
@@ -48,7 +50,7 @@ as follows:
 | superior window | `as_mouse_input` among the natures | `read_click_with_position/5` of its own | master's. The nature supplies both methods |
 | putl/2 | owner's rule: a newline, then the string, none on an empty window | `line_first`: always a newline | the owner's. The `line_first` putl/2 clause was dropped; its getl/2 parts stay (no newline after an empty answer; rub-out to the line's start) |
 | `F(X)` key | `two_three_tree._one_key` (strings in a structure by their text) | (absent) | master's. With it the `types` route is asked for no place holder or template: the menu TEMPLATE comes at once, as in 6A's `intu_type`. The route was changed so (question 4) |
-| middle button | ADDITIONS: the sheet owns `m`/`mm` (`own_middle`) | the switch `middle_button` (TR-886 folios 18, 47) | both kept, and they agree (question 3) |
+| middle button | ADDITIONS: the sheet owns `m`/`mm` (`own_middle`); a disable_abort_key/disable_help_key model loop | the switch `middle_button` (TR-886 folios 18, 47); the keys in basic_window.esp | the cloud's. Master's two were duplicates, shown by their injections going uncaught, and were dropped with those injections (question 3) |
 
 `test_euod.py` now runs 47 tests over 15 routes, four at a time
 (`GROUPS`). Starting all 15 at once would not finish inside `LIMIT` on a
@@ -61,7 +63,7 @@ busy machine.
 | `psi/test_grape.py` DOTS | the cloud's counts, except `same_yes`: 148355 → 149666 (+1311), the same move master's putl re-pin made (148299 → 149610) |
 | `psi/test_euod.py` `test_figure_45_test_window` | under the owner's putl rule the first prompt is on the window's first line, with no blank above it. The region starts a line higher and `>?` (the prompt and the cursor) is its last line (question 1) |
 | `tools/injections/icotext_lax.json` | master's observed set. It was not re-run here, because another agent owns ICOTEXT (question 5) |
-| `tools/injections/euod.json` | the union by name, 76 entries. Where only the cloud's patch still applied it was taken (6). The cloud's `user_font_row_refused` and `calculator_clicks_not_read` were dropped, because their code was dropped. Re-observed, below |
+| `tools/injections/euod.json` | the union by name, 76 entries, then 74 (two duplicates dropped, question 3). Where only the cloud's patch still applied it was taken (6). The cloud's `user_font_row_refused` and `calculator_clicks_not_read` were dropped, because their code was dropped. Re-observed, below |
 | `ref/psinative/loading.py` | `esplex.py` pin recomputed after rebuilding with both ports (`compile.rs` `PUA_USER`, `esp.rs` `::(`); `espc.py` unchanged |
 | `docs/run_everything_plan.md` E:euod | the cloud's text plus master's 6A clause |
 | `docs/gaps.md`, `docs/simpos/standin_audit.tsv` | regenerated (`gaps.py --write`, 759 rows) |
@@ -81,7 +83,39 @@ putl rule.
 
 ## Verification
 
-VERIFICATION_PLACEHOLDER
+Every check below ran in this worktree. Logs are in `~/pim-suites/round5/`,
+outside the repository.
+
+- **Full suite: PASS (21 expected FAIL lines)**, `tools/suite_verdict.py`
+  on `combined.log`. The suite ran in two parts. Part 1 (`suite.log`, on
+  `16ca7ac06`) stopped (`set -eu`) at `FAIL kl0_count`: our recreated SIMPOS
+  went from 75815 to 75858 instructions. A bisect over the merge's stand-in
+  changes puts the whole move in one file, `standard_input_file.esp`: the
+  cloud's `parsing_op_pool` slot for APRICOT/0 (TM-676). So it is expected,
+  and the pin was moved (below). Part 2 (`suite_part2.log`, on `ad35ce4f5`)
+  is `run_tests.sh` from line 82, kl0_count onward, and ends
+  `=== pim suite: PASS ===`. `combined.log` is part 1's first 4533 lines
+  (up to the F6 checks before kl0_count) followed by part 2. Nothing in
+  the suite's code changed between the two parts except the two pins.
+- `tools/quick_checks.sh`: PASS (144 checks). `tools/state.py --check`,
+  `tools/run_everything.py --check` (411 rows) and `tools/gaps.py --check`:
+  PASS.
+- `psi/test_euod.py`: 47 tests OK. The 23 test files the merge touched
+  (APRICOT, CIL, Edips, fuzclust, GOG, GRAPE, ICOTEXT LAX, PAPYRUS, PMACS,
+  the system tracer, CSP, espc, CAL, `ref/pdss/test_mllb`,
+  `ref/psinative/test_psinative` among them) exit 0.
+- euod injections: 74, all caught, and every `expect` equals the observed
+  set (`psi/readme/euod.md` "Injections").
+
+Re-pins, each with its cause:
+
+| Pin | Was | Now | Why |
+|---|---|---|---|
+| `ref/psi3/kl0_count.py` simpos | 75815 instructions, 360764 held words, 1274 steps, new 88 | 75858, 359672, 1279, new 89 | APRICOT/0's `parsing_op_pool` slot (bisected to `standard_input_file.esp`) |
+| `ref/psi3/kl0_bsv.py` simpos lockstep | 77161 | 77210 | the same slot, on the Bluespec PSI-III |
+| `psi/test_grape.py` `same_yes` | 148355 | 149666 | putl newline-first (as master's own re-pin) |
+| `psi/test_euod.py` figure 45, `test_one`, hoare layout | the cloud's | re-measured on the merged tree | putl newline-first (figure 45, question 1) and the TR-886 layout with the 6A keep_margins origin (`test_one`, hoare) |
+| `ref/psinative/loading.py` `esplex.py` | the cloud's | rebuilt with both ports | the lexer's `::(` |
 
 ## Owner questions
 
@@ -93,11 +127,13 @@ VERIFICATION_PLACEHOLDER
 2. **The OURS calculator item.** `login_com_text(calculator=)` and
    `CALC_ITEM` are no longer used, since TR-886 gives the real way in.
    RECOMMENDED: delete them in the next EUODHILOS step.
-3. **Two ways to the middle button.** Master's `own_middle` ADDITION (the
-   sheet owns `m`/`mm`) and the cloud's `middle_button` switch both deliver
-   the click. RECOMMENDED: keep the switch, which cites TR-886, and drop the
-   ADDITION once its injection (`middle_button_not_owned`) is rewritten to
-   plant against the switch.
+3. **Two ways to the middle button (settled here).** Master's `own_middle`
+   ADDITION and its abort/help-key model loop duplicated the cloud's
+   `middle_button` switch and basic_window.esp's keys: their injections
+   (`middle_button_not_owned`, `abort_key_model_missing`) went uncaught on
+   the merged tree. Both were dropped, together with their injections.
+   RECOMMENDED: nothing more to do. If the owner prefers master's
+   mechanism, reverting `16ca7ac06`'s euod.py hunk restores it.
 4. **The place-holder dialogue.** With master's `_one_key` (an INFERENCE from
    the held `add_sub/5` / `get_substed/3`), applying `^-I` asks nothing
    before the menu TEMPLATE. The cloud's route had typed a place holder and

@@ -510,7 +510,22 @@ FGCS'88 6A (2026-12-27): euod_36_intu_type_proof, 37_wff_tree,
 
 ## Injections
 
-INJECTIONS_PLACEHOLDER
+**Integration round 5 (2026-12-29), OBSERVED:** the table is the union of
+master's (FGCS'88 demo 6A routes) and the cloud's (TR-886 top level). The
+cloud's `calculator_clicks_not_read` and `user_font_row_refused` went with
+the code the merge dropped (the OURS calculator item, the USER_ROW regex).
+The first run on the merged tree ran 76: 73 caught, 3 not. Two of the three
+planted against duplicate mechanisms whose twin still delivered the
+behaviour: master's `own_middle` ADDITION (the cloud's `middle_button`
+switch, TR-886 folios 18 and 47, delivers `m`/`mm`) and master's
+disable_abort_key/disable_help_key model loop (basic_window.esp holds them).
+Those two mechanisms and their injections (`middle_button_not_owned`,
+`abort_key_model_missing`) were removed. The third, `abort_key_selector_missing`,
+is caught once the loop is gone. A re-run of the changed rows
+(`~/pim-suites/round5/euod_inject.log`, `euod_inject2.log`) leaves **74
+injections, all caught**, and every `expect` set in
+`tools/injections/euod.json` equals the observed failed set (checked row by
+row against both logs). The earlier history follows.
 
 `python3 tools/inject_run.py tools/injections/euod.json`: **46
 injections, all caught** (OBSERVED 2026-12-27, the whole table re-run on
