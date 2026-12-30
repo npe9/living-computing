@@ -233,7 +233,7 @@ its start) until one differs. The control (`none`) is equal on all 52.
 | `cu_stack_garbage` | write_stack's line stores back all four words (the hardware's line, the other words the array's old contents) | caught, stretch 0, by the cell compare only: 16 cells at instruction 100,000; no register or stop differs |
 | `cu_timing_only` | a block load of 2 cycles | not caught by the stretches (they compare values); caught by `bsv/run_pu_machine.sh`'s pinned counts (`f5_machine.CU_BOUNDED`: busy and Bluesim cycles differ) |
 | `cu_i_stale_kept` | a D write leaves the I line | NOT caught on the 52, nor with `--whole` on all 230: no D write met an I line in the whole boot (count `i_dropped_by_d` 0) |
-| `cu_i_stale` | an I refill from main memory only, not through the D-cache | NOT caught on the 52, nor with `--whole` on all 230: no I refill took a word from a dirty D line that differed from memory in the whole boot (count 0) |
+| `cu_i_stale` (since 2026-12-29 the model; its reverse is `cu_i_through_d`, "clear_D_Cache") | an I refill from main memory only, not through the D-cache | NOT caught on the 52, nor with `--whole` on all 230: no I refill took a word from a dirty D line that differed from memory in the whole boot (count 0) |
 | `cu_stack_part_off` | a read of a write_stack line's unwritten word gets the array's old word, no block load | NOT caught on the 52, nor with `--whole` on all 230 stretches of the boot to the stop: the boot's reads of such a word (1,436 to 200,000,000) change no register, stop, or cell at a checkpoint |
 
 ### The Harvard step's injections (2026-12-25)
@@ -333,8 +333,12 @@ words at 1edd / 1ede. Their MAR2 runs from e00156b1 to e0016395 in
 steps of 4, one per 4-word line of the module's code: count for count what
 the CU served. The stretch takes 1,259,491 Bluesim cycles, against
 1,259,319 on master 3c0b56507 (+172: the 15 store-backs, partly hidden). Its
-I misses are equal (3,745). The bounded check's first stretch (0-10,000)
-issues no misc command, and its pins are unchanged.
+I misses are equal (3,745). The bounded check's two stretches (0-10,000 and
+200,200,000 to the stop) issue no misc command: every `CU_BOUNDED` pin is
+unchanged (suite on 99fcd9ea7, 2026-12-30, PASS), so nothing was re-pinned.
+The whole counted boot was not re-run: its cycles differ from the pinned
+run by the new_module stretch's +172 only if nothing else issues a misc
+command, which the 230 pieces did not check.
 
 Count 18 was 0 over the whole boot before this step too: the bench's flush
 before each event writes every dirty line back, and only 15 of the module's
