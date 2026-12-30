@@ -128,6 +128,12 @@ INJECT = {
 # change no register, stop or checkpoint cell (all three: 230 stretches equal with --whole,
 # 2026-12-22; f5_cu.md "Injections")
 UNCAUGHT = {'fama3_row_off', 'cu_timing_only', 'cu_i_stale_kept', 'cu_i_through_d', 'cu_stack_part_off',
+            # F5 clear_D_Cache (f5_cu.md "clear_D_Cache"): the clear off, 52 stretches equal
+            # (2026-12-30): the boot's new_module (stretch 800,000) leaves 15 of its 826 lines
+            # dirty and the I-cache refills none of them before a flush writes them back; the
+            # directed test bsv/run_cu_clear.sh catches it.  cu_clear_no_wb IS caught there
+            # (58 cells lost)
+            'cu_clear_off',
             # F5 pipeline: no E write met a cell D had read ahead, on the 52 stretches
             # (f5_pipeline.md "Injections")
             'pipe_d_snoop_off',

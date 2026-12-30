@@ -321,7 +321,36 @@ Injections into a private copy of `PimKl1Cu.bsv` (`bsv/run_cu_clear.sh
 | `cu_clear_no_wb` | the line dropped, not written back | caught, 6 FAIL: A's main-memory word, A's 4 fetches (old words), A's D read (the old word). Count 18 does not see it: the dirty line is gone before the fetch |
 | `cu_i_through_d` | the I refill through the D-cache (the model before this step) | caught, 4 FAIL: B's 4 fetches get the new words |
 
-**On the boot** (MACHINE_RESULTS)
+**On the boot.** The boot's one new_module is in the stretch 800,000-900,000
+(`f5_machine.piece` from the checkpoint, the caches empty at its start,
+2026-12-30): equal to ref/pu (the whole state, every cell). The CU counted 1
+set_misc_command and 826 clear_D_Cache, 15 of which wrote a dirty line back,
+none with an MCR code not modelled, and 0 stale I-refill words (count 18). A
+traced run of the same 100,000 instructions (663,871 microinstructions,
+every record equal) gives ref/pu's side: 1ed6 XR = 0ce5 (the code length
+less one), 1edb MDR2 = 339, 1edc's MDR1 = {00, 2}, and 826 execute_misc_write
+words at 1edd / 1ede. Their MAR2 runs from e00156b1 to e0016395 in
+steps of 4, one per 4-word line of the module's code: count for count what
+the CU served. The stretch takes 1,259,491 Bluesim cycles, against
+1,259,319 on master 3c0b56507 (+172: the 15 store-backs, partly hidden). Its
+I misses are equal (3,745). The bounded check's first stretch (0-10,000)
+issues no misc command, and its pins are unchanged.
+
+Count 18 was 0 over the whole boot before this step too: the bench's flush
+before each event writes every dirty line back, and only 15 of the module's
+826 lines were still dirty at the clear. So on the boot count 18 is a
+must-stay-0 check, and the directed test is what discriminates.
+Injections on the boot (`F5_INJECT_LIFE=1200 pypy3 ref/pu/f5_inject.py --jobs 3
+split_r_any_answer split_s_takes_late none cu_clear_off cu_clear_no_wb
+cu_i_through_d misc_nop_off`, 2026-12-30, on the suite's checkpoint set):
+
+| Injection | Observed |
+|---|---|
+| `cu_clear_no_wb` | caught, stretch 800,000: 58 memory cells differ, the first e0016395 (the dirty lines' new code lost: the write-back is needed for main memory, not only for the I-cache) |
+| `cu_clear_off` | NOT caught, 52 stretches equal; now in `UNCAUGHT` (the reason above; the directed test catches it) |
+| `cu_i_through_d` | NOT caught, 52 stretches equal, as `cu_i_stale` was the other way round (`UNCAUGHT`) |
+| `misc_nop_off` | caught, stretch 800,000: the stop at 1edc (bits #70, CCF 0e not modelled) |
+| `split_s_takes_late`, `split_r_any_answer`, `none` | as before: caught by the pins in stretch 0 (Bluesim 419,420 -> 419,787), caught in stretch 200,100,000, 52 equal |
 
 ## Open
 
