@@ -723,8 +723,8 @@ class Units(unittest.TestCase):
 
     def test_espc_meta_key_and_newline(self):
         import espc
-        self.assertEqual(espc.key_constant('meta', ('str', '<')), ('int', 0x8300 + ord('<')))
-        self.assertEqual(espc.key_constant('keypad', ('str', '1')), ('int', 0x8200 + ord('1')))
+        self.assertEqual(espc.key_constant('meta', ('str', '<')), ('int', 0x80 | ord('<')))
+        self.assertEqual(espc.key_constant('keypad', ('str', '1')), ('int', 0xB1))
         self.assertEqual(espc.jis_code('\n'), 10)
 
     def test_reader_quoted_class_head(self):

@@ -33,7 +33,17 @@ taken as version 1 (so a file copied into ROOT/sys/user/pmpsi by hand is
 served).  write_open makes the next version (one more than any version
 held, deleted ones included); read_open of `name.type` gives the newest,
 of `name.type.N` that version.  append_open appends to the newest (or
-makes version 1).  A directory is listed by its name alone (no period,
+makes version 1).  PRINTED for PIMOS-1 (2026-12-30): TM-503 (1988) PDF
+p.65 (folio 64) Table 6.1, #pimos_binary_file's write / append open, read
+on the page image: with no version given, write makes version + 1 (also
+when the newest is deleted), append opens the newest non-deleted version
+at its end, and a name not held gets version 1 either way.  The table's
+explicit-version rows (write: make that version, emptied; append: open it
+at its end if held, else make it) are NOT followed here: an explicit
+version on write_open / append_open is dropped and the rules above apply
+(OURS).  The held 3.x handler (docs/fep_services.md 202 write_open,
+make_only/3) is the oracle for this machine, and no held caller is known
+to give a version; listed in docs/deep_sweep_phase2_followup_2026-12-30.md.  A directory is listed by its name alone (no period,
 or one), which pathname.kl1 reads as a directory.
 
 The contents.  PIMOS sends 16-bit JIS bytes (file_dvcb.kl1 259-262,

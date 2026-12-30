@@ -860,15 +860,17 @@ fn inserted_clauses(bank: &Bank) -> Q<(Vec<ClauseD>, Vec<ClauseD>)> {
 }
 
 // ---------------------------------------------------------------- classify
+// The key codes: TM-388 (ESP Guide, 1987) App. E pp.160-162, PRINTED
+// (psi/espc.py key_constant has the table and its labels; key#etx is OURS).
 const KEYS: [(&str, i128); 14] = [
-    ("bell", 7), ("bs", 8), ("tab", 9), ("lf", 10), ("cr", 13), ("esc", 27), ("del", 127), ("up", 0x8001),
-    ("down", 0x8002), ("left", 0x8003), ("right", 0x8004), ("abort", 0x8005), ("help", 0x8006), ("enter", 0x8007),
+    ("bell", 0x07), ("bs", 0x08), ("tab", 0x09), ("lf", 0x0A), ("cr", 0x0D), ("esc", 0x1B), ("del", 0x7F),
+    ("help", 0x88), ("abort", 0x89), ("up", 0x8F), ("down", 0x90), ("left", 0x91), ("right", 0x92), ("enter", 0xFF),
 ];
-fn modified(f: &str) -> i128 {
+// meta#"c" and keypad#"c" = ASCII | 80, control_meta#"c" = (ASCII & 1F) | 80
+fn modified(f: &str, c: i128) -> i128 {
     match f {
-        "keypad" => 0x8200,
-        "meta" => 0x8300,
-        _ => 0x8400,
+        "control_meta" => (c & 0x1f) | 0x80,
+        _ => c | 0x80,
     }
 }
 fn key_constant(family: Option<&S>, b: &Node) -> Q<Option<V>> {
@@ -883,7 +885,7 @@ fn key_constant(family: Option<&S>, b: &Node) -> Q<Option<V>> {
         ("key", Some("etx"), _) => Some(V::Int(3)),
         ("key", Some(n), _) => KEYS.iter().find(|k| k.0 == n).map(|k| V::Int(k.1)),
         ("pf", ..) => match &b.n {
-            N::Num(s) => Some(int_text(s)?).filter(|n| (0..=18).contains(n)).map(|n| V::Int(0x8100 + n as i128)),
+            N::Num(s) => Some(int_text(s)?).filter(|n| (0..=18).contains(n)).map(|n| V::Int(0x80 + n as i128)),
             _ => None,
         },
         ("control", _, Some(c)) => {
@@ -893,13 +895,10 @@ fn key_constant(family: Option<&S>, b: &Node) -> Q<Option<V>> {
             let u = c.to_ascii_uppercase() as i128;
             (0x40..=0x5f).contains(&u).then_some(V::Int(u & 0x1f))
         }
-        (f @ ("keypad" | "meta" | "control_meta"), _, Some(c)) if (c as u32) < 0x80 => {
-            Some(V::Int(modified(f) + c as i128))
+        (f @ ("keypad" | "meta" | "control_meta"), _, Some(c)) if (c as u32) >= 0x20 && (c as u32) < 0x7f => {
+            Some(V::Int(modified(f, c as i128)))
         }
-        (f @ ("keypad" | "meta" | "control_meta"), Some(n), _) => {
-            let code = if n == "etx" { Some(3) } else { KEYS.iter().find(|k| k.0 == n).map(|k| k.1) };
-            code.filter(|c| *c < 0x80).map(|c| V::Int(modified(f) + c))
-        }
+        ("meta", Some(n), _) => KEYS.iter().find(|k| k.0 == n).map(|k| V::Int(k.1 | 0x80)),
         _ => None,
     })
 }

@@ -316,7 +316,7 @@ do(I, M) :- :command_failed(I!editor, M);
 
 % a character: a JIS code (window.md §1.2: 16-bit JIS, ASCII-range text as
 % 16#23xx) or a printing ASCII code (OURS); not a control, DEL or a named
-% key (psi/espc.py KEY_CODES, 16#8001..)
+% key (psi/espc.py KEY_CODES, TM-388 App. E: 16#88..16#92, 16#FF)
 printable(X) :- integer(X), X >= 32, X < 127, !;
 printable(X) :- integer(X), X >= 16#"2121", X =< 16#"7E7E";
 

@@ -194,32 +194,72 @@ def num_term(t):
 _PUNCT_INV = {v: k for k, v in P.PUNCT.items()}
 
 
-# Window M10 (2026-11-26): the key and mouse constant macros (window.md
-# §3.5; the plan's gap G2, open question Q2).
-#   - mouse#B is the ATOM named `mouse#B` (HELD: the atom names `mouse#l`,
-#     `mouse#ll`, `mouse#m`, `mouse#mm`, `mouse#r`, `mouse#rr` are in the
+# The key and mouse constant macros (window.md §3.5; gap G2).  Since
+# 2026-12-30 the VALUES are PRINTED: TM-388 (ESP Guide, Uchida, 1987)
+# App. E "KEYBOARD CODE ENTRY TABLE", PDF pp.160-162 (folios 148-150),
+# read on the page images (owner decision 2026-12-30: adopt the table whole;
+# deep_sweep_phase2_2026-12-30.md row 2, C5/C6).  That later SIMPOS releases
+# kept the table is INFERENCE.  Until then the values were OURS
+# (16#8001.. for the named keys, pf#N 16#8100 + N, meta# / keypad# /
+# control_meta# at 16#8300 / 16#8200 / 16#8400 + the character).
+#   - mouse#B is the ATOM named `mouse#B`: PRINTED (p.162 lists
+#     mouse#l -> 'mouse#l' ... mouse#rr) and HELD (the atom names are in the
 #     symbol tables of the held .ptf of kappa, papyrus, paragraph, pimfep,
-#     pimmutil, tour, mpsicsp and pimmcsp: docs/simpos/subsystems/notes/
-#     ptf.md W4, re-measured 2026-11-26 as JIS words in the .ptf bytes).
-#   - key#N, control#"c" and pf#N are INTEGERS (INFERENCE: no atom named
-#     `key#...`, `control#...` or `pf#...` is in any held .ptf, MEASURED the
-#     same day), and their VALUES ARE OURS (G2: no table is held) except
-#     key#lf = 10, which the HELD CELLS witness: kappa2 DUMP.ESP dumpLine/6
-#     (`Char == key#lf`) compiles exact only with 10, and KMACS2.ESP's
-#     `:command(Self,mouse#r,kappa_menu)` only with mouse#r the atom above
-#     (test_espc.py MacroBank.test_kappa2, injections observed).  key#cr
-#     13 as the stand-ins already use it; the other ASCII controls at their
-#     ASCII codes; control#"c" the ASCII control code of the letter (C-x is
-#     24); the named keys without an ASCII code at 16#8001.., pf#N at
-#     16#8100 + N.  A held program compares them only with each other, so
-#     only their distinctness matters to it.
+#     pimmutil, tour, mpsicsp and pimmcsp: notes/ptf.md W4).
+#   - key#N (p.162, hex): bell 7, bs 8, tab 9, lf A, cr D, esc 1B, del 7F,
+#     help 88, abort 89, up 8F, down 90, left 91, right 92, enter FF.  The
+#     held cells witness key#lf = 10 (kappa2 DUMP.ESP dumpLine/6) and
+#     mouse#r the atom (KMACS2.ESP), test_espc.py MacroBank.test_kappa2.
+#     key#etx 3 is not on the page: OURS, = control#"c" (p.160's control
+#     column).
+#   - pf#N = 16#80 + N, N 0..18 (p.162).  The table is not all distinct:
+#     help = pf#8, abort = pf#9, up/down/left/right = pf#15..18 (the PSI
+#     keyboard's arrow keys are PF15-18; INFERENCE from the codes), and the
+#     meta column gives meta#bs = 88 = help, meta#del = FF = enter.  A held
+#     program agrees for its release: EUODHILOS DEF/def.esp:1570-1571
+#     (psi/euod.py text/1's numbering) comment pf#8 as help and pf#9 as
+#     abort, and its key table draws pf#0..7 and pf#10..14 with the glyph
+#     codes 16#0080..87 and 16#008A..8E, the printed pf codes.
+#     Consequence: a stand-in that binds two of the aliases sees one key
+#     (pf#16 is key#down in standard_editor's and kana_kanji_keyboard's
+#     conversion keys, so the down arrow is PF16 there).
+#   - control#"c" = the letter's ASCII code & 1F (p.160 control column,
+#     upper and lower case alike; @ [ ] \ ^ _ -> 0 1B 1D 1C 1E 1F).
+#   - meta#"c" = the ASCII code | 80 (pp.160-161 meta columns, every
+#     printing ASCII character; the space, which EUODHILOS's software
+#     keyboard names as meta#" " (DEF/def.esp:1390), is not printed: the
+#     same rule, A0, INFERENCE); meta#<named key> = p.162's meta column
+#     (the key's code | 80 for bell..del, the code itself for help..enter).
+#   - control_meta#"c" = control#"c" | 80 (p.160 control-meta column, the
+#     letters and @ [ ] \ ^ _).  Other characters: not printed; the same
+#     rule, INFERENCE.
+#   - keypad#"c" = the ASCII code | 80 for "0".."9", ",", "-", "."
+#     (p.162: B0..B9, AC, AD, AE; so keypad#"0" = meta#"0").  Other
+#     characters: not printed; the same rule, INFERENCE.
+#   - Characters themselves reach a program as JIS codes (p.160's JIS kanji
+#     column, 16#2121..16#7E7E), so every code in this table is below every
+#     character's (CIL es_trc.esp:773-775 "pmacs_command allows
+#     control_code and meta_code": `Code < key#enter`).
 #   - the modified pf families stay refused (no caller on a milestone's
-#     route); meta#, control_meta# and keypad# since EUODHILOS (below).
+#     route).
 MOUSE_NAMES = ('l', 'll', 'm', 'mm', 'r', 'rr')
-KEY_CODES = {'bell': 7, 'bs': 8, 'tab': 9, 'lf': 10, 'cr': 13, 'esc': 27, 'del': 127,
-             'up': 0x8001, 'down': 0x8002, 'left': 0x8003, 'right': 0x8004,
-             'abort': 0x8005, 'help': 0x8006, 'enter': 0x8007, 'etx': 3}
-PF_BASE = 0x8100
+KEY_CODES = {'bell': 0x07, 'bs': 0x08, 'tab': 0x09, 'lf': 0x0A, 'cr': 0x0D, 'esc': 0x1B,
+             'del': 0x7F, 'help': 0x88, 'abort': 0x89, 'up': 0x8F, 'down': 0x90,
+             'left': 0x91, 'right': 0x92, 'enter': 0xFF, 'etx': 3}
+PF_BASE = 0x80
+META_BIT = 0x80
+KEYPAD_PRINTED = '0123456789,-.'
+
+
+def modified_code(family, c):
+    """meta#"c", control_meta#"c" or keypad#"c" for one ASCII character C
+    (TM-388 App. E, see the table above), or None"""
+    o = ord(c)
+    if not 0x20 <= o < 0x7F:          # the space: not printed, the same rule (INFERENCE)
+        return None
+    if family == 'control_meta':
+        return (o & 0x1F) | META_BIT
+    return o | META_BIT                 # meta, keypad
 
 
 def key_constant(family, b):
@@ -235,23 +275,24 @@ def key_constant(family, b):
         return ('int', ord(b[1].upper()) & 0x1f)
     # EUODHILOS (IFS No.28, 2026-12-10): keypad#"c" (the ten-key pad,
     # DEF/def.esp:441-444 compares `keypad#"0" =< Code, Code =< keypad#"9"`,
-    # so the digits are in order) and meta#"c" (DB/db3.esp:649
+    # so the digits are in order, as printed), meta#"c" (DB/db3.esp:649
     # `:execute_command(Editor,meta#"<")`, the software keyboard's tables)
     # and control_meta#"c" (the software keyboard's key list, vkey_window
-    # get_key_list/4) are integers, the family's base + the character's
-    # code.  OURS values (no table is held; as for key#), distinct from the
-    # others.
-    if family in MODIFIED_BASE and b[0] == 'str' and len(b[1]) == 1 and ord(b[1]) < 0x80:
-        return ('int', MODIFIED_BASE[family] + ord(b[1]))
+    # get_key_list/4).
+    if family in MODIFIED_FAMILIES and b[0] == 'str' and len(b[1]) == 1:
+        v = modified_code(family, b[1])
+        if v is not None:
+            return ('int', v)
     # argus_v (IFS No.31, 2026-12-26): a modified named key, meta#del
-    # (if_util.esp io_line write/2, the line editor's word delete): the
-    # family's base + key#N's ASCII code, as the characters above (OURS)
-    if family in MODIFIED_BASE and KEY_CODES.get(name, 0x80) < 0x80:
-        return ('int', MODIFIED_BASE[family] + KEY_CODES[name])
+    # (if_util.esp io_line write/2, the line editor's word delete): p.162's
+    # meta column, FF.  control_meta# and keypad# of a named key are not
+    # printed: refused.
+    if family == 'meta' and name in KEY_CODES and name != 'etx':
+        return ('int', KEY_CODES[name] | META_BIT)
     return None
 
 
-MODIFIED_BASE = {'keypad': 0x8200, 'meta': 0x8300, 'control_meta': 0x8400}
+MODIFIED_FAMILIES = ('keypad', 'meta', 'control_meta')
 
 
 def jis_code(c):

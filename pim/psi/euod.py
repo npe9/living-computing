@@ -202,12 +202,13 @@ def place_file(m, path, name, data):
 
 
 # Glyphs the held font.font lacks and the software keyboard asks for
-# (DEF/def.esp:1572 "`", :1644-1664 the keypad's own codes, whose values are ours,
-# espc.py MODIFIED_BASE), drawn as its box until 2026-12-28.  OURS-SUBSTITUTE, from the
+# (DEF/def.esp:1572 "`", :1644-1664 the keypad's own codes, PRINTED since
+# 2026-12-30: TM-388 App. E p.162, keypad#"0" = B0 .. keypad#"." = AE, espc.py
+# modified_code), drawn as its box until 2026-12-28.  OURS-SUBSTITUTE, from the
 # font itself: the keypad's keys by their characters, as the commented-out rows
 # beside (:1639-1656) draw them; "`" (0x212e) by the left quotation mark, 0x2146
-SUBSTITUTES = dict([(0x8200 + ord(c), 0x2330 + int(c)) for c in '0123456789'] +
-                   [(0x8200 + ord('-'), 0x215d), (0x8200 + ord(','), 0x2124), (0x8200 + ord('.'), 0x2125),
+SUBSTITUTES = dict([(0x80 | ord(c), 0x2330 + int(c)) for c in '0123456789'] +
+                   [(0x80 | ord('-'), 0x215d), (0x80 | ord(','), 0x2124), (0x80 | ord('.'), 0x2125),
                     (0x212e, 0x2146)])
 
 
@@ -856,7 +857,7 @@ from fgcs88_demo6a import (  # noqa: E402
 
 def keypad_code(key):
     import espc
-    return espc.MODIFIED_BASE['keypad'] + ord(key)
+    return espc.modified_code('keypad', key)
 
 
 def typed(text):

@@ -974,10 +974,10 @@ pimos_window_editor NAME/N`), and what `fep.py` does:
 | 140 select_buffer | the `editor_text_buffer` of that name (`get_buffer_instance/3`), else one made (`create/4`), set as the input buffer | a buffer by name, one for all windows (HELD also in e-ioctrl.tex) |
 | 121 set_inside_size | `set_text_size/3`, `has_been_reshaped/1` | the size kept; under 1 x 1 `{Id, 5}`, OURS |
 | 122 get_inside_size | `get_text_size/3`: `{Id, 1, Char, Lines}` | the size last set; at first 6 x 7, DERIVED from the window's creation `{size, 70, 110}` in dots (READ) and test_11's 11 x 14 cell |
-| 125 get_position | `get_position/3`: `{Id, 1, X, Y}` | the place last set; at first (0,0), OURS |
-| 131 get_title | `get_title/2`: `{Id, 1, String}` | the title as set; at first empty, OURS |
+| 125 get_position | `get_position/3`: `{Id, 1, X, Y}` | the place last set; at first (0,0): PRINTED for PIMOS-1, TM-503 (1988) PDF p.36 (folio 35), the create defaults "position : 0,0" (read on the page image 2026-12-30); that the held 3.x keeps it is INFERENCE |
+| 131 get_title | `get_title/2`: `{Id, 1, String}` | the title as set; at first empty: PRINTED for PIMOS-1, TM-503 p.36 "title : なし" (none); held 3.x INFERENCE |
 | 133 get_font | `pathname/2` of the window's font: `{Id, 1, Pathname}` | the pathname as set, OURS (the font object's own pathname is not held); at first `font:test_11.font` |
-| 146 buffer_name | `get_name/2` of the `original_buffer`: `{Id, 1, Name}` | the buffer selected: the manual's meaning, INFERENCE for the binary; at first `*window N*`, OURS |
+| 146 buffer_name | `get_name/2` of the `original_buffer`: `{Id, 1, Name}` | the buffer selected: the manual's meaning, INFERENCE for the binary; PIMOS-1 PRINTED (TM-503, read on the page images 2026-12-30): p.36 `buffer(Buffer_name)` names it at creation, made if absent, and with none a new buffer is made; p.39 select_buffer the same; p.40 `get_buffer(^Buffer_name)` "returns the name of the text buffer the window has"; its name at first `*window N*`, OURS |
 | 103 get_max_size | a server command, no device | what is left of a 1280 x 944 screen in 11 x 14 cells, OURS |
 | 102 create_with_buffer | `pimos_window_process`, as 104 | a window on that buffer |
 | 120, 123, 126 by the mouse | the window's own | OURS: 47 x 14 at (200,200), PIMOS's console's values, each further window 24 dots on |

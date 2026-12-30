@@ -1093,7 +1093,15 @@ call sites (notes: ifs_window.md §4).
 | `string#`, `jis#`, `ascii#`, `words#`, `double_bytes#`, `bytes#`, `bits#`, `Radix#String` | | constants of other types | USAGE cil/src/cil_esp.esp:120-254 |
 | `standard#input`, `standard#output`, `standard#message` | | the process's standard streams, expanded to `:standard_input(:self(#simpos##process))` | USAGE cil/src/cil_esp.esp:120-254 |
 
-The numeric code values are not held: the macros delegate to the expander (gap G2). TM-125 p18 prints the 1985 mouse
+The numeric code values are PRINTED (2026-12-30; gap G2 closed by print, owner decision 2026-12-30 "adopt whole"):
+TM-388 (ESP Guide, 1987) App. E "KEYBOARD CODE ENTRY TABLE", PDF pp.160-162 (folios 148-150), read on the page images.
+In hex: `key#bell` 7, `bs` 8, `tab` 9, `lf` A, `cr` D, `esc` 1B, `del` 7F, `help` 88, `abort` 89, `up` 8F, `down` 90,
+`left` 91, `right` 92, `enter` FF; `pf#N` = 80 + N (0-18, so `help` = `pf#8`, `abort` = `pf#9`, the arrows =
+`pf#15`-`pf#18`); `keypad#"0"`-`"9"` B0-B9, `","` AC, `"-"` AD, `"."` AE; `control#"c"` = ASCII & 1F;
+`meta#"c"` = ASCII | 80 (and p.162's meta column for the named keys: `meta#del` = FF); `control_meta#"c"` =
+control | 80; `mouse#B` the quoted atom `'mouse#B'`; the characters themselves their JIS codes (p.160's JIS kanji
+column). `key#etx` is not on the page (OURS, 3 = `control#"c"`). That later releases kept the table is INFERENCE.
+`psi/espc.py` key_constant and `ref/psinative/src/espc.rs` carry it. TM-125 p18 prints the 1985 mouse
 codes as `mouse$r`, `mouse$m`, `mouse$l`, `mouse$rr`. **VARIANT** `$` vs `#`.
 
 Window M10 (2026-11-26), what the held cells settle of G2 (`psi/espc.py` key_constant):
@@ -1101,9 +1109,14 @@ Window M10 (2026-11-26), what the held cells settle of G2 (`psi/espc.py` key_con
   (notes/ptf.md W4), and kappa2 KMACS2.ESP's `:command(Self,mouse#r,kappa_menu)` compiles exact against
   the held cells only with that atom (an injected rename loses that one exact row).
 - `key#lf` is 10: kappa2 DUMP.ESP dumpLine/6's `Char == key#lf` compiles exact only with 10 (11 loses it).
-- No atom named `key#..`, `control#..` or `pf#..` is in any held .ptf, so those are integers (INFERENCE).
-  Their values other than key#lf stay OURS. One held table agrees with ASCII for `control#"c"`:
-  pimfep##pimos_window_editor command/3 @17-26 binds the integer 3 to `attention` (C-c in ASCII).
+- No atom named `key#..`, `control#..` or `pf#..` is in any held .ptf, so those are integers (INFERENCE until
+  2026-12-30; TM-388 App. E prints them as integers). One held table agrees with the printed `control#"c"`:
+  pimfep##pimos_window_editor command/3 @17-26 binds the integer 3 to `attention` (C-c).
+- CIL's two `Code < key#enter` tests (ds_fep.esp check_token/2 "white character skipping", es_trc.esp
+  pmacs_command/1 "allows control_code and meta_code") read right with the printed FF: every control (00-1F)
+  and meta (80-FE) code is below it, every JIS character code above. So `psi/cil.py`'s rewrite of the first to
+  `Code < 32` (OURS, needed while key#enter was 16#8007) was dropped on 2026-12-30; ds_fep's lex/7 is not reached
+  by any stand-in route, so that is not run (the follow-up doc, `docs/deep_sweep_phase2_followup_2026-12-30.md`).
 
 The pimfep supervisor dispatches on mouse codes (USAGE, pimfep##pimos_fep_superviser refute_command/3 (ptf); notes:
 ptf.md W4):
@@ -1416,7 +1429,7 @@ Everything in this section is INFERENCE: a plan derived from the use counts abov
    - The §2.4 protocol, delegating to (1).
    - Ignore permission: treat everything as `out`.
 3. **Input** (§2.7): read/2, read_sense/2 (`'$$nil'`), read_with_click/3, and the `#` constants. Choose the numeric
-   codes locally until G2 settles them, and keep them behind the expander.
+   codes behind the expander (G2 settled 2026-12-30 by TM-388 App. E, §3.5).
 4. **Menus and choice windows** (§2.9-§2.10, §3.3-§3.4): read returns the Value or `abort`. 1627 `common` items
    dominate, so a single-column menu with `common`/`no_select` covers most programs.
 5. **Pmacs window** (§2.11): `pmacs_window` + `standard_editor` + `editor_text_buffer` with the exshow sequence. This

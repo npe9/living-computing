@@ -1,0 +1,65 @@
+{
+ "about": "docs/deep_sweep_phase2_followup_2026-12-30.md part A: the key constant macros as printed, TM-388 App. E pp.160-162 (psi/espc.py key_constant, test_espc.py KeyCodes; the standard_editor meta range, test_pmacs.py); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_espc.py::KeyCodes"
+ ],
+ "injections": [
+  {
+   "name": "keys_enter_ours",
+   "file": "psi/espc.py",
+   "old": "'left': 0x91, 'right': 0x92, 'enter': 0xFF, 'etx': 3}",
+   "new": "'left': 0x91, 'right': 0x92, 'enter': 0x8007, 'etx': 3}",
+   "expect": [
+    "test_named_keys"
+   ]
+  },
+  {
+   "name": "keys_pf_base_ours",
+   "file": "psi/espc.py",
+   "old": "PF_BASE = 0x80\n",
+   "new": "PF_BASE = 0x8100\n",
+   "expect": [
+    "test_pf_keys"
+   ]
+  },
+  {
+   "name": "keys_meta_add",
+   "file": "psi/espc.py",
+   "old": "    return o | META_BIT                 # meta, keypad",
+   "new": "    return 0x8300 + o if family == 'meta' else o | META_BIT",
+   "expect": [
+    "test_modified"
+   ]
+  },
+  {
+   "name": "keys_ctlmeta_bit",
+   "file": "psi/espc.py",
+   "old": "        return (o & 0x1F) | META_BIT",
+   "new": "        return o & 0x1F",
+   "expect": [
+    "test_modified"
+   ]
+  },
+  {
+   "name": "keys_space_refused",
+   "file": "psi/espc.py",
+   "old": "    if not 0x20 <= o < 0x7F:",
+   "new": "    if not 0x20 < o < 0x7F:",
+   "expect": [
+    "test_modified"
+   ]
+  },
+  {
+   "name": "se_meta_range_ours",
+   "file": "psi/standin/standard_editor.esp",
+   "old": ":execute_command(Editor, X) :- integer(X), X >= 16#\"A1\", X < 16#\"FF\",\n        value(X - 16#\"80\", C),",
+   "new": ":execute_command(Editor, X) :- integer(X), X >= 16#\"8300\", X < 16#\"8380\",\n        value(X - 16#\"8300\", C),",
+   "tests": [
+    "psi/test_pmacs.py::test_execute_command_forms"
+   ],
+   "expect": [
+    "test_execute_command_forms"
+   ]
+  }
+ ]
+}

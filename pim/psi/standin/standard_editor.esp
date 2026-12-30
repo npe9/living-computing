@@ -292,7 +292,7 @@ attribute wp_mode := 1;
 % EUODHILOS (IFS No.28, 2026-12-10): meta#"<" given to execute_command/2
 % (DB/db3.esp:649, :657 `:execute_command(Editor,meta#"<")` after a
 % buffer is shown): the beginning of the buffer (INFERENCE, Emacs's M-<;
-% the meta# value OURS, espc MODIFIED_BASE).
+% the meta# value PRINTED, TM-388 App. E p.161: 16#BC).
 % LABEL: INFERENCE (selector USAGE euod; body the goto_beginning above)
 :command(Editor, meta#"<", goto_beginning);
 
@@ -655,8 +655,8 @@ attribute wp_mode := 1;
 % and its character, by the escape table.  INFERENCE from those uses.
 :execute_command(Editor, S) :- string(S, _, _), !, executed_by_name(Editor, S);
 :execute_command(Editor, [K | Ks]) :- keys_executed(Editor, K, Ks), !;
-:execute_command(Editor, X) :- integer(X), X >= 16#"8300", X < 16#"8380",
-        value(X - 16#"8300", C), meta_char(C, J), :escape(Editor, J, M), !,
+:execute_command(Editor, X) :- integer(X), X >= 16#"A1", X < 16#"FF",
+        value(X - 16#"80", C), meta_char(C, J), :escape(Editor, J, M), !,
         executed(Editor, M);
 % KWIC in ESP (IFS No.47, 2026-12-27): a plain click in a pmacs window with
 % its superior's input buffer comes to the program's own loop, which gives
@@ -1797,8 +1797,9 @@ prefix_of(Editor, control_x, K, M) :- :control_x(Editor, K, M);
 prefix_of(Editor, control_c, K, M) :- :control_c(Editor, K, M);
 prefix_of(Editor, escape, K, M) :- :escape(Editor, K, M);
 
-% a meta code's character (meta#"c" is 16#8300 + its ASCII code, espc
-% MODIFIED_BASE, OURS) as the JIS code the escape table binds
+% a meta code's character (meta#"c" is its ASCII code + 16#80, PRINTED,
+% TM-388 App. E pp.160-161; the printing characters' meta codes are
+% 16#A1..16#FE) as the JIS code the escape table binds
 meta_char(C, J) :- C >= 48, C =< 57, !, value(C + 16#"2300", J);
 meta_char(C, J) :- C >= 65, C =< 90, !, value(C + 16#"2300", J);
 meta_char(C, J) :- C >= 97, C =< 122, !, value(C + 16#"2300", J);

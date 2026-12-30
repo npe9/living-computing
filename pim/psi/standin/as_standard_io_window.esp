@@ -31,6 +31,16 @@
 % NATURE IS INFERENCE.  with_bell too: the same message_win sends beep/1 to
 % itself (message_w.esp message/2) and names no other class that has it
 % (THE NATURE IS INFERENCE; the bell counted, with_bell.esp).
+% PRINTED AGAINST IT (2026-12-30): TM-364 (1987) PDF p.38 (folio 37), read
+% on the page image, gives as_standard_io_window's parts as a mixin
+% "e.g. adding the del key's function" (unnamed), as_standard_input (with
+% v2_as_esp_parser under it) and as_standard_output (with
+% with_formatted_output, :putf/3, and v2_as_esp_unparser).  Neither
+% as_input nor with_bell is printed here.  as_input stands in for the
+% reading side of as_standard_input, with_bell for the beep the cbcdss
+% window needs; both stay INFERENCE, the classes as printed are not stood
+% in (behaviour unchanged; listed in docs/deep_sweep_phase2_followup_
+% 2026-12-30.md).
 
 class as_standard_io_window has
 

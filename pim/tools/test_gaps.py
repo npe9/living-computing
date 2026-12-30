@@ -36,6 +36,13 @@
      the register says RECONSTRUCT";
    - S19's verdict recreatable -> not: --check FAILS "SURVEY PSI font
      editor is REC-S19 but the register says ACQUIRE";
+   OBSERVED 2026-12-30 (deep sweep phase 2 follow-up; injected into a private
+   copy of tools/gaps.py by tools/inject_run.py, all three caught, and the
+   failed checks read with the tables emptied in memory): SUBSTRING_ONLY
+   emptied -> --check "STALE docs/gaps.md" and the two CLS-as_esp_* checks
+   FAIL; PRINTED_BUILTINS emptied -> "STALE docs/gaps.md" and
+   "BLT-cut_and_fail_0 named by TR-044" FAIL; the `done` skip removed ->
+   caught (exit 1).
    Plus the audit's parsing on a text: a `LABEL:` line wins over the first
    label word; the comment block directly above a head is its label block;
    an overload stacked under it has none (so it takes the "group" label).
@@ -164,6 +171,24 @@ rows = gaps.all_rows()[0]
 shared = [r for r in rows if r.id.startswith('CLS-') and r.gap.split('needed by ')[1].split(';')[0].count(',') >= 1]
 expect('one row per class across apps (%s)' % (shared[0].id if shared else 'none shared'),
        bool(shared) and len({r.id for r in rows}) == len(rows))
+
+# 2026-12-30 (docs/deep_sweep_phase2_followup_2026-12-30.md): a recreation
+# entry whose verdict is done has no row; a substring-only naming report is
+# not counted as naming the class; a printed built-in is named
+ids = {r.id: r for r in rows}
+expect('REC-S23 (verdict done) has no row', 'REC-S23' not in ids)
+gaps.read = patched('docs/recreation_plan.md', lambda t: t.replace('- Verdict: **done** (printed). U3 D2 S2.',
+                                                                   '- Verdict: **partial**. U3 D2 S2.'))
+back = {r.id for r in gaps.recreation_rows()}
+gaps.read = real_read
+expect('REC-S23 back to partial -> a row again', 'REC-S23' in back)
+expect('CLS-as_esp_parser: tm0364 only by v2_as_esp_parser',
+       'CLS-as_esp_parser' in ids and 'names only v2_as_esp_parser' in ids['CLS-as_esp_parser'].evidence
+       and 'named only in tm0364' not in ids['CLS-as_esp_parser'].evidence)
+expect('CLS-as_esp_unparser: tm0161 kept, tm0364 dropped',
+       'CLS-as_esp_unparser' in ids and 'named only in tm0161;' in ids['CLS-as_esp_unparser'].evidence)
+expect('BLT-cut_and_fail_0 named by TR-044',
+       'BLT-cut_and_fail_0' in ids and 'TR-044' in ids['BLT-cut_and_fail_0'].evidence)
 
 # spot-check row stale
 real_all = SA.all_methods
