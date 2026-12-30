@@ -222,7 +222,7 @@ fully and binds X, and the shoen ends.
 Near the limit (deep sweep C11, the owner's decision 2026-12-30): a goal
 taken with some resource left but under RSC_NEAR (10000h) reports
 resource_low once, as TR-556 PDF p4 §2.3 prints ("near the limit"); the
-margin, 10000h, is the held firmware's quota (pimm_layout.RSC_NEAR).  `add_resource` (funded 1000)
+margin, 10000h, is one supply unit, PARAM rscsu (pimm_layout.RSC_NEAR).  `add_resource` (funded 1000)
 now reports [started, resource_added, resource_low]; two parts more (22 ->
 24, 13283 -> 13876 lines): `resource: near the limit` funds 1000 after
 allow_resource_report, the goal runs and resource_low comes with no

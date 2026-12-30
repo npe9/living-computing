@@ -688,11 +688,13 @@ The design:
   to near its limit, a resource-low report is made on its report
   stream" (read on the page image), reductions the only resource; the
   manual leaves how near to the processing system (`e-shoen.tex`:224).
-  The margin is the held firmware's quota, (10 : c3) = 10000h in the F4
-  counted run, where a shoen whose limit cannot cover a quota reports
-  resource_low instead of supplying it (`ref/pu/readme/f4.md`, OBSERVED,
-  the multi-PE path); as one PE's margin it is INFERENCE (VPIM's supply
-  unit, 2^24, is the other reading). Checked at goal take and only the
+  The margin is one resource supply unit, Pseudo PIM/m PARAM `rscsu`
+  16'10000 (PRINTED, docs/multi_pe.md 5; `pimm_pe.RSC_SUPPLY`, already
+  preferred there to VPIM's 2^24), the same value as the held firmware's
+  quota [c3] = 10000h in the F4 run (`ref/pimf/shoen.py` QUOTA_C,
+  OBSERVED), where a shoen whose limit cannot cover a quota reports
+  resource_low instead of supplying it; one unit as one PE's margin is
+  INFERENCE (VPIM's 2^24 unit is the other reading). Checked at goal take and only the
   innermost such shoen: OURS. Before 2026-12-30 it was reported only
   when none was left. PIMOS funds a task with 3FFFFFFF_FFFFFFFFh, so
   its runs never come near; `lockstep_shoen3.py` (`add_resource` funded

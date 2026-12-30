@@ -4,8 +4,9 @@
 
 PRINTED: TR-556 PDF p4 (folio 3) §2.3: "when a shoen has consumed
 resource up to near its limit, a resource-low report is made on its
-report stream".  The margin RSC_NEAR = 10000h is the held firmware's quota
-(asm/pimm_layout.py; INFERENCE as one PE's margin).  pimm.py
+report stream".  The margin RSC_NEAR = 10000h is one supply unit (PARAM
+rscsu, PRINTED; the firmware's [c3]; asm/pimm_layout.py; INFERENCE as one
+PE's margin).  pimm.py
 Machine.near_report reports it once (the disallowed flag) when a goal is
 taken with some resource left under the margin, and the goal runs.
 

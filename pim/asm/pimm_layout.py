@@ -67,12 +67,11 @@ SH_MASK = 7
 SH_RSC_HI, SH_RSC_LO, SH_RSC_FLAGS = 8, 9, 10
 RSC_REPORT_DISALLOWED = 1
 # resource_low is reported "near the limit" (TR-556 PDF p4 §2.3, PRINTED):
-# when a goal is taken with less than this left.  The margin is the held
-# firmware's quota, cell (10 : c3) = 10000h in the F4 counted run: a
-# shoen whose limit cannot cover a quota reports resource_low instead of
-# supplying it (ref/pu/readme/f4.md, %request_resource and
-# add_shoen_resource; OBSERVED there, multi-PE).  Using it as one PE's
-# margin is INFERENCE (VPIM's supply unit is 2^24); pimm.py near_report
+# when a goal is taken with less than this left: one resource supply unit,
+# Pseudo PIM/m PARAM rscsu 16'10000 (PRINTED, docs/multi_pe.md 5;
+# pimm_pe.RSC_SUPPLY), also the held firmware's quota [c3] = 10000h in
+# the F4 run (ref/pimf/shoen.py QUOTA_C, OBSERVED).  One unit as one PE's
+# margin is INFERENCE (VPIM's unit is 2^24); pimm.py near_report
 RSC_NEAR = 0x10000
 # REMOVED: terminated, then removed (remove_shoen): the report stream is
 # closed and the record is not used again

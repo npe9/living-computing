@@ -1223,8 +1223,9 @@ class Machine:
         disallowed flag is off and sets it).  "How close the resource
         consumption has come to the upper bound when this report is
         made depends on the processing system" (e-shoen.tex:224): here
-        it is made when none is left, OURS (VPIM: when the bound less
-        what was supplied is under one supply unit, 2^24).  A task
+        it is made when the goal is taken with under RSC_NEAR left
+        (near_report, since 2026-12-30), or else when none is left and
+        the goal parks.  A task
         that PIMOS starts with no resource parameter has a bound of 0
         (kernel/task/int_hdl.kl1:191 {0,0}, zero_check 560-566 sends
         `start` alone), so its first goal reports resource_low: the
@@ -1265,11 +1266,14 @@ class Machine:
         PRINTED: TR-556 PDF p4 (folio 3) §2.3, PIM's KL1 (1990): "when a
         shoen has consumed resource up to near its limit, a resource-low
         report is made on its report stream".  How near is not printed;
-        RSC_NEAR = 10000h is the held firmware's quota, (10 : c3) in the
-        F4 counted run, where a shoen that cannot cover a quota from its
-        limit reports resource_low instead of supplying it (ref/pu/readme/
-        f4.md, OBSERVED, the multi-PE path); its use as one PE's margin is
-        INFERENCE (VPIM's supply unit, 2^24, is the other reading).  Checked when
+        RSC_NEAR = 10000h is the resource supply unit: Pseudo PIM/m PARAM
+        rscsu 16'10000 (PRINTED, docs/multi_pe.md 5; pimm_pe.RSC_SUPPLY,
+        which the project already prefers to VPIM's 2^24), the same as the
+        held firmware's quota [c3] = 10000h seen in the F4 counted run
+        (ref/pimf/shoen.py QUOTA_C, OBSERVED), where a shoen that cannot
+        cover a quota from its limit reports resource_low instead of
+        supplying it.  One supply unit as one PE's margin is INFERENCE
+        (VPIM's 2^24 unit is the other reading).  Checked when
         a goal is taken, as exhaustion is, and only the innermost such
         shoen: OURS.  A shoen that runs out parks its goal as before; its
         report was made here if it passed through the margin with its
