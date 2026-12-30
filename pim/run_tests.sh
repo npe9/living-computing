@@ -100,6 +100,8 @@ echo "=== the Bluespec PU on the held KL1 WCS in lockstep with ref/pu (bsv/run_p
 bsv/run_pu_lockstep.sh
 echo "=== F5: the machine around the Bluespec PU, no tape: the first 10000 instructions of ipl:boot/0 record by record, and the last stretch to Shell>> (bsv/run_pu_machine.sh; the whole boot is a manual run, ref/pu/readme/f5_machine.md) ==="
 bsv/run_pu_machine.sh
+echo "=== F5 clear_D_Cache: the CU's misc unit, a directed test (new code written through the D-cache, clear_D_Cache, the I-cache refills it from main memory; bsv/run_cu_clear.sh, ref/pu/readme/f5_cu.md) ==="
+bsv/run_cu_clear.sh || echo "FAIL bsv/run_cu_clear.sh"
 
 # the font sweep (2026-12-12, agent_rules "Fonts: greatest fidelity, no
 # boxes"): every glyph a PSI test, app route or screen draws from here to
