@@ -358,9 +358,16 @@ Cycles: the 230 pieces take 2,102,911,238 Bluesim cycles, against
 2,102,282,168 on master 3c0b56507's build (+629,070, +0.03%). 159 pieces
 are slower, none faster; the most is +13,249 (stretch 43,000,000), and the
 long new_module's stretch 9,000,000 is +6,338. These are pieces (cold
-caches at each start), not the counted boot. The counted boot
-(`--counted --check`, about 3 hours) was not re-run: `STATE.md`'s
-whole-boot Bluesim figure (2,101,497,746) is from before this step.
+caches at each start). The counted boot (`bsv/run_pu_machine.sh --counted
+--check`, 2026-12-30, 6859 s, `f5_machine.PIPE7_SEEN`): **PASS**, equal to
+ref/pu at all 229 checkpoints and at the stop; **2,102,134,977 Bluesim
+cycles, against 2,101,497,746 before (PIPE6_SEEN), +637,231, +0.03%**; E
+1,413,482,228 -> 1,414,159,256; read stalls 280,820,584 -> 280,672,056;
+queue stalls 38,141,641 -> 38,967,197; CU busy 518,973,109 -> 519,363,883;
+I misses 8,484,332 (unchanged), I hits +14. The run's misc counts equal the
+pieces' sum: 502 set_misc_command, 171,606 clears, 52,275 of them by index
+(MCR 03), 65,871 wrote back, 0 not modelled; count 18 (an I-refill word
+stale against a dirty D line) is 0 over the whole boot with warm caches.
 
 ref/pu's side of the first new_module (stretch 800,000, traced: 663,871
 records equal): 1ed6 XR = 0ce5 (the code length less one), 1edb MDR2 = 339,

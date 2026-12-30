@@ -37,9 +37,10 @@
 // takes main memory for storeBack cycles, as a victim's; a clean or absent
 // line one cycle, as a hit), which TR-709 does not give.
 // MCR 03 (2026-12-30): a new_module whose code is 1000h words or longer
-// puts 03 in MCR (1ed9's MDR1, EM2 3) and issues 1024 execute_misc_write a
-// 4-word step apart: 4096 words, the D-cache's whole size (4 K words), from
-// the code's first word.  Code 00011 is not in TR-709's Table 2 ("part of
+// puts 03 in MCR (1ed9's MDR1, EM2 3) and issues 1025 execute_misc_write a
+// 4-word step apart (1024 from the loop at 1edd, one at 1ede; observed): over
+// 4096 words, the D-cache's whole size (4 K words), from the code's first
+// word, the 1025th at the first word's index again.  Code 00011 is not in TR-709's Table 2 ("part of
 // the miscellaneous command set").  INFERENCE: 03 clears the D line at the
 // address's index whatever its tag (written back if dirty, dropped), so
 // that 1024 of them clear the whole D-cache; a tag-matched clear over only

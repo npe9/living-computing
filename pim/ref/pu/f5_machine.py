@@ -100,6 +100,15 @@ PIPE6_SEEN = dict(date='2026-12-27', i_hit=535754686, i_miss=8484332, stall=5189
                   d_wait=449303594, rs=238711924, chain=36251370, runs=200226415, dual=72617147,
                   both_miss=42835, i_mem_wait=12502374, d_mem_wait=5297699, npc=13388012,
                   own_write=14351590, s_ahead=192371191, s_redo=42055708, s_drop=31457694)
+# clear_D_Cache (readme/f5_cu.md "clear_D_Cache": MCR 02 and 03 in the CU, the I-cache refilling
+# from main memory), counted run --check 2026-12-30 (~/pim-suites/f5dcache/counted.log)
+PIPE7_SEEN = dict(date='2026-12-30', i_hit=535754700, i_miss=8484332, stall=519363883, waited=481310253,
+                  bluesim=2102134977, e_cycles=1414159256, read_stall=280672056, queue_stall=38967197,
+                  d_wait=449288054, rs=238687667, chain=36256357, runs=200226415, dual=72625626,
+                  both_miss=43051, i_mem_wait=12495329, d_mem_wait=5308524, npc=13387973,
+                  own_write=14352178, s_ahead=192374344, s_redo=42056263, s_drop=31457694,
+                  misc_set=502, clears=171606, clears_idx=52275, clear_wb=65871, misc_other=0,
+                  i_from_dirty_d=0)
 # the bounded check's CU counts and timing, pinned (2026-12-22): 0-10000 and
 # the last stretch (caches empty at its start); a change of the CU's timing,
 # index or policy moves them (f5_cu.md "Injections": cu_timing_only)
