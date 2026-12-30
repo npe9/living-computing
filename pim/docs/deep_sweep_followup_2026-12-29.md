@@ -83,6 +83,23 @@ The stand-in audit went from 2363 to 2364 methods.
 
 `docs/esp_census.md` and the census table in `docs/apps_plan.md` were regenerated, and so was `psi/MENDELS_STATE.md` (a Robot line in `tools/state.py` MENDELS_NEXT).
 
+## Re-pins
+
+- `psi/test_espc.py` test_kappa2:
+  - predicates compared went from 20,558 to 20,567; exact matches are unchanged at 2,310;
+  - compiled-only rows went from 89 to 95. These are the six on_backtrack local predicates. Our names follow bind_hook's rule; the held names are `$exec_kappa/4$2,$3`, `$close_table/2$17`, `$open_table/3$10` and `$exec_kappa/6$0,$1`. LISTED: following the held naming rule.
+- `psi/test_kappa2.py` test_compile: HELD-COMPILED classes went from 11 to 8. kappaLUU_as_kappa_interface, kappa_delete_record_tool and kappaUPT_ACC_KP now compile from source, and the manual's session passes on them.
+
+## Suite
+
+The first full run on 8080aaa02 (`~/pim-suites/deepfix/LOG`) passed everything up to test_espc, including the f4_count `--boot` step (3 h on the loaded machine). It then stopped at the test_kappa2 pin above.
+
+A second run, resumed from the font-sweep setup (`run_tests.sh:104`), stopped at test_kappa2 test_compile (`LOG2.first`). A third resumed run on 2f9f2e93a (`LOG2`) passed.
+
+`LOG_STITCHED` is LOG's lines before the resume point plus LOG2. `tools/suite_verdict.py LOG_STITCHED` gives `PASS (21 expected FAIL lines)`. No single uninterrupted suite run covers all three commits. LOG's part ran on 8080aaa02, which already had every code change (espc, espc.rs, kl0_opcodes, interpreter.esp, edips). The two later commits change only test pins and `psi/readme/kappa2.md`, so the first part's code equals the final code.
+
+`tools/quick_checks.sh` on 2f9f2e93a: `quick_checks: PASS (142 checks)` (`~/pim-suites/deepfix/quick2.log`).
+
 ## Owner questions
 
 1. **The hierarchical Robot net.** Should Robot be built with four subprocess classes and M-plug links, taking the subprocess nets from TR-741 Fig. 6 (Ver. 4.0)? *Recommendation:* not now. Those internals belong to another version, and nothing in Fig. 8 depends on them.
