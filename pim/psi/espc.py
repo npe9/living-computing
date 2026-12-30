@@ -198,8 +198,9 @@ _PUNCT_INV = {v: k for k, v in P.PUNCT.items()}
 # 2026-12-30 the VALUES are PRINTED: TM-388 (ESP Guide, Uchida, 1987)
 # App. E "KEYBOARD CODE ENTRY TABLE", PDF pp.160-162 (folios 148-150),
 # read on the page images (owner decision 2026-12-30: adopt the table whole;
-# deep_sweep_phase2_2026-12-30.md row 2, C5/C6).  That later SIMPOS releases
-# kept the table is INFERENCE.  Until then the values were OURS
+# deep_sweep_phase2_2026-12-30.md row 2, C5/C6).  A later release kept it:
+# HELD, EUODHILOS DEF/def.esp code_man's jacmcm/5 table (145 rows, every
+# cell the same; psi/test_euod.py HeldKeyTable).  Until then the values were OURS
 # (16#8001.. for the named keys, pf#N 16#8100 + N, meta# / keypad# /
 # control_meta# at 16#8300 / 16#8200 / 16#8400 + the character).
 #   - mouse#B is the ATOM named `mouse#B`: PRINTED (p.162 lists

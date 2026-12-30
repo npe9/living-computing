@@ -2152,7 +2152,8 @@ class KeyCodes(unittest.TestCase):
     the macro expansion is what is checked.
 
     Injections, OBSERVED 2026-12-30 (tools/injections/keys.json,
-    tools/inject_run.py; each caught, nothing else failed):
+    tools/inject_run.py; each caught, nothing else failed; the first four
+    also fail test_euod.py HeldKeyTable test_jacmcm):
       keys_enter_ours    key#enter back to 16#8007        -> test_named_keys
       keys_pf_base_ours  PF_BASE back to 16#8100          -> test_pf_keys
       keys_meta_add      meta# as 16#8300 + the code      -> test_modified
@@ -2160,9 +2161,9 @@ class KeyCodes(unittest.TestCase):
       keys_space_refused meta#" " refused (0x20 < o)      -> test_modified
       se_meta_range_ours standard_editor's meta range back to 16#8300..
                          -> test_pmacs.py test_execute_command_forms
-    (keys_pf_base_ours run alone: in one batch after keys_enter_ours it
-    reported test_named_keys, a stale espc .pyc, the two planted files
-    being the same size and planted in the same second.)
+    (keys_pf_base_ours plants 0x08100, a length unlike keys_enter_ours's:
+    with the same size in the same second a stale espc .pyc reported
+    test_named_keys for it once.)
     """
     SRC = """class t has
 :named(C, L) :- L = [key#bell, key#bs, key#tab, key#lf, key#cr, key#esc, key#del, key#help,

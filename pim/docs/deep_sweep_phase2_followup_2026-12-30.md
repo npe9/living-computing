@@ -36,7 +36,9 @@ the named keys with their meta column, mouse#.
 | `keypad#` / `control_meta#` of other characters | the same rule | not printed: INFERENCE |
 
 The table is not all distinct (help = pf#8 = meta#bs; enter = meta#del; keypad#"0" =
-meta#"0"). That later releases kept the 1987 table is INFERENCE. Characters reach a
+meta#"0"; control_meta#"a".."r" = pf#1..18, so control_meta#"h" = help and "o".."r" = the
+arrows). The held EUODHILOS code_man table (below) is the same table, so later releases
+kept it (HELD, for that release). Characters reach a
 program as their JIS codes (p.160's first column, 16#2121..16#7E7E), so every code above is
 below every character.
 
@@ -85,7 +87,17 @@ the meta key list), so vkey_window failed to compile and `test_euod` failed 35 t
 (draw_frame/2 not found). `meta#" "` is now A0 by the same rule, labelled INFERENCE
 (espc.py, espc.rs, KeyCodes test_modified); test_euod 47 OK.
 
-**Held corroboration found.** EUODHILOS DEF/def.esp's default key table (vkey4_table1,
+**Held corroboration found: the whole table is in a held program.** EUODHILOS
+DEF/def.esp's class code_man (`code_man.esp (v1) 86.9.1`) holds `jacmcm(Key, Code,
+Control, Meta, ControlMeta)`, 145 rows (:2036-2188 in `euod.py` text/1's numbering): every
+letter's control, meta and control-meta codes, the digits' and punctuation's meta codes,
+pf#0..18 = 80..92, keypad# = B0..B9, AC, AD, AE, and key#bell..key#enter with their meta
+column (key#enter FF, meta FF; key#help 88, meta 88). All 280-odd given cells agree with
+the printed table as adopted; `psi/test_euod.py` HeldKeyTable checks each against espc
+(HELD, this release). It has no row for the space, so `meta#" "` stays INFERENCE. So the
+claim "later releases kept the 1987 table" is now held, for the EUODHILOS release at least.
+
+Also: EUODHILOS DEF/def.esp's default key table (vkey4_table1,
 :1565-1681) gives each key the glyph code it is drawn with: pf#0..pf#7 16#0080..16#0087 and
 pf#10..pf#14 16#008A..16#008E, which are the printed pf codes; and vkey4_table1's
 `maxkey := key#enter` treats key#enter as the largest key code, which FF is and 16#8007
@@ -93,11 +105,32 @@ pf#10..pf#14 16#008A..16#008E, which are the printed pf codes; and vkey4_table1'
 `window.md` §3.5 cites them as :1553-1554) call pf#8 help and pf#9 abort. INFERENCE that
 this release's table is the 1987 one, now with held support.
 
-**Aliases now meet.** Within one file: standard_editor.esp binds key#down (next_line) and,
-in kana-kanji choice, pf#16: the same code 90, the PSI's down-arrow key being PF16. The
-held def.esp key lists name pf#8..pf#14 and key#up..key#right (88-8E, 8F-92): no clash.
-The meta range of standard_editor's execute_command/2 (A1-FE) also takes keypad codes
-(B0-B9, AC-AE), which the table makes the same as meta digits and punctuation.
+**Aliases now meet: a mechanical sweep.** Every `family#name` token (comments stripped)
+in the 4,270 units compiled here (the stand-ins and every ESP member of the IFS archives)
+expanded with `espc.key_constant` and grouped by value per file. Four files have two
+names for one code:
+- `standin/as_pmacs_commands.esp`, `kbms-clp cal-esp deb2.12/input.esp`: control#"h" =
+  key#bs (08), ASCII and the same under the old values: nothing new.
+- `standin/standard_editor.esp`: key#down (next_line) and pf#16 (kana-kanji choice), both
+  90, the PSI's down-arrow key being PF16. They are in different dispatches (the editor's
+  command table and the kana-kanji choice loop), so no clause shadows another.
+- EUODHILOS DEF/def.esp: control_meta#"a".."r" = pf#1..18 (and help, abort, the arrows),
+  keypad# = meta# digits and `, - .`, and the ASCII control pairs. These meet in the
+  software keyboard: draw_frame/2 takes a key's position from the unmodified list and its
+  title from the current mode's code (get_title_code: key_assign, then the table), so in
+  control-meta mode the a..r keys would be titled as pf#1..18, and in meta mode the digit
+  row as the ten-key pad (whose titles def.esp:433-442 assign as `tenkey`); def.esp:453's
+  `keypad#"0" =< Code, Code =< keypad#"9"` takes a typed meta digit as a ten-key. That is
+  how the held program reads under its own jacmcm table, so it is listed, not changed;
+  no test renders those modes (test_keyboard checks the ten-key pad's titles only).
+The meta range of standard_editor's execute_command/2 (A1-FE, OURS) also takes keypad codes
+(B0-B9, AC-AE). Its lower bound leaves out meta#" " (A0): no stand-in or held PMACS source
+binds meta#" " (grep), so nothing is lost.
+
+**Rust against Python on the whole table.** All 426 tokens (key# and meta# of the 15 named
+keys, pf#0..18, keypad#, meta#, control# and control_meta# of every printing character,
+two mouse#) compiled by espc.py and by the ported engine (`loading.install_espc`): no
+difference (scratch script; espc_check covers only the tokens the archives use).
 
 **Docs.** `docs/simpos/subsystems/window.md` §3.5 (gap G2 settled by print; CIL's two
 `Code < key#enter` uses explained), `docs/simpos/window_hardware_plan.md` (twice),
@@ -106,12 +139,12 @@ the §8 counts), `tools/simpos_live.py`'s header, `psi/euod.py` (the keypad glyp
 substitutes now keyed B0.., AC, AD, AE), the stand-ins' comments
 (`standard_editor.esp`, `editor_command_interpreter.esp`).
 
-**Test.** `psi/test_espc.py` KeyCodes (new): the table through compiled ESP. Injections in
-`tools/injections/keys.json`, OBSERVED with `tools/inject_run.py`, all caught, each failing
-only the predicted test: keys_enter_ours -> test_named_keys; keys_pf_base_ours ->
-test_pf_keys (run alone; in a batch right after keys_enter_ours it reported
-test_named_keys, a stale `espc` .pyc: the two planted files had the same size and the same
-second); keys_meta_add, keys_ctlmeta_bit, keys_space_refused -> test_modified;
+**Tests.** `psi/test_espc.py` KeyCodes (new): the table through compiled ESP;
+`psi/test_euod.py` HeldKeyTable (new): espc against the held code_man jacmcm table. Injections in
+`tools/injections/keys.json`, OBSERVED with `tools/inject_run.py` in one batch, all caught,
+each failing only the predicted tests: keys_enter_ours -> test_named_keys + HeldKeyTable
+test_jacmcm; keys_pf_base_ours -> test_pf_keys + test_jacmcm; keys_meta_add,
+keys_ctlmeta_bit -> test_modified + test_jacmcm; keys_space_refused -> test_modified;
 se_meta_range_ours -> test_pmacs.py test_execute_command_forms.
 
 ## B. The other phase-2 items
@@ -179,8 +212,9 @@ All on the final tree (the commit that adds this file):
   (371,814,873 instructions), exit 0; the espc.py PORTED pin re-taken after both.
 - `tools/gaps.py --check` PASS (758 rows); `tools/state.py --check` PASS;
   `tools/run_everything.py --check` PASS (411 rows).
-- `tools/mendels_retape.py`: identical to the pinned tape (251 exchanges).
-- Injections: keys.json 6/6 caught; euod.json espc_meta_unmapped caught (the documented set);
+- `tools/mendels_retape.py`: identical to the pinned tape (251 exchanges), re-run on the
+  final tree.
+- Injections: keys.json 6/6 caught (KeyCodes, HeldKeyTable, test_pmacs); euod.json espc_meta_unmapped caught (the documented set);
   test_gaps 3/3 caught.
 - Full suite: one run, detached, log `~/pim-suites/keys/` (verdict in the hand-back report;
   the log is the record).

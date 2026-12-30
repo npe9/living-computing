@@ -1100,7 +1100,10 @@ In hex: `key#bell` 7, `bs` 8, `tab` 9, `lf` A, `cr` D, `esc` 1B, `del` 7F, `help
 `pf#15`-`pf#18`); `keypad#"0"`-`"9"` B0-B9, `","` AC, `"-"` AD, `"."` AE; `control#"c"` = ASCII & 1F;
 `meta#"c"` = ASCII | 80 (and p.162's meta column for the named keys: `meta#del` = FF); `control_meta#"c"` =
 control | 80; `mouse#B` the quoted atom `'mouse#B'`; the characters themselves their JIS codes (p.160's JIS kanji
-column). `key#etx` is not on the page (OURS, 3 = `control#"c"`). That later releases kept the table is INFERENCE.
+column). `key#etx` is not on the page (OURS, 3 = `control#"c"`). A later release kept the table: HELD, EUODHILOS
+DEF/def.esp class code_man's `jacmcm(Key, Code, Control, Meta, ControlMeta)`, 145 rows, every cell the same
+(`psi/test_euod.py` HeldKeyTable); it has no space row, so `meta#" "` = A0 (named by EUODHILOS's software
+keyboard) is INFERENCE.
 `psi/espc.py` key_constant and `ref/psinative/src/espc.rs` carry it. TM-125 p18 prints the 1985 mouse
 codes as `mouse$r`, `mouse$m`, `mouse$l`, `mouse$rr`. **VARIANT** `$` vs `#`.
 

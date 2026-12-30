@@ -1,7 +1,8 @@
 {
- "about": "docs/deep_sweep_phase2_followup_2026-12-30.md part A: the key constant macros as printed, TM-388 App. E pp.160-162 (psi/espc.py key_constant, test_espc.py KeyCodes; the standard_editor meta range, test_pmacs.py); re-run by tools/inject_run.py",
+ "about": "docs/deep_sweep_phase2_followup_2026-12-30.md part A: the key constant macros as printed, TM-388 App. E pp.160-162 (psi/espc.py key_constant, test_espc.py KeyCodes, test_euod.py HeldKeyTable (the held jacmcm table); the standard_editor meta range, test_pmacs.py); re-run by tools/inject_run.py",
  "tests": [
-  "psi/test_espc.py::KeyCodes"
+  "psi/test_espc.py::KeyCodes",
+  "psi/test_euod.py::HeldKeyTable"
  ],
  "injections": [
   {
@@ -10,6 +11,7 @@
    "old": "'left': 0x91, 'right': 0x92, 'enter': 0xFF, 'etx': 3}",
    "new": "'left': 0x91, 'right': 0x92, 'enter': 0x8007, 'etx': 3}",
    "expect": [
+    "test_jacmcm",
     "test_named_keys"
    ]
   },
@@ -17,8 +19,9 @@
    "name": "keys_pf_base_ours",
    "file": "psi/espc.py",
    "old": "PF_BASE = 0x80\n",
-   "new": "PF_BASE = 0x8100\n",
+   "new": "PF_BASE = 0x08100\n",
    "expect": [
+    "test_jacmcm",
     "test_pf_keys"
    ]
   },
@@ -28,6 +31,7 @@
    "old": "    return o | META_BIT                 # meta, keypad",
    "new": "    return 0x8300 + o if family == 'meta' else o | META_BIT",
    "expect": [
+    "test_jacmcm",
     "test_modified"
    ]
   },
@@ -37,6 +41,7 @@
    "old": "        return (o & 0x1F) | META_BIT",
    "new": "        return o & 0x1F",
    "expect": [
+    "test_jacmcm",
     "test_modified"
    ]
   },
