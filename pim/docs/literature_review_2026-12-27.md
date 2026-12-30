@@ -152,7 +152,7 @@ New here, or known by title and never pursued. Value to the models, weighed agai
 1. DISC's printed analysis of `nemuri`, with its input and answer held (§2.1; run 2026-12-27).
 2. EUODHILOS's four finished screens: rule notation, proofs, formula editor, calculator (held, §2).
 3. GOG's analysis mode: held code never run, with printed scores (held, §2).
-4. The LTB manual (469 pages) with the LAX and SAX reports: a real source for ICOTEXT's OURS parts and KWIC.
+4. The LTB manual (469 pages) with the LAX and SAX reports: a real source for ICOTEXT's OURS parts and KWIC. **2026-12-29:** TM-756 read for LAX and SAX, see `docs/simpos/ltb_lax_sax.md` (CIL and KWIC still to do).
 5. The 1985 SIMPOS programming-system papers (TM-090).
 6. The 1984 SIMPOS subsystem papers: network, files, windows, resources, IPL (TM-078, INFERENCE).
 7. GRAPE's similarity-matrix appendices (TM-860) and fuzzy clustering (TR-795).

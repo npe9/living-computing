@@ -113,7 +113,13 @@ class Mem(object):
 
     # The trail's words read as cleared before they are written (OURS): the
     # store of a shallow frame (68f3-68f9) reads the word at the trail's
-    # top and writes the same word back.
+    # top and writes the same word back.  By TR-709 (the PIM/m CU, shared by
+    # INFERENCE) 68f8 is not a memory read: 68f4 loads MDR1 := EM1 09, 68f7
+    # sets MCR 09 and 68f8 is exec_misc_read, Table 2's pop TRB (PDF p. 25;
+    # "read data from TRB; -1 is registered in TRBAR", p. 17), and 68f9's
+    # write_stack puts a word on the trail: the buffer spilled onto the
+    # trail stack.  Not executed in kl0_count --check's runs (probe
+    # 2026-12-29) and not modelled (docs/psi3_hw_spec.md section 8 item 3).
     def get(self, a, d=None):
         return (self.hi if a >= HI else self.lo).get(a, (0, 0) if a >= 0xe0000000 else d)
 
@@ -321,6 +327,30 @@ WORD_INJ = {'nwobj_tag_0e': (0x23a4, 'EM1', 0x0e), 'nwobj_header_kept': (0x23ac,
             'ini_tag_46ab': (0x46ab, 'EM1', 0x07), 'ini_store_46ac': (0x46ac, 'CCF', 0)}
 
 
+# The trail buffer holds ADDRESSES, and undo writes a word made from the
+# address (2026-12-29).  PRINTED for the PIM/m CU, which PSI-III shares by
+# INFERENCE (docs/pimm_pipeline_spec.md section 8, "Which machine"): TR-709
+# PDF p. 26 Table 3 "Trail Buffer 16 entry x 32 bit" (an entry has no room
+# for a 40-bit word); PDF p. 10 "the address of the variable is pushed ...
+# When backtrack occurres, the address data pops to the address bus from
+# TRBDR, and the variable is reset by the address data"; PDF p. 15, undo:
+# "pop Trail Buffer(TRB); then data and address buses input data to Data
+# Cache Memory".  The word's TAG is not printed, and no PU register holds
+# it at the held undo words 08c7-08c9: MDR1 (their MDR select, bit 59
+# clear) holds 08c4's read_TRBAR count, MDR2 whatever came before
+# (measured over --check's runs, 1,805 undos).  INFERENCE: lundf in the
+# local stack (LSTK up to the trail), gundf elsewhere; it gives back the
+# word the cell held before at every undo of those runs (each a {gundf or
+# lundf, its own address}).  The model had stored the old word (OURS) until
+# then; the two differ only for a cell whose old word was not an unbound
+# variable of its own address (22 unify_writes in --check, none undone).
+# Injection 'trb_reset_gundf' (the tag always gundf).
+def trb_reset_word(a):
+    if LSTK <= a < TRAIL and 'trb_reset_gundf' not in INJ:
+        return (LUNDF, a)
+    return (GUNDF, a)
+
+
 class CPU(K0.KL0PU):
     """The PU, its state kept between instructions."""
 
@@ -330,7 +360,7 @@ class CPU(K0.KL0PU):
         K0.KL0PU.__init__(self)
         self.scoped = ()        # install_rules emptied ref/pu's image-2 scopes
         self.mem = Mem()
-        self.trb = []           # the trail buffer: (cell, its word before)
+        self.trb = []           # the trail buffer: cell addresses (trb_reset_word)
         self.trb_max = 0
         pat = [WORD_INJ[n] for n in sorted(INJ) if n in WORD_INJ]
         if pat:
@@ -417,10 +447,9 @@ class CPU(K0.KL0PU):
         if ccf == 5:            # undo
             if not self.trb:
                 raise PU.Unmodelled(upc, 'undo with an empty trail buffer')
+            a = self.trb.pop()
             if 'trb_undo_off' not in INJ:
-                c['mem_writes'] = list(c['mem_writes']) + [self.trb.pop()]
-            else:
-                self.trb.pop()
+                c['mem_writes'] = list(c['mem_writes']) + [(a, trb_reset_word(a))]
         elif ccf == 6:          # reset_TRB
             if 'trb_reset_off' not in INJ:
                 del self.trb[:]
@@ -431,7 +460,7 @@ class CPU(K0.KL0PU):
         elif 0x18 <= ccf <= 0x1b and c['mem_writes']:
             a = c['mem_writes'][0][0]
             if 'trb_push_off' not in INJ:
-                self.trb.append((a, self.mem[a]))
+                self.trb.append(a)
                 self.trb_max = max(self.trb_max, len(self.trb))
         return c
 
@@ -1854,7 +1883,7 @@ def sync(self, m, tl, xs, env, ys):
             new = self.encode(v)
             if new == (REF, cell) or new == (REF, old[1]):
                 continue
-            pu.trb.append((cell if cell is not None else a, old))
+            pu.trb.append(cell if cell is not None else a)
             top = pu.r[0x1f]
             pu.mem[top[1]] = old
             pu.r[0x1f] = (top[0], top[1] + 1)
@@ -2931,7 +2960,7 @@ PATCHED = []
 
 def injections():
     install_rules()
-    return ['eq_value_only', 'same_tag_off', 'trb_undo_off', 'trb_reset_off', 'trb_push_off',
+    return ['eq_value_only', 'same_tag_off', 'trb_undo_off', 'trb_reset_off', 'trb_push_off', 'trb_reset_gundf',
             'amask_off', 'plval_one_row', 'utrvar_off', 'commit_off', 'mar_tag_off', 'jump1_4_off',
             'ststelm_index', 'v2t_own_value', 'r04_plain', 'other_target', 'alloc_mdr1_r1d',
             'alloc_mdr1_r11', 'pvalp_deref', 'alf_borrow', 'ssd_operands_swapped',

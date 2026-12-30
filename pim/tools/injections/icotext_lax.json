@@ -1,5 +1,5 @@
 {
- "about": "psi/readme/icotext.md \"LAX and SAX\" (ICOTEXT, IFS No.46, 2026-12-26): the dictionary translation, the OURS LAX/SAX stand-ins and the stand-in rules the session past LAX needed. OBSERVED 2026-12-26 (tools/inject_run.py); the test_icotext_lax.py sets are the union of a run of the whole file and of runs of the five tests added after it (Starter, entry_order, unregistered_word, strict_and_loose) against every injection",
+ "about": "psi/readme/icotext.md \"LAX and SAX\" (ICOTEXT, IFS No.46, 2026-12-26): the dictionary translation, the OURS LAX/SAX stand-ins and the stand-in rules the session past LAX needed. OBSERVED 2026-12-26 (tools/inject_run.py); the test_icotext_lax.py sets are the union of a run of the whole file and of runs of the five tests added after it (Starter, entry_order, unregistered_word, strict_and_loose) against every injection; the last four (TM-756, the LTB 1.1 manual, docs/simpos/ltb_lax_sax.md) OBSERVED 2026-12-29 on a run of the whole file 2026-12-29 (integration round 5, on master 3c0b56507 merged): the union of the cloud's 31 (0aeef72c3) and master's 28 (7988b9b98), 35 by name, every one caught; each expect is the set observed on that merged tree.",
  "tests": [
   "psi/test_icotext_lax.py"
  ],
@@ -18,7 +18,12 @@
     "test_fgcs88_9b2",
     "test_held_frames",
     "test_held_sample",
+    "test_parse_out_vector",
+    "test_printed_nearest_first",
     "test_printed_rdg_output",
+    "test_printed_semantic_graphs",
+    "test_same_three_cases",
+    "test_same_three_ways",
     "test_sentence_after_sentence",
     "test_strict_and_loose",
     "test_topic_may_depend_twice",
@@ -37,7 +42,9 @@
    "expect": [
     "test_fgcs88_9b2",
     "test_held_sample",
+    "test_printed_dictionary_alone",
     "test_printed_rdg_output",
+    "test_printed_screen",
     "test_strict_and_loose",
     "test_translation",
     "test_unfilled_cases_named"
@@ -77,6 +84,8 @@
    ],
    "expect": [
     "test_every_sample_sentence",
+    "test_printed_nearest_first",
+    "test_printed_result_vector",
     "test_topic_may_depend_twice",
     "test_unfilled_cases_named"
    ]
@@ -108,7 +117,14 @@
     "test_held_frames",
     "test_held_sample",
     "test_loose_case",
+    "test_parse_out_vector",
+    "test_printed_ambiguity",
+    "test_printed_nearest_first",
     "test_printed_rdg_output",
+    "test_printed_result_vector",
+    "test_printed_screen",
+    "test_printed_segmentation",
+    "test_printed_semantic_graphs",
     "test_sentence_after_sentence",
     "test_strict_and_loose",
     "test_topic_may_depend_twice",
@@ -137,6 +153,7 @@
     "psi/test_icotext_lax.py"
    ],
    "expect": [
+    "test_attachments",
     "test_sentence_after_sentence"
    ]
   },
@@ -186,7 +203,8 @@
     "psi/test_icotext_lax.py"
    ],
    "expect": [
-    "test_attachments"
+    "test_attachments",
+    "test_printed_nearest_first"
    ]
   },
   {
@@ -338,6 +356,196 @@
    ],
    "expect": [
     "test_icon_reopens"
+   ]
+  },
+  {
+   "name": "left_set_order_reversed",
+   "file": "psi/standin/icotext/imf_dictionary.esp",
+   "old": "        Match = [{M, Common}|Match1], match(R, C, Match1);",
+   "new": "        match(R, C, Match1), append(Match1, [{M, Common}], Match);",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_attachments",
+    "test_digits_left_set_order",
+    "test_every_sample_sentence",
+    "test_printed_nearest_first",
+    "test_sentence_after_sentence"
+   ]
+  },
+  {
+   "name": "same_connections_case_lost",
+   "file": "psi/icotext_lax.py",
+   "old": "            new = (prev[0], prev[1], parts[1])",
+   "new": "            new = (prev[0], prev[1], prev[2])",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_attachments",
+    "test_every_sample_sentence",
+    "test_fgcs88_9b2",
+    "test_held_sample",
+    "test_printed_nearest_first",
+    "test_printed_rdg_output",
+    "test_same_three_cases",
+    "test_same_three_ways",
+    "test_strict_and_loose",
+    "test_translation",
+    "test_unfilled_cases_named"
+   ]
+  },
+  {
+   "name": "out_score_not_a_list",
+   "file": "psi/standin/icotext/sax_starter.esp",
+   "old": "[P, Relations], [], [0]}|Old]",
+   "new": "[P, Relations], [], 0}|Old]",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_parse_out_vector",
+    "test_printed_result_vector"
+   ]
+  },
+  {
+   "name": "out_tree_flat",
+   "file": "psi/standin/icotext/sax_starter.esp",
+   "old": "        freeze([{[sentence, [Root]],",
+   "new": "        freeze([{sentence,",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_parse_out_vector",
+    "test_printed_result_vector"
+   ]
+  },
+  {
+   "name": "no_class_no_entries",
+   "file": "psi/standin/icotext/imf_dictionary.esp",
+   "old": ":gets(_, _, _, []);\n",
+   "new": "",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_printed_dictionary_alone",
+    "test_printed_screen"
+   ]
+  },
+  {
+   "name": "entry_without_rule_refused",
+   "file": "psi/icotext_lax.py",
+   "old": "        elif marks == ['&&']:  ",
+   "new": "        elif marks == ['no']:  ",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_printed_dictionary_alone",
+    "test_printed_screen",
+    "test_same_three_ways"
+   ]
+  },
+  {
+   "name": "same_rule_lost",
+   "file": "psi/icotext_lax.py",
+   "old": "new = tuple(prev[i] if p == 'same' else p for i, p in enumerate(parts))",
+   "new": "new = tuple(parts)",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_same_three_cases",
+    "test_same_three_ways",
+    "test_translation"
+   ]
+  },
+  {
+   "name": "result_vector_unprinted",
+   "file": "psi/standin/icotext/sax_starter.esp",
+   "old": "{[sentence, [Root]], [P, Relations], [], [0]}",
+   "new": "{sentence, [P, Relations], [], Class!count}",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_parse_out_vector",
+    "test_printed_result_vector"
+   ]
+  },
+  {
+   "name": "first_feature_only",
+   "file": "psi/standin/icotext/imf_dictionary.esp",
+   "old": "common([_|R], F, C) :- common(R, F, C);",
+   "new": "common([_|_], _, []);",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_attachments",
+    "test_every_sample_sentence",
+    "test_fgcs88_9b2",
+    "test_held_frames",
+    "test_held_sample",
+    "test_parse_out_vector",
+    "test_printed_ambiguity",
+    "test_printed_nearest_first",
+    "test_printed_rdg_output",
+    "test_printed_result_vector",
+    "test_printed_screen",
+    "test_printed_semantic_graphs",
+    "test_sentence_after_sentence",
+    "test_strict_and_loose",
+    "test_topic_may_depend_twice",
+    "test_unfilled_cases_named"
+   ]
+  },
+  {
+   "name": "farthest_shown_first",
+   "file": "psi/standin/icotext/sax_starter.esp",
+   "old": "melt(Class!found, Out), Out = [_|_];",
+   "new": "melt(Class!found, Out0), reverse(Out0, [], Out), Out = [_|_];",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_attachments",
+    "test_printed_nearest_first"
+   ]
+  },
+  {
+   "name": "one_character_entries_lost",
+   "file": "psi/standin/icotext/imf_dictionary.esp",
+   "old": "pick([], _, []) :- !;\n",
+   "new": "pick([], _, []) :- !;\npick([{[], _}|R], Text, E) :- !, pick(R, Text, E);\n",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_attachments",
+    "test_digits_left_set_order",
+    "test_every_sample_sentence",
+    "test_fgcs88_9b2",
+    "test_held_frames",
+    "test_held_sample",
+    "test_loose_case",
+    "test_parse_out_vector",
+    "test_printed_ambiguity",
+    "test_printed_dictionary_alone",
+    "test_printed_nearest_first",
+    "test_printed_rdg_output",
+    "test_printed_result_vector",
+    "test_printed_screen",
+    "test_printed_segmentation",
+    "test_printed_semantic_graphs",
+    "test_sentence_after_sentence",
+    "test_strict_and_loose",
+    "test_topic_may_depend_twice",
+    "test_unfilled_cases_named",
+    "test_unregistered_word"
    ]
   }
  ]

@@ -99,7 +99,8 @@ def items(text):
     109) gives the three uses: `A :: same.` the whole entry before, with its
     rule if it has one; `A :: .. && .. $$ same.` its rule only; `A :: same
     $$ [..].` its connections only.  An entry need have no rule (folios 107
-    and 109, "for segmentation alone the former is enough"): rule None."""
+    and 109, "for segmentation alone the former is enough"): rule None.  The
+    token may be left out when it is the surface (PDF p.256, LAX p.110)."""
     text = re.sub(r'%[^\n]*', '', text)
     body = text[text.index('begin(spec).') + len('begin(spec).'):]
     out, cat, prev = [], None, None

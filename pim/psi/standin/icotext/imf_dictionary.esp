@@ -10,9 +10,12 @@ use_package(laxsys).
 
 class imf_dictionary has
 
-% INFERENCE from: README 5 `:open(Class,^LEX,Dictname,MdifDir)`, without
-% the directory (OURS).  A name other than the translated dictionary's
-% fails.
+% RECONSTRUCTED-FROM-MANUAL: TM-756 PDF p. 252 (LAX p. 106, READ): a
+% dictionary is SIMPOS files `LAX>directory>name.extension`, of which the
+% user names only the dictionary; the intermediate one is always in
+% directory MDIF, extension imf.  So README 5's
+% `:open(Class,^LEX,Dictname,MdifDir)` loses the directory here.  A name
+% other than the translated dictionary's fails (OURS).
 :open(Class, Lex, Name) :-
         :dictionary_name(#laxobj##source_control, N), equal_string(N, Name),
         :new(Class, Lex),
@@ -22,7 +25,10 @@ instance
 
 % The slots the held interpreters read.  The four connection numbers are
 % those trans.esp pass/7 registers: end_lcg {end,[文節,文末]}, undef_lcg
-% {end,[文節]}, top_rcg {end,[文節,文頭]}, undef_rcg {end,[文節]}.
+% {end,[文節]}, top_rcg {end,[文節,文頭]}, undef_rcg {end,[文節]}.  The
+% manual prints the same sentence ends (TM-756 PDF p. 255, LAX p. 109,
+% READ): `<文頭> :: don't care && [end([文節,文頭])]` and `<文末> ::
+% end([文節,文末]) && don't care`.
 % trie_len 64: source.lax "classes(64)" (trans.esp pass_decl2: dict_num).
 attribute dic, cat, id, sem, trie_len := 64,
         end_lcg := 1, undef_lcg := 2, top_rcg := 1, undef_rcg := 2;
@@ -52,9 +58,15 @@ attribute dic, cat, id, sem, trie_len := 64,
 :get_cid_bitp(_, No, C) :-
         :table_class(#laxobj##source_control, cid, No, T), :cid(T, No, C);
 
-% INFERENCE from: id.esp get_match_cgbits (HELD): the matrices both sets
-% name, in the left set's order, each with its common features.  A list
-% of no matrix is [], and then nothing connects.
+% RECONSTRUCTED-FROM-MANUAL: TM-756 PDF pp. 256-257 (LAX pp. 110-111,
+% READ), with id.esp get_match_cgbits (HELD): the matrices both sets name,
+% in the LEFT set's order, each with its common features.  The manual:
+% two morphemes connect when the follower's left matrix is among the
+% preceder's right ones with one feature in common; a left set of several
+% matrices is tried from its first, and the first that connects wins
+% (lex_inter.esp check/5 takes the head of this list).  Its "123" example
+% is test_icotext_lax.py Manual.  A list of no matrix is [], and then
+% nothing connects.
 :get_match_cgbits(_, S, C, Match) :- match(S, C, Match);
 % INFERENCE from: id.esp decode_bitpL (HELD); nothing to decode here.
 :decode_bitpL(_, Match, Match);

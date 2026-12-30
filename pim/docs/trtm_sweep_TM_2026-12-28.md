@@ -141,3 +141,22 @@ PIM/m microinstruction fields or timing beyond what TM-850 / TM-862 / TM-1022 / 
   - The held PSI-II firmware set listed under (a).
 - Scratch (OCR text, page images) is in this session's scratchpad. It is not kept, and can be
   re-made with `pdftoppm -r 200 | tesseract -l jpn+eng`.
+
+## Follow-up (2026-12-29)
+
+- (b) 2, the choice-point families: settled, and **the other way round** from the inference
+  above. The held PSI-III microcode's mnemonic table (`asm/pu_sysinit.py --mnemonics`,
+  HELD-SOURCE) names e4 FTRYM, e2 FRETRYM, e0 FTRUSTM, e5 FTRY, e3 FRETRY, e1 FTRUST and c4 TRYM,
+  c2 RETRYM, c0 TRUSTM, c5 TRY, c3 RETRY, c1 TRUST: the **e-series** is TM-661's fast family. The
+  held-code test, run 2026-12-29 (`tools/choice_census.py`, all eleven held packages): every
+  one of 5,808 e chains (13,617 clauses but the last) cuts (d0 / d2 / d5) before any allocate,
+  call, execute or proceed, with n equal to the arity in all, and no method has an e chain;
+  of 7,935 c chains only 62 have that shape. That is TM-661 Table 2's first condition (PDF
+  p. 4, page image read); the second (no argument register destroyed before the cut) is
+  espc.py SHALLOW_ARGS's measurement. F = fast stays INFERENCE (TM-661 is PSI-II). The twelve
+  rows of `psi/kl0_opcodes.tsv` now say so.
+- (b) 1, method-table collisions: `docs/simpos/layers/KL0.md` §5 annotated. The PSI-III model's
+  tables are laid as the held dispatch 03a0-03ba reads them, a run of pairs per hash value
+  (chaining, as TH App A for PSI-II); TM-090's open addressing is PSI-I's.
+- TR-709 follow-ups: `docs/pimm_pipeline_spec.md` §8 ("Which machine", 8.6, 8.13) and §10;
+  `docs/psi3_hw_spec.md` §5; `ref/pu/pu.py` MISC_NOP_WORDS (MCR 02 = clear_D_Cache).

@@ -69,7 +69,7 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (254 files with methods) | 2061 | 106 | 191 | 3 | 99 | 865 | 399 | 0 | 4 | 0 | 394 | 0 | block 2029, group 31, header 1 |
+| ESP stand-ins (254 files with methods) | 2061 | 106 | 191 | 3 | 101 | 865 | 397 | 0 | 4 | 0 | 394 | 0 | block 2029, group 31, header 1 |
 | Python models | 317 | 5 | 1 | 3 | 42 | 123 | 49 | 0 | 0 | 0 | 94 | 0 | LABELS 249, docstring 47, module 21 |
 
 75 of the 329 stand-in files define no method of their own (natures and slots only).
@@ -159,7 +159,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | MC-RUN-crr_proceed_short | pinned run crr_proceed_short ends at a stop | BUILD | crr_proceed_short: 16/26, 289 words, stop 16 219f: ALU input from a read of memory never written | the stop decoded from the held words and the run carried on | `ref/pu/STATE.md` |
 | MC-RUN-prio | pinned run prio ends at a stop | BUILD | prio: 6/15, 232 words, stop 6 the requeued goal taken up again after the slit switch: pimm.py's order is not the firmware's past it (plan decision 4) | the stop decoded from the held words and the run carried on | `ref/pu/STATE.md` |
 | MC-RUN-U3e_ipl | pinned run U3e ipl ends at a stop | BUILD | U3e ipl (ref/pu/u3e_ipl.py, ipl_loader:load/4): 472/1157, 19663 words, stop 475 new_atom 4e8a: CNDF 1 (condition not known); merger probes at 339 (u3e_merger.py): 31 p... | the stop decoded from the held words and the run carried on | `ref/pu/STATE.md` |
-| MC-OPEN-1 | 203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe, crr_proceed_short) | BUILD | reading: undecided | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
+| MC-OPEN-1 | 203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe, crr_proceed_short). TR-709 Table 1 (PDF p. 24) prints unify_write as 18 only, a w... | BUILD | reading: undecided | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-2 | 1da3 JMPF 1 goto jr = 1d80 / JR & f, jr := 1da1's ALU result at 1da2 (DSTF e, WRBF set; MULTIWAY_JR_WORDS, SPECIAL_DST_WRBF_WORDS: INFERENCE, word-... | RECONSTRUCT | reading: INFERENCE, SYNTHETIC | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-3 | CNDF 1 = carry (a >= b) at CND1_WORDS only: 2981, 1e7e, 502c (discriminated) and 1d94 (the multiply's factor order: NOT discriminated by value, onl... | BUILD | reading: SYNTHETIC | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-4 | 2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003, PMPF-set only; not pinned). ALF 2 EM2 0 / 10 (rassy tag_to_value / value_to_ta... | BUILD | reading: SYNTHETIC, not decoded, not modelled | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
@@ -639,7 +639,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-format_printer | format_printer: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/format_printer.esp` |
 | SI-frozen_term | frozen_term: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/frozen_term.esp` |
 | SI-hash_index | hash_index: 14 of 14 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 12, INFERENCE 1, READ 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/hash_index.esp` |
-| SI-imf_dictionary | imf_dictionary: 8 of 8 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 8 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/icotext/imf_dictionary.esp` |
+| SI-imf_dictionary | imf_dictionary: 8 of 8 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 2, INFERENCE 6 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/icotext/imf_dictionary.esp` |
 | SI-lax_sax | lax_sax: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/icotext/lax_sax.esp` |
 | SI-laxinf | laxinf: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/icotext/laxinf.esp` |
 | SI-rdg_v26_4 | rdg_v26_4: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | OURS 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/icotext/rdg_v26_4.esp` |
