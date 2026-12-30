@@ -199,10 +199,10 @@ psi/standin/as_program.esp	58	as_program:resign_core/1	PRINTED	block	yes
 psi/standin/as_program.esp	64	as_program:invoke/1	PRINTED	block	yes
 psi/standin/as_program.esp	95	as_program:entry_of_invoke/2	INTERPOLATED	block	yes
 psi/standin/as_program.esp	108	as_program:get_arguments/2	INTERPOLATED	block	-
-psi/standin/as_resource.esp	53	as_resource:assign/1	INTERPOLATED	block	-
-psi/standin/as_resource.esp	62	as_resource:assign/2	INTERPOLATED	block	-
-psi/standin/as_resource.esp	65	as_resource:assigned/1	INTERPOLATED	block	-
-psi/standin/as_resource.esp	72	as_resource:resign/1	INTERPOLATED	block	-
+psi/standin/as_resource.esp	55	as_resource:assign/1	INTERPOLATED	block	-
+psi/standin/as_resource.esp	64	as_resource:assign/2	INTERPOLATED	block	-
+psi/standin/as_resource.esp	67	as_resource:assigned/1	INTERPOLATED	block	-
+psi/standin/as_resource.esp	74	as_resource:resign/1	INTERPOLATED	block	-
 psi/standin/as_server_program.esp	20	as_server_program:convert_con_req/6	INFERENCE	block	-
 psi/standin/as_server_program.esp	26	as_server_program:give_answer/3	INFERENCE	block	-
 psi/standin/as_server_program.esp	32	as_server_program:get_line/2	INFERENCE	block	-

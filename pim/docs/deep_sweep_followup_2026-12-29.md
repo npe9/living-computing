@@ -13,16 +13,16 @@ says "not re-read".
 
 | Row | Source | Outcome | What changed |
 |---|---|---|---|
-| 1 | TR-792 p.24 Fig. 8 | FIXED | Owner decision 2026-12-29: adopt. New drive ROBOT, `psi/test_mendels_robot.py` (5 tests), tapes `psi/mendels_tapes/robot.json` (384 exchanges) and `robot_next.json` (391), screens `docs/simpos/screens/mendels_robot_{net,adjust,tsl,graph,mdl}.png`. The TSL input is the printed set: the domain, three formulas, EXTERN's six rows, `Robot.tsl`. Our EXTERN and formula panes match the page row for row. The decision is recorded at `psi/readme/mendels_drives.md` "(d)", with a new section "The Robot set (2026-12-29)". **FINDING:** the held tableau gives an empty automaton for the printed formulas (`WAR: TSL graph data not exist`). The earlier OURS drives (EDGES, SAVE, CONSTRAIN) and `doc.json` are unchanged and stay pinned. The net is drawn FLAT, an INFERENCE (the subprocess nets are not printed); the hierarchical net is LISTED (owner question 1) |
+| 1 | TR-792 p.24 Fig. 8 | FIXED | Owner decision 2026-12-29: adopt. New drive ROBOT, `psi/test_mendels_robot.py` (5 tests; added to `run_tests.sh`), tapes `psi/mendels_tapes/robot.json` (384 exchanges) and `robot_next.json` (391), screens `docs/simpos/screens/mendels_robot_{net,adjust,tsl,graph,mdl}.png`. The TSL input is the printed set: the domain, three formulas, EXTERN's six rows, `Robot.tsl`. Our EXTERN and formula panes match the page row for row. The decision is recorded at `psi/readme/mendels_drives.md` "(d)", with a new section "The Robot set (2026-12-29)". **FINDING:** the held tableau gives an empty automaton for the printed formulas (`WAR: TSL graph data not exist`). The earlier OURS drives (EDGES, SAVE, CONSTRAIN) and `doc.json` are unchanged and stay pinned. The net is drawn FLAT, an INFERENCE (the subprocess nets are not printed); the hierarchical net is LISTED (owner question 1). Why the automaton is empty is not traced (in plain LTL the formulas are satisfiable): INFERENCE. Injections (`tools/injections/mendels_robot.json`): `two_byte_operator_in_a_name` (esp_reader) was caught by test_printed_run and test_next_run. `first_click_not_only_selects` (the double save click) was NOT caught (the replay is lenient), so it was dropped and recorded in the spec and the test header |
 | 2 | TR-500 p.10 (PDF p.11) | FIXED | ROBOT_NEXT types formulas 2-3 in TR-500's printed "fire alternately" form, with ○. The tableau gives a 5-state automaton; graph and mdl run on it. TR-500's conjunction form for CONSTRAIN (example1) was not re-run: CONSTRAIN stays OURS. LISTED |
-| 3 | TR-792 p.22 Fig. 6 | LISTED | A second small net with slots, guards and bodies. It needs the DETAIL edit for slots and guards (C13's 9-argument method form), which no drive does yet |
+| 3 | TR-792 p.22 Fig. 6 | LISTED | Read on the page image: a matrix (free and busy states, slot data, external ports input and output; get: from free to busy, write:X, pop:X, guard X>0, body true; put: read:X, push:Y, guard true, body Y:=X+1) and the net drawn from it. Not done because it is a new drive and its own milestone: the slot element, plus guard and body edits in the method editor for two methods (CONSTRAIN edits one method, t1). The figure prints the result, not the keystrokes |
 | 4 | TM-078 p.46-47 | LABEL | `psi/readme/system_tracer.md`: the paper is now marked held, with a PRINTED table (traps, five modes, the trace line). `psi/standin/system_tracer.esp` header: corrected (C2). The stand-in itself is not rebuilt on the paper: LISTED (it is a new tracer front end) |
-| 5 | TM-090 p.48 | FIXED | `psi/standin/interpreter.esp` interprets `on_backtrack/1`, `/2` and `reset_on_backtrack/1`, and its header cites TM-090 p.48 as PRINTED (C3). `psi/espc.py` compiles `on_backtrack/2` (blt 89) and `reset_on_backtrack/1` (blt 8e). New `test_on_backtrack`. Injections `on_backtrack_not_interpreted` and `espc_on_backtrack_no_shared` were both caught by test_on_backtrack. Limit (OURS): when the choice stack is empty, kl0 drops the goals |
+| 5 | TM-090 p.48 | FIXED | `psi/standin/interpreter.esp` interprets `on_backtrack/1`, `/2` and `reset_on_backtrack/1`, and its header cites TM-090 p.48 as PRINTED (C3). `psi/espc.py` compiles `on_backtrack/2` (blt 89) and `reset_on_backtrack/1` (blt 8e). New `test_on_backtrack`. Injections `on_backtrack_not_interpreted` and `espc_on_backtrack_no_shared` were both caught by test_on_backtrack. Limit (OURS): when the choice stack is empty, kl0 drops the goals. Ported to the Rust emulator (`ref/psinative/src/espc.rs`, a BUILTINS array of 100) with the PORTED pin moved. `espc_check.py`: all 50 the same. `lockstep_all.py`: 371,674,876 instructions, no difference. `test_psinative.py` passes |
 | 6 | TM-354 p.1-2 | LABEL | `psi/kl0_opcodes.tsv` rows blt 89, 8e and 8a are now PRINTED (PSI-II), covering the rule, the Id meaning and the trap mechanism (C5). Built-in census: `on_backtrack/2` and `reset_on_backtrack/1` left the gap register; `absolute_cut/1` is now "named by TM-354" (C6) |
 | 7 | TM-353 p.1 Fig. 2 | LABEL | `docs/simpos/layers/KL0.md` §5 (the UNKNOWN line): the descriptor, table layout and key are now PRINTED for PSI-II. That PSI-III keeps them is INFERENCE. KL0.md:266 was not touched |
 | 8 | TM-211 p.2 | LABEL | `psi/kl0_opcodes.tsv` row pmi ca: the unbound case is now PRINTED (PSI-II). That ca is this instruction stays INFERENCE |
-| 9 | TM-078 p.33 Fig. 2-3 | LABEL | The headers of `psi/standin/priority_channel.esp` (C4) and `port_set.esp` now cite the figure. 10 NAMED rows (TM-078 p.33) were added to `docs/simpos/printed/classes.tsv` |
-| 10 | TM-078 p.34-35 | LABEL | `psi/standin/list_bucket.esp` header: list_bucket is a printed SIMPOS pool class, and positions follow p.34. 7 NAMED rows (TM-078 p.35) |
+| 9 | TM-078 p.33 Fig. 2-3 | LABEL | The headers of `psi/standin/priority_channel.esp` (C4) and `port_set.esp` now cite the figure. 10 NAMED rows (TM-078 p.33), with arrows checked at 400 dpi, were added to `docs/simpos/printed/parts/tm0078.classes.tsv` and `classes.tsv`. priority_channel has one arrow, to as_priority_stream, and no line to channel. priority_port's line to priority_channel is dotted, so it may not be inheritance |
+| 10 | TM-078 p.34-35 | LABEL | `psi/standin/list_bucket.esp` header: list_bucket is a printed SIMPOS pool class, and positions follow p.34. 7 NAMED rows (TM-078 p.35, arrows checked at 400 dpi) |
 | 11 | TM-090 p.53, p.50-51 | FIXED (small) | `psi/edips.py`: `mode` is no longer a macro order, because meta-commands are not allowed (C7). `test_reading` was updated; injection `macro_mode_allowed` is caught by test_reading. `psi/readme/edips.md`: the macro and grammar rows now cite the pages. Macros in clause syntax are LISTED (it would mean a new macro reader) |
 | 12 | TM-078 p.45 4E-9 | LABEL | `docs/simpos/layers/FORMATS.md:175`: 4E-9 is held (C9). Reading the file and code-word format against FORMATS is LISTED |
 | 13 | TM-078 p.30-31 4E-2 | LISTED | The resource-management classes (processor, context, area, devices) are not yet compared with the stand-ins. The not-held lines are corrected (C9) |
@@ -37,13 +37,13 @@ says "not re-read".
 | 22 | TM-503 p.54-56 | LISTED | The lineage for BOOT-16's producer lives in `ref/pu/readme/boot_assumptions.md`, and ref/pu is another agent's area |
 | 23 | TM-261 p.1-2 | LISTED | BOOT-08's D-code wording is in `ref/pu/readme/boot_assumptions.md` (ref/pu, out of scope) |
 | 24 | TM-213 p.1-2 | LABEL | C1 fixed. The ref/psi3 crePROC note is left alone |
-| 25 | TM-232 p.2 | LABEL | `docs/pu_acquisition_targets.md` target 1: a PSI-II definition file existed (not re-read) |
-| 26 | TM-572 p.1-2 | LABEL | `psi/kl0_opcodes.tsv` row blt f4: added the PSI-II mnemonic `jump_unless_less_than` (not re-read) |
+| 25 | TM-232 p.2 | LABEL | `docs/pu_acquisition_targets.md` target 1: a PSI-II assembler built on the general one existed. Fig. 1 shows a machine definition as its input. Read on the page image |
+| 26 | TM-572 p.1 | LABEL | `psi/kl0_opcodes.tsv` row blt f4: added the PSI-II mnemonic, from Fig. 3 `jump_unless_less_than X1 X0 Else`. Read on the page image |
 | 27 | TM-090 p.54-55, p.44-45, p.42-43 | LISTED | 1985 login menu and compiler. History for the login stand-in, not compared |
 | 28 | TR-556 PDF p.4 §2.3, p.6 §4.1 | LABEL | `docs/pimm_semantics.md`, the resource_low paragraph: the report comes NEAR the limit (PRINTED). ref/pimm is not changed (C11, owner question 3) |
 | 29 | TR-327 p.8-9 | LISTED | A cross-check for the TR-709 CU codes, which is another agent's item (ref/pu) |
 | 30 | TR-741 p.10, TR-879 p.25/28 | LISTED | Used as context for row 1: TR-741 Fig. 6 shows the Ver. 4.0 subprocesses. The deadlock trace is not run |
-| 31 | TR-353 p.5 §4.2 | LABEL | `psi/standin/as_resource.esp` header cites it as a second print (not re-read) |
+| 31 | TR-353 p.5 §4.2 | LABEL | `psi/standin/as_resource.esp` header cites it as a second print; the file subsystem's code does the registering. Read on the page image |
 | 32 | TR-353 p.6-7 | LISTED | History only |
 | 33 | TM-078 p.11 | LISTED | C12, undecided |
 | 34 | TM-078 p.40-41 | LISTED | Already in `docs/lia_net.md`. Lineage only |
@@ -68,6 +68,20 @@ says "not re-read".
 | C13 | LISTED | The held `object_mdl.esp`'s 8-argument form against the printed 9-argument form. Not checked |
 | C14 | LISTED | An older release. No change |
 | C15 | LISTED | The two nets are not matched. Neither is an oracle |
+
+## Gap register
+
+The register went from 758 to 756 rows. Two rows closed: `BLT-on_backtrack_2` and `BLT-reset_on_backtrack_1`, because espc now compiles both.
+
+Evidence cells that changed:
+- `CLS-permanent_directory`: "described in prose, no method printed: TM-078 PDF p37".
+- `CLS-channel_set`: "named only in tm0078", where before it said no report names it.
+- `BLT-absolute_cut_1`: "named by TM-354 PDF p1".
+- `SI-interpreter_builtin`: 113 methods, 111 of them HELD.
+
+The stand-in audit went from 2363 to 2364 methods.
+
+`docs/esp_census.md` and the census table in `docs/apps_plan.md` were regenerated, and so was `psi/MENDELS_STATE.md` (a Robot line in `tools/state.py` MENDELS_NEXT).
 
 ## Owner questions
 

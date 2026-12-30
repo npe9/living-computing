@@ -38,9 +38,9 @@ LABELS
 FINDING (OBSERVED, robot.json): with formulas 2 and 3 as printed (no ○), the
 held tableau on PIMOS returns an empty automaton (tab_to_main.std:
 methods([]), omega_nodes([])), and MENDELS writes `WAR: TSL graph data not
-exist`: at the instant `in` fires, `¬in∪out` needs `out` at that same
-instant, which one firing per step never gives, so `in` can never fire and
-`□◇(get_r ∨ ...)` cannot hold.  The printed screen (taken before doit)
+exist`.  Why is not traced (in plain LTL the formulas are satisfiable
+with in and out never firing; INFERENCE in psi/readme/mendels_drives.md
+"The Robot set").  The printed screen (taken before doit)
 shows the input only.
 ROBOT_NEXT: formulas 2 and 3 in TR-500 p.10's printed form for "t1 and t2
 fire alternately", `□(t1⊃○(¬t1Ut2))∧□(t2⊃○(¬t2Ut1))` (read on the page image

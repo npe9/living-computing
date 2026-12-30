@@ -74,8 +74,9 @@ design.**
    give every field value its mnemonic and constraints. Highest value,
    smallest artifact. That a PSI-II one existed is PRINTED: TM-232 PDF p2
    (folio 6), "the dedicated PSI-II assembler, made with the ported
-   general assembler, is also ready on PSI" (deep sweep row 25, 2026-12-29;
-   not re-read on the page image here).
+   general assembler, is also ready on PSI"; its Fig. 1 draws the general
+   assembler's input as a machine definition (機械定義) (deep sweep row 25,
+   read on the page image 2026-12-29).
 2. **Microassembler listings** (symbolic step beside its hex word) for any
    PSI-II, Multi-PSI/V2, PSI-III or PIM/m firmware module. A few pages
    would decide many open fields by matching against held words.

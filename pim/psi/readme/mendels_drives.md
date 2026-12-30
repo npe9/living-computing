@@ -2256,14 +2256,16 @@ Also INFERENCE: the title `Robot system` (printed cut, `Robot sy`) and
 typing `'Robot'` quoted (the held bind_win.esp check_atom/1 refuses the
 variable Robot: `ERR: 'Robot' not match`, OBSERVED).
 
-**FINDING: the printed formulas have no model.** With formulas 2 and 3 as
+**FINDING: no automaton for the printed formulas.** With formulas 2 and 3 as
 printed, PIMOS's tableau (held tableau.kl1) returns an empty automaton
 (`methods([])`, `omega_nodes([])`), and after reduce's `ok?` (the "MENDEL
 Program Adjustment" window, `mendels_robot_adjust.png`) MENDELS writes
-`WAR: TSL graph data not exist` (`mendels_robot_tsl.png`). Under the
-tableau's until, `in ⇒ ¬in∪out` at the instant `in` fires needs `out` at
-that instant; one method fires per step, so `in` never fires and formula
-1 fails. The page shows the input before doit, so it does not say what
+`WAR: TSL graph data not exist` (`mendels_robot_tsl.png`). Why is not
+shown here: in plain LTL the three formulas are satisfiable (in and out
+never firing, get_r and put_e forever), so the cause lies in how the
+held tableau or MENDELS's reduce reads the formulas with the net
+(INFERENCE: its until needs `out` at the instant `in` fires, and the
+net's own constraints then leave no fair run; not traced). The page shows the input before doit, so it does not say what
 the 1992 run gave. TR-500 p.10 (read on the page image) prints "t1 and t2
 fire alternately" as `□(t1⊃○(¬t1Ut2))∧□(t2⊃○(¬t2Ut1))`, with ○.
 
@@ -2283,4 +2285,7 @@ or executed here (CONSTRAIN did that for example1).
 **Recommendation: keep both pinned, (b) as the route of record.** (a) is
 the page's text and shows the held tableau's verdict; (b) uses only
 printed forms, and is the run that goes on to [6]-[8].
+
+CONSTRAIN's OURS formula `□(t1⇒○(¬t1∪t2))` (2026-12-27) is the first
+conjunct of TR-500 p.10's printed form; it stays OURS as typed.
 
