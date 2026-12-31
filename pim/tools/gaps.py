@@ -283,6 +283,11 @@ CENSUS_FILLS = {
                            'substitution, psi/windev.py, psi/gog_esp.py)', 'psi/windev.py', "default font_13"),
     ('class', 'str_machine_id'): ('a kl0 model for the CSP only: me_psi/1 (psi/csp_machine.py, '
                                   'INTERPOLATED)', 'psi/csp_machine.py', "('simpos##str_machine_id'"),
+    ('builtin', '$$call_method/3'): ('for cil\'s one call (kl0##builtin method_call/3) an OURS rewrite: psi/cil.py '
+                                     'REWRITES it as :call_method(#simpos##cil_catalogue, ...), the dynamic call '
+                                     '(call_method4); the instruction itself still needs a kl0 row '
+                                     '(docs/census_builtin_rows.tsv: pmi 70 CALM)', 'psi/cil.py',
+                                     "'the built-in $$call_method/3'"),
 }
 
 
@@ -469,8 +474,8 @@ def census_rows():
 PRINTED_BUILTINS = {
     # TM-354 (docs/deep_sweep_followup_2026-12-29.md C6): a held report calls
     # it a built-in (組込述語) though neither text above names it
-    'absolute_cut/1': 'TM-354 PDF p1 (PSI-II, 1987: absolute-cut(Level), a built-in)',
-    'cut_and_fail/0': 'TR-044 (1984) PDF p.42 §A.11 (PRINTED)',
+    # (absolute_cut/1, TM-354 PDF p1, and cut_and_fail/0, TR-044 PDF p.42
+    # §A.11, until 2026-12-31: espc compiles both, the census counts them)
     'succeed/1': 'TR-044 p.42 §A.11 success(Level), FGCS\'84 ANGC2-2 p.5 §3.3 (PRINTED)',
 }
 

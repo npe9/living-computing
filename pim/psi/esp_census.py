@@ -474,7 +474,8 @@ NOT_BUILTINS = {
     # kappa_server_info's copy/4, is that same line with the local not
     # copied (INFERENCE: an application predicate missing from that class,
     # not a KL0 built-in; no compiled kappa_server_info is held).  TR-044
-    # App. A and TM-388 ch. 4 print no length/3
+    # App. A, TM-388 ch. 4 and the ESP manual TeX (ESPtex, ESPtex-j: the
+    # word only, in prose and \setlength) print no length/3
     ('length', 3): ('app-local', 'kappa2: a local of four other classes'),
 }
 
