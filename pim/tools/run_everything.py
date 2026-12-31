@@ -779,8 +779,8 @@ def build():
         # return, the program's own deadlock (ifs_uncovered.md notes)
         ('96', 'DH8-12'): ('UNCOVERED', 'rlrpar',
                            'the demand-driven balancer of queries [2] and [3] waits for a processor number '
-                           'held by goals that wait in turn (DERIVED, parser_main.kl1 38-66, 129-133; the '
-                           'random balancer runs, more numbers (OURS mend) run further)'),
+                           'held by goals that wait in turn (INFERENCE from parser_main.kl1 129-133, gram21.kl1 '
+                           '103-111 and five traced runs; the random balancer runs, more numbers run further)'),
         ('96', 'DH8-16'): ('NEEDS-OTHER',
             'read 2026-12-30: DeepForest 0.72 (Readme 3-6) is KLIC (src/unix, test.com); its src/pimos holds the same '
             'contour/traverse as 95/DH7-16, with file:open/4 undefined on PIMOS',

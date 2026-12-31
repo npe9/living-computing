@@ -10,6 +10,9 @@ OURS, the runner; the archives' files are served as held.
     python3 -I ref/native/ifs_uncovered.py --summary OUTDIR   merge into the summary
     python3 -I ref/native/ifs_uncovered.py --markdown    write docs/ifs_uncovered.md
     python3 -I ref/native/ifs_uncovered.py --list
+    IFS_DET=SEED ... --run OUTDIR ROW   an experiment: the one-thread round-robin, its
+                                        schedule randomized by SEED (> 1), not OS threads;
+                                        never --summary such a run
 
 A row is run as ifs_sweep.run_row runs one: its files served by
 ifs_sweep.serve, its lines typed at `Shell>> ` (each line one GO, the
@@ -184,6 +187,14 @@ def run_row(name, out, n=None):
     row = dict(ROWS[name], name=name)
     n = n or row.get('n', 4)
     os.environ['PE_NATIVE_THREADS'] = '1'
+    det = int(os.environ.get('IFS_DET', '0'))
+    if det:
+        # an experiment's switch, not a row's (OURS, 2026-12-31): one thread,
+        # the round-robin, its schedule randomized by the seed when above 1
+        # (pe_native.put, as ifs_native.py --det); never --summary such a run
+        os.environ.pop('PE_NATIVE_THREADS')
+        if det > 1:
+            os.environ['PE_NATIVE_SEED'] = str(det)
     if row.get('wallclock'):    # the system timer in real seconds (src/clock.rs); the date stays the boot's
         lt = time.localtime()
         os.environ['PIMNATIVE_WALLCLOCK'] = '%.3f' % time.mktime(lt[:3] + (0, 0, 0) + lt[6:])
