@@ -72,7 +72,11 @@ import pu  # noqa: E402
 # its own order, u3e stops at 475 new_atom 4e8a; START's network set-up and
 # new_atom's empty-supply arm are new words; u3e_ipl's second run, the old
 # boot with the set-up skipped, OURS order, keeps the 476-1157 words)
-COVERAGE_PINNED = dict(img2_run=1220, img2_nz=18343, psi_run=0, psi_nz=5213)
+# 1220 -> 1284 (MC-OPEN-1, 2026-12-30: CCF 1b at the cold start's 2038 read
+# as plain writes, u3_goals.ECR_FILL; 2038 runs to its return and
+# crr_proceed_short carries 219f -> 2278.  OBSERVED: with u3_goals.ECR_ON off
+# the count is 1220 again)
+COVERAGE_PINNED = dict(img2_run=1284, img2_nz=18343, psi_run=0, psi_nz=5213)
 PSI_FROM = 0x6800
 
 
