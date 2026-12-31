@@ -459,3 +459,22 @@ world	(sequence of directories; same interface as directory)				PROSE	TR-056	24-
 ソケット (socket)					NAMED	TM-079	13	unnumbered	network subsystem classes 'ノード、ソケット、プラグ、およびケーブルといったクラスが用意されている'; TRANSLATION of names; real identifiers not given	tm0079.classes.tsv
 ノード (node)					NAMED	TM-079	13	unnumbered	network subsystem classes 'ノード、ソケット、プラグ、およびケーブルといったクラスが用意されている'; TRANSLATION of names; real identifiers not given	tm0079.classes.tsv
 プラグ (plug)					NAMED	TM-079	13	unnumbered	network subsystem classes 'ノード、ソケット、プラグ、およびケーブルといったクラスが用意されている'; TRANSLATION of names; real identifiers not given	tm0079.classes.tsv
+as_priority_stream	-	-	-	-	NAMED	TM-078	33	16	4E-3 Fig. 2, a part class (p.33 prose lists the added functions: priority control, End_of_stream, a finite buffer, seeing an object without taking it out, waiting on several streams; the match to each name is by name); read on the page image 2026-12-29	tm0078.classes.tsv
+with_see_request	-	-	-	-	NAMED	TM-078	33	16	4E-3 Fig. 2, a part class (see as_priority_stream); read on the page image 2026-12-29	tm0078.classes.tsv
+with_bounded_buffer	-	-	-	-	NAMED	TM-078	33	16	4E-3 Fig. 2, a part class (see as_priority_stream); read on the page image 2026-12-29	tm0078.classes.tsv
+as_finite_stream	-	-	-	-	NAMED	TM-078	33	16	4E-3 Fig. 2, a part class (see as_priority_stream); read on the page image 2026-12-29	tm0078.classes.tsv
+stream_set	as_stream (Fig. 2 arrow); set	-	-	-	NAMED	TM-078	33	16	4E-3 Fig. 2; read on the page image 2026-12-29	tm0078.classes.tsv
+channel_set	stream_set	-	-	-	NAMED	TM-078	33	16	4E-3 Fig. 2; read on the page image 2026-12-29	tm0078.classes.tsv
+port_set	channel_set	-	-	-	NAMED	TM-078	33	16	4E-3 Fig. 2 (2026-12-29 deep sweep row 9: psi/standin/port_set.esp INFERENCE that it is a SIMPOS class now printed); read on the page image 2026-12-29	tm0078.classes.tsv
+priority_channel	as_priority_stream	-	-	-	NAMED	TM-078	33	16	4E-3 Fig. 2, read at 400 dpi: one arrow, to as_priority_stream; no line to channel (deep sweep row 9, C4); read on the page image 2026-12-29	tm0078.classes.tsv
+priority_port	priority_channel; port	-	-	-	NAMED	TM-078	33	16	4E-3 Fig. 2 (the line to priority_channel is dotted at 400 dpi, the one to port solid; Fig. 1's legend gives a dashed arrow as "held in a class slot", so the first may not be inheritance); read on the page image 2026-12-29	tm0078.classes.tsv
+priority_port_with_bounded_buffer	as_priority_stream, with_bounded_buffer, port	-	-	-	NAMED	TM-078	33	16	4E-3 Fig. 3, the printed class definition: an example of a port with added functions; read on the page image 2026-12-29	tm0078.classes.tsv
+as_index	as_pool	-	-	-	NAMED	TM-078	35	17	4E-4 Fig. 1; read on the page image 2026-12-29	tm0078.classes.tsv
+as_bucket	as_pool	-	-	-	NAMED	TM-078	35	17	4E-4 Fig. 1; read on the page image 2026-12-29	tm0078.classes.tsv
+as_sequence	as_pool	-	-	-	NAMED	TM-078	35	17	4E-4 Fig. 1; read on the page image 2026-12-29	tm0078.classes.tsv
+list_index	as_index	-	-	-	NAMED	TM-078	35	17	4E-4 Fig. 1; read on the page image 2026-12-29	tm0078.classes.tsv
+hash_index	as_index	-	-	-	NAMED	TM-078	35	17	4E-4 Fig. 1; read on the page image 2026-12-29	tm0078.classes.tsv
+array_bucket	as_bucket; array	-	-	-	NAMED	TM-078	35	17	4E-4 Fig. 1; read on the page image 2026-12-29	tm0078.classes.tsv
+list_bucket	as_bucket; list	-	-	-	NAMED	TM-078	35	17	4E-4 Fig. 1; a bucket position is [position1,...,positionN] (p.34 §2(2)), positions from 0 (deep sweep row 10: psi/standin/list_bucket.esp guessed a class lost from KNOV's archive; it is a SIMPOS pool class); read on the page image 2026-12-29	tm0078.classes.tsv
+permanent_directory	-	-	-	-	NAMED	TM-078	37	18	DESCRIBED in prose, no method printed (4E-5 "SIMPOS execution management: the world", 1984, §4, Fig. 2): a directory holding a directory file, the table that names objects on disk; made under a directory in main memory, the interface for storing objects to disk and taking them back, its directory file acting as a cache; one directory file made on disk per permanent directory (deep sweep C8, read on the page image 2026-12-29)	tm0078.classes.tsv
+world	-	-	-	-	NAMED	TM-078	37	18	DESCRIBED in prose, no method printed (§5, Fig. 3): directories linked in a list, set per process; add a directory, remove one, look up and add objects through it (deep sweep row 20, read on the page image 2026-12-29)	tm0078.classes.tsv

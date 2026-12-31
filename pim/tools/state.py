@@ -398,6 +398,12 @@ MENDELS_SECTION = ((os.path.join(PIM, 'psi', 'readme', 'mendels_drives.md'),
                     '## The port net'),
                    (os.path.join(PIM, 'psi', 'readme', 'mendels_drives.md'), '## The TSL formula, proved and run'))
 MENDELS_NEXT = [
+    ('robot.json', 'the printed Robot set (TR-792 p.24 Fig. 8, owner decision 2026-12-29: adopt): net drawn flat'
+     ' (INFERENCE; subprocess nets not printed), the printed domain, formulas and EXTERN rows typed; the held'
+     ' tableau gives NO automaton for the printed formulas (FINDING, WAR: TSL graph data not exist; robot.json,'
+     ' 384 exchanges); with TR-500\'s printed alternation form a 5-state automaton, graph and mdl (robot_next.json,'
+     ' 391); psi/test_mendels_robot.py; psi/readme/mendels_drives.md "The Robot set"; owner questions in'
+     ' docs/deep_sweep_followup_2026-12-29.md'),
     ('constrain.json', 'manual.j §4 driven to its end (2026-12-27): RUNS-NO-ORACLE; the TSL panes match the one'
      ' printed screen that shows them (FGCS\'92 demo 18).  In one run on the execute route: t1 edited in the'
      ' method editor (§4 (1) 詳細), `□(t1⇒○(¬t1∪t2))` proved by the tableau on PIMOS, the arbiter made part of'
@@ -612,6 +618,15 @@ def pu_lines():
                     ' the interlock %d'
                     % (p6['date'], p6['bluesim'], p6['bluesim'] / cs['words'], p6['e_cycles'], p6['read_stall'],
                        p6['queue_stall'], p6['d_wait'], p6['rs'], p6['chain'], p6['runs'], p6['s_redo']))
+    p7 = getattr(FM, 'PIPE7_SEEN', None)
+    if p7:
+        out[-1] += ('; since %s clear_D_Cache in the CU (f5_cu.md "clear_D_Cache": MCR 02 and 03, the'
+                    ' I-cache refilling from main memory), equal at every checkpoint and the stop, %d Bluesim'
+                    ' cycles (%.3f a microinstruction): E %d (read stalls %d, queue %d), D waits %d; %d'
+                    ' set_misc_command, %d clears (%d by index, %d wrote back), %d stale I-refill words'
+                    % (p7['date'], p7['bluesim'], p7['bluesim'] / cs['words'], p7['e_cycles'], p7['read_stall'],
+                       p7['queue_stall'], p7['d_wait'], p7['misc_set'], p7['clears'], p7['clears_idx'],
+                       p7['clear_wb'], p7['i_from_dirty_d']))
     n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT), len(E.INJECT),
          len(MG.INJECT), len(H.INJECT), len(PK.INJECT), len(AT.INJECT), len(BT.INJECT),
          len(F4.INJECT))

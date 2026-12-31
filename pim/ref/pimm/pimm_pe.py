@@ -527,14 +527,20 @@ class PE(pimm.Machine):
         initial goal, queued at creation: row 20), with no resource_low."""
         if self.prio is None:
             return pimm.Machine.taken_check(self, g)
-        park = 0
+        park = near = 0
         for sh in self.chain_of(self.shoen):
             st = self.mem[sh + SH_STATUS][1]
             if st in (TERMINATED, REMOVED):
                 return 'aborted'
-            if not park and (st in (STOPPED, DORMANT) or self.rsc_left(sh) <= 0):
-                park = sh
+            if not park:
+                left = self.rsc_left(sh)
+                if st in (STOPPED, DORMANT) or left <= 0:
+                    park = sh
+                elif not near and left < pimm.RSC_NEAR:
+                    near = sh
         if not park:
+            if near:
+                self.near_report(near)
             return 'run'
         if self.mem[park + SH_STATUS][1] not in (STOPPED, DORMANT) \
                 and not self.mem[park + SH_RSC_FLAGS][1] & RSC_REPORT_DISALLOWED:

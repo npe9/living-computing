@@ -2456,7 +2456,9 @@ end.'''
         # 19,892 -> 20,012 compared; no exact row lost or gained
         # beside argus_v's and desq's constructs, not_equal/2 as blt 63 (held):
         # 20,512 -> 20,558, exact unchanged (the integration, 2026-12-27)
-        self.assertEqual((c['pred compared'], c['pred exact']), (20558, 2310))
+        # on_backtrack/2 and reset_on_backtrack/1 compiled (deep sweep
+        # follow-up, 2026-12-29): 20,558 -> 20,567 compared, exact unchanged
+        self.assertEqual((c['pred compared'], c['pred exact']), (20567, 2310))
         # 2,220 -> 2,235: SmallVectorsAndClassConstants; -> 2,275:
         # ShallowArguments; -> 2,284: UnsafeLoads; none lost
         # 19,892 -> 19,931 compared, exact unchanged: 39 rows leave refused
@@ -2480,7 +2482,16 @@ end.'''
         # refused predicate before) and kappaPCM_set_string_converter
         # operation_end/5.11#1 (a new row)
         self.assertEqual(c['pred under an inlined ->'], 144)
-        self.assertEqual(c['pred compiled only'], 89)
+        # 89 -> 95 with on_backtrack/2 (deep sweep follow-up, 2026-12-29): the
+        # goals' local predicates are named by bind_hook's rule (OURS), and the
+        # held names differ, so 6 compiled rows pair with none and 6 held rows
+        # stay held only: ours $exec_kappa/4$0,$1 (kappa_delete_record_tool)
+        # against held $exec_kappa/4$2,$3; $close_table/1$0 against
+        # $close_table/2$17 and $open_table/2$0 against $open_table/3$10
+        # (kappaLUU_as_kappa_interface); $exec_kappa/5$0,$1 against
+        # $exec_kappa/6$0,$1 (kappaUPT_ACC_KP).  The held names are a witness
+        # for the naming rule (arity and counter); not yet followed
+        self.assertEqual(c['pred compiled only'], 95)
         # 21 before the nesting fix; the three gone are copy_table/1.11#2#1
         # (held arity 2, ours 3) and the two search_enzan_code #...#2#2#1
         # (9, 6).  18 -> 10 with `->`, examined (psi/readme/espc.md

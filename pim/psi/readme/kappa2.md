@@ -112,8 +112,9 @@ enters 1,000.
 ## The compilation
 
 The held CATALOG.COMs, read in order through the held login.com's logical
-names, name 649 files: 770 classes. 11 are HELD-COMPILED: eight whose source
-has a slip espc refuses, and three whose `class` line has a comment before
+names, name 649 files: 770 classes. 8 are HELD-COMPILED (11 until
+2026-12-29, when the three that use on_backtrack/2 came to compile; below):
+five whose source has a slip espc refuses, and three whose `class` line has a comment before
 `has`, which the reader misses (kappaPCM_nest, _unnest,
 _unnest_nest_converter). One class has two slot values that are not
 constants (kappaLUU_SIMPOS_MT_interface, the tape). `CATALOG1.COM` and
@@ -130,8 +131,12 @@ own CSP code, which stopped there before (`test_csp.py`).
 Two more rows are KNOWN-PLAINTEXT since 2026-12-27: blt 89 `on_backtrack`
 and 8e `reset_on_backtrack` (LUUKPIF.ESP:95-97; the held microcode names
 them ON_BACK and rstONBK).  The goal runs when that point is backtracked
-past (INFERENCE).  espc does not emit them, so the classes that use them
-stay HELD-COMPILED.
+past: PRINTED for PSI-II by TM-354 p.1 (deep sweep follow-up, 2026-12-29).
+espc emits them since then (on_backtrack/2 as a local predicate, as
+bind_hook's), so kappaLUU_as_kappa_interface, kappa_delete_record_tool and
+kappaUPT_ACC_KP compile from their source, and the session tests pass on
+them.  Their local predicates' names differ from the held ones
+(psi/test_espc.py test_kappa2, compiled-only 89 -> 95).
 
 ## What is stood in
 

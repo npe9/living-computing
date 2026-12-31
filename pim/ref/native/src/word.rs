@@ -99,6 +99,8 @@ pub const SH_RSC_HI: u32 = 8;
 pub const SH_RSC_LO: u32 = 9;
 pub const SH_RSC_FLAGS: u32 = 10;
 pub const RSC_REPORT_DISALLOWED: u32 = 1;
+/// resource_low near the limit (pimm_layout.RSC_NEAR, pimm.py near_report)
+pub const RSC_NEAR: i64 = 0x10000;
 pub const DORMANT: u32 = 0;
 pub const STARTED: u32 = 1;
 pub const TERMINATED: u32 = 2;

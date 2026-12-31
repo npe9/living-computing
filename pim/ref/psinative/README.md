@@ -177,6 +177,12 @@ apps-leftovers need no change here. `espc_check.py`: all 50 the same;
 `lockstep_all.py`: 370,849,628 instructions, no difference.
 On cloud/integrate-4 (2026-12-28), `espc.py` as merged: all 50 the same;
 `lockstep_all.py` 371,456,321 instructions, no difference.
+On the deep sweep follow-up (2026-12-29): `espc.py`'s `on_backtrack/2`
+(blt 89, a local predicate for the goal as `bind_hook`'s) and
+`reset_on_backtrack/1` (blt 8e), ported to `src/espc.rs`;
+`test_psinative.py` Loading.test_standins the same (interpreter.esp uses
+both). `espc_check.py`: all 50 the same; `lockstep_all.py`: 371,674,876
+instructions, no difference.
 
 The kernel's `new` is `kl0.py`'s default since F6 seventeenth, and its two
 steps that are not KL0 instructions of a kind held here (the values, blt

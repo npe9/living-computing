@@ -100,6 +100,8 @@ echo "=== the Bluespec PU on the held KL1 WCS in lockstep with ref/pu (bsv/run_p
 bsv/run_pu_lockstep.sh
 echo "=== F5: the machine around the Bluespec PU, no tape: the first 10000 instructions of ipl:boot/0 record by record, and the last stretch to Shell>> (bsv/run_pu_machine.sh; the whole boot is a manual run, ref/pu/readme/f5_machine.md) ==="
 bsv/run_pu_machine.sh
+echo "=== F5 clear_D_Cache: the CU's misc unit, a directed test (new code written through the D-cache, clear_D_Cache, the I-cache refills it from main memory; bsv/run_cu_clear.sh, ref/pu/readme/f5_cu.md) ==="
+bsv/run_cu_clear.sh || echo "FAIL bsv/run_cu_clear.sh"
 
 # the font sweep (2026-12-12, agent_rules "Fonts: greatest fidelity, no
 # boxes"): every glyph a PSI test, app route or screen draws from here to
@@ -172,6 +174,9 @@ python3 -I psi/esp_census.py --check
 
 echo "=== PSI side: MENDELS's bind-phase drives (OURS input, quickcheck-style: a fixed net, seeded drives, shrinking), the stops they found pinned ==="
 python3 -I psi/test_mendels_drive.py
+
+echo "=== PSI side: MENDELS's printed Robot set (TR-792 p.24 Fig. 8): net, formulas, the tableau's empty automaton (FINDING), TR-500's form (psi/test_mendels_robot.py) ==="
+python3 -I psi/test_mendels_robot.py
 
 echo "=== PSI side: the SIMPOS top level, the debugger's listener starts a held program in a new process (step 3o) ==="
 python3 -I psi/test_boot_route.py
@@ -374,6 +379,8 @@ echo "=== PIM/m reference model, several PEs (rung M3, docs/multi_pe.md): white 
 python3 ref/pimm/m3_gc.py
 echo "=== PIM/m reference model, several PEs (rung M4, docs/multi_pe.md): the shoen across PEs, foster parents, WTC, %terminated, control and statistics ==="
 python3 ref/pimm/m4_shoen.py
+echo "=== PIM/m reference model: resource_low near the limit (TR-556 PDF p4; the margin the held firmware's quota), lockstep_shoen3's script on pimm.py (ref/pimm/test_resource_near.py) ==="
+python3 ref/pimm/test_resource_near.py
 echo "=== Multicore S0 (docs/multicore_plan.md 6): KLIC's placed nq13/nq12/nq8 ported into PIMOS; held sources, port edits, pinned N-PE runs judged again (the runs themselves: s0_nq.py --run, opt-in) ==="
 python3 -I ref/pimm/s0_nq.py --check
 echo "=== IFS applications on PIMOS (docs/ifs_apps.md): the pinned outcome table, the printed results in their archives, the runner's injections ==="

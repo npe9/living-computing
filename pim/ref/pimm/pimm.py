@@ -120,7 +120,7 @@ from pimm_layout import (SH_MASK, STOPPED, REPORT_ABORTED,  # noqa: E402
                          EXC_REDUCTION_FAILURE, EXC_RAISED, REPORT_RESOURCE_ADDED,
                          REPORT_RESOURCE_REPORT_ALLOWED)
 from pimm_layout import (SH_RSC_HI, SH_RSC_LO, SH_RSC_FLAGS,  # noqa: E402
-                         RSC_REPORT_DISALLOWED, REPORT_RESOURCE_LOW)
+                         RSC_REPORT_DISALLOWED, REPORT_RESOURCE_LOW, RSC_NEAR)
 
 
 class Unimplemented(Exception):
@@ -1223,21 +1223,28 @@ class Machine:
         disallowed flag is off and sets it).  "How close the resource
         consumption has come to the upper bound when this report is
         made depends on the processing system" (e-shoen.tex:224): here
-        it is made when none is left, OURS (VPIM: when the bound less
-        what was supplied is under one supply unit, 2^24).  A task
+        it is made when the goal is taken with under RSC_NEAR left
+        (near_report, since 2026-12-30), or else when none is left and
+        the goal parks.  A task
         that PIMOS starts with no resource parameter has a bound of 0
         (kernel/task/int_hdl.kl1:191 {0,0}, zero_check 560-566 sends
         `start` alone), so its first goal reports resource_low: the
         Listener's task monitor waits for exactly that
         (debugger/listener/task_mon.kl1:13)."""
-        park = 0
+        park = near = 0
         for sh in self.chain_of(self.shoen):
             st = self.mem[sh + SH_STATUS][1]
             if st in (TERMINATED, REMOVED):
                 return 'aborted'
-            if not park and (st == STOPPED or self.rsc_left(sh) <= 0):
-                park = sh
+            if not park:
+                left = self.rsc_left(sh)
+                if st == STOPPED or left <= 0:
+                    park = sh
+                elif not near and left < RSC_NEAR:
+                    near = sh
         if not park:
+            if near:
+                self.near_report(near)
             return 'run'
         if self.mem[park + SH_STATUS][1] != STOPPED \
                 and not self.mem[park + SH_RSC_FLAGS][1] & RSC_REPORT_DISALLOWED:
@@ -1249,6 +1256,32 @@ class Machine:
         self.mem[park + SH_GOAL] = (INT, g)
         self.nsusp += 1
         return 'park'
+
+    def near_report(self, sh):
+        """Near the limit (deep sweep C11, the owner's decision 2026-12-30):
+        a goal taken to run, no shoen at or above it stopped or exhausted,
+        and the innermost of them with some resource left but less than
+        RSC_NEAR is shoen sh; if its reports are allowed, the flag is set
+        and resource_low (6) reported to it, and the goal runs.
+        PRINTED: TR-556 PDF p4 (folio 3) §2.3, PIM's KL1 (1990): "when a
+        shoen has consumed resource up to near its limit, a resource-low
+        report is made on its report stream".  How near is not printed;
+        RSC_NEAR = 10000h is the resource supply unit: Pseudo PIM/m PARAM
+        rscsu 16'10000 (PRINTED, docs/multi_pe.md 5; pimm_pe.RSC_SUPPLY,
+        which the project already prefers to VPIM's 2^24), the same as the
+        held firmware's quota [c3] = 10000h seen in the F4 counted run
+        (ref/pimf/shoen.py QUOTA_C, OBSERVED), where a shoen that cannot
+        cover a quota from its limit reports resource_low instead of
+        supplying it.  One supply unit as one PE's margin is INFERENCE
+        (VPIM's 2^24 unit is the other reading).  Checked when
+        a goal is taken, as exhaustion is, and only the innermost such
+        shoen: OURS.  A shoen that runs out parks its goal as before; its
+        report was made here if it passed through the margin with its
+        reports allowed."""
+        f = self.mem[sh + SH_RSC_FLAGS][1]
+        if not f & RSC_REPORT_DISALLOWED:
+            self.mem[sh + SH_RSC_FLAGS] = (INT, f | RSC_REPORT_DISALLOWED)
+            self.report(sh, REPORT_RESOURCE_LOW)
 
     def hook(self, g, var):
         """Add goal record g to the goals waiting on the unbound cell.
