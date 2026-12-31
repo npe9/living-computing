@@ -1552,6 +1552,1098 @@
 "window": "[3]  Count = 3106\n...\nCompile Succeeded : pentomino\n\n\"work:: pentomino\" Loaded\nCompilation(s) Succeeded\nCompilation Time = 2070 [MSEC]\n\n[2]  19 reductions\n 0 msec\n\n[3]  Count = 3106\n 5764758 reductions\n 5966 msec\n\n[4] ",
 "written": {}
 },
+"primer_alarm": {
+"instructions": 10238563,
+"n": 1,
+"name": "primer_alarm",
+"reductions": 522809,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417624
+],
+"secs": 0.31
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964
+],
+"secs": 0.026
+},
+{
+"line": "listener",
+"reductions": [
+18070
+],
+"secs": 0.048
+},
+{
+"line": "compile([\"timer\",\"alarm\"]).",
+"reductions": [
+79106
+],
+"secs": 0.165
+},
+{
+"line": "alarm:go(0,0,\"### Time is up. ###\").",
+"reductions": [
+5045
+],
+"secs": 0.026
+}
+],
+"stop": "nothing left to run, 931 goals waiting",
+"window": "\n...\nCompile File : PSI::>sys>user>pmpsi>timer.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[timer.kl1@0] Compile Module : timer\n=>  :- module timer .\nCompile Succeeded : timer\n\n\"work:: alarm\" Loaded\n\"work:: timer\" Updated\nTotal Number of Warning : 2\nCompilation Time = 175 [MSEC]\n\n[2] ### Time is up. ###\n\n[3] ",
+"written": {}
+},
+"primer_echo": {
+"instructions": 9602372,
+"n": 1,
+"name": "primer_echo",
+"reductions": 483608,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417624
+],
+"secs": 0.31
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964
+],
+"secs": 0.025
+},
+{
+"line": "listener",
+"reductions": [
+18070
+],
+"secs": 0.046
+},
+{
+"line": "compile([\"echo\"]).",
+"reductions": [
+34800
+],
+"secs": 0.096
+},
+{
+"line": "echo:go([a,b,c]).",
+"reductions": [
+5391
+],
+"secs": 0.024
+},
+{
+"line": "echo:go(\"a b c\").",
+"reductions": [
+4759
+],
+"secs": 0.024
+}
+],
+"stop": "nothing left to run, 931 goals waiting",
+"window": "[2] [a,b,c]\n[3] \"a b c\"\n...\nCompile File : PSI::>sys>user>pmpsi>echo.kl1.1\n[echo.kl1@1] Compile Module : echo\n=>  :- module echo .\nCompile Succeeded : echo\n\n\"work:: echo\" Updated\nCompilation(s) Succeeded\nCompilation Time = 69 [MSEC]\n\n[2] [a,b,c]\n\n[3] \"a b c\"\n\n[4] ",
+"written": {}
+},
+"primer_file": {
+"instructions": 10797295,
+"n": 1,
+"name": "primer_file",
+"reductions": 557231,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417624
+],
+"secs": 0.313
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964
+],
+"secs": 0.026
+},
+{
+"line": "listener",
+"reductions": [
+18070
+],
+"secs": 0.05
+},
+{
+"line": "compile([\"file\"]).",
+"reductions": [
+110681
+],
+"secs": 0.139
+},
+{
+"line": "file:open(\"sample1.kl1\",r,F,S), F=[getl(L)].",
+"reductions": [
+7892
+],
+"secs": 0.051
+}
+],
+"stop": "nothing left to run, 931 goals waiting",
+"window": "\n...\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[file.kl1@0] Compile Module : file\n=>  :- module file .\nCompile Succeeded : file\n\n\"work:: file\" Loaded\nTotal Number of Warning : 1\nCompilation Time = 251 [MSEC]\n\n[2]  F =[getl(\":- module sample1.                       %(1-1)\")]\n L =\":- module sample1.                       %(1-1)\"\n S = success\n\n[3] ",
+"written": {}
+},
+"primer_sample1": {
+"instructions": 9901116,
+"n": 1,
+"name": "primer_sample1",
+"reductions": 501581,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417624
+],
+"secs": 0.324
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964
+],
+"secs": 0.026
+},
+{
+"line": "listener",
+"reductions": [
+18070
+],
+"secs": 0.049
+},
+{
+"line": "compile([\"sample1\"]).",
+"reductions": [
+53654
+],
+"secs": 0.096
+},
+{
+"line": "sample1:sieve([2,5,6,8,0,9],Even,Odd).",
+"reductions": [
+4771
+],
+"secs": 0.026
+},
+{
+"line": "sample1:sieve([1,2,3],E,O).",
+"reductions": [
+4498
+],
+"secs": 0.026
+}
+],
+"stop": "nothing left to run, 931 goals waiting",
+"window": "[2]  Even =[2,6,8,0]\n Odd =[5,9]\n[3]  E =[2]\n O =[1,3]\n...\n=>  :- module sample1 .\nCompile Succeeded : sample1\n\n\"work:: sample1\" Loaded\nTotal Number of Warning : 1\nCompilation Time = 116 [MSEC]\n\n[2]  Even =[2,6,8,0]\n Odd =[5,9]\n\n[3]  E =[2]\n O =[1,3]\n\n[4] ",
+"written": {}
+},
+"primer_sample10": {
+"instructions": 12671284,
+"n": 1,
+"name": "primer_sample10",
+"reductions": 673856,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417624
+],
+"secs": 0.281
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964
+],
+"secs": 0.025
+},
+{
+"line": "listener",
+"reductions": [
+18070
+],
+"secs": 0.048
+},
+{
+"line": "compile([\"file\",\"sample10\"]).",
+"reductions": [
+223911
+],
+"secs": 0.218
+},
+{
+"line": "sample10:go(\"sample10.kl1\").",
+"reductions": [
+7420
+],
+"secs": 0.049
+},
+{
+"line": "5.",
+"reductions": [
+861
+],
+"secs": 0.024
+},
+{
+"line": "7.",
+"reductions": [
+861
+],
+"secs": 0.024
+},
+{
+"line": "1.",
+"reductions": [
+861
+],
+"secs": 0.025
+},
+{
+"line": "exit.",
+"reductions": [
+1284
+],
+"secs": 0.048
+}
+],
+"stop": "nothing left to run, 931 goals waiting",
+"window": "[2] Number of Lines = 42\n> 5 : go(Name):- true|\n> 7 :         std_inter(IO)@priority($,-100),\n> 1 : :- module sample10.\n...\n=>  :- module file .\nCompile Succeeded : file\n\n\"work:: sample10\" Loaded\n\"work:: file\" Loaded\nTotal Number of Warning : 1\nCompilation Time = 520 [MSEC]\n\n[2] Number of Lines = 42\n> 5 : go(Name):- true|\n> 7 :         std_inter(IO)@priority($,-100),\n> 1 : :- module sample10.\n> \n[3] ",
+"written": {}
+},
+"primer_sample2": {
+"instructions": 9423906,
+"n": 1,
+"name": "primer_sample2",
+"reductions": 472809,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417624
+],
+"secs": 0.346
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964
+],
+"secs": 0.023
+},
+{
+"line": "listener",
+"reductions": [
+18070
+],
+"secs": 0.062
+},
+{
+"line": "compile([\"sample2\"]).",
+"reductions": [
+31559
+],
+"secs": 0.114
+},
+{
+"line": "sample2:check([1,a,\"ds\",23.5,{a,b}],X).",
+"reductions": [
+2592
+],
+"secs": 0.024
+}
+],
+"stop": "nothing left to run, 931 goals waiting",
+"window": "!ERROR![sample2.kl1@2] *** Syntax Error ***\n...\nDEFAULT PACKAGE   : work\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>sample2.kl1.1\n!ERROR![sample2.kl1@2] *** Syntax Error ***\ncheck([],Out) :-true|Out =\n**** Here ****\n[]check([M|In],Out) :-atom(M)|Out =[atom|Out1],check(In,Out1)\nTotal Number of Error : 1\n\n[2]  Nonexistent module>> sample2\n\n[3] ",
+"written": {}
+},
+"primer_sample2_mended": {
+"instructions": 10163801,
+"n": 1,
+"name": "primer_sample2_mended",
+"reductions": 516960,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417624
+],
+"secs": 0.307
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964
+],
+"secs": 0.022
+},
+{
+"line": "listener",
+"reductions": [
+18070
+],
+"secs": 0.047
+},
+{
+"line": "compile([\"sample2\"]).",
+"reductions": [
+73582
+],
+"secs": 0.135
+},
+{
+"line": "sample2:check([1,a,\"ds\",23.5,{a,b}],X).",
+"reductions": [
+4720
+],
+"secs": 0.028
+}
+],
+"stop": "nothing left to run, 931 goals waiting",
+"window": "[2]  X =[integer,atom,string,vector]\n...\n[1] ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>sample2.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[sample2.kl1@0] Compile Module : sample2\n=>  :- module sample2 .\nCompile Succeeded : sample2\n\n\"work:: sample2\" Loaded\nTotal Number of Warning : 1\nCompilation Time = 165 [MSEC]\n\n[2]  X =[integer,atom,string,vector]\n\n[3] ",
+"written": {}
+},
+"primer_sample3": {
+"instructions": 10313366,
+"n": 1,
+"name": "primer_sample3",
+"reductions": 527867,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417624
+],
+"secs": 0.259
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964
+],
+"secs": 0.026
+},
+{
+"line": "listener",
+"reductions": [
+18070
+],
+"secs": 0.051
+},
+{
+"line": "compile([\"sample1\",\"sample3\"]).",
+"reductions": [
+85020
+],
+"secs": 0.117
+},
+{
+"line": "sample3:go(3,E,O).",
+"reductions": [
+4189
+],
+"secs": 0.024
+}
+],
+"stop": "nothing left to run, 931 goals waiting",
+"window": "[2]  E =[2]\n...\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[sample1.kl1@0] Compile Module : sample1\n=>  :- module sample1 .\nCompile Succeeded : sample1\n\n\"work:: sample1\" Loaded\n\"work:: sample3\" Loaded\nTotal Number of Warning : 2\nCompilation Time = 188 [MSEC]\n\n[2]  E =[2]\n O =[3,1]\n\n[3] ",
+"written": {}
+},
+"primer_sample4": {
+"instructions": 9693850,
+"n": 1,
+"name": "primer_sample4",
+"reductions": 488869,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417624
+],
+"secs": 0.293
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964
+],
+"secs": 0.024
+},
+{
+"line": "listener",
+"reductions": [
+18070
+],
+"secs": 0.049
+},
+{
+"line": "compile([\"sample4\"]).",
+"reductions": [
+44778
+],
+"secs": 0.1
+},
+{
+"line": "sample4:flatten([a,[b,c],[d,[e,f]]],X).",
+"reductions": [
+5433
+],
+"secs": 0.022
+}
+],
+"stop": "nothing left to run, 931 goals waiting",
+"window": "\n...\n[1] ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>sample4.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[sample4.kl1@0] Compile Module : sample4\n=>  :- module sample4 .\nCompile Succeeded : sample4\n\n\"work:: sample4\" Loaded\nTotal Number of Warning : 1\nCompilation Time = 94 [MSEC]\n\n[2]  X =[a,b,c,d,e,f]\n\n[3] ",
+"written": {}
+},
+"primer_sample5": {
+"instructions": 9768618,
+"n": 1,
+"name": "primer_sample5",
+"reductions": 493469,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417624
+],
+"secs": 0.252
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964
+],
+"secs": 0.021
+},
+{
+"line": "listener",
+"reductions": [
+18070
+],
+"secs": 0.052
+},
+{
+"line": "compile([\"sample5\"]).",
+"reductions": [
+49377
+],
+"secs": 0.188
+},
+{
+"line": "sample5:flatten([a,[b,c],[d,[e,f]]],X).",
+"reductions": [
+5434
+],
+"secs": 0.027
+}
+],
+"stop": "nothing left to run, 931 goals waiting",
+"window": "\n...\n[1] ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>sample5.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[sample5.kl1@0] Compile Module : sample5\n=>  :- module sample5 .\nCompile Succeeded : sample5\n\n\"work:: sample5\" Loaded\nTotal Number of Warning : 1\nCompilation Time = 105 [MSEC]\n\n[2]  X =[a,b,c,d,e,f]\n\n[3] ",
+"written": {}
+},
+"primer_sample6": {
+"instructions": 12842931,
+"n": 1,
+"name": "primer_sample6",
+"reductions": 685793,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417624
+],
+"secs": 0.312
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964
+],
+"secs": 0.024
+},
+{
+"line": "listener",
+"reductions": [
+18070
+],
+"secs": 0.047
+},
+{
+"line": "compile([\"std_io\",\"window\",\"file\",\"sample6\"]).",
+"reductions": [
+232520
+],
+"secs": 0.332
+},
+{
+"line": "sample6:demo.",
+"reductions": [
+5522
+],
+"secs": 0.025
+},
+{
+"line": "sample1.kl1",
+"reductions": [
+7711
+],
+"secs": 0.074
+},
+{
+"line": "(boot)",
+"reductions": [
+1382
+],
+"secs": 0.026
+}
+],
+"stop": "nothing left to run, 931 goals waiting",
+"window": "\n...\n\nsieve([],Even,Odd):- true |              %(1-3)\n        Even=[],\n        Odd=[].\nsieve([N|List],Even,Odd):-               %(1-4)\n        N mod 2 =:= 0 |\n        Even=[N|Tail],\n        sieve(List,Tail,Odd).\nsieve([N|List],Even,Odd):-               %(1-5)\n        N mod 2 =\\= 0 |\n        Odd=[N|Tail],\n        sieve(List,Even,Tail).           %(1-6)\n*** Hit Return key to exit.***\n[3] ",
+"written": {}
+},
+"primer_sample7": {
+"instructions": 9468892,
+"n": 4,
+"name": "primer_sample7",
+"reductions": 475277,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.315
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.026
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.045
+},
+{
+"line": "compile([\"sample7\"]).",
+"reductions": [
+33244,
+0,
+0,
+0
+],
+"secs": 0.122
+},
+{
+"line": "sample7:foo.",
+"reductions": [
+3195,
+1,
+1,
+0
+],
+"secs": 0.024
+}
+],
+"stop": "nothing left to run, 955 goals waiting",
+"window": "\n...\n\n[1] ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>sample7.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[sample7.kl1@0] Compile Module : sample7\n=>  :- module sample7 .\nCompile Succeeded : sample7\n\n\"work:: sample7\" Loaded\nTotal Number of Warning : 1\nCompilation Time = 65 [MSEC]\n\n[2] \n[3] ",
+"written": {}
+},
+"primer_sample8": {
+"instructions": 9496471,
+"n": 4,
+"name": "primer_sample8",
+"reductions": 477002,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.337
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.026
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.047
+},
+{
+"line": "compile([\"sample8\"]).",
+"reductions": [
+34729,
+0,
+0,
+0
+],
+"secs": 0.121
+},
+{
+"line": "sample8:foo(1,2,3).",
+"reductions": [
+3434,
+1,
+1,
+1
+],
+"secs": 0.027
+}
+],
+"stop": "nothing left to run, 955 goals waiting",
+"window": "\n...\n\n[1] ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>sample8.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[sample8.kl1@0] Compile Module : sample8\n=>  :- module sample8 .\nCompile Succeeded : sample8\n\n\"work:: sample8\" Loaded\nTotal Number of Warning : 1\nCompilation Time = 69 [MSEC]\n\n[2] \n[3] ",
+"written": {}
+},
+"primer_sample9": {
+"instructions": 9836705,
+"n": 4,
+"name": "primer_sample9",
+"reductions": 498237,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.334
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.025
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.045
+},
+{
+"line": "compile([\"sample9\"]).",
+"reductions": [
+56021,
+0,
+0,
+0
+],
+"secs": 0.121
+},
+{
+"line": "sample9:distribute(8).",
+"reductions": [
+3368,
+4,
+4,
+4
+],
+"secs": 0.025
+}
+],
+"stop": "nothing left to run, 955 goals waiting",
+"window": "\n...\n\n[1] ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>sample9.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[sample9.kl1@0] Compile Module : sample9\n=>  :- module sample9 .\nCompile Succeeded : sample9\n\n\"work:: sample9\" Loaded\nTotal Number of Warning : 1\nCompilation Time = 119 [MSEC]\n\n[2] \n[3] ",
+"written": {}
+},
+"primer_std_io": {
+"instructions": 9650718,
+"n": 1,
+"name": "primer_std_io",
+"reductions": 486057,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417624
+],
+"secs": 0.284
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964
+],
+"secs": 0.026
+},
+{
+"line": "listener",
+"reductions": [
+18070
+],
+"secs": 0.047
+},
+{
+"line": "compile([\"std_io\"]).",
+"reductions": [
+36680
+],
+"secs": 0.123
+},
+{
+"line": "std_io:create(I,O,M), O=[putl(\"to standard output\")], M=[putl(\"to message output",
+"reductions": [
+10719
+],
+"secs": 0.049
+}
+],
+"stop": "nothing left to run, 931 goals waiting",
+"window": "\n...\n=>  :- module std_io .\nCompile Succeeded : std_io\n\n\"work:: std_io\" Loaded\nTotal Number of Warning : 1\nCompilation Time = 74 [MSEC]\n\n[2] to standard output\nto message output\n I =[]\n M =[putl(\"to message output\")]\n O =[putl(\"to standard output\")]\n\n[3] ",
+"written": {}
+},
+"primer_timer": {
+"instructions": 9594952,
+"n": 1,
+"name": "primer_timer",
+"reductions": 483071,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417624
+],
+"secs": 0.265
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964
+],
+"secs": 0.024
+},
+{
+"line": "listener",
+"reductions": [
+18070
+],
+"secs": 0.048
+},
+{
+"line": "compile([\"timer\"]).",
+"reductions": [
+38445
+],
+"secs": 0.072
+},
+{
+"line": "timer:create(T), T=[get_count(C)].",
+"reductions": [
+5968
+],
+"secs": 0.026
+}
+],
+"stop": "nothing left to run, 931 goals waiting",
+"window": "\n...\nCompile File : PSI::>sys>user>pmpsi>timer.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[timer.kl1@0] Compile Module : timer\n=>  :- module timer .\nCompile Succeeded : timer\n\n\"work:: timer\" Updated\nTotal Number of Warning : 1\nCompilation Time = 78 [MSEC]\n\n[2]  C = normal(30242)\n T =[get_count(normal(30242))]\n\n[3] ",
+"written": {}
+},
+"primer_window": {
+"instructions": 9814262,
+"n": 1,
+"name": "primer_window",
+"reductions": 496528,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417624
+],
+"secs": 0.351
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964
+],
+"secs": 0.027
+},
+{
+"line": "listener",
+"reductions": [
+18070
+],
+"secs": 0.044
+},
+{
+"line": "compile([\"window\"]).",
+"reductions": [
+49602
+],
+"secs": 0.12
+},
+{
+"line": "window:create(W), W=[putl(\"Hit return to exit.\"), getl(L)].",
+"reductions": [
+6371
+],
+"secs": 0.048
+},
+{
+"line": "(boot)",
+"reductions": [
+1897
+],
+"secs": 0.026
+}
+],
+"stop": "nothing left to run, 931 goals waiting",
+"window": "\n...\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[window.kl1@0] Compile Module : window\n=>  :- module window .\nCompile Succeeded : window\n\n\"work:: window\" Loaded\nTotal Number of Warning : 1\nCompilation Time = 105 [MSEC]\n\n[2] Hit return to exit.\n L =\"\"\n W =[putl(\"Hit return to exit.\"),getl(\"\")]\n\n[3] ",
+"written": {}
+},
+"rlrpar": {
+"instructions": 4208879942,
+"n": 4,
+"name": "rlrpar",
+"reductions": 257642882,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.433
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.025
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.061
+},
+{
+"line": "compile([\"parser_main\",\"gram_main\",\"gram1\",\"gram2\",\"gram3\",\"gram4\",\"gram5\",\"gram",
+"reductions": [
+257194562,
+0,
+0,
+0
+],
+"secs": 125.632
+},
+{
+"line": "parser_main:lrparser([[prp,i],[md,would],[vb,like],[to,to],[vb,ask],[nn,somethin",
+"reductions": [
+9222,
+208,
+54,
+0
+],
+"secs": 0.103
+}
+],
+"stop": "nothing left to run, 1015 goals waiting",
+"window": "\n...\n\"work:: gram19\" Loaded\n\"work:: gram18\" Loaded\n\"work:: gram8\" Loaded\n\"work:: gram4\" Loaded\n\"work:: gram29\" Loaded\n\"work:: gram30\" Loaded\n\"work:: gram28\" Loaded\n\"work:: gram31\" Loaded\n\"work:: gram10\" Loaded\n\"work:: gram14\" Loaded\nTotal Number of Warning : 1\nCompilation Time = 620522 [MSEC]\n\n[2] ",
+"written": {}
+},
+"rlrpar_20": {
+"instructions": 4209452061,
+"n": 20,
+"name": "rlrpar_20",
+"reductions": 257688105,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417777,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51,
+51
+],
+"secs": 0.216
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0
+],
+"secs": 0.03
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0
+],
+"secs": 0.051
+},
+{
+"line": "compile([\"parser_main\",\"gram_main\",\"gram1\",\"gram2\",\"gram3\",\"gram4\",\"gram5\",\"gram",
+"reductions": [
+257194562,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0
+],
+"secs": 98.953
+},
+{
+"line": "parser_main:lrparser([[prp,i],[md,would],[vb,like],[to,to],[vb,ask],[nn,somethin",
+"reductions": [
+41537,
+2095,
+795,
+257,
+1038,
+673,
+459,
+495,
+514,
+306,
+1194,
+440,
+470,
+452,
+400,
+508,
+537,
+668,
+503,
+422
+],
+"secs": 0.146
+}
+],
+"stop": "nothing left to run, 2013 goals waiting",
+"window": "\n...\n\"work:: gram8\" Loaded\n\"work:: gram4\" Loaded\n\"work:: gram29\" Loaded\n\"work:: gram30\" Loaded\n\"work:: gram28\" Loaded\n\"work:: gram31\" Loaded\n\"work:: gram10\" Loaded\n\"work:: gram14\" Loaded\nTotal Number of Warning : 1\nCompilation Time = 620523 [MSEC]\n\n[2] EPos = 10\nLength = 11\n",
+"written": {}
+},
 "rnasa": {
 "instructions": 115573194535,
 "n": 4,
@@ -1873,6 +2965,209 @@
 ],
 "stop": "nothing left to run, 956 goals waiting",
 "window": "\n...\n[4]  14 reductions\n 1 msec\n\n[5]  14 reductions\n 0 msec\n\n[6]  14 reductions\n 1 msec\n\n[7]  RESULT =[res(300,-742,{\"---GTTAAGGTGGCAGAGCCCGGTA-ATTGCATAAAACTTAAACTT-TTATATCCAG-AGAT---------TCAAATCCTCTCCTTAACACCA---\",\"---ACTTTTAAAGGATAG-TAGTT-TATCCGTTGGTCTTAGG-AACCA----------AAAAATTG---GTGCAACTCCAAATAAAAGTACCA---\",\"---GTATATATAGTATAA----AA-AATATGATAGATTTAGG-TTCTATAG------------ATG---GTTTGTATACT----------------\",\"---GTTGTTATAGCATAAGAAGT-----GCATTTGTTTTAAG-----------CGT-AAAAGATATG---GGAC\n 41272482 reductions\n 1488 msec\n\n[8] ",
+"written": {}
+},
+"util_parallel": {
+"instructions": 34153762,
+"n": 4,
+"name": "util_parallel",
+"reductions": 1961314,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.297
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.031
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.057
+},
+{
+"line": "compile([\"MLB\",\"STB\",\"STB_SOL\"]).",
+"reductions": [
+1515548,
+0,
+0,
+0
+],
+"secs": 1.213
+},
+{
+"line": "relink([stb,stb_solver]).",
+"reductions": [
+6930,
+0,
+0,
+0
+],
+"secs": 0.027
+}
+],
+"stop": "nothing left to run, 955 goals waiting",
+"window": "!ERROR![MLB.kl1@42] in pes_list_sub/ 2 : undefined predicate found : current_processor/ 2\n[2] !ERROR! non existent module : stb\n!ERROR! non existent module : stb_solver\n...\n!ERROR![MLB.kl1@42] in pes_list_sub/ 2 : undefined predicate found : current_processor/ 2\n=> pes_list_sub([A - *|T],PEs) :-\n    integer(A) |\n      current_processor(_,XY) ,\n      make_list( ~(XY - A  - 1),A,PEs,NPEs) ,\n      pes_list_sub(T,NPEs) .\nTotal Number of Warning : 1\nTotal Number of Error : 1\n\n[2] !ERROR! non existent module : stb\n!ERROR! non existent module : stb_solver\nTotal Number of Error : 2\n\n[3] ",
+"written": {}
+},
+"util_parallel_mended": {
+"instructions": 34263958,
+"n": 4,
+"name": "util_parallel_mended",
+"reductions": 1969347,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.295
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.024
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.06
+},
+{
+"line": "compile([\"MLB\",\"STB\",\"STB_SOL\"]).",
+"reductions": [
+1517000,
+0,
+0,
+0
+],
+"secs": 1.292
+},
+{
+"line": "relink([stb,stb_solver]).",
+"reductions": [
+13511,
+0,
+0,
+0
+],
+"secs": 0.051
+}
+],
+"stop": "nothing left to run, 955 goals waiting",
+"window": "\n...\n=>  :- module multi_level_load_balancer .\nCompile Succeeded : multi_level_load_balancer\n\n\"work:: stb_solver\" Loaded\n\"work:: multi_level_load_balancer\" Loaded\n\"work:: stb\" Loaded\nTotal Number of Warning : 1\nCompilation Time = 3706 [MSEC]\n\n[2] \"work:: stb_solver\" Updated\n\"work:: stb\" Updated\nRelink Succeeded\n\n[3] ",
+"written": {}
+},
+"util_plib": {
+"instructions": 58870708,
+"n": 1,
+"name": "util_plib",
+"reductions": 3470940,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417624
+],
+"secs": 0.29
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964
+],
+"secs": 0.031
+},
+{
+"line": "listener",
+"reductions": [
+18070
+],
+"secs": 0.053
+},
+{
+"line": "compile(\"library\").",
+"reductions": [
+909912
+],
+"secs": 0.58
+},
+{
+"line": "compile([\"atos\",\"new_window\",\"new_file\",\"new_timer\",\"new_string_io\",\"error\",\"lon",
+"reductions": [
+1963465
+],
+"secs": 1.905
+},
+{
+"line": "unload(['$plib$atos','$plib$window','$plib$file','$plib$timer','$plib$string_io'",
+"reductions": [
+115947
+],
+"secs": 0.322
+},
+{
+"line": "change_macro(plib).",
+"reductions": [
+4988
+],
+"secs": 0.026
+},
+{
+"line": "compile(\"test\").",
+"reductions": [
+30037
+],
+"secs": 0.105
+},
+{
+"line": "test:go(W), W=[putl(\"plib\"), getl(L)].",
+"reductions": [
+6036
+],
+"secs": 0.029
+},
+{
+"line": "(boot)",
+"reductions": [
+1897
+],
+"secs": 0.028
+}
+],
+"stop": "nothing left to run, 931 goals waiting",
+"window": "\n...\nCompile File : PSI::>sys>user>pmpsi>test.kl1.1\n[test.kl1@1] Compile Module : test\n=>  :- module test .\nCompile Succeeded : test\n\n\"work:: test\" Loaded\nCompilation(s) Succeeded\nCompilation Time = 58 [MSEC]\n\n[6] plib\n L =\"\"\n W =[putl(\"plib\"),getl(\"\")]\n\n[7] ",
 "written": {}
 }
 }
