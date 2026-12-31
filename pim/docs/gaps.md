@@ -419,7 +419,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | BLT-bus_reset_0 | built-in bus_reset/0, espc lacks it: needed by cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-code_address_1 | built-in code_address/1, espc lacks it: needed by cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-collect_free_pages_1 | built-in collect_free_pages/1, espc lacks it: needed by cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
-| BLT-collect_garbage_1 | built-in collect_garbage/1, espc lacks it: needed by cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
+| BLT-collect_garbage_1 | built-in collect_garbage/1, espc lacks it: needed by cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) and TR-044 (1984) PDF p.41 §A.9 as collect_garbage/0 (PRINTED; the arity a VERSION DIFFERENCE) | `docs/esp_census.md` |
 | BLT-collect_stack_garbage_2 | built-in collect_stack_garbage/2, espc lacks it: needed by cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-create_process_3 | built-in create_process/3, espc lacks it: needed by cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-decrement_2 | built-in decrement/2, espc lacks it: needed by cil; also by 1 other census row(s) | BUILD | no kl0 row of that name; MENDELS calls it too | named by neither the ESP manual nor cil's class builtin: confirm it is a built-in (perhaps an application predicate) | `docs/esp_census.md` |

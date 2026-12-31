@@ -42,6 +42,18 @@ search the owner ran; leads checked here against what is held.
   assembler, or a descendant, assembled the PSI-II's microcode, so a
   PSI-II / PSI-III **machine-definition file** (TR-021 §2.5, about 1000
   lines for the PSI-I) probably existed.
+- **TM-210's Fig. 2 is legible in its IPSJ twin (2026-12-31).** TM-210 (2 pp.,
+  a 96 ppi scan; `deep_sweep_2026-12-29.md` §5 listed Fig. 2 as unreadable:
+  3K or 8K) is the same sheet as IPSJ 33rd national convention, Nakajima et
+  al., 「マルチPSI要素プロセッサPSI-IIのアーキテクチャ」, pp.149-150
+  (`lit/ipsj/113880_KJ00001330686.pdf`; both PDF p.2 compared on the page
+  images). Its p.2 (folio 150) Fig. 2 「PSI-IIシーケンス制御部」, read at
+  400 dpi: **Dispatch Memory 3K**, addressed by the tag (MDR/IFR) and IR;
+  **MIR bits 52..0**; WCS 16K; address generator bits 13..0; micro stack 16;
+  trace memory 1K (PRINTED). §3.4 on the same page: the microinstruction was
+  cut from the PSI's 64 bits to 53, which agrees with MIR 52..0; the paragraph before §2.5:
+  the Dispatch Memory's patterns went from 12 to 32. PSI-II, not PIM/m
+  (`deep_sweep_phase2_2026-12-30.md` row 9).
 - **No PSI-II control store is held.** `psdpim.tar.Z` holds PSI-III-family
   stores only: `syspsi` (KL0) and `pimm.MEkbn` (Pseudo PIM/m KL1);
   `mpsicspR` is the Multi-PSI CSP in ESP, not microcode. Both held stores
