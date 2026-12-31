@@ -69,7 +69,7 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (254 files with methods) | 2062 | 106 | 192 | 3 | 101 | 865 | 397 | 0 | 4 | 0 | 394 | 0 | block 2030, group 31, header 1 |
+| ESP stand-ins (254 files with methods) | 2065 | 106 | 195 | 3 | 101 | 865 | 397 | 0 | 4 | 0 | 394 | 0 | block 2033, group 31, header 1 |
 | Python models | 317 | 5 | 1 | 3 | 42 | 123 | 49 | 0 | 0 | 0 | 94 | 0 | LABELS 249, docstring 47, module 21 |
 
 75 of the 329 stand-in files define no method of their own (natures and slots only).
@@ -601,7 +601,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-inferior_io_form | inferior_io_form: 8 of 8 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3, INFERENCE 3, OURS 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/inferior_io_form.esp` |
 | SI-inspector | inspector: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/inspector.esp` |
 | SI-interpreter | interpreter: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 4, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/interpreter.esp` |
-| SI-interpreter_builtin | interpreter_builtin: 2 of 113 methods not PRINTED/HELD | RECONSTRUCT | HELD 111, OURS 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/interpreter_builtin.esp` |
+| SI-interpreter_builtin | interpreter_builtin: 2 of 116 methods not PRINTED/HELD | RECONSTRUCT | HELD 114, OURS 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/interpreter_builtin.esp` |
 | SI-kana_kanji_dictionary | kana_kanji_dictionary: 8 of 10 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 2, INTERPOLATED 3, OURS 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/kana_kanji_dictionary.esp` |
 | SI-kana_kanji_keyboard | kana_kanji_keyboard: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/kana_kanji_keyboard.esp` |
 | SI-labeled_sash | labeled_sash: 9 of 9 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 3, INTERPOLATED 1, INFERENCE 4, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/labeled_sash.esp` |
