@@ -3424,7 +3424,13 @@ class Machine:
 
     def op_level(self, code, off, a, b, c, v):
         # blt 81 (kl0_opcodes.tsv, INFERENCE): level(^L), the current
-        # call's depth (Level.depth) into A_a
+        # call's depth (Level.depth) into A_a.  The rule is PRINTED
+        # (FGCS'84 ANGC2-2 PDF p.5 (folio 414) §3.3, read on the page
+        # image 2026-12-30): the microinterpreter's level counter "is
+        # incremented whenever a goal is called", saved in the control
+        # stack and reset to the caller's level on return; TR-044 PDF p.42
+        # §A.11 lists level(^N).  The number blt 81 and the starting value
+        # (not printed) stay INFERENCE / OURS.
         if (b, c) != (0, 0):
             raise Refusal('code', '%s @%x: blt 81 with operands %02x %02x %02x' % (code.id, off, a, b, c))
         self.x[a] = self.b0.depth if isinstance(self.b0, Level) else 0

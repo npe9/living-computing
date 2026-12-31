@@ -16,19 +16,19 @@ the source file has the detail.
 | microcode | 16 | 12 | 10 | 38 |
 | Bluespec | 5 | 0 | 0 | 5 |
 | PIMOS | 1 | 2 | 1 | 4 |
-| apps PIMOS | 89 | 0 | 0 | 89 |
+| apps PIMOS | 62 | 0 | 0 | 62 |
 | apps both | 12 | 0 | 0 | 12 |
 | apps SIMPOS | 10 | 0 | 0 | 10 |
 | apps other | 3 | 0 | 0 | 3 |
 | census classes | 1 | 69 | 0 | 70 |
-| census built-ins | 95 | 0 | 0 | 95 |
-| SIMPOS programs | 0 | 37 | 1 | 38 |
+| census built-ins | 93 | 0 | 0 | 93 |
+| SIMPOS programs | 0 | 36 | 1 | 37 |
 | SIMPOS stand-ins | 0 | 267 | 0 | 267 |
 | fonts | 0 | 2 | 1 | 3 |
 | reconstruction | 4 | 51 | 0 | 55 |
 | not held | 0 | 0 | 10 | 10 |
 | infrastructure | 2 | 0 | 0 | 2 |
-| **all** | **248** | **440** | **71** | **759** |
+| **all** | **219** | **439** | **71** | **729** |
 
 ## What next, in order (across tracks)
 
@@ -41,24 +41,24 @@ the WASM port last. An `@` group names generated rows by id prefix.
 1. PIM/m first, F4 past the twenty-ninth milestone (docs/pu_fast_plan.md F4 status; ref/pu/readme/f4.md "F4, twenty-ninth milestone"): with the mixed-entry wake and five pimf arms ipl:boot/0 runs to 23385567 and stops in pimf at collect_value, a string record of 1910 words that pimf's class rule and ref/pu's cv_shift reading class differently (an owner question: read 30c0's conditional return for L >= 256); then the getb rounds, further suspended built-ins (decision 25) and the real wake (decision 24); the sweep's stops (MC-F4-1..3); toward the next boot milestone, a counted ipl:boot/0 run with every OURS value in the register and 32d2 backed by a table-format reading against the CSP's make_builtin_table (rows: `BOOT-22`, `BOOT-06`, `MC-F4-1`, `MC-F4-2`, `MC-F4-3`, `BOOT-01`)
 2. Tutorial-usable SIMPOS (owner 2026-12-02: Librarian and Pmacs first). TM-134 runs from me/me to shut down (A1, T1-T7); Pmacs's documented feature set done (pmacs.md section 9: 21 of 21 since 2026-12-12, the kana-kanji conversion with SKK-JISYO as the dictionary, and the mark drawn in reverse video, owner decision 2). Left: the Librarian's last four commands (Check, Uncompile, Delete, Predicates) and its other natures as reached, the held librarian_class_generator (L3), the debugger's leash, Debugger Menu and state window (deb2.12, DERIVED), the 5.0 session as a second script (recreation_plan.md section 1.3 item 7) (rows: `REC-S3`, `REC-S1`, `REC-S2`, `REC-S4`, `REC-A1`, `REC-A2`)
 3. The SIMPOS-only applications running in part, past their stops (psi/README.md, each readme's open decisions): PAPYRUS past manual 3.9 (which runs to its end with the P_TERM execution system on PIMOS; Save, press and Delete match the proof ICOT saved) in its Utility, lemmA and tRee menus, GRAPE runs to its end (2026-12-26; its side routes not driven, readme "Not driven"), COGITO's .con route (open decision 1), GOG's [exit] and its score route's next move (the winner displayed; putf \3.3~d); ICOTEXT's dependency 再解析 (held data overwritten) and its wider sentences (rows: `APP-E:papyrus`, `APP-E:fuzclust`, `APP-E:sum`, `APP-E:gog_esp`, `FONT-kanji28`)
-4. The census applications by census cost (apps_plan.md section 1 E5's line): CAL in ESP runs (cal2.12 to halt, and the context commands of 4.4.1, F6-18/19, psi/readme/cal_esp.md; its debugger deb2.12 waits for the debugger classes), KWIC in part (INSTALL (4) dtc and (5) dbm run, dbm through OURS built-ins new_atom/1, value/2 and apply/2 behind one flag; the keyword sheet searches and its result prints; the keyword editor opens and ends, saves a keyword and searches with it, and its results window shows and scrolls them, psi/readme/kwic_esp.md), CIL (cil_install's SPEC compiler to its end; the workspace in the cil environment answers the manual's goal, from the command menu's clicks; bind_hook/2 binds; the tracer gives the manual's trace of a(X), psi/readme/cil.md), Kappa-II done (the manual's session to its end, psi/readme/kappa2.md); each takes the class and built-in rows it needs, one row per class or built-in, shared across the apps (rows: `APP-E:cal_esp`, `APP-E:kwic_esp`, `APP-E:cil`, 70 `CLS-*` rows, 95 `BLT-*` rows)
+4. The census applications by census cost (apps_plan.md section 1 E5's line): CAL in ESP runs (cal2.12 to halt, and the context commands of 4.4.1, F6-18/19, psi/readme/cal_esp.md; its debugger deb2.12 waits for the debugger classes), KWIC in part (INSTALL (4) dtc and (5) dbm run, dbm through OURS built-ins new_atom/1, value/2 and apply/2 behind one flag; the keyword sheet searches and its result prints; the keyword editor opens and ends, saves a keyword and searches with it, and its results window shows and scrolls them, psi/readme/kwic_esp.md), CIL (cil_install's SPEC compiler to its end; the workspace in the cil environment answers the manual's goal, from the command menu's clicks; bind_hook/2 binds; the tracer gives the manual's trace of a(X), psi/readme/cil.md), Kappa-II done (the manual's session to its end, psi/readme/kappa2.md); each takes the class and built-in rows it needs, one row per class or built-in, shared across the apps (rows: `APP-E:cal_esp`, `APP-E:kwic_esp`, `APP-E:cil`, 70 `CLS-*` rows, 93 `BLT-*` rows)
 5. F6 beside it (U5, the PSI-III kl0, ref/psi3/README.md): the KL0 rows the applications stop at (F6-10..F6-12 done 2026-12-12: pmi ce, blt 6a, blt 6c; structure/1 on a string; KWIC's questions F6-13..F6-15: the `##` term, class_name/2, espc new_atom/1 and value/2, value/2's meaning on an atom open), the pool's cell image (8c00 / 8b00 forms, a recommendation), F6-11's sign run on the held words, F6-4's two-float arm (open); sysinit's init microcode (F6-5..F6-9 done 2026-12-11) (rows: `REC-H1`, `REC-H2`, `REC-H3`)
 6. Boot register rows a held routine can lay (BUILD): run the held CSP's initialize / syspara_init for peno, pecx / pecy, (10 : 42), pmp_pes, wpkbb / wpkbl and the network table (rows: `BOOT-10`, `BOOT-12`, `BOOT-08`, `BOOT-09`, `BOOT-03`, `BOOT-15`)
 7. The reconstruction track (owner 2026-12-12: everything documented, working; docs/reconstruction_survey.md section 4): the grade-A programs in order, the PSI font editor (TM-112 user guide, TM-115), the PSI graphics tool (TM-785 manual, its printed generated program as oracle), SEMACS (TM-784 install and commands), ASTRON (TM-587 usage guide), the FGHC system (TM-177 guide), the formula editor (TR-171 commands and session), FLIB (TR-529 manual), the parallel SUP-INF solver (TM-882 manual), POOL (TM-803 guide), EPSILON/One (TM-746 manual), Qute (TR-106); then the programs printed whole (transcribe and run: the KL1 meta-library, the KL1 program collection, GHC in Prolog, TOEST), then the B list in the survey's order (the spooler manipulator, Edips, ...) (rows: `REC-S19`, `RCN-graphics_tool`, `RCN-semacs`, `RCN-astron`, `RCN-fghc_system`, `RCN-formula_editor`, `RCN-flib`, `RCN-supinf`, `RCN-pool`, `RCN-epsilon`, `REC-A4`, `PRT-meta_library`, `PRT-kl1_collection`, `PRT-ghc_in_prolog`, `PRT-toest`)
 8. MENDELS's last open items, both owner questions: the closed PIMOS windows left on the PSI (recommended: keep), a TSL formula in the spc pane (the manual names none) (psi/MENDELS_STATE.md "Next") (rows: `APP-S:mendels`)
 9. U4: the held WCS on the Bluespec PU boots ipl:boot/0 to Shell>> by itself since F5's fourth batch (bsv/PimKl1Machine.bsv, ref/pu/readme/f5_machine.md): an owner question whether U4b's staged swap inside mkPimmExec goes on (stage 2 the write-only CU adapter, stage 3 the split-phase read) or that machine is U4's route, with the memory unit (a split-phase PuMem) and the FEP bridge next (rows: `U4-2`, `U4-3`)
-10. PIMOS sweep (2026-12-27, ifs_apps.md section 2: run natively, no row outside NEEDS-SIMPOS left at its budget, the multi-PE rows on their PEs, h907_nseq, aya+alt, multialign_run and p_chal_gdcc3 match): what is left are the archives' own stops and the owner questions, a marked path marking the value in pimm.py and the Bluespec core (bind_marks) first, then second tries as the archives' texts need them (rows: `APP-S:dulcinea`, `APP-S:aya`, `APP-S:ppss`, `APP-S:ldlib`)
+10. PIMOS sweep (2026-12-27, ifs_apps.md section 2: run natively, no row outside NEEDS-SIMPOS left at its budget, the multi-PE rows on their PEs, h907_nseq, aya+alt, multialign_run and p_chal_gdcc3 match): what is left are the archives' own stops and the owner questions, a marked path marking the value in pimm.py and the Bluespec core (bind_marks) first, then second tries as the archives' texts need them (aya, p_chal, ppss and ldlib done that way 2026-12-30: run_everything.py MENDED) (rows: `APP-S:dulcinea`)
 11. The multi-core sidequest's leftovers (owner 2026-12-10; S0-S5 done, docs/multicore_demo.md): priorities per PE, the stale-hook rule in the Bluespec core (rows: `MCORE-1`)
 12. Acquisition, owner letters (no contact by agents): the PU microassembler definition file and listings, pimm_patch.com / kl1pat.com, the JIS font terms (SAM left this item 2026-12-12: its reports are held, now a reconstruction row; QUTE is built, psi/readme/qute.md) (rows: `MC-ACQ-1`, `MC-ACQ-2`, `BOOT-02`, `FONT-kanji24`)
-13. Last, by the owner's standing order: the board steps (H4 / H7), then the WASM port (the E6 multi-PE application rows are placed since 2026-12-27; what differs is explained in ifs_apps.md section 2) (rows: `APP-S:mgtp_n`, `APP-S:p_chal`, `BOARD-H4H7`, `WASM-port`)
+13. Last, by the owner's standing order: the board steps (H4 / H7), then the WASM port (the E6 multi-PE application rows are placed since 2026-12-27; what differs is explained in ifs_apps.md section 2) (rows: `APP-S:mgtp_n`, `BOARD-H4H7`, `WASM-port`)
 
 ## The census applications' missing classes and built-ins
 
 One row per SIMPOS class missing for, and per built-in espc lacks in, the census rows of kappa2, cal_esp, kwic_esp, cil, gog_esp
 (`docs/esp_census.md`, generated by `psi/esp_census.py`; the rules are `census_rows()`'s
 docstring), de-duplicated across them. Per application (missing classes / built-ins espc lacks):
-kappa2 41 / 10; cal_esp 15 / 13; kwic_esp 14 / 4; cil 20 / 88; gog_esp 6 / 1.
-**De-duplicated: 70 classes (BUILD 1, RECONSTRUCT 69) and 95 built-ins (7 with a kl0 row of that name and operand count; 9 named by no held text, perhaps application predicates), 165 rows.**
+kappa2 41 / 8; cal_esp 15 / 13; kwic_esp 14 / 4; cil 20 / 87; gog_esp 6 / 1.
+**De-duplicated: 70 classes (BUILD 1, RECONSTRUCT 69) and 93 built-ins (6 with a kl0 row of that name and operand count; 6 named by no held text, perhaps application predicates), 163 rows.**
 
 ## The stand-in audit (per method)
 
@@ -69,7 +69,7 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (254 files with methods) | 2061 | 106 | 191 | 3 | 101 | 865 | 397 | 0 | 4 | 0 | 394 | 0 | block 2029, group 31, header 1 |
+| ESP stand-ins (254 files with methods) | 2062 | 106 | 192 | 3 | 101 | 865 | 397 | 0 | 4 | 0 | 394 | 0 | block 2030, group 31, header 1 |
 | Python models | 317 | 5 | 1 | 3 | 42 | 123 | 49 | 0 | 0 | 0 | 94 | 0 | LABELS 249, docstring 47, module 21 |
 
 75 of the 329 stand-in files define no method of their own (natures and slots only).
@@ -205,47 +205,22 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | REC-O3 | O3 PIMOS 1.x-3.5 code, the CAL-built `.kbn` era, and the UNIX "PIM interface software" (Bristol) | ACQUIRE | verdict not; today: 3.6. | none. | `docs/recreation_plan.md` |
 | MCORE-1 | PIMOS (held objects) on N PE threads at native speed: done through the demo (S0-S5, 2026-12-10); left: per-PE priorities, and the stale-hook rule in the Bluespec core | BUILD | ref/native (Rust, OURS): one PE runs the 21 KLIC oracle programs identical (30.8M instr/s, 20x pimm.py PyPy); N PEs deterministic, M1-M6 and S0's pins identical; OS threads 200 of 200 PASS; the demo (docs/multicore_demo.md, ref/native/demo.py) boots PIMOS to Shell>> on 1-16 threads, nq13 73712, MGTP/N unsat, table 23 of 23 PASS. Not added: priorities per PE (the LIFO queue S0's pins assume); the stale-hook rule is in pimm.py (multicore_plan.md section 7 item 7) but not in the Bluespec core's PimmGBox wake (no lockstep reaches it) | per-PE priorities checked against the M5/M6 and S0 pins; a lockstep run that reaches a parked goal's stale hook, then the rule in PimmGBox | `docs/multicore_plan.md` |
 
-### apps PIMOS (89)
+### apps PIMOS (62)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
 | APP-S:mgtp | mgtp (No. 22) | BUILD | RUNS-DIFFERS: RUNS-DIFFERS (26,362,437 instr.); mgtp_tarZ: RUNS-DIFFERS (ifs_apps.md §3) | the difference (ifs_apps.md §4), then RUNS-MATCHES | `docs/run_everything_plan.md` |
 | APP-S:mgtp_n | mgtp_n (No. 91) | BUILD | RUNS-DIFFERS: RUNS-DIFFERS (132,529,084 instr.) (ifs_apps.md §3) | the difference (ifs_apps.md §4), then RUNS-MATCHES | `docs/run_everything_plan.md` |
-| APP-S:aya | aya (No. 73) | BUILD | STOPS: STOPS: missing: !ERROR! unable to open file : ayaparse (811,501,673 instr.) (ifs_apps.md §3) | missing: !ERROR! unable to open file : ayaparse, then RUNS-MATCHES | `docs/run_everything_plan.md` |
 | APP-S:gdcc | gdcc (No. 18) | BUILD | RUNS-DIFFERS: RUNS-DIFFERS (44,372,793 instr.) (ifs_apps.md §3) | the difference (ifs_apps.md §4), then RUNS-MATCHES | `docs/run_everything_plan.md` |
-| APP-S:ldlib | ldlib (No. 74) | BUILD | STOPS: STOPS: compile: !ERROR![misc.kl1@0] *** Syntax Error *** (189,801,981 instr.); ldlib_mended: STOPS (ifs_apps.md §3);... | compile: !ERROR![misc.kl1@0] *** Syntax Error ***, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-S:ppss | ppss (No. 30) | BUILD | STOPS: STOPS: failure: Error> buffer: output_filter Info> illegal wrapped term in putwt(q)/printwt Data> [] (197,489,660 ins... | failure: Error> buffer: output_filter Info> illegal wrapped term in putwt(q)/printwt Data>, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:editalign | editalign (No. 76) | BUILD | NEEDS-OTHER: NEEDS-OTHER: fep: FepError: device 40: request [801, b'', b'#p#m#p#s#i', b''] (9,250,171 instr.) (ifs_apps.md §3); +a... | fep: FepError: device 40: request [801, b'', b'#p#m#p#s#i', b''], then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:mssd | mssd (No. 84) | BUILD | NEEDS-OTHER: NEEDS-OTHER (152,419,827 instr.) (ifs_apps.md §3) | -, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:qxt_motif | qxt_motif (No. 83) | BUILD | NEEDS-OTHER: NEEDS-OTHER: other: Quixote Ver.III (quixote.sav, not held) and its UNIX client (INSTALL:33-64) (ifs_apps.md §3) | other: Quixote Ver.III (quixote.sav, not held) and its UNIX client (INSTALL:33-64), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-S:p_chal | p_chal (No. 17) | BUILD | STOPS: STOPS: failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'(simplex) (33,500,585 instr.); p_chal_n... | failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'(simplex), then RUNS-MATCHES | `docs/run_everything_plan.md` |
-| APP-C:10 | Dynamical Programming DP (No. 10) | BUILD | NOT-RUN: no sweep row; a PIMOS half to find (apps_plan.md §5) | read the archive: add a sweep row or record the absence, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-C:90 | MGTP/G (KL1 version/KLIC version) (No. 90) | BUILD | NOT-RUN: no sweep row; a PIMOS half to find (apps_plan.md §5) | read the archive: add a sweep row or record the absence, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-C:92 | Constraint MGTP (Prolog version/KL1 version /KLIC version) (No. 92) | BUILD | NOT-RUN: no sweep row; a PIMOS half to find (apps_plan.md §5) | read the archive: add a sweep row or record the absence, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-C:94 | Multiple Sequence Alignment by Genetic Algorithm (No. 94) | BUILD | NOT-RUN: no sweep row; a PIMOS half to find (apps_plan.md §5) | read the archive: add a sweep row or record the absence, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-C:95 | Multiple RNA-Sequence Alignment Considering Stem Regions (No. 95) | BUILD | NOT-RUN: no sweep row; a PIMOS half to find (apps_plan.md §5) | read the archive: add a sweep row or record the absence, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-C:100 | Legal reasoning system : new HELIC-II (No. 100) | BUILD | NOT-RUN: no sweep row; a PIMOS half to find (apps_plan.md §5) | read the archive: add a sweep row or record the absence, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-R:95/DH7-16 | contract research 95/DH7-16 | BUILD | NOT-RUN: not run; README names pimos,klic; members kl1:19 (cr_scan.py) | read README; add a sweep row (apps_plan.md §7 candidate), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-R:95/DH7-6 | contract research 95/DH7-6 | BUILD | NOT-RUN: not run; README names pim/m,klic; members kl1:9 (cr_scan.py) | read README; add a sweep row (apps_plan.md §7 candidate), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-R:96/DH8-12 | contract research 96/DH8-12 | BUILD | NOT-RUN: not run; README names pimos,prolog,sicstus; members kl1:77 c:12 (cr_scan.py) | read README; add a sweep row (apps_plan.md §7 candidate), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-R:96/DH8-16 | contract research 96/DH8-16 | BUILD | NOT-RUN: not run; README names pimos,klic; members kl1:39 (cr_scan.py) | read README; add a sweep row (apps_plan.md §7 candidate), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-R:98/DH10-18 | contract research 98/DH10-18 | BUILD | NOT-RUN: not run; README names -; members kl1:23 sav:1 c:25 (cr_scan.py) | read README; add a sweep row (apps_plan.md §7 candidate), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-P:sample1 | primer sample module sample1 | BUILD | PARTIAL: runs: listener_sieve (R7L) with an OURS list; the primer's own query (primer25.tex:629) not run (`ref/pimm/lockstep_s... | run the primer's own query, then RUNS-MATCHES | `docs/run_everything_plan.md` |
-| APP-P:sample2 | primer sample module sample2 | BUILD | NOT-RUN: not transcribed: compile_missing pins its absence | transcribe from primer25.tex, add an APPS row, then RUNS-MATCHES | `docs/run_everything_plan.md` |
-| APP-P:sample3 | primer sample module sample3 | BUILD | NOT-RUN: not transcribed | transcribe from primer25.tex, add an APPS row, then RUNS-MATCHES | `docs/run_everything_plan.md` |
-| APP-P:sample4 | primer sample module sample4 | BUILD | NOT-RUN: not transcribed | transcribe from primer25.tex, add an APPS row, then RUNS-MATCHES | `docs/run_everything_plan.md` |
-| APP-P:sample5 | primer sample module sample5 | BUILD | NOT-RUN: not transcribed | transcribe from primer25.tex, add an APPS row, then RUNS-MATCHES | `docs/run_everything_plan.md` |
-| APP-P:std_io | primer sample module std_io | BUILD | NOT-RUN: not transcribed | transcribe from primer25.tex, add an APPS row, then RUNS-MATCHES | `docs/run_everything_plan.md` |
-| APP-P:window | primer sample module window | BUILD | NOT-RUN: not transcribed | transcribe from primer25.tex, add an APPS row, then RUNS-MATCHES | `docs/run_everything_plan.md` |
-| APP-P:file | primer sample module file | BUILD | NOT-RUN: not transcribed | transcribe from primer25.tex, add an APPS row, then RUNS-MATCHES | `docs/run_everything_plan.md` |
-| APP-P:sample6 | primer sample module sample6 | BUILD | NOT-RUN: not transcribed | transcribe from primer25.tex, add an APPS row, then RUNS-MATCHES | `docs/run_everything_plan.md` |
-| APP-P:sample7 | primer sample module sample7 | BUILD | NOT-RUN: not transcribed | transcribe from primer25.tex, add an APPS row, then RUNS-MATCHES | `docs/run_everything_plan.md` |
-| APP-P:sample8 | primer sample module sample8 | BUILD | NOT-RUN: not transcribed | transcribe from primer25.tex, add an APPS row, then RUNS-MATCHES | `docs/run_everything_plan.md` |
-| APP-P:sample9 | primer sample module sample9 | BUILD | NOT-RUN: not transcribed | transcribe from primer25.tex, add an APPS row, then RUNS-MATCHES | `docs/run_everything_plan.md` |
-| APP-P:echo | primer sample module echo | BUILD | NOT-RUN: not transcribed | transcribe from primer25.tex, add an APPS row, then RUNS-MATCHES | `docs/run_everything_plan.md` |
-| APP-P:sample10 | primer sample module sample10 | BUILD | NOT-RUN: not transcribed | transcribe from primer25.tex, add an APPS row, then RUNS-MATCHES | `docs/run_everything_plan.md` |
-| APP-P:timer | primer sample module timer | BUILD | NOT-RUN: not transcribed | transcribe from primer25.tex, add an APPS row, then RUNS-MATCHES | `docs/run_everything_plan.md` |
-| APP-P:alarm | primer sample module alarm | BUILD | NOT-RUN: not transcribed | transcribe from primer25.tex, add an APPS row, then RUNS-MATCHES | `docs/run_everything_plan.md` |
+| APP-C:94 | Multiple Sequence Alignment by Genetic Algorithm (No. 94) | BUILD | PARTIAL: alignga (HELD, 4 PEs): STOPS: failure: >> Cannot throw the goal to node "4"., INSTALL 2-3, gav/PIM/demo.com's goal (2... | alignga (the documented goal): STOPS: failure: >> Cannot throw the goal to node "4"., then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-R:95/DH7-16 | contract research 95/DH7-16 | BUILD | NEEDS-OTHER: read 2026-12-30: DeepForest 0.71's PIMOS half (pimos/contour.kl1, traverse.kl1, Readme 6, 8) reads its data through f... | a file module (OURS stand-in) and a nucleotide data set, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-R:95/DH7-6 | contract research 95/DH7-6 | BUILD | NEEDS-OTHER: read 2026-12-30: the PIMOS engines (pim/MGTPst.kl1, DLGst.kl1; documents/manual.tex 310-330: compile(["DLGst.kl1","fo... | mg2kl1 output for hase2.mg (a KLIC run) or an OURS port of mg2kl1, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-R:96/DH8-12 | contract research 96/DH8-12 | BUILD | PARTIAL: rlrpar (4 PEs): RUNS-DIFFERS; rlrpar_20 (20 PEs): RUNS-DIFFERS (ifs_uncovered.md); members kl1:77 c:12 | why the 20-PE parse stops at EPos 10 and never ends (ifs_uncovered.md note), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-R:96/DH8-16 | contract research 96/DH8-16 | BUILD | NEEDS-OTHER: read 2026-12-30: DeepForest 0.72 (Readme 3-6) is KLIC (src/unix, test.com); its src/pimos holds the same contour/trav... | as 95/DH7-16, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-P:sample3 | primer sample module sample3 | BUILD | RUNS-DIFFERS: primer_sample3 (HELD, 1 PE): RUNS-DIFFERS (ifs_uncovered.md) | the difference (ifs_uncovered.md note), then RUNS-MATCHES | `docs/run_everything_plan.md` |
 | APP-D:sample/bestpath | PDSS sample bestpath | BUILD | STOPS: stops: s_bestpath: compile: !ERROR! undefined module : work:: bp (referred from : work:: bestpath); B3 (`ref/pimm/ora... | cause: held (`docs/oracle_suite.md`), then RUNS-MATCHES | `docs/run_everything_plan.md` |
 | APP-D:sample/kl1cmp1 | PDSS sample kl1cmp1 | BUILD | STOPS: stops: s_kl1cmp: listener: goal 1: (nothing) (run: refused: built-in exception: not an integer: (23, 3776460782)); B3... | cause: model (`docs/oracle_suite.md`), then RUNS-MATCHES | `docs/run_everything_plan.md` |
 | APP-D:test/b_arith_e | PDSS test b_arith_e | BUILD | STOPS: stops: t_b_arith_e: listener: goal 1: (nothing) (run: refused: built-in exception: not an integer: (2, 66252)); B3 (`... | cause: model (`docs/oracle_suite.md`), then RUNS-MATCHES | `docs/run_everything_plan.md` |
@@ -296,8 +271,6 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | APP-D:test/test_cnst | PDSS test test_cnst | BUILD | STOPS: stops: t_test_cnst: listener: goal 1: (nothing) (run: refused: wait_constant on a structure); B3 (`ref/pimm/oracle_su... | cause: model (`docs/oracle_suite.md`), then RUNS-MATCHES | `docs/run_everything_plan.md` |
 | APP-D:test/wait_cnst | PDSS test wait_cnst | BUILD | STOPS: stops: t_wait_cnst: listener: goal 1: (nothing) (run: refused: wait_constant on a structure); B3 (`ref/pimm/oracle_su... | cause: model (`docs/oracle_suite.md`), then RUNS-MATCHES | `docs/run_everything_plan.md` |
 | APP-D:test/wait_cnst_s | PDSS test wait_cnst_s | BUILD | STOPS: stops: t_wait_cnst_s: listener: goal 1: (nothing) (run: refused: wait_constant on a structure); B3 (`ref/pimm/oracle_... | cause: model (`docs/oracle_suite.md`), then RUNS-MATCHES | `docs/run_everything_plan.md` |
-| APP-U:parallel | PIMOS src_util/parallel | BUILD | NOT-RUN: not run; esp 0, kl1 3, c/h 0 | serve as home files, compile and load (B3), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-U:plib | PIMOS src_util/plib | BUILD | NOT-RUN: not run; esp 0, kl1 14, c/h 0 | serve as home files, compile and load (B3), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 
 ### apps both (12)
 
@@ -348,7 +321,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | CLS-as_rpc_server_tcp | class as_rpc_server_tcp (tier D; perhaps an application class): needed by kappa2 | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
 | CLS-ascii_coder | class ascii_coder (tier A): needed by kappa2, cil | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
 | CLS-binary_file_tap | class binary_file_tap (tier A): needed by kappa2 | RECONSTRUCT | stand-in: none (census rule) | no held report documents it; named only in tm0061, tm0065, tr0059 | `docs/esp_census.md` |
-| CLS-channel_set | class channel_set (tier A): needed by kappa2 | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
+| CLS-channel_set | class channel_set (tier A): needed by kappa2 | RECONSTRUCT | stand-in: none (census rule) | no held report documents it; named only in tm0078 | `docs/esp_census.md` |
 | CLS-cmt_device | class cmt_device (tier D; perhaps an application class): needed by kappa2 | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
 | CLS-color_manipulator | class color_manipulator (tier A): needed by kappa2 | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
 | CLS-date | class date (tier A): needed by kappa2, cal_esp, kwic_esp, gog_esp; also missing for 1 other census row(s) | RECONSTRUCT | stand-in: none (census rule) | no held report documents it; named only in 9103, tm0112, tm0125, tm0146, tm0388 (+5) | `docs/esp_census.md` |
@@ -369,7 +342,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | CLS-kappaREP_select_menu | class kappaREP_select_menu (tier D; perhaps an application class): needed by kappa2 | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
 | CLS-kappa_remote_interface | class kappa_remote_interface (tier D; perhaps an application class): needed by kappa2 | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
 | CLS-multiple_select_scrolling_menu_with_superior_input_buffer | class multiple_select_scrolling_menu_with_superior_input_buffer (tier A): needed by kappa2 | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
-| CLS-permanent_directory | class permanent_directory (tier B): needed by kappa2 | RECONSTRUCT | stand-in: none (census rule) | no held report documents it; named only in tr0055, tr0056, tr0057, tr0059, tr0087 | `docs/esp_census.md` |
+| CLS-permanent_directory | class permanent_directory (tier B): needed by kappa2 | RECONSTRUCT | stand-in: none (census rule) | described in prose, no method printed: TM-078 PDF p37; also named in tm0078, tr0055, tr0056, tr0057, tr0059 | `docs/esp_census.md` |
 | CLS-pmap_client | class pmap_client (tier D; perhaps an application class): needed by kappa2 | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
 | CLS-remote_object | class remote_object (tier A): needed by kappa2 | RECONSTRUCT | stand-in: none (census rule) | documented: PROSE TR-057 PDF p7; PROSE TR-283 PDF p9; PROSE TR-524 PDF p20-21 | `docs/esp_census.md` |
 | CLS-scrolling_on_off_menu_with_superior_input_buffer | class scrolling_on_off_menu_with_superior_input_buffer (tier A): needed by kappa2 | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
@@ -394,8 +367,8 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | CLS-standard_temporary_superior_window | class standard_temporary_superior_window (tier D; perhaps an application class): needed by cal_esp; also missing for 1 other census row(s) | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
 | CLS-str_format | class str_format (tier D; perhaps an application class): needed by cal_esp | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
 | CLS-trace_exception_handler | class trace_exception_handler (tier D; perhaps an application class): needed by cal_esp | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
-| CLS-as_esp_parser | class as_esp_parser (tier B): needed by kwic_esp | RECONSTRUCT | stand-in: none (census rule) | no held report documents it; named only in tm0364 | `docs/esp_census.md` |
-| CLS-as_esp_unparser | class as_esp_unparser (tier B): needed by kwic_esp | RECONSTRUCT | stand-in: none (census rule) | no held report documents it; named only in tm0161, tm0364 | `docs/esp_census.md` |
+| CLS-as_esp_parser | class as_esp_parser (tier B): needed by kwic_esp | RECONSTRUCT | stand-in: none (census rule) | no held report names it; tm0364 names only v2_as_esp_parser (PDF p.38) | `docs/esp_census.md` |
+| CLS-as_esp_unparser | class as_esp_unparser (tier B): needed by kwic_esp | RECONSTRUCT | stand-in: none (census rule) | no held report documents it; named only in tm0161; tm0364 names only v2_as_esp_unparser (PDF p.38) | `docs/esp_census.md` |
 | CLS-bag | class bag (tier B?): needed by kwic_esp; also missing for 1 other census row(s) | RECONSTRUCT | stand-in: none (census rule) | documented: PROSE TR-056 PDF p10 | `docs/esp_census.md` |
 | CLS-code_conversion_utility | class code_conversion_utility (tier D; perhaps an application class): needed by kwic_esp, cil | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
 | CLS-deexpose_notifier | class deexpose_notifier (tier D; perhaps an application class): needed by kwic_esp; also missing for 1 other census row(s) | RECONSTRUCT | stand-in: none (census rule); MENDELS names it too | no held report names it | `docs/esp_census.md` |
@@ -414,19 +387,17 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | CLS-superuser_file_backup | class superuser##file_backup (tier -): needed by gog_esp | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
 | CLS-temporary_multiple_select_multi_column_menu | class temporary_multiple_select_multi_column_menu (tier D; perhaps an application class): needed by gog_esp; also missing for 2 other census row(s) | RECONSTRUCT | stand-in: none (census rule) | documented: PROSE TM-125 PDF p8-13 | `docs/esp_census.md` |
 
-### census built-ins (95)
+### census built-ins (93)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
-| BLT-cut_and_fail_0 | built-in cut_and_fail/0, espc lacks it: needed by kappa2, cal_esp, kwic_esp, cil; also by 6 other census row(s) | BUILD | no kl0 row of that name | named by neither the ESP manual nor cil's class builtin: confirm it is a built-in (perhaps an application predicate) | `docs/esp_census.md` |
+| BLT-cut_and_fail_0 | built-in cut_and_fail/0, espc lacks it: needed by kappa2, cal_esp, kwic_esp, cil; also by 6 other census row(s) | BUILD | no kl0 row of that name | named by TR-044 (1984) PDF p.42 §A.11 (PRINTED) | `docs/esp_census.md` |
 | BLT-equal_2 | built-in equal/2, espc lacks it: needed by kappa2, cil; also by 7 other census row(s) | BUILD | no kl0 row of that name; MENDELS calls it too | named by the ESP manual TeX (held) and cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-increment_2 | built-in increment/2, espc lacks it: needed by kappa2; also by 3 other census row(s) | BUILD | no kl0 row of that name; MENDELS calls it too | named by neither the ESP manual nor cil's class builtin: confirm it is a built-in (perhaps an application predicate) | `docs/esp_census.md` |
 | BLT-length_3 | built-in length/3, espc lacks it: needed by kappa2 | BUILD | no kl0 row of that name | named by the ESP manual TeX (held) | `docs/esp_census.md` |
 | BLT-less_than_2 | built-in less_than/2, espc lacks it: needed by kappa2, cil; also by 4 other census row(s) | BUILD | kl0 has a row of that name and operand count: blt 66 (KNOWN-PLAINTEXT) | named by the ESP manual TeX (held) and cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-multiply_3 | built-in multiply/3, espc lacks it: needed by kappa2, cil; also by 2 other census row(s) | BUILD | kl0 has a row of that name and operand count: blt 42 (KNOWN-PLAINTEXT) | named by the ESP manual TeX (held) and cil's class builtin (HELD COPY) | `docs/esp_census.md` |
-| BLT-on_backtrack_2 | built-in on_backtrack/2, espc lacks it: needed by kappa2 | BUILD | kl0 has a row of that name with another operand count: blt 89 (KNOWN-PLAINTEXT) | named by neither the ESP manual nor cil's class builtin: confirm it is a built-in (perhaps an application predicate) | `docs/esp_census.md` |
 | BLT-or_string_elements_5 | built-in or_string_elements/5, espc lacks it: needed by kappa2, kwic_esp, cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
-| BLT-reset_on_backtrack_1 | built-in reset_on_backtrack/1, espc lacks it: needed by kappa2, cil | BUILD | kl0 has a row of that name and operand count: blt 8e (KNOWN-PLAINTEXT) | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-unify_2 | built-in unify/2, espc lacks it: needed by kappa2, cal_esp, cil; also by 9 other census row(s) | BUILD | espc compiles it as = when the class has no local unify/2 (psi/espc.py's goal rule, not espc.BUILTINS, so the census counts it) | named by the ESP manual TeX (held) and cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-apply_2 | built-in apply/2, espc lacks it: needed by cal_esp, kwic_esp, cil | BUILD | no kl0 row of that name | named by the ESP manual TeX (held) and cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-code_position_4 | built-in code_position/4, espc lacks it: needed by cal_esp | BUILD | no kl0 row of that name | named by neither the ESP manual nor cil's class builtin: confirm it is a built-in (perhaps an application predicate) | `docs/esp_census.md` |
@@ -441,7 +412,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | BLT-trace_on_0 | built-in trace_on/0, espc lacks it: needed by cal_esp, cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-SScall_method_3 | built-in $$call_method/3, espc lacks it: needed by cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-SScall_overridden_method_4 | built-in $$call_overridden_method/4, espc lacks it: needed by cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
-| BLT-absolute_cut_1 | built-in absolute_cut/1, espc lacks it: needed by cil | BUILD | kl0 has a row of that name and operand count: pmi d8 (INFERENCE) | named by neither the ESP manual nor cil's class builtin: confirm it is a built-in (perhaps an application predicate) | `docs/esp_census.md` |
+| BLT-absolute_cut_1 | built-in absolute_cut/1, espc lacks it: needed by cil | BUILD | kl0 has a row of that name and operand count: pmi d8 (INFERENCE) | named by TM-354 PDF p1 (PSI-II, 1987: absolute-cut(Level), a built-in) | `docs/esp_census.md` |
 | BLT-add_3 | built-in add/3, espc lacks it: needed by cil; also by 3 other census row(s) | BUILD | kl0 has a row of that name and operand count: blt 40 (KNOWN-PLAINTEXT) | named by the ESP manual TeX (held) and cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-address_2 | built-in address/2, espc lacks it: needed by cil | BUILD | no kl0 row of that name | named by the ESP manual TeX (held) and cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-area_flags_3 | built-in area_flags/3, espc lacks it: needed by cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
@@ -509,12 +480,12 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | BLT-set_system_clock_2 | built-in set_system_clock/2, espc lacks it: needed by cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-special_function_2 | built-in special_function/2, espc lacks it: needed by cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-subtract_3 | built-in subtract/3, espc lacks it: needed by cil; also by 1 other census row(s) | BUILD | kl0 has a row of that name and operand count: blt 41 (KNOWN-PLAINTEXT) | named by the ESP manual TeX (held) and cil's class builtin (HELD COPY) | `docs/esp_census.md` |
-| BLT-succeed_1 | built-in succeed/1, espc lacks it: needed by cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
+| BLT-succeed_1 | built-in succeed/1, espc lacks it: needed by cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) and TR-044 p.42 §A.11 success(Level), FGCS'84 ANGC2-2 p.5 §3.3 (PRINTED) | `docs/esp_census.md` |
 | BLT-trap_2 | built-in trap/2, espc lacks it: needed by cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-vector_element_location_3 | built-in vector_element_location/3, espc lacks it: needed by cil | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 | BLT-xor_string_elements_5 | built-in xor_string_elements/5, espc lacks it: needed by cil, gog_esp; also by 1 other census row(s) | BUILD | no kl0 row of that name | named by cil's class builtin (HELD COPY) | `docs/esp_census.md` |
 
-### SIMPOS programs (38)
+### SIMPOS programs (37)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -544,7 +515,6 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | REC-S20 | S20 The pattern editor (held `login.com` item), graphics editor, Edips (structure editor), document process... | RECONSTRUCT | verdict partial; today: Edips built in part 2026-12-27 (psi/readme/edips.md): the screens' window, menu and messages, both modes, the transducer, macros and... | none faithful except Edips' menu. | `docs/recreation_plan.md` |
 | REC-S21 | S21 Window manipulator, process manipulator, user process list, whiteboard | RECONSTRUCT | verdict partial; today: the window manipulator is stood in (M7). The whiteboard (2026-12-14, `psi/standin/whiteboard.esp`, shell.md §2.5): the coordinator's... | from the texts (TM-181 p3, fuzclust README, TM-100 Fig. 3.1). | `docs/recreation_plan.md` |
 | REC-S22 | S22 System fonts (`>sys>font>kanji_16.font` etc.) | RECONSTRUCT | verdict partial; today: `psi/fonts/kanji_16.font` (2026-12-09, `psi/fonts/README.md`): held grape_16 glyphs for level 1 and rows 21-2e (INFERENCE: the system... | none faithful for kanji. Use the held psdpim fonts where they fit. | `docs/recreation_plan.md` |
-| REC-S23 | S23 The `#` constants' numeric values (`key#`, `mouse#`, `pf#`, `control#`) | RECONSTRUCT | verdict partial; today: OURS values in the stand-ins. | measure in held `.ptf` code that compares a read code with a constant (kl0). | `docs/recreation_plan.md` |
 | REC-S24 | S24 `stop_watch` and the call counter | RECONSTRUCT | verdict recreatable; today: both stood in, the counting not wired (2026-12-10, `psi/test_tutorial_me.py`): `stop_watch.esp` has the table's five methods (sin... | C1. Example 2's printed output (partition/local/4 15, quicksort/local/3 11, quicksort/cmp/3 1) is the oracle; the counts are reachable (above), the... | `docs/recreation_plan.md` |
 | REC-E1 | E1 The ESP compiler inside SIMPOS | RECONSTRUCT | verdict partial; today: `psi/espc.py` (OURS, host). | keep espc as the labelled OURS compile behind L3. The oracle is cell-for-cell agreement with held `.ptf` (243 of 991 paragraph predicates and more,... | `docs/recreation_plan.md` |
 | REC-E2 | E2 The after-demon order | RECONSTRUCT | verdict partial; today: a switch. | a held class whose behaviour depends on the order. | `docs/recreation_plan.md` |
@@ -648,7 +618,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-inferior_io_form | inferior_io_form: 8 of 8 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3, INFERENCE 3, OURS 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/inferior_io_form.esp` |
 | SI-inspector | inspector: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/inspector.esp` |
 | SI-interpreter | interpreter: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 4, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/interpreter.esp` |
-| SI-interpreter_builtin | interpreter_builtin: 2 of 112 methods not PRINTED/HELD | RECONSTRUCT | HELD 110, OURS 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/interpreter_builtin.esp` |
+| SI-interpreter_builtin | interpreter_builtin: 2 of 113 methods not PRINTED/HELD | RECONSTRUCT | HELD 111, OURS 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/interpreter_builtin.esp` |
 | SI-kana_kanji_dictionary | kana_kanji_dictionary: 8 of 10 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 2, INTERPOLATED 3, OURS 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/kana_kanji_dictionary.esp` |
 | SI-kana_kanji_keyboard | kana_kanji_keyboard: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/kana_kanji_keyboard.esp` |
 | SI-labeled_sash | labeled_sash: 9 of 9 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 3, INTERPOLATED 1, INFERENCE 4, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/labeled_sash.esp` |

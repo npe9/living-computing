@@ -768,12 +768,12 @@ Eyed PDF p2, 3, 5, 7, 8, 12; the rest is tesseract jpn OCR only. Received 1989-0
   - These show the canonical ORDER of window natures: sash mixins (`with_*`) first, then the `as_*` function mixins, then the base class last.
 - **Fig.2 "window attribute menu"** (SCREENSHOT, p5, eyed at 400 dpi). This is WINCS's own UI, but it groups the SIMPOS classes into three kinds (TRANSLATION):
   - **base classes** (基本クラス): hierarchical window (階層ウィンドウ) = `inferior_window`; temporary window = `temporary_window`; popup window = `popup_window`;
-  - **parent-window classes** (親ウィンドウクラス): shared between processes (プロセス間共有; INFERENCE: `shared_window`, named on p7); has child windows = `as_superior`; set child-window size; show icon;
+  - **parent-window classes** (親ウィンドウクラス): shared between processes (プロセス間共有; not `shared_window`: WINCS, JSSST 8(1) PDF p.7 (folio 60), read on the page image 2026-12-30, has `node_tbl(t2, construct(shared_window), ...)` "one window divided into several windows", against t1 `one_window` "one window, not divided"; the held cil `shared_window` has the nature `with_shared_window`, `notes/ifs_window.tsv:234`, so `with_shared_window` is the likelier class for this item, INFERENCE); has child windows = `as_superior`; set child-window size; show icon;
   - **sash classes** (サッシクラス): show a border = `with_border`; show a label = `with_label`; **show 2 labels**; set the margin = `with_margin`;
   - buttons `DO_IT` and `HELP`.
   - Other windows on the same screen: `tms window` and `現在の実行状況` (current execution status). These are application UI.
 - **Other class names in the text** (PROSE/PRINTED in TMS node facts, p7-9):
-  - `one_window` and `shared_window`, as `construct(...)` defaults: one unsplit window vs one window split into several;
+  - `one_window` and `shared_window`, as `construct(...)` defaults: one unsplit window vs one window split into several (PRINTED, WINCS p.7 (folio 60) node_tbl t1/t2, read on the page image 2026-12-30; reached with `select(as_superior)`, t3/t4);
   - `as_single_select`, `as_input`, `as_input_buffer`, `as_scroll`, `as_markers`.
   - INFERENCE: `one_window` is WINCS's own node name, not necessarily a SIMPOS class.
 - **Lead:** ref [12] is **"SIMPOS programming manual (II): I/O volume"** (SIMPOSプログラミング説明書(II) 入出力編), ICOT 1987. It is the source of the window-class descriptions. NOT HELD.

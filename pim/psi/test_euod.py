@@ -631,6 +631,55 @@ class Demo6A(unittest.TestCase):
 
 
 @unittest.skipUnless(have_archive(), 'the EUODHILOS archive is not on disk')
+class HeldKeyTable(unittest.TestCase):
+    """The held key-code table against psi/espc.py's (TM-388 App. E,
+    PRINTED, adopted 2026-12-30): EUODHILOS DEF/def.esp's code_man
+    (v1 86.9.1) holds jacmcm(Key, Code, Control, Meta, ControlMeta), 145
+    rows (:2036-2188 in euod.text/1's numbering).  For a character row the
+    last three columns are its control#, meta# and control_meta# codes; for
+    a pf#, keypad# or key# row the second column is the macro's own code and
+    the fourth the key's meta code.  Every column the row gives must be
+    espc's value: a HELD witness for this release, beside the print.
+
+    Injections, OBSERVED 2026-12-30 (tools/injections/keys.json): see
+    psi/test_espc.py KeyCodes; each of keys_enter_ours, keys_pf_base_ours,
+    keys_meta_add, keys_ctlmeta_bit also fails test_jacmcm here."""
+
+    def test_jacmcm(self):
+        import re
+        import euod
+        import espc
+        rows = re.findall(r'^jacmcm\((#""""|\w*#"[^"]*"|[^,]+),([^,]+),([^,]+),([^,]+),([^,)]+)\);',
+                          euod.text('DEF/def.esp'), re.M)
+        self.assertEqual(len(rows), 145)
+
+        def macro(fam, b):
+            v = espc.key_constant(fam, b)
+            return v[1] if v else None
+
+        def num(x):
+            return None if x == '-' else int(x[4:-1], 16)
+        bad, n = [], 0
+        for key, a, c, m, cm in rows:
+            want = []
+            if key.startswith('#"'):
+                ch = '"' if key == '#""""' else key[2:-1]
+                b = ('str', ch)
+                want = [('control', c), ('meta', m), ('control_meta', cm)]
+            elif re.match(r'(pf|keypad|key)#', key):
+                fam, name = key.split('#', 1)
+                b = ('num', name) if fam == 'pf' else ('str', name[1:-1]) if fam == 'keypad' else ('atom', name)
+                want = [(fam, a)] + ([('meta', m)] if fam == 'key' else [])
+            for fam, col in want:
+                if num(col) is not None:
+                    n += 1
+                    if macro(fam, b) != num(col):
+                        bad.append((key, fam, col, macro(fam, b)))
+        self.assertEqual(bad, [])
+        self.assertGreater(n, 250)
+
+
+@unittest.skipUnless(have_archive(), 'the EUODHILOS archive is not on disk')
 class Install(unittest.TestCase):
     def test_login_com(self):
         import euod
@@ -723,8 +772,8 @@ class Units(unittest.TestCase):
 
     def test_espc_meta_key_and_newline(self):
         import espc
-        self.assertEqual(espc.key_constant('meta', ('str', '<')), ('int', 0x8300 + ord('<')))
-        self.assertEqual(espc.key_constant('keypad', ('str', '1')), ('int', 0x8200 + ord('1')))
+        self.assertEqual(espc.key_constant('meta', ('str', '<')), ('int', 0x80 | ord('<')))
+        self.assertEqual(espc.key_constant('keypad', ('str', '1')), ('int', 0xB1))
         self.assertEqual(espc.jis_code('\n'), 10)
 
     def test_reader_quoted_class_head(self):

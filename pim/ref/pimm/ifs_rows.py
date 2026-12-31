@@ -49,11 +49,18 @@ PINNED = {
     'dpool': ('RUNS-NO-ORACLE', '-'),
     'ldlib': ('STOPS', 'compile: !ERROR![misc.kl1@0] *** Syntax Error ***'),
     'ldlib+alt': ('STOPS', 'compile: !ERROR![misc.kl1@0] *** Syntax Error ***'),
-    'ldlib_mended': ('STOPS', 'compile: !ERROR! invalid macro argument: vector'),
+    # ldlib_mended: since 2026-12-30 two samples' with_macro order turned
+    # round too (the row's comment): compile_all ends `Compilation(s)
+    # Succeeded` (ref/native, 208,714,427 instructions)
+    'ldlib_mended': ('RUNS-NO-ORACLE', '-'),
     # ppss: past the merger's refusal (2026-12-27, ref_merger_wait.py) the
     # application's own: ioutil.kl1 73 ends a wrapped list in a plain [],
     # where this PIMOS wants atom([]) (inptfilter.kl1 153-156)
     'ppss': ('STOPS', 'failure: Error> buffer: output_filter Info> illegal wrapped term in putwt'),
+    # ppss_mended (2026-12-30): the list tail wrapped; README's three steps
+    # run, the two programs' every world printed (compute: 2, 20, 90;
+    # cycle: five worlds), each checked by hand against the .ar2 text
+    'ppss_mended': ('RUNS-NO-ORACLE', '-'),
     'colodex': ('RUNS-NO-ORACLE', '-'),
     'colodex+alt': ('RUNS-NO-ORACLE', '-'),
     # mmi, mssd: since the float stubs (2026-11-30) b_floating_point_multiply
@@ -361,11 +368,24 @@ def define_rows(row0, archive):
     # :pimosx` (OBSERVED 2026-11-27, gone with the mend, 2026-11-28).
     # The variant serves misc.kl1 with the two characters removed (OURS)
     row('ldlib_mended', alt_of='ldlib', no=74, archive='symbolic-proc/pimos/ldlib.tar.Z',
-        doc='INSTALL:11-24, with src/util/misc.kl1:10 mended',
+        doc='INSTALL:11-24, with src/util/misc.kl1:10 mended and tsrtc_8p/15p:6 turned round',
         serve=[(r'^src/[^/]+/[^/]+$', None)],
-        mend=[('src/util/misc.kl1', b'\n1w%-----', b'\n%-----')],
+        # and (2026-12-30) the two samples that name `loop, klib` in that
+        # order given `klib, loop`, as the other samples using both have
+        # them (tpm_torus.kl1:6, tpm_mesh.kl1:5): PIMOS 3.6 applies a
+        # with_macro list's macro modules one after another in the order
+        # named, each followed by its supers (HELD-SOURCE, pimos.tar.Z
+        # library/compiler/driver.kl1 getAllCodes 1694-1700,
+        # callExpandMacro 1148-1154; `end` in the reverse order,
+        # epilogue 1646-1651), and in that order loop's `&res0` reaches
+        # pimos's implicit macro undeclared (`invalid macro argument`,
+        # macro/pimos/pimos/implicit.mac 556-558, OBSERVED)
+        mend=[('src/util/misc.kl1', b'\n1w%-----', b'\n%-----'),
+              ('src/sample/tsrtc_8p.kl1', b':- with_macro loop, klib.', b':- with_macro klib, loop.'),
+              ('src/sample/tsrtc_15p.kl1', b':- with_macro loop, klib.', b':- with_macro klib, loop.')],
         typed=['listener', 'take("Make.com").', 'compile_all.'],
-        note='the plain row with misc.kl1:10\'s stray `1w` removed (OURS)',
+        note='the plain row with misc.kl1:10\'s stray `1w` removed and two samples\' '
+             'with_macro order turned round (OURS)',
         # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
         # it ends at 207,991,594 instructions (nothing left to run): the budget is above that
         budget=250_000_000)
@@ -380,6 +400,28 @@ def define_rows(row0, archive):
         # it ended at 195,974,854 instructions (a model stop), since 2026-12-27
         # at 197,489,660 (the Listener's ` Error>`): the budget is above that
         budget=250_000_000)
+    # The plain row's stop is the archive's text against PIMOS 3.6: its
+    # melt_list (src/ioutil.kl1 75-80) builds a wrapped list as a list of
+    # wrapped terms ending in a plain [], where 3.6's printer takes the
+    # tail of a wrapped list as list(Cdr) or atom([]) (HELD-SOURCE,
+    # pimos.tar.Z utility/ioutls/uparse.kl1 249-258, unparse_list1).  The
+    # variant wraps the tail with the file's own melt_and_wrap (OURS, one
+    # call renamed): [] becomes atom([]) (ioutil.kl1 66), a list
+    # list(...) (64-65), so every tail is in 3.6's form.  The read side
+    # needs no mend: unwrap_list's otherwise clause (44-45) hands a
+    # list(..) or atom([]) tail to unwrap_and_freeze.  Then README:56-66's
+    # steps (2) and (3): the written -TEMP-.KL1 compiled, and a goal of
+    # the compiled ANDOR-II program (README names none: OURS)
+    row('ppss_mended', alt_of='ppss', no=30, archive='solver-prover/pimos/ppss.tar.Z',
+        doc='INSTALL:45-47; README:53-66, with src/ioutil.kl1:78 mended',
+        serve=[(r'^ppss/src/', None)],
+        mend=[('ppss/src/ioutil.kl1', b'    melt_list( Ls, Ys ),', b'    melt_and_wrap( Ls, Ys ),')],
+        typed=['compile(["a_builtin","andTran2","andor_io","apool","atpimos","ioutil",'
+               '"mode_analyzer","orTran","ppri","rand1024","spcc","tandor","top","utandor"])',
+               'listener', 'andor_top:go(["compute.ar2","cycle.ar2"]).',
+               'compile("-TEMP-.KL1").', 'compute:compute([1,2,3],Z).', 'cycle:cycle(20,Z).'],
+        note='the plain row with ioutil.kl1:78\'s list tail wrapped (OURS); the goals OURS',
+        budget=400_000_000)
     row('colodex', no=66, archive='exper-apps/pimos/colodex.tar.Z',
         doc='install:23-25; Par-Par/test_ex.kl1:14',
         serve=[(r'^colodex/Par-Par/', None)],

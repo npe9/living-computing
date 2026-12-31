@@ -101,7 +101,10 @@
 //                 a STOPPED one does; if the innermost such shoen is an
 //                 exhausted one and its report-disallowed flag is off,
 //                 the flag is set and resource_low (6) reported, then
-//                 the goal parked
+//                 the goal parked; else, if the innermost shoen with
+//                 some left but under lay_RSC_NEAR has its reports
+//                 allowed, the flag is set and resource_low reported,
+//                 and the goal runs (TR-556 "near the limit")
 //   addResource   resource_added (5), then H:L added to the resource
 //                 left; a STARTED shoen with some left now releases its
 //                 parked list (start's path)
@@ -169,7 +172,7 @@ typedef enum { ShIdle, ShC1, ShC2, ShC3, ShC4, ShC5, ShC6, ShC7,
                // R7L: the resource
                ShC11, ShC12, ShC13, ShN1, ShN2, ShN3, ShN4,
                ShH7, ShH8, ShH9, ShH11, ShU1, ShU2, ShU3, ShU4, ShU5,
-               ShW1, ShW2, ShY1, ShY2, ShN5, ShU6 } ShState deriving (Bits, Eq);
+               ShW1, ShW2, ShY1, ShY2, ShN5, ShU6, ShH12, ShH13 } ShState deriving (Bits, Eq);
 
 module mkPimmShBox#(MemPort mem, PimmGBox gbox, PimmDBox dbox, PimmRegs regs)(PimmShBox);
   Reg#(ShState)  st     <- mkReg(ShIdle);
@@ -206,6 +209,7 @@ module mkPimmShBox#(MemPort mem, PimmGBox gbox, PimmDBox dbox, PimmRegs regs)(Pi
   Reg#(Bool)     aborting <- mkReg(False);  // the end of a termination answers abort
   // R7L: the resource
   Reg#(Bool)     parkStop <- mkRegU;   // check: park is a STOPPED shoen (else exhausted)
+  Reg#(Addr)     near   <- mkRegU;     // check: the innermost shoen near its limit, or 0
   Reg#(Bit#(32)) rhi    <- mkRegU;     // a resource left's high half, as read
   Reg#(Bit#(64)) rleft  <- mkRegU;     // add: the resource left after the add
   Reg#(Bit#(32)) ahi    <- mkRegU;     // add: the amount
@@ -384,6 +388,7 @@ module mkPimmShBox#(MemPort mem, PimmGBox gbox, PimmDBox dbox, PimmRegs regs)(Pi
       tagged Check .q: begin
         g <= q;
         park <= 0;
+        near <= 0;
         sh <= gbox.shoen;
         mem.read(gbox.shoen + shStatus);
         st <= ShH1;
@@ -827,6 +832,8 @@ module mkPimmShBox#(MemPort mem, PimmGBox gbox, PimmDBox dbox, PimmRegs regs)(Pi
       park <= sh;
       parkStop <= False;
     end
+    else if (near == 0 && left < fromInteger(lay_RSC_NEAR))
+      near <= sh;                      // near the limit (TR-556; pimm.py near_report)
     mem.read(sh + shParent);
     st <= ShH2;
   endrule
@@ -846,6 +853,26 @@ module mkPimmShBox#(MemPort mem, PimmGBox gbox, PimmDBox dbox, PimmRegs regs)(Pi
     end
   endrule
 
+  // near the limit, the goal runs: if the shoen's reports are allowed,
+  // the flag set and resource_low reported to it (pimm.py near_report)
+  rule check12 (st == ShH12);
+    let c <- mem.data;
+    if ((c.val & rscDisallowed) != 0) begin
+      chkQ.enq(0);
+      st <= ShIdle;
+    end
+    else begin
+      mem.write(near + shRscFl, intC(c.val | rscDisallowed));
+      sh <= near;
+      report(fromInteger(lay_REPORT_RESOURCE_LOW), ShH13);
+    end
+  endrule
+
+  rule check13 (st == ShH13);
+    chkQ.enq(0);
+    st <= ShIdle;
+  endrule
+
   rule check11 (st == ShH11);
     mem.read(g + gStatus);
     st <= ShH3;
@@ -857,6 +884,10 @@ module mkPimmShBox#(MemPort mem, PimmGBox gbox, PimmDBox dbox, PimmRegs regs)(Pi
       sh <= cellAddr(c);
       mem.read(cellAddr(c) + shStatus);
       st <= ShH1;
+    end
+    else if (park == 0 && near != 0) begin
+      mem.read(near + shRscFl);
+      st <= ShH12;
     end
     else if (park == 0) begin
       chkQ.enq(0);

@@ -1,10 +1,11 @@
 % SCAFFOLDING stand-in for SIMPOS's class `port_set`, compiled by
 % psi/espc.py into the package `simpos`.  It is NOT SIMPOS: no part of
 % `port_set` is printed or held as source; docs/simpos/required/
-% classes.tsv has it at tier D (one program, EUODHILOS; that it is a
-% SIMPOS class at all is INFERENCE from its name beside `port` and
-% `stream_set`, and from the held program's use of it as a library
-% class).  EUODHILOS (IFS No.28), 2026-12-10.
+% classes.tsv has it at tier D (one program, EUODHILOS).  That it is a
+% SIMPOS class is PRINTED (TM-078 p.33, 4E-3 Fig. 2, 1984: port_set
+% inherits channel_set, which inherits stream_set; deep sweep row 9, read
+% on the page image 2026-12-29); none of its methods is printed.
+% EUODHILOS (IFS No.28), 2026-12-10.
 %
 % HELD-SOURCE callers (EUODHILOS DB/db3.esp:845-877, ras_with_portset):
 % initialize_portset/1 `:create(#port_set,PortSet)`; add_port/2 makes a

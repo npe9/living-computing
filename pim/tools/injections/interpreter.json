@@ -112,6 +112,24 @@
    "expect": [
     "test_bind_hook"
    ]
+  },
+  {
+   "name": "on_backtrack_not_interpreted",
+   "file": "psi/standin/interpreter.esp",
+   "old": "form(on_backtrack, {_, G, B}, 3, _, Id) :- !, on_backtrack(woken(G, Id), B);",
+   "new": "form(on_backtrack, {_, G, B}, 3, _, Id) :- !, true;",
+   "expect": [
+    "test_on_backtrack"
+   ]
+  },
+  {
+   "name": "espc_on_backtrack_no_shared",
+   "file": "psi/espc.py",
+   "old": "        g, idv = t[2]\n        shared = [x for x in vars_of(g) if x in outside]",
+   "new": "        g, idv = t[2]\n        shared = []",
+   "expect": [
+    "test_on_backtrack"
+   ]
   }
  ]
 }

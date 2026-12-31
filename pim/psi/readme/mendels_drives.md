@@ -2136,6 +2136,12 @@ owner's decision, 2026-12-04). The held sources decide the syntax:
 constraint. It is a new drive and a new tape (pim-mendels-retape), so
 it would be a milestone of its own.
 
+(d), added by the deep sweep (docs/deep_sweep_2026-12-29.md row 1): the
+printed Robot set of TR-792 p.24 Fig. 8. **Owner's decision, 2026-12-29:
+adopt (d).** Done the same day: "The Robot set (2026-12-29)" below. (b)
+stays as it was run on 2026-12-27 (CONSTRAIN, an OURS formula), kept as a
+regression pin.
+
 ## The TSL formula, proved and run (2026-12-27)
 
 The steps of manual.j §4 that were left: the method editor (§4 (1)
@@ -2216,3 +2222,74 @@ Injections: tools/injections/mendels_formula.json (13).
 manual.j §4 is now driven to its end, so MENDELS is RUNS-NO-ORACLE; the two
 TSL panes match the one printed screen that shows them. The manual's own
 screens (§3, §6) are ruled sketches of the panes and menus, not captures.
+
+### The Robot set (2026-12-29)
+
+The owner's decision (2026-12-29, on the deep sweep's row 1: "adopt"): the
+TSL input is the printed Robot set of **TR-792 p.24 Fig. 8** (Uchihira et
+al., 1992; MENDELS ZONE Ver. 5.0), read on the page image at 400 dpi.
+Pinned in `psi/test_mendels_robot.py` (5 tests; tapes
+`psi/mendels_tapes/robot.json`, 384 exchanges, and `robot_next.json`, 391;
+injections `tools/injections/mendels_robot.json`).
+
+**What is printed, and typed as printed.** The object Robot (LIBRARY
+`Robot  Robot sy...`, the name field `>Robot`); EXTERN's six rows
+`inport! outport? get_e get_r put_d put_e`; the methods in, out, r_to_e,
+e_to_d; the places sleep (one token), resist, arm, exposure, development;
+the domain `domain([in, get_r, put_e, get_e, put_d, out])`; the formulas
+`□ ◇ (get_r∨put_e∨get_e∨put_d)`, `□ (in⇒ ¬in∪out)`, `□ (out⇒ ¬out∪in)`;
+the file name `Robot.tsl`. Our EXTERN pane and formula pane show the same
+rows as the page; the domain pane wraps at other columns (the font_13
+FINDING above).
+
+**What is not printed (INFERENCE).** On the page resist, arm, exposure and
+development are subprocesses (big circles, names inside, dotted lines to
+Robot's external methods: TR-792 p.6's synchronous links); their nets are
+not on the page. TR-741 p.10 Fig. 6 draws the subprocesses of an earlier
+Ver. 4.0 Robot, with two Trans processes instead of r_to_e and e_to_d. The
+drive draws the net FLAT, the four subprocesses as state elements, the
+arm's methods moving the one token resist -> arm -> exposure -> arm ->
+development (`mendels_robot_net.png`). Building the hierarchical net
+(four subprocess classes from TR-741 Fig. 6, then their P-/M-plug links)
+is the open item; it is listed in docs/deep_sweep_followup_2026-12-29.md.
+Also INFERENCE: the title `Robot system` (printed cut, `Robot sy`) and
+typing `'Robot'` quoted (the held bind_win.esp check_atom/1 refuses the
+variable Robot: `ERR: 'Robot' not match`, OBSERVED).
+
+**FINDING: no automaton for the printed formulas.** With formulas 2 and 3 as
+printed, PIMOS's tableau (held tableau.kl1) returns an empty automaton
+(`methods([])`, `omega_nodes([])`), and after reduce's `ok?` (the "MENDEL
+Program Adjustment" window, `mendels_robot_adjust.png`) MENDELS writes
+`WAR: TSL graph data not exist` (`mendels_robot_tsl.png`). Why is not
+shown here: in plain LTL the three formulas are satisfiable (in and out
+never firing, get_r and put_e forever), so the cause lies in how the
+held tableau or MENDELS's reduce reads the formulas with the net
+(INFERENCE: its until needs `out` at the instant `in` fires, and the
+net's own constraints then leave no fair run; not traced). The page shows the input before doit, so it does not say what
+the 1992 run gave. TR-500 p.10 (read on the page image) prints "t1 and t2
+fire alternately" as `□(t1⊃○(¬t1Ut2))∧□(t2⊃○(¬t2Ut1))`, with ○.
+
+**ROBOT_NEXT: TR-500's form.** The same drive with formulas 2 and 3
+written in TR-500's form (t1 = in, t2 = out): the tableau gives a 5-state
+automaton (e(1,4,in), e(4,2,get_r), e(2,3,put_e), e(2,5,put_d), out back
+to 1, ...; `mendels_robot_graph.png`), and mdl makes it part of the
+program: states $e1..$e5, or-methods for out and get_e
+(`mendels_robot_mdl.png`); saved to Robot.tsl. Not registered, compiled
+or executed here (CONSTRAIN did that for example1).
+
+**Owner question.** Which run is the route of record for TSL phase [4]:
+- (a) the printed formulas, giving the empty automaton (the FINDING);
+- (b) ROBOT_NEXT, the printed domain and formula 1 with 2-3 in TR-500's
+  printed alternation form.
+
+**Owner's decision, 2026-12-30 ("do recommended"): keep both pinned;
+later TSL phases follow ROBOT_NEXT (TR-500's form).** No hierarchical
+Robot net for now (the subprocess nets of TR-741 Fig. 6 are Ver. 4.0).
+
+**Recommendation (as made): keep both pinned, (b) as the route of record.** (a) is
+the page's text and shows the held tableau's verdict; (b) uses only
+printed forms, and is the run that goes on to [6]-[8].
+
+CONSTRAIN's OURS formula `□(t1⇒○(¬t1∪t2))` (2026-12-27) is the first
+conjunct of TR-500 p.10's printed form; it stays OURS as typed.
+

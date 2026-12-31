@@ -677,9 +677,29 @@ The design:
   and its reports are allowed, the flag is set and `resource_low` (6)
   reported (`e-shoen.tex`:179, 218-224; VPIM
   `f_ReplicateSupplyResourceDestinations`, `f_shoen_with_fp.psl.c`:
-  560-590). When it is reported is OURS: when none is left (VPIM: under
-  one supply unit, 2^24, of the bound; the manual leaves it to the
-  processing system, `e-shoen.tex`:224). PIMOS starts a task with
+  560-590). **Near the limit** (2026-12-30, the owner's decision on deep
+  sweep C11): a goal taken to run with no shoen at or above it stopped
+  or exhausted, whose innermost shoen with some resource left has less
+  than RSC_NEAR (10000h, `asm/pimm_layout.py`) left, reports
+  resource_low to that shoen once (its reports allowed: the flag is set),
+  and the goal runs (`pimm.py` `near_report`, `pimm_pe.py`, ref/native
+  `machine.rs`, `PimmShBox.bsv` check12). PRINTED: TR-556 PDF p4 (folio
+  3) §2.3, for PIM's KL1 (1990), "when a shoen has consumed resource up
+  to near its limit, a resource-low report is made on its report
+  stream" (read on the page image), reductions the only resource; the
+  manual leaves how near to the processing system (`e-shoen.tex`:224).
+  The margin is one resource supply unit, Pseudo PIM/m PARAM `rscsu`
+  16'10000 (PRINTED, docs/multi_pe.md 5; `pimm_pe.RSC_SUPPLY`, already
+  preferred there to VPIM's 2^24), the same value as the held firmware's
+  quota [c3] = 10000h in the F4 run (`ref/pimf/shoen.py` QUOTA_C,
+  OBSERVED), where a shoen whose limit cannot cover a quota reports
+  resource_low instead of supplying it; one unit as one PE's margin is
+  INFERENCE (VPIM's 2^24 unit is the other reading). Checked at goal take and only the
+  innermost such shoen: OURS. Before 2026-12-30 it was reported only
+  when none was left. PIMOS funds a task with 3FFFFFFF_FFFFFFFFh, so
+  its runs never come near; `lockstep_shoen3.py` (`add_resource` funded
+  1000, `resource: near the limit`) and `ref/pimm/test_resource_near.py`
+  check it. PIMOS starts a task with
   none and answers its `resource_low` (`kernel/init/init.kl1`:84-89,
   `kernel/task/int_hdl.kl1`:191, 560-566; the Listener's task monitor
   waits for exactly that, `debugger/listener/task_mon.kl1`:13); a

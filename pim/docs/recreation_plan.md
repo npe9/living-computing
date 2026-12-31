@@ -892,11 +892,15 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 - Docs: `cil_esp.esp:120-254` (the families, no values); `gaps.md`
   rank 2.
 - Completeness: interfaces.
-- Today: OURS values in the stand-ins.
-- Route / oracle: measure in held `.ptf` code that compares a read code
-  with a constant (kl0).
+- Today: PRINTED values (2026-12-30): TM-388 (ESP Guide, 1987) App. E
+  "KEYBOARD CODE ENTRY TABLE", pp.160-162, in `psi/espc.py` key_constant
+  (owner decision 2026-12-30, adopt whole; `docs/simpos/subsystems/
+  window.md` §3.5). Only `key#etx` stays OURS. That the later releases kept
+  the 1987 table is INFERENCE.
+- Route / oracle: the print; held `.ptf` code that compares a read code
+  with a constant (kl0) would confirm it for the held release.
 - Size: S. Unblocks: every read site (more than 600 uses).
-- Verdict: **partial**. U3 D2 S2.
+- Verdict: **done** (printed). U3 D2 S2.
 
 **S24. `stop_watch` and the call counter.**
 - Layer: S.
@@ -1172,8 +1176,8 @@ U×D÷S.
 | 9 | S7 shell | 2.0 | `$ call`; the second (5.0) tutorial |
 | 10 | S24 stop_watch and call counter | 8.0 | ESP manual table; stop_watch done (2026-12-08), call_counter's table stood in without counting (2026-12-10; counting open) |
 
-Next, by score: A2 printed examples (6.0, the second tutorial), S23 `#`
-constants (3.0), S10 window mixins (3.0), H2 (3.0), S6 interpreter
+Next, by score: A2 printed examples (6.0, the second tutorial), (S23 `#`
+constants: done 2026-12-30, TM-388 App. E), S10 window mixins (3.0), H2 (3.0), S6 interpreter
 (2.0, CHAL), S11 (2.0, no caller), H1 (1.5), S19 (0.6). E2 (6.0) waits
 for a witness.
 
@@ -1267,10 +1271,10 @@ outside the repository and needs the owner.
 | M | 5 | 0 | 3 (M1, M3, M4) | 2 (M2, M5) | 0 |
 | O | 3 | 0 | 1 (O1) | 1 (O3) | 1 (O2, not needed) |
 | H | 4 | 1 (H1, from held binary plus docs) | 3 (H2, H3, H4) | 0 | 0 |
-| S | 24 | 7 (S1, S3, S4, S9, S11, S19, S24) | 17 (S2, S5, S6, S7, S8, S10, S12, S13, S14, S15, S16, S17, S18, S20, S21, S22, S23) | 0 | 0 |
+| S | 24 | 7 (S1, S3, S4, S9, S11, S19, S24) | 16 (S2, S5, S6, S7, S8, S10, S12, S13, S14, S15, S16, S17, S18, S20, S21, S22) | 0 | 1 (S23, done: printed 2026-12-30) |
 | E | 3 | 0 | 3 (E1, E2, E3) | 0 | 0 |
 | A | 7 | 2 (A1, A2) | 3 (A3, A4, A6) | 1 (A5) | 1 (A7, unknown) |
-| all | 46 | 10 | 30 | 4 | 2 |
+| all | 46 | 10 | 29 | 4 | 3 |
 
 Notes on the table:
 - S20 counts as partial (Edips and the graphics editor). S18, S20, S22, E3, A3, A4 and A6 moved from "not" to partial on 2026-12-12, after `reconstruction_survey.md` found held text for each. S15 and S17 moved on 2026-12-27, when both were built.

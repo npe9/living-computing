@@ -860,15 +860,17 @@ fn inserted_clauses(bank: &Bank) -> Q<(Vec<ClauseD>, Vec<ClauseD>)> {
 }
 
 // ---------------------------------------------------------------- classify
+// The key codes: TM-388 (ESP Guide, 1987) App. E pp.160-162, PRINTED
+// (psi/espc.py key_constant has the table and its labels; key#etx is OURS).
 const KEYS: [(&str, i128); 14] = [
-    ("bell", 7), ("bs", 8), ("tab", 9), ("lf", 10), ("cr", 13), ("esc", 27), ("del", 127), ("up", 0x8001),
-    ("down", 0x8002), ("left", 0x8003), ("right", 0x8004), ("abort", 0x8005), ("help", 0x8006), ("enter", 0x8007),
+    ("bell", 0x07), ("bs", 0x08), ("tab", 0x09), ("lf", 0x0A), ("cr", 0x0D), ("esc", 0x1B), ("del", 0x7F),
+    ("help", 0x88), ("abort", 0x89), ("up", 0x8F), ("down", 0x90), ("left", 0x91), ("right", 0x92), ("enter", 0xFF),
 ];
-fn modified(f: &str) -> i128 {
+// meta#"c" and keypad#"c" = ASCII | 80, control_meta#"c" = (ASCII & 1F) | 80
+fn modified(f: &str, c: i128) -> i128 {
     match f {
-        "keypad" => 0x8200,
-        "meta" => 0x8300,
-        _ => 0x8400,
+        "control_meta" => (c & 0x1f) | 0x80,
+        _ => c | 0x80,
     }
 }
 fn key_constant(family: Option<&S>, b: &Node) -> Q<Option<V>> {
@@ -883,7 +885,7 @@ fn key_constant(family: Option<&S>, b: &Node) -> Q<Option<V>> {
         ("key", Some("etx"), _) => Some(V::Int(3)),
         ("key", Some(n), _) => KEYS.iter().find(|k| k.0 == n).map(|k| V::Int(k.1)),
         ("pf", ..) => match &b.n {
-            N::Num(s) => Some(int_text(s)?).filter(|n| (0..=18).contains(n)).map(|n| V::Int(0x8100 + n as i128)),
+            N::Num(s) => Some(int_text(s)?).filter(|n| (0..=18).contains(n)).map(|n| V::Int(0x80 + n as i128)),
             _ => None,
         },
         ("control", _, Some(c)) => {
@@ -893,13 +895,10 @@ fn key_constant(family: Option<&S>, b: &Node) -> Q<Option<V>> {
             let u = c.to_ascii_uppercase() as i128;
             (0x40..=0x5f).contains(&u).then_some(V::Int(u & 0x1f))
         }
-        (f @ ("keypad" | "meta" | "control_meta"), _, Some(c)) if (c as u32) < 0x80 => {
-            Some(V::Int(modified(f) + c as i128))
+        (f @ ("keypad" | "meta" | "control_meta"), _, Some(c)) if (c as u32) >= 0x20 && (c as u32) < 0x7f => {
+            Some(V::Int(modified(f, c as i128)))
         }
-        (f @ ("keypad" | "meta" | "control_meta"), Some(n), _) => {
-            let code = if n == "etx" { Some(3) } else { KEYS.iter().find(|k| k.0 == n).map(|k| k.1) };
-            code.filter(|c| *c < 0x80).map(|c| V::Int(modified(f) + c))
-        }
+        ("meta", Some(n), _) => KEYS.iter().find(|k| k.0 == n).map(|k| V::Int(k.1 | 0x80)),
         _ => None,
     })
 }
@@ -1138,7 +1137,7 @@ fn quoted(t: &P, u: &Unit, deep: bool) -> Q<VP> {
 
 // ------------------------------------------------------------------- goals
 /// espc.BUILTINS: (name, opcode, its operands: i in, o out)
-const BUILTINS: [(&str, u32, &str); 97] = [
+const BUILTINS: [(&str, u32, &str); 100] = [
     ("new_heap_vector", 0x19, "oi"),
     ("first", 0x21, "io"),
     ("second", 0x22, "io"),
@@ -1218,6 +1217,10 @@ const BUILTINS: [(&str, u32, &str); 97] = [
     ("location", 0x0a, "i"),
     ("$bind_hook", 0x8a, "iii"),
     ("bind_hook", 0x8a, "ii"),
+    // espc.py on_backtrack/2, reset_on_backtrack/1 (deep sweep follow-up, 2026-12-29)
+    ("$on_backtrack", 0x89, "iio"),
+    ("on_backtrack", 0x89, "io"),
+    ("reset_on_backtrack", 0x8e, "i"),
     ("not_equal", 0x63, "ii"),
     ("add_extended", 0x4c, "iioo"),
     ("multiply_extended", 0x4e, "iioo"),
@@ -3039,6 +3042,11 @@ impl ClassC<'_, '_> {
                 out.push(g);
                 return Ok(());
             }
+            ("on_backtrack", [g, id]) if !local => {
+                let g = self.on_backtrack(g, id, outside)?;
+                out.push(g);
+                return Ok(());
+            }
             ("relative_cut_and_fail", [a]) => {
                 if matches!(&a.n, N::Var(_) | N::Cmp(..)) {
                     let v = classify(a, u)?;
@@ -3171,6 +3179,30 @@ impl ClassC<'_, '_> {
         let vals = vec![classify(v, self.u)?, Rc::new(V::CodePred(name, 1)), vars];
         let c = vcount(&vals.iter().collect::<Vec<_>>());
         Ok(Goal { g: G::Builtin("$bind_hook".into(), vals), vars: c })
+    }
+    /// espc.py ClassCompiler.on_backtrack: blt 89 with a code reference to a
+    /// new local predicate (its one clause the goal), the vector of the
+    /// goal's variables shared with the clause, and the ID out
+    fn on_backtrack(&mut self, g: &P, id: &P, outside: &[S]) -> Q<Goal> {
+        let shared: Vec<S> = vars_of(g).into_iter().filter(|s| outside.contains(s)).collect();
+        let parent = if self.hook_parent.is_empty() { "?".into() } else { self.hook_parent.clone() };
+        let n = self.hook_count.entry(parent.clone()).or_insert(0);
+        let name: S = format!("${parent}${n}").into();
+        *n += 1;
+        self.locals.insert((name.clone(), 1));
+        let i = self.pred((name.clone(), 1, 0x12), PredDef::default());
+        let vars = Rc::new(V::Vec(shared.iter().map(|s| Rc::new(V::Var(s.clone()))).collect()));
+        match self.goals(g, &shared) {
+            Ok(goals) => self.preds[i].1.clauses.push(Rc::new(Clause { head: vec![vars.clone()], goals })),
+            Err(E::Refuse(a, b)) => {
+                self.preds[i].1.refusal = Some((a.clone(), b.clone()));
+                return Err(E::Refuse(a, b));
+            }
+            Err(e) => return Err(e),
+        }
+        let vals = vec![Rc::new(V::CodePred(name, 1)), vars, classify(id, self.u)?];
+        let c = vcount(&vals.iter().collect::<Vec<_>>());
+        Ok(Goal { g: G::Builtin("$on_backtrack".into(), vals), vars: c })
     }
     fn add_clause(&mut self, c: &ClauseD) -> Q<()> {
         let kind = section_kind(c.sec, c.role);

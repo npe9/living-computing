@@ -55,7 +55,7 @@ instance
     :get_interpreter(W, I), :command_interpret(I);
 end."""
 
-PF10, PF16 = 0x810a, 0x8110
+PF10, PF16 = 0x8a, 0x90
 ESC, C_AT, C_F, C_N, C_X, C_G, RET = T.ESC, T.C_AT, T.C_F, T.C_N, T.C_X, T.C_G, T.RET
 CONV = [ESC, '\\']                # ESC \ (M-\): convert
 SCREENS = os.path.join(HERE, '..', 'docs', 'simpos', 'screens')
@@ -234,7 +234,7 @@ class PmacsKanji(T.PmacsFeatures):
         # after 人工)
         m, fr = self.kana('jinnkou', *CONV, ' ', C_G)
         self.assertEqual(self.kstate(m)[:2], (jis('じんこう'), 4))
-        m, fr = self.kana('jinnkou', *CONV, 0x8107)
+        m, fr = self.kana('jinnkou', *CONV, 0x87)
         self.assertEqual(self.kstate(m)[:2], (jis('じんこう'), 4))
         m, fr = self.kana('jinnkou', *CONV, 'a')
         self.assertEqual(self.kstate(m), (jis('人工a'), 3, K.Atom('none'), 2))

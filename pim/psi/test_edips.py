@@ -10,7 +10,7 @@ token and the levels of operators (TR-087 p8).  The edits of the drive
 part goes with its separator are INFERENCE.
 
 Injections, OBSERVED 2026-12-27 (tools/injections/edips.json, re-run by
-tools/inject_run.py), 16 of 16 caught:
+tools/inject_run.py), 17 of 17 caught:
   separator_left: test_kill_takes_the_separator, test_the_steps, test_the_text_at_the_end, test_undo_of_each_change
   meta_is_plain: test_run_and_undo, test_the_text_at_the_end
   any_gap_is_operator: test_kill_takes_the_separator, test_the_text_at_the_end
@@ -27,6 +27,7 @@ tools/inject_run.py), 16 of 16 caught:
   undo_keeps_target: test_run_and_undo, test_undo_of_each_change
   undo_counts_nothing: test_undo_of_each_change
   any_macro_order: test_reading
+  macro_mode_allowed: test_reading (2026-12-29)
 """
 import os
 import sys
@@ -171,8 +172,8 @@ macro(w, [mode, "(a,b)", mode]).
 """
 
     def test_reading(self):
-        self.assertEqual(E.macros(self.MACROS), {20: ['wider', 'duplicate'], 7: ['meta_kill', ('put', 'true')],
-                                                 23: ['mode', ('put', '(a,b)'), 'mode']})
+        # w's `mode` is a meta-command, which TM-090 p.53 bars from macros
+        self.assertEqual(E.macros(self.MACROS), {20: ['wider', 'duplicate'], 7: ['meta_kill', ('put', 'true')]})
 
     def test_run_and_undo(self):
         """typed in the editor: a macro as a key, C-u for all of it"""

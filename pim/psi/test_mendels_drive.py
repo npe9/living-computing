@@ -847,6 +847,9 @@ PORT_FMNET = ("external_type(\n        [stdio],\n        []).\n\nexternal(\n"
 # simpos set (standin/set.esp), a bracketed comma in a vector as one
 # element (esplex.Paren; setting.esp:1305), get_atom_string/3 failing on
 # an integer (draw_graph.esp line_color/3)
+# SUPERSEDED OURS input (2026-12-29): the owner adopted the printed Robot set
+# (TR-792 p.24 Fig. 8) as MENDELS's TSL input, psi/test_mendels_robot.py;
+# EDGES, SAVE and CONSTRAIN below stay as regression pins only
 EDGES_DOMAIN = "domain(['t1(example1,1)'])"
 EDGES_DOIT = TSL + [('type', EDGES_DOMAIN), ('type', ''), ('tsltitle', 'doit'), ('type', 'ok.')]
 EDGES = EDGES_DOIT + [('popup', 0), ('popup', 2)]

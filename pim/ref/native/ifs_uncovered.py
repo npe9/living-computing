@@ -197,6 +197,7 @@ def run_row(name, out, n=None):
     if row.get('port'):         # a port of ours: the archive's files edited (its module says how)
         import importlib
         for home, raw in sorted(importlib.import_module(row['port']).files(sw.archive(row['archive'])).items()):
+            raw = sw.mend(row, home, raw)       # a port's file mended by its home name (primer_sample2_mended)
             lr.add_home_file(home, sw.jis_to_euc(raw))
             served.append(home)
     for pat in row.get('binary', ()):       # an object of another machine's format, byte for byte
