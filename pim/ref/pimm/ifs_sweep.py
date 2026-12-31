@@ -28,6 +28,10 @@ The table and the stop histogram are docs/ifs_apps.md.
     python3 -I ref/pimm/ifs_sweep.py --summary --update DIR
         the same for a partial rerun: the committed summary, the rows run
         in DIR replaced
+    python3 -I ref/pimm/ifs_sweep.py --seeded ROW SEED RESULT.json
+        a seeded run (ref/native/ifs_native.py --det SEED) summarized
+        into docs/ifs_seeded_results.json: the evidence for a row's
+        schedule-dependent values (CLASSIFY `schedule`)
     python3 -I ref/pimm/ifs_sweep.py --check
         IN run_tests.sh, no checkpoint needed, a few seconds: every
         printed value found in the archive file it is cited from, the
@@ -116,6 +120,12 @@ CLASSIFY (the outcome of a run row, from its window and its stop):
                   (owner decision 2026-12-31, relayed by the lead: "a
                   typed goal that never returns should count as STOPS
                   everywhere"; RUNS-NO-ORACLE before; no_return())
+  own prompt      a row's `own_prompt` (a regex) at the window's end: the
+                  application waits there for input, which is not a stop
+                  and not `no return` (owner decision 2026-12-31:
+                  dulcinea's and dulcinea+alt's `dul:[N]%`, the prompt
+                  install.com sets with `prompt("\\p:[\\!]% ")`); a RUNS-*
+                  outcome then names it: `- (waits at its own prompt P)`
 A model stop or a FEP error ends the run and is the first stop even when
 the window shows an !ERROR! before it (the errors are listed beside it
 in the summary): it is what would block the application with its own
@@ -123,7 +133,20 @@ errors mended.  An error in the window is the stop when the run went on
 to spend its budget.
   else            RUNS-MATCHES when every printed value of the row is in
                   the window (the row says which values), RUNS-DIFFERS when
-                  one is not, RUNS-NO-ORACLE when the row has none
+                  one is not, RUNS-NO-ORACLE when the row has none.  A
+                  value with `…` in it is printed elided (INSTALL.j's
+                  Delta: each entry's second half left out): its parts must
+                  come in order, `…` standing for text that starts no new
+                  `((N` entry (printed_in()).
+  schedule        a value the row declares schedule-dependent (`seeded`,
+                  value -> seed) counts as matched when the run of that
+                  seed (a randomized schedule, committed in
+                  docs/ifs_seeded_results.json) prints it, though this
+                  run did not (owner decision 2026-12-31: "a value counts
+                  as matched when some seeded model schedule prints it");
+                  such a row's first stop lists every value: `- (V:
+                  matched; V: schedule-dependent, matched under seed N;
+                  V: differs)` (mgtp_n's Ncalc = 18, seed 18)
 A row whose application needs SIMPOS (an ESP half the KL1 reaches
 through a string_io device of an ESP class) is NEEDS-SIMPOS whatever its
 KL1 half did; the KL1 half's first stop is reported beside it.  When a
@@ -875,15 +898,26 @@ ALARM_GUARD = '100 alarms in a row with nothing else to do'
 #      prompts too: more prompts than lines), and less the lines the
 #      application reads itself (a row's `app_read`, declared: mmi's
 #      `0.`, HELIC-II's commands, the primer's getl answers).
-# An application waiting at a prompt of its own (dulcinea's `dul:[49]%`)
-# is not this rule: it asked for input the documentation stops giving.
+# An application waiting at a prompt of its own is not this rule: it
+# asked for input the documentation stops giving (owner decision
+# 2026-12-31, relayed by the lead: dulcinea and dulcinea+alt "end waiting
+# at their own dul:[N]% prompt.  That is the application waiting for
+# input, not a stop").  Such a prompt is declared on the row
+# (`own_prompt`, a regex; dulcinea's is set by install.com's
+# `prompt("\\p:[\\!]% ")`), not guessed from a bare `%`: until
+# 2026-12-31 NO_RETURN_PROMPT held `%` for these two windows alone.
+# Observed injection (2026-12-31, a backup restored with cp and cmp):
+# the own_prompt test taken out of no_return fails this --check on
+# dulcinea+alt alone, as `no return: unload:package(dul,"save>dul").`
+# (dulcinea stops first at `soc2:: f`; the pinned injections are not run
+# then); ifs_uncovered --check still passes.
 # Observed injections (2026-12-31, a backup restored with cp and cmp):
 # the rule taken out of classify fails ifs_uncovered --check on rlrpar,
 # rlrpar_20, rlrpar_64 and rlrpar_20_pool alone, and this --check on its
 # two no-return cases alone; case 1 alone taken out, on rlrpar_20,
 # rlrpar_64, rlrpar_20_pool and `the window of laputa made to end past its
 # prompt`; case 2 alone, on rlrpar and `app_read dropped from mmi`.
-NO_RETURN_PROMPT = re.compile(r'(^\[\d+\]|>>?|%|\?)$')
+NO_RETURN_PROMPT = re.compile(r'(^\[\d+\]|>>?|\?)$')
 LISTENER_PROMPT = re.compile(r'^\[(\d+)\]$')
 
 
@@ -897,13 +931,71 @@ def typed_lines(res):
     return [('' if s['line'] == '(boot)' else s['line']) for s in res.get('steps', ())[1:]]
 
 
+def last_line(res):
+    """the window's last line (after the summary's `...`)"""
+    return res['window'].split('\n...\n')[-1].rstrip().split('\n')[-1].strip()
+
+
+def own_prompt(row, res):
+    """the application's own prompt the window ends at, or None"""
+    last = last_line(res)
+    if row.get('own_prompt') and re.search(row['own_prompt'], last):
+        return last
+    return None
+
+
+# Schedule-dependent values (owner decision 2026-12-31, relayed by the
+# lead: "a value counts as matched when some seeded model schedule prints
+# it.  Label it schedule-dependent, matched under seed N").  The seeded
+# runs are ref/native/ifs_native.py --det SEED (the one-thread
+# round-robin, its schedule randomized by SEED), each summarized as the
+# sweep's rows are and committed by `--seeded ROW SEED RESULT.json`.
+# Observed injection (2026-12-31, a backup restored with cp and cmp): the
+# seeded branch taken out of classify fails this --check on mgtp_n alone
+# (`Ncalc = 18: differs`; the pinned injections are not run then);
+# ifs_uncovered --check still passes (no uncovered row declares a seed).
+SEEDED_FILE = os.path.join(HERE, '..', '..', 'docs', 'ifs_seeded_results.json')
+SEEDED = None
+ELIDED_GAP = r'(?:(?!\(\(\d).)*?'      # `…`: text that starts no new `((N` entry
+
+
+def seeded_results():
+    global SEEDED
+    if SEEDED is None:
+        SEEDED = {}
+        if os.path.exists(SEEDED_FILE):
+            with open(SEEDED_FILE) as f:
+                SEEDED = json.load(f)
+    return SEEDED
+
+
+def printed_in(value, flat):
+    """a printed value in a window (both without white space)"""
+    v = re.sub(r'\s+', '', value)
+    if '…' not in v:
+        return v in flat
+    return re.search(ELIDED_GAP.join(re.escape(x) for x in v.split('…')), flat, re.S) is not None
+
+
+def run_flat(res):
+    """the window and the files the run wrote, without white space"""
+    return re.sub(r'\s+', '', res['window'] + ''.join(res.get('written', {}).values()))
+
+
+def field_label(value):
+    """a printed value as its row's first stop names it: an elided one by
+    its head (`Delta`)"""
+    return value.split('…')[0].strip().rstrip(' =') if '…' in value else value.strip()
+
+
 def no_return(row, res):
     """the typed goal that never returned (the rule above), or None"""
     lines = typed_lines(res)
     if not lines:
         return None
-    tail = res['window'].split('\n...\n')[-1].rstrip()
-    last = tail.split('\n')[-1].strip()
+    last = last_line(res)
+    if own_prompt(row, res):
+        return None
     if not NO_RETURN_PROMPT.search(last):
         return lines[-1]
     m = LISTENER_PROMPT.match(last)
@@ -989,12 +1081,29 @@ def classify(row, res):
             # retyped ("Result=unsat", INSTALL.j:106, where the Listener
             # prints " Result = unsat")
             # the window and the files the run wrote (install_write_files)
-            flat = re.sub(r'\s+', '', win + ''.join(res.get('written', {}).values()))
-            ok = all(re.sub(r'\s+', '', p[0]) in flat for p in printed)
+            flat = run_flat(res)
+            seeds = row.get('seeded', {})
+            fields = []
+            for p in printed:
+                if printed_in(p[0], flat):
+                    fields.append((field_label(p[0]), 'matched'))
+                    continue
+                n = seeds.get(p[0])
+                sres = seeded_results().get(res.get('name', ''), {}).get(str(n)) if n else None
+                if sres and sres['stop'].startswith('nothing left to run') \
+                        and printed_in(p[0], run_flat(sres)):
+                    fields.append((field_label(p[0]), 'schedule-dependent, matched under seed %d' % n))
+                else:
+                    fields.append((field_label(p[0]), 'differs'))
+            ok = all(f[1] != 'differs' for f in fields)
             outcome = 'RUNS-MATCHES' if ok else 'RUNS-DIFFERS'
         else:
             outcome = 'RUNS-NO-ORACLE'
         first = '-'
+        if printed and (seeds or any(f[1].startswith('schedule') for f in fields)):
+            first = '- (' + '; '.join('%s: %s' % f for f in fields) + ')'
+        elif own_prompt(row, res):
+            first = '- (waits at its own prompt %s)' % own_prompt(row, res)
     elif first == 'budget':
         outcome = 'BUDGET'
     else:
@@ -1098,7 +1207,10 @@ def table(results, rows=None, pinned=None):
         want = pinned.get(name)
         # pinned: the outcome and the first stop's class (stop_class: its
         # operands and addresses dropped, a FEP request's code kept)
-        if want is None or want[0] != o or (stop_class(first) or first[:40]) != want[1]:
+        # (a run's `- (...)` annotation, compared whole: schedule, own
+        # prompt; a static row's note, its first 40 characters as before)
+        key = first if first.startswith('- (') and 'static' not in r else (stop_class(first) or first[:40])
+        if want is None or want[0] != o or key != want[1]:
             bad.append('%s: %s %r, pinned %r' % (name, o, first[:80], want))
     return out, bad
 
@@ -1211,7 +1323,16 @@ def oracles(rows=None):
                 continue
             text = re.sub(r'\s+', '', b''.join(files[h] for h in hits).decode('latin-1'))
             v = re.sub(r'\s+', '', value)
-            if v not in text and v.replace('=', '') not in text.replace('=', ''):
+            if '…' in v:
+                # an elided value (printed_in): its parts in order in the file
+                at, t0 = 0, text.replace('=', '')
+                for part in v.replace('=', '').split('…'):
+                    at = t0.find(part, at)
+                    if at < 0:
+                        miss.append('%s: %r not in %s' % (name, part[:40], fname))
+                        break
+                    at += len(part)
+            elif v not in text and v.replace('=', '') not in text.replace('=', ''):
                 miss.append('%s: %r not in %s' % (name, value, fname))
     return miss
 
@@ -1347,24 +1468,44 @@ def injections(results):
         rows = copy.deepcopy(ROWS)
         rows['mmi'].pop('app_read')
         cases.append(("app_read dropped from mmi", rows, results, {'mmi'}, 'no-return'))
+    # schedule-dependent values (2026-12-31, CLASSIFY `schedule`): seed
+    # 18's committed run made to print another Ncalc (21, as seeds 4, 6,
+    # 13 and 14 do): mgtp_n's Ncalc then differs
+    seeded = copy.deepcopy(seeded_results())
+    if '18' in seeded.get('mgtp_n', {}):
+        s18 = seeded['mgtp_n']['18']
+        assert 'Ncalc = 18' in s18['window']
+        s18['window'] = s18['window'].replace('Ncalc = 18', 'Ncalc = 21')
+        cases.append(("seed 18's Ncalc altered (mgtp_n)", ROWS, results, {'mgtp_n'}, 'seeded', seeded))
+    # an application's own prompt (2026-12-31, CLASSIFY `own prompt`):
+    # dulcinea+alt's declaration dropped, its `dul:[49]%` no prompt at
+    # all: a typed goal that never returned
+    if 'dulcinea+alt' in results:
+        rows = copy.deepcopy(ROWS)
+        rows['dulcinea+alt'].pop('own_prompt')
+        cases.append(('own_prompt dropped from dulcinea+alt', rows, results, {'dulcinea+alt'}, 'no-return'))
     ok = True
-    global ERROR_MARK, LISTENER_ERROR
+    global ERROR_MARK, LISTENER_ERROR, SEEDED
     for case in cases:
         what, rows, res, want = case[:4]
-        saved, saved_le = ERROR_MARK, LISTENER_ERROR
-        if case[4:] == ('blind',):
+        saved, saved_le, saved_sd = ERROR_MARK, LISTENER_ERROR, seeded_results()
+        if case[4:5] == ('seeded',):
+            SEEDED = case[5]
+        elif case[4:] == ('blind',):
             ERROR_MARK = re.compile(r'(?!x)x')
         elif case[4:] == ('no-error-rule',):
             LISTENER_ERROR = re.compile(r'(?!x)x')
         try:
             out, bad = table(res, rows)
         finally:
-            ERROR_MARK, LISTENER_ERROR = saved, saved_le
+            ERROR_MARK, LISTENER_ERROR, SEEDED = saved, saved_le, saved_sd
         caught = {b.split(':')[0].split(' ')[0] for b in bad}
         good = caught == want
         if case[4:] == ('float',):
             good &= all(o in ('STOPS(float)', 'NEEDS-SIMPOS', 'NEEDS-OTHER')
                         and f.startswith('float: ') for n_, o, f in out if n_ in want)
+        if case[4:5] == ('seeded',):
+            good &= all(o == 'RUNS-DIFFERS' and 'Ncalc = 18: differs' in f for n_, o, f in out if n_ in want)
         if case[4:] == ('no-return',):
             good &= all(o == 'STOPS' and f.startswith('no return: ') for n_, o, f in out if n_ in want)
         if case[4:] == ('failure',):
@@ -1486,6 +1627,17 @@ def check(argv):
     ok &= good
     got.append('injection printed value of %s altered, archive lookup: reported %s (%s)'
                % (n, sorted(caught), 'as predicted' if good else 'NOT as predicted'))
+    # an elided value's archive lookup (2026-12-31, mgtp_n's Delta): one
+    # entry's number changed ((1,3, to (1,9,) must be reported missing
+    rows = copy.deepcopy(ROWS)
+    pr = rows['mgtp_n']['printed'][2]
+    assert '((1,3,dummy)' in pr[0]
+    rows['mgtp_n']['printed'][2] = (pr[0].replace('((1,3,dummy)', '((1,9,dummy)'),) + tuple(pr[1:])
+    caught = {x.split(':')[0] for x in oracles(rows)}
+    good = caught == {'mgtp_n'}
+    ok &= good
+    got.append("injection an entry of mgtp_n's elided Delta altered, archive lookup: reported %s (%s)"
+               % (sorted(caught), 'as predicted' if good else 'NOT as predicted'))
     for g in got:
         print(g)
     print('oracles: %d printed values, %d not in their archive files' % (
@@ -1520,7 +1672,9 @@ def markdown(argv):
         if len(typed) > 160:
             typed = typed[:157] + '...'
         typed = '`%s`' % typed.replace('`', "'") if 'static' not in r else typed
-        printed = '; '.join('`%s` (%s)' % (p[0].strip().replace('\n', ' '), p[1])
+        printed = '; '.join('`%s` (%s)' % (p[0].strip().replace('\n', ' ') if '…' not in p[0] else
+                                           '%s = …, %d entries elided' % (field_label(p[0]), p[0].count('…')),
+                                           p[1])
                             for p in r.get('printed', ())) or 'none'
         res = results.get(name)
         last = ''
@@ -1653,6 +1807,24 @@ def listing():
         print('%-22s No.%-4s %-48s %s' % (name, r.get('no', '-'), r['archive'], how))
 
 
+def write_seeded(argv):
+    """--seeded ROW SEED RESULT.json: a seeded run's summary (ifs_native.py
+    --det SEED's ROW.json, as ref/native/mgtpn_schedules.py --run makes it)
+    put into docs/ifs_seeded_results.json, the evidence classify reads for
+    a row's `seeded` values"""
+    name, seed, path = argv[0], int(argv[1]), argv[2]
+    with open(path) as f:
+        res = json.load(f)
+    assert res['name'] == name, (res['name'], name)
+    out = dict(seeded_results())
+    out.setdefault(name, {})[str(seed)] = dict(summarize(res), seed=seed)
+    with open(SEEDED_FILE, 'w') as f:
+        json.dump(out, f, indent=1, sort_keys=True)
+        f.write('\n')
+    print('ifs sweep: %s seed %d written to %s' % (name, seed, os.path.relpath(SEEDED_FILE)))
+    return 0
+
+
 def main():
     a = sys.argv[1:]
     if not a or a[0] == '--list':
@@ -1667,6 +1839,8 @@ def main():
         return write_summary(a[1:])
     if a[0] == '--check':
         return check(a[1:])
+    if a[0] == '--seeded':
+        return write_seeded(a[1:])
     if a[0] == '--markdown':
         return markdown(a[1:])
     if a[0] == '--write':

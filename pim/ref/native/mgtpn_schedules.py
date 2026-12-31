@@ -25,6 +25,15 @@ which candidate first is the schedule's too.  So Ncalc and Delta are
 outcomes of the schedule (as m6_mgtpn.py's header derives from
 mgtpv0.kl1's master/9 `alternatively` and merge/2's arrival order), and
 INSTALL.j's run is one of the outcomes the model reaches.
+
+2026-12-31, owner decision (schedule-dependent values): seed 18's run is
+the sweep's evidence for mgtp_n's Ncalc = 18 ("schedule-dependent,
+matched under seed 18"), committed by
+    python3 -I ref/pimm/ifs_sweep.py --seeded mgtp_n 18 OUTDIR/d18/mgtp_n.json
+into docs/ifs_seeded_results.json.  Re-run that day: Ncalc 18 at 385,326
+reductions again, the window's tail byte-identical to the first run.
+entries() read every term as `p` until then (`terms 1 of 18`); mended,
+seed 18 has 16 of 18 terms and 10 of 18 entries.
 """
 import json
 import os
@@ -41,12 +50,15 @@ def entries(text):
     """Delta's entries ((Node,N,Dummy),p(T),...): (node, n, the first p(T))"""
     out = []
     for m in re.finditer(r'\(\((\d+),(\d+),(\w+)\),p\(', text):
-        i, depth = m.end() - 2, 0
+        # from the `(` after p: until 2026-12-31 this began at the `p`
+        # itself, so every term read as `p` and `entries` compared (node,
+        # number) alone (the table's `terms 1 of 18`)
+        i, depth = m.end() - 1, 0
         for j in range(i, len(text)):
             depth += {'(': 1, ')': -1}.get(text[j], 0)
             if depth == 0:
                 break
-        out.append((m.group(1), m.group(2), text[i:j + 1]))
+        out.append((m.group(1), m.group(2), 'p' + text[i:j + 1]))
     return out
 
 
