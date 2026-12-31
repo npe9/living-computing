@@ -6,28 +6,34 @@ SCREENSHOT oracles, read back from our screen as text cells: the EDITOR
 MENU's two columns of six (TM-143 p3), TM-126 p6's program, its mode line
 and its two messages.  RECONSTRUCTED-FROM-MANUAL: the six categories of
 token and the levels of operators (TR-087 p8).  The edits of the drive
-(edips.TRIP) are checked as text after each step; what meta_ takes and that a
-part goes with its separator are INFERENCE.
+(edips.TRIP) are checked as text after each step; what meta_ takes is
+INFERENCE.  That a part goes with its separator, and that the target then
+moves to the neighbour on that side (rightwards `1+2*3` -> `1+3`, target 3;
+leftwards `1*3`, target 1), is PRINTED: TM-090 PDF p52 Fig. 1 (D), (E),
+re-read on the page image 2026-12-30 (test_the_printed_deletions).
 
-Injections, OBSERVED 2026-12-27 (tools/injections/edips.json, re-run by
-tools/inject_run.py), 17 of 17 caught:
-  separator_left: test_kill_takes_the_separator, test_the_steps, test_the_text_at_the_end, test_undo_of_each_change
+Injections, OBSERVED 2026-12-30 (tools/injections/edips.json, re-run by
+tools/inject_run.py), 20 of 20 caught:
+  separator_left: test_kill_takes_the_separator, test_the_printed_deletions, test_the_steps, test_the_text_at_the_end, test_undo_of_each_change
   meta_is_plain: test_run_and_undo, test_the_text_at_the_end
-  any_gap_is_operator: test_kill_takes_the_separator, test_the_text_at_the_end
+  any_gap_is_operator: test_kill_takes_the_separator, test_the_printed_deletions, test_the_text_at_the_end
   unmatched_raises: test_failsoft
   move_one_early: test_move
-  grammar_ignored: test_a_user_grammar, test_kill_takes_the_separator, test_move, test_six_categories, test_the_steps, test_the_text_at_the_end, test_tokens, test_undo_of_each_change, test_widening
-  target_not_reversed: test_the_target_is_reversed
+  grammar_ignored: test_a_user_grammar, test_kill_takes_the_separator, test_move, test_six_categories, test_the_printed_deletions, test_the_steps, test_the_text_at_the_end, test_tokens, test_undo_of_each_change, test_widening
+  target_not_reversed: test_the_steps, test_the_target_is_reversed
   menu_columns: test_editor_menu
   old_file_written: test_messages, test_the_text_at_the_end
   yank_the_first: test_the_text_at_the_end
   band_shows_title: test_the_status_band
   macro_steps_apart: test_run_and_undo
   macro_ignored: test_run_and_undo
-  undo_keeps_target: test_run_and_undo, test_undo_of_each_change
+  undo_keeps_target: test_run_and_undo, test_the_printed_deletions, test_undo_of_each_change
   undo_counts_nothing: test_undo_of_each_change
   any_macro_order: test_reading
-  macro_mode_allowed: test_reading (2026-12-29)
+  macro_mode_allowed: test_reading
+  no_target_after: test_the_printed_deletions, test_the_steps (the target set to None after a kill)
+  never_leftwards: test_the_printed_deletions (the DEL key deletes rightwards)
+  target_not_shifted: test_the_printed_deletions, test_the_steps, test_undo_of_each_change (the right neighbour's span not moved back by the deleted text)
 """
 import os
 import sys
