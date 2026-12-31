@@ -109,12 +109,12 @@ A second run, resumed from the font-sweep setup (`run_tests.sh:104`), stopped at
    - `ref/native/src/machine.rs`;
    - `bsv/PimmShBox.bsv` check12/check13.
 
-   The margin `RSC_NEAR` = 10000h (`asm/pimm_layout.py`, generated into the Bluespec) is one resource supply unit. **This differs from the decision as recorded**, which named VPIM's unit (2^24). The reasons for 10000h:
+   The margin `RSC_NEAR` = 10000h (`asm/pimm_layout.py`, generated into the Bluespec) is one resource supply unit. This differs from the decision as first recorded, which named VPIM's unit (2^24); **owner decision 2026-12-30: keep 10000h**. The reasons for 10000h:
    - Pseudo PIM/m PARAM `rscsu` 16'10000 is PRINTED (`docs/multi_pe.md` §5).
    - `pimm_pe.RSC_SUPPLY` already uses it, preferring it to VPIM's 2^16/2^24.
    - The held firmware's quota [c3] is 10000h in the F4 run (`ref/pimf/shoen.py` QUOTA_C, OBSERVED).
 
-   Who writes [c3] was not traced. Using one unit as one PE's margin is INFERENCE. Moving to 2^24 means changing one constant (`asm/pimm_layout.py`, `ref/native/src/word.rs`, `test_resource_near.py`); no pin moves, because the tests fund 1000 and 2, which are under both. The rule itself is PRINTED (TR-556). The multi-PE foster-parent path (`pimm_pe` request/supply, `pe.rs`) is unchanged: it already reports when a request cannot be supplied.
+   Who writes [c3] was not traced. Using one unit as one PE's margin is INFERENCE. Moving to 2^24 (not chosen) would mean changing one constant (`asm/pimm_layout.py`, `ref/native/src/word.rs`, `test_resource_near.py`); no pin moves, because the tests fund 1000 and 2, which are under both. The rule itself is PRINTED (TR-556). The multi-PE foster-parent path (`pimm_pe` request/supply, `pe.rs`) is unchanged: it already reports when a request cannot be supplied.
 
    Tests and pins:
    - `lockstep_shoen3.py`: `add_resource` (funded 1000) now reports `[started, resource_added, resource_low]`. Two new parts, "resource: near the limit" and ", bound". Re-pinned from 22 parts and 13,283 lines to 24 parts and 13,876 lines; WAITING went from 18 to 20.
