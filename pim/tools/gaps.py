@@ -414,9 +414,6 @@ def census_rows():
 # names them; read on the page image (docs/deep_sweep_followup_2026-12-29.md C6)
 PRINTED_BUILTINS = {
     'absolute_cut/1': 'TM-354 PDF p1 (PSI-II, 1987: absolute-cut(Level), a built-in)',
-    # docs/deep_sweep_phase2_kl0_edips_2026-12-30.md item 12
-    'cut_and_fail/0': 'TR-044 PDF p42 App. A.11 (1984 KL0 built-ins: cut_and_fail)',
-    'succeed/1': 'FGCS84 ANGC2-2 PDF p5 3.3 (succeed, a success-throw by level); TR-044 p42 success(Level)',
 }
 
 
