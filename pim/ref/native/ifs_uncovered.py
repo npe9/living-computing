@@ -370,9 +370,9 @@ def oracle_misses(rows=None):
     return miss
 
 
-def pin_misses(results):
+def pin_misses(results, rows=None):
     bad = []
-    for name, row in ROWS.items():
+    for name, row in (rows or ROWS).items():
         if name not in results:
             bad.append('%s: not run' % name)
             continue
@@ -417,6 +417,18 @@ def injections(results):
     rows = copy.deepcopy(ROWS)
     rows['cmgtp_qg5_13']['printed'][0] = ('Number of Failed Branches = 15174',) + rows['cmgtp_qg5_13']['printed'][0][1:]
     one('a printed value altered in the rows', oracle_misses(rows), {'cmgtp_qg5_13'})
+    # a typed goal that never returns (ifs_sweep.no_return, 2026-12-31):
+    # the Listener's last prompt lost (sample7's `[3]`: its goal printed
+    # nothing, and its prompt [2] ends the window), and HELIC-II's own
+    # commands counted as the Listener's lines
+    r = copy.deepcopy(results)
+    w = r['primer_sample7']['window'].rstrip()
+    assert w.endswith('[3]'), w[-20:]
+    r['primer_sample7']['window'] = w[:-3]
+    one('the Listener\'s last prompt lost (primer_sample7)', pin_misses(r), {'primer_sample7'})
+    rows = copy.deepcopy(ROWS)
+    rows['helic2_drs'].pop('app_read')
+    one('app_read dropped from helic2_drs', pin_misses(results, rows), {'helic2_drs'})
     return ok, lines
 
 

@@ -107,6 +107,15 @@ CLASSIFY (the outcome of a run row, from its window and its stop):
   fep             `FepError` from fep.py, the FEP stand-in (a service it
                   does not give): STOPS(fep: WHAT)
   budget          BUDGET (the cap was spent first, with no error before)
+  no return       the machine quiet (`nothing left to run`), no error, and
+                  the last typed goal never came back to its prompt: the
+                  window ends at output, not at a prompt, or at the
+                  Listener's `[N]` with N below its lines + 1 (no `take`
+                  among them; less a row's `app_read`, the lines the
+                  application's own prompt reads): STOPS(no return: LINE)
+                  (owner decision 2026-12-31, relayed by the lead: "a
+                  typed goal that never returns should count as STOPS
+                  everywhere"; RUNS-NO-ORACLE before; no_return())
 A model stop or a FEP error ends the run and is the first stop even when
 the window shows an !ERROR! before it (the errors are listed beside it
 in the summary): it is what would block the application with its own
@@ -848,6 +857,68 @@ def first_error(win):
 ALARM_GUARD = '100 alarms in a row with nothing else to do'
 
 
+# A typed goal that never returns (owner decision 2026-12-31, relayed by
+# the lead's brief: "a typed goal that never returns should count as
+# STOPS everywhere"; before it, such a run was RUNS-NO-ORACLE, and
+# R-LRPar needed an OURS `OCTREE =` check to be told apart).  Read from
+# the window's end (after the summary's `...`), when the machine is
+# quiet (`nothing left to run`) and nothing else stopped it:
+#   1. the window does not end at a prompt: not the Listener's `[N]`, nor
+#      any other (`Shell>>`, an application's `HELIC-II>`, `dul:[49]%`,
+#      an exception's `?`): the last goal printed and the Listener never
+#      came back (rlrpar_20, `EPos = 10`, `Length = 11`);
+#   2. it ends at the Listener's `[N]`, but N is below the Listener's
+#      lines + 1 (each typed line takes a prompt number,
+#      debugger/listener: OBSERVED on every returning row): the last
+#      goal took its own prompt and printed nothing more (rlrpar).  Not
+#      read when a `take` is among the lines (the file's lines take
+#      prompts too: more prompts than lines), and less the lines the
+#      application reads itself (a row's `app_read`, declared: mmi's
+#      `0.`, HELIC-II's commands, the primer's getl answers).
+# An application waiting at a prompt of its own (dulcinea's `dul:[49]%`)
+# is not this rule: it asked for input the documentation stops giving.
+# Observed injections (2026-12-31, a backup restored with cp and cmp):
+# the rule taken out of classify fails ifs_uncovered --check on rlrpar,
+# rlrpar_20, rlrpar_64 and rlrpar_20_pool alone, and this --check on its
+# two no-return cases alone; case 1 alone taken out, on rlrpar_20,
+# rlrpar_64, rlrpar_20_pool and `the window of laputa made to end past its
+# prompt`; case 2 alone, on rlrpar and `app_read dropped from mmi`.
+NO_RETURN_PROMPT = re.compile(r'(^\[\d+\]|>>?|%|\?)$')
+LISTENER_PROMPT = re.compile(r'^\[(\d+)\]$')
+
+
+def typed_lines(res):
+    """the lines the run typed: the result's own (expanded) list, or the
+    native runner's steps"""
+    if res.get('typed'):
+        return list(res['typed'])
+    # the first step is the boot; a later `(boot)` is an empty line typed
+    # (ifs_uncovered.run_row writes `line or '(boot)'`: the primer's Return)
+    return [('' if s['line'] == '(boot)' else s['line']) for s in res.get('steps', ())[1:]]
+
+
+def no_return(row, res):
+    """the typed goal that never returned (the rule above), or None"""
+    lines = typed_lines(res)
+    if not lines:
+        return None
+    tail = res['window'].split('\n...\n')[-1].rstrip()
+    last = tail.split('\n')[-1].strip()
+    if not NO_RETURN_PROMPT.search(last):
+        return lines[-1]
+    m = LISTENER_PROMPT.match(last)
+    names = [x.strip() for x in lines]
+    if not m or 'listener' not in names:
+        return None
+    after = [x for x in lines[len(names) - 1 - names[::-1].index('listener') + 1:]
+             if not x.startswith(WINDOW)]
+    if not after or any(TAKE.match(x.strip()) for x in after):
+        return None
+    if int(m.group(1)) < len(after) + 1 - row.get('app_read', 0):
+        return after[-1]
+    return None
+
+
 def classify(row, res):
     """(outcome, first stop) of a row: CLASSIFY in the header"""
     if 'static' in row:
@@ -907,6 +978,10 @@ def classify(row, res):
             first = 'missing: ' + err
         else:
             first = 'compile: ' + err
+    if first is None and stop.startswith('nothing left to run'):
+        nr = no_return(row, res)
+        if nr:
+            first = 'no return: ' + nr[:80]
     if first is None:
         printed = row.get('printed', ())
         if printed:
@@ -935,6 +1010,8 @@ def stop_class(first):
     """the histogram's key: the first stop without its operands"""
     if first is None or first.startswith('-'):
         return None
+    if first.startswith('no return:'):
+        return 'no return: a typed goal never returned'
     if first.startswith('memory:'):
         # `heap full` (the memory's end) and `gc: the to-space is full`
         # (the collector's copy past it): one shortage
@@ -1260,6 +1337,16 @@ def injections(results):
     res = copy.deepcopy(results)
     res[n]['window'] += '\n *** Deadlock occurred. [unify(HOOKo,VOID)]\n'
     cases.append(('a deadlock reported in %s' % n, ROWS, res, {n}, 'failure'))
+    # a typed goal that never returns (2026-12-31, NO_RETURN_PROMPT): the
+    # same row's window made to end at output, not at a prompt; and the
+    # lines mmi's own prompt reads (app_read) counted as the Listener's
+    res = copy.deepcopy(results)
+    res[n]['window'] = res[n]['window'].rstrip() + '\nEPos = 10\n'
+    cases.append(('the window of %s made to end past its prompt' % n, ROWS, res, {n}, 'no-return'))
+    if 'mmi' in results:
+        rows = copy.deepcopy(ROWS)
+        rows['mmi'].pop('app_read')
+        cases.append(("app_read dropped from mmi", rows, results, {'mmi'}, 'no-return'))
     ok = True
     global ERROR_MARK, LISTENER_ERROR
     for case in cases:
@@ -1278,6 +1365,8 @@ def injections(results):
         if case[4:] == ('float',):
             good &= all(o in ('STOPS(float)', 'NEEDS-SIMPOS', 'NEEDS-OTHER')
                         and f.startswith('float: ') for n_, o, f in out if n_ in want)
+        if case[4:] == ('no-return',):
+            good &= all(o == 'STOPS' and f.startswith('no return: ') for n_, o, f in out if n_ in want)
         if case[4:] == ('failure',):
             good &= all(o == 'STOPS' and f.startswith('failure: ') for n_, o, f in out if n_ in want)
         ok &= good

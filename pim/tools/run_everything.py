@@ -774,7 +774,13 @@ def build():
             'compile(["DLGst.kl1","foo.kl1"]), dlg:do(128,10,Ans,N)) run a problem made by mg2kl1, which is KLIC '
             '(src/mg2kl1.kl1, unix/klicio I/O); KLIC is not a target (owner decision 8)',
             'mg2kl1 output for hase2.mg (a KLIC run) or an OURS port of mg2kl1'),
-        ('96', 'DH8-12'): ('UNCOVERED', 'rlrpar', 'why the 20-PE parse stops at EPos 10 and never ends (ifs_uncovered.md note)'),
+        # 2026-12-31: the manual's queries [4] and [5] (lrparser_rd) run to
+        # their end; [2] and [3] (lrparser, the demand-driven balancer) never
+        # return, the program's own deadlock (ifs_uncovered.md notes)
+        ('96', 'DH8-12'): ('UNCOVERED', 'rlrpar',
+                           'the demand-driven balancer of queries [2] and [3] waits for a processor number '
+                           'held by goals that wait in turn (DERIVED, parser_main.kl1 38-66, 129-133; the '
+                           'random balancer runs, more numbers (OURS mend) run further)'),
         ('96', 'DH8-16'): ('NEEDS-OTHER',
             'read 2026-12-30: DeepForest 0.72 (Readme 3-6) is KLIC (src/unix, test.com); its src/pimos holds the same '
             'contour/traverse as 95/DH7-16, with file:open/4 undefined on PIMOS',
@@ -823,8 +829,11 @@ def build():
                 alts = [x for k, x in sorted(us.items()) if k.startswith(why + '_')]
                 ok = [x for x in [r0] + alts if x and x['out'] in ('RUNS-MATCHES', 'RUNS-NO-ORACLE')]
                 if ok:
-                    cls, nxt = 'DONE', 'none (done bar met)'
+                    cls, nxt0, nxt = 'DONE', nxt, 'none (done bar met)'
                     st = f"{ok[0]['row']} ({ok[0]['pes']} PEs): {ok[0]['out']} (ifs_uncovered.md)"
+                    if r0 and r0 not in ok:
+                        # the documented query that does not run, and why (kept)
+                        st += f"; as shipped {r0['row']} ({r0['pes']} PEs): {re.sub(r'(no return): .*', r'\1', r0['out'])[:60]}: {nxt0}"
                 else:
                     cls = 'PARTIAL'
                     st = '; '.join(f"{x['row']} ({x['pes']} PEs): {x['out'][:100]}" for x in [r0] + alts if x) + ' (ifs_uncovered.md)'

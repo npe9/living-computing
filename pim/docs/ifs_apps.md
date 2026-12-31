@@ -290,6 +290,17 @@ changed:
   then, the print's 385,832). The step at which unsat is seen depends on
   the schedule (`ref/pimm/m6_mgtpn.py`), so the printed value is one of
   its outcomes. The committed run is the last made, not chosen.
+  Under 20 randomized schedules (2026-12-31, `ref/native/mgtpn_schedules.py`,
+  `ifs_native.py --pes --det 2..21`): Result = unsat in all 20; Ncalc 18 in
+  6, 21 in 4, 23 in 3, 26 in 1, 28 in 5, 33 in 1; seed 18 prints Ncalc 18 at
+  385,326 reductions, the print's 385,832 (0.13 % fewer). No schedule
+  gives INSTALL.j's Delta entry for entry (at most 16 of its 18 (node,
+  number, term) entries; 8 to 11 at Ncalc 18; 16 to 18 of its terms in
+  every run): which worker numbers which candidate first is the
+  schedule's too. So the model reaches the printed run's values; the row
+  stays RUNS-DIFFERS on its one committed run (an owner question: whether
+  a value the held code makes the schedule's counts as matched when a
+  schedule of the model prints it).
 - `mgtp` (and `mgtp_tarZ`, the same code): the right models, and more
   reductions than manualE.tex 235 prints: 19,186 for 18,759. The excess
   is the same share at each size of the manual's table that was run (N =
@@ -304,7 +315,19 @@ changed:
   326, 1099, 1532), checked 2026-12-30. So counting the merger is not by
   itself the difference; how many units each merged element costs may
   be (VPIM one per cons cell, the model one per unifier goal), or the
-  manual's compiler's code. Open: the manual names neither.
+  manual's compiler's code. Counted 2026-12-31
+  (`ref/pimm/mgtp_merger_tally.py`, the row on ref/pimm, the mergers
+  of the query's shoen): 745 vectors bound to merger inputs (1,490
+  elements), 80 cons cells, 1,490 inputs closed, 1,490 unifier goals,
+  so 17,696 of KL1 (R9's figure again) and 1,490 of unifier goals make
+  the printed 19,186. VPIM's charge on the same work (one a vector,
+  f_Unify_MGHOK_VECT 1532; one a cons cell; one a closed input,
+  f_Unify_MGHOK_NIL 326) gives 20,011; a user-written merge/2 and
+  merge/3 (one a vector, one a cons, one [] a two-input merger) 19,266;
+  no charge 17,696. The manual's 18,759 is 1,063 over the KL1 and
+  matches none of them: the difference is not in how the merger is
+  charged under any held rule, but in what is merged or reduced (the
+  manual's PIMOS and compiler, INFERENCE: manualE.tex names neither).
 
 The Listener's ` Error>` rule (2026-12-04, owner: "do your
 recommendation"; `ifs_sweep.LISTENER_ERROR`): the Listener's report of
@@ -328,6 +351,31 @@ it to `listener_sub_command:do` (`sub_com.kl1` 47-48), which prints
 that and redisplays the report (` !! ---------`, exception.kl1 35-39);
 it answers a typed line, not a goal, and always follows a report
 already counted.
+
+The no-return rule (2026-12-31, the owner's decision relayed by the
+lead: "a typed goal that never returns should count as STOPS
+everywhere"; `ifs_sweep.no_return`, CLASSIFY in its header): a run
+that ends quiet (`nothing left to run`) with no error, whose last typed
+goal never came back to its prompt, is STOPS(no return: LINE), not
+RUNS-NO-ORACLE. Read from the window's end: it ends at output, not at
+a prompt (`[N]`, `Shell>>`, an application's own); or at the
+Listener's `[N]` with N below its typed lines + 1, read only when no
+`take` is among them and less the lines a row declares its
+application reads (`app_read`: mmi 2, helic2_drs 5, helic2_cui and
+helic2_cui_manual the debate's 31, primer_window 1, primer_sample6 2,
+primer_sample10 4). Every row was re-classified from the committed
+summaries. Moved: rlrpar and rlrpar_20 (`ifs_uncovered.md`),
+RUNS-DIFFERS (by the OURS check `OCTREE =`, now dropped) to STOPS(no
+return). No sweep row moved. Looked at and not moved: aligndp,
+alignsa, laputa, lsirout, mssd and multialign+alt end at `Shell>>`;
+mendels at `Shell>> package>>`; dulcinea and dulcinea+alt at the
+application's own `dul:[N]%`, waiting for input the documentation
+stops giving (an owner question whether that counts too); ppss,
+p_chal_normon and alignga stop first at the Listener's report; the
+rows with a `take` (h907_nseq, colodex, ldlib, rodin, ...) end at a
+fresh prompt and are not counted. Not seen by it: a goal that never
+returns inside a `take`'s file, or a sweep row's last goal that prints
+nothing when a `take` came before it.
 
 After E1 (docs/speed_e1.md, 2026-12-04):
 - **The nine BUDGET rows and their variants** were run again under PyPy
