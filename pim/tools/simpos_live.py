@@ -23,8 +23,9 @@ pmpsi, the coordinator, the status band) runs on kl0, and
     scripted tests use (psi/test_espc.py Window.later_run): the launcher
     blocks in the PSI's idle hook until the viewer has something.
 
-THE KEY CODES (the stand-ins' own, psi/espc.py KEY_CODES, OURS values
-except key#lf, G2): a JIS character as its code; Ctrl with a letter its
+THE KEY CODES (psi/espc.py KEY_CODES, PRINTED since 2026-12-30: TM-388
+App. E pp.160-162, G2; the host-key assignment below is OURS): a JIS
+character as its code; Ctrl with a letter its
 ASCII control code (control#"x" = 24; the Pmacs stand-in binds C-f C-b
 C-n C-p C-a C-e C-d C-k C-x C-c, and C-x C-s / C-x C-z); Return 13 (cr),
 keypad Enter key#enter, Backspace 8 (bs), Delete 127 (del), Tab 9, Esc 27,

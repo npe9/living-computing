@@ -577,7 +577,7 @@ from an item added to the system menu (OURS harness classes, in
 atom named `mouse#B` (HELD: the names are in the .ptf symbol tables).
 `key#N`, `control#"c"` and `pf#N` are integers (INFERENCE: no such atom
 is held). Their values are OURS (ASCII where there is one, C-x = 24,
-pf#N = 16#8100 + N), except key#lf = 10. The held cells witness two of
+pf#N = 16#8100 + N), except key#lf = 10 (since 2026-12-30 all PRINTED, TM-388 App. E pp.160-162: `docs/simpos/subsystems/window.md` §3.5). The held cells witness two of
 them: kappa2 KMACS2.ESP `command/3` and DUMP.ESP `dumpLine/6.11#1`
 compile exact only with mouse#r the atom and key#lf 10 (each injection
 loses exactly that row). With the macros, held code that was refused

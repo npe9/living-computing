@@ -40,7 +40,8 @@ THE ROWS, generated from (each parser names its rule):
 - the recreation entries, layers M (microcode), O (PIMOS) and H/S/E/A
   ("SIMPOS programs": PSI firmware, SIMPOS, ESP, applications):
   docs/recreation_plan.md §3, one row per entry; verdict "not" is ACQUIRE, "recreatable" and
-  "partial" RECONSTRUCT; the fill is the entry's "Today" field.
+  "partial" RECONSTRUCT; the fill is the entry's "Today" field.  An entry whose verdict is
+  "done" (closed by a print or held source, e.g. S23 since 2026-12-30) has no row.
 - SIMPOS stand-ins: tools/standin_audit.py, one row per stand-in class
   (psi/standin/*.esp) or Python model module with a method not PRINTED
   or HELD (RECONSTRUCT), and one row per FAIL of the spot check (BUILD:
@@ -361,6 +362,8 @@ def census_rows():
                             r['report']) for r in printed.get(bare, [])]
             names += [n for n in ((req.get(bare) or {}).get('reports_naming_it') or '').split(',')
                       if n and n not in names]
+            longer = [(n, SUBSTRING_ONLY[(bare, n)]) for n in names if (bare, n) in SUBSTRING_ONLY]
+            names = [n for n in names if (bare, n) not in SUBSTRING_ONLY]
             prose = [r for r in printed.get(bare, []) if r['tier'] == 'NAMED'
                      and r.get('notes', '').startswith('DESCRIBED')]
             doc = ('described in prose, no method printed: %s PDF p%s; also named in %s' % (
@@ -368,6 +371,8 @@ def census_rows():
                 ('no held report documents it; named only in %s' % ', '.join(names[:5]) + (
                 ' (+%d)' % (len(names) - 5) if len(names) > 5 else '')) if names else \
                 'no held report names it'
+            if longer:
+                doc += '; %s' % '; '.join('%s names only %s' % (n, w) for n, w in longer)
         others = [x for x in cls_by[q] if x not in CENSUS_APPS]
         gap = 'class %s (tier %s%s): needed by %s%s' % (
             q, tier, '; perhaps an application class' if tier.startswith('D') else '',
@@ -410,10 +415,37 @@ def census_rows():
     return out, stats
 
 
-# built-ins a held report calls built-ins (組込述語) though neither text above
-# names them; read on the page image (docs/deep_sweep_followup_2026-12-29.md C6)
+# Built-ins a held report prints that the census's columns (the ESP manual
+# TeX, cil's class builtin) do not record, each read on the page image
+# (deep_sweep_phase2_2026-12-30.md rows 6 and 8, C13; read 2026-12-30).
+# TR-044 PDF p.42 (folio 38, "KL0 BUILT-IN PREDICATES", 03 Feb 84) §A.11
+# Program Control lists level(^N), success(Level), absolute_cut(Level,
+# Size), relative_cut(Level, Size), absolute/relative_cut_and_fail(Level),
+# cut(Size), cut_and_fail.  FGCS'84 ANGC2-2 PDF p.5 (folio 414) §3.3: the
+# level counter is "incremented whenever a goal is called", saved in the
+# control stack and reset to the caller's level; `succeed` is the
+# success-throw (p at level 4, q 5, s 6: after s's succeed(4), p's next
+# goal r runs).
 PRINTED_BUILTINS = {
+    # TM-354 (docs/deep_sweep_followup_2026-12-29.md C6): a held report calls
+    # it a built-in (組込述語) though neither text above names it
     'absolute_cut/1': 'TM-354 PDF p1 (PSI-II, 1987: absolute-cut(Level), a built-in)',
+    'cut_and_fail/0': 'TR-044 (1984) PDF p.42 §A.11 (PRINTED)',
+    'succeed/1': 'TR-044 p.42 §A.11 success(Level), FGCS\'84 ANGC2-2 p.5 §3.3 (PRINTED)',
+}
+
+
+# A report that docs/simpos/required/classes.tsv's reports_naming_it lists for a
+# class only because a longer name contains it (a substring match there):
+# {(class, report): the name the page prints}.  Each read on the page image.
+# - TM-364 (ESP入門, 1987) PDF p.38 (folio 37), the standard_io_window tree:
+#   v2_as_esp_parser and v2_as_esp_unparser, not as_esp_parser /
+#   as_esp_unparser (deep_sweep_phase2_2026-12-30.md row 23, C9; read
+#   2026-12-30).  TM-161's p.18 `as-esp_unparser` (OCR) is the name itself,
+#   kept.
+SUBSTRING_ONLY = {
+    ('as_esp_parser', 'tm0364'): 'v2_as_esp_parser (PDF p.38)',
+    ('as_esp_unparser', 'tm0364'): 'v2_as_esp_unparser (PDF p.38)',
 }
 
 
@@ -430,6 +462,8 @@ def recreation_rows():
         route = re.search(r'^- Route / oracle: (.+?)(?=\n- |\Z)', body, re.M | re.S)
         verdict = re.search(r'Verdict: \*\*(\w+)\*\*', body)
         v = verdict.group(1) if verdict else '?'
+        if v == 'done':
+            continue
         trk = track[eid[0]]
         out.append(Row('REC-' + eid, trk, clip('%s %s' % (eid, title.rstrip('.')), 110),
                        'ACQUIRE' if v == 'not' else 'RECONSTRUCT',

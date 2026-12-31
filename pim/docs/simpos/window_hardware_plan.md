@@ -92,8 +92,8 @@ areas, colour, and the PIM/m core's store go to the 32 MB SDRAM.
   plan, and the browser canvas of M11.
 - Then a PS/2 keyboard on US2 through a USB-OTG/PS-2 adapter, which the ULX3S manual names.
 - Then a USB-HID host core for the mouse.
-- The 16-bit JIS mapping and the `pf#`/`key#` names are a table (OURS): the numeric codes are not
-  held (W gap G2).
+- The 16-bit JIS mapping and the `pf#`/`key#` names are a table (OURS); the numeric codes the
+  expander gives them are PRINTED, TM-388 App. E pp.160-162 (W §3.5, gap G2 settled 2026-12-30).
 
 **Simulation.** Bluesim benches dump the framebuffer as PBM P4, whose bit packing is the PSI's own
 (MSB leftmost, 1 = a black dot). They compare it with the Python layer's dump byte for byte. They
@@ -561,9 +561,11 @@ US2's FPGA pins (prjtrellis `ulx3s_v20.lpf` lines 191-203):
   - Shift-F1-F7 → pf#12-pf#18.
   Help and abort are also kept on Insert and Pause, to taste. PF16 is MENU in the kana-kanji band
   (SCREENSHOT simpos.wmv@108-113; S§1.2), so pf#16 is Shift-F5 under this table.
-- **The numeric values** of `key#`, `pf#` and `mouse#` are **not held** (W gap G2; S§6 Q2). The
-  input box emits symbolic records; the numbers are assigned once, in the `#` expander's OURS
-  table, shared by the software and the hardware.
+- **The numeric values** of `key#`, `pf#` and `mouse#` are PRINTED since 2026-12-30: TM-388 App. E
+  pp.160-162 (W §3.5; gap G2 settled; S§6 Q2 answered). The input box still emits symbolic records;
+  the `#` expander (`psi/espc.py` key_constant) turns them into the printed numbers, shared by the
+  software and the hardware. On the PSI's keyboard the arrows are PF15-PF18 (the table gives them
+  the same codes; INFERENCE).
 
 ### 3.2 Mouse
 

@@ -773,7 +773,7 @@ step 3l did):
 | id | question | best current answer | grade |
 |---|---|---|---|
 | Q1 | PSI-II physical resolution and status-band height | logical screen 1280×944 (TM-785; kl1graph); PSI-I product 1280×960 (Giho 8609) | INFERENCE |
-| Q2 | numeric key and mouse codes (W gap G2) | choose locally, keep behind the `#` expander | OURS |
+| Q2 | numeric key and mouse codes (W gap G2) | PRINTED since 2026-12-30: TM-388 App. E pp.160-162, behind the `#` expander (W §3.5) | PRINTED |
 | Q3 | `font_13` and kanji glyphs | not held; substitutes in §1.4 | OURS |
 | Q4 | the 32-bit `.font` family (kappa2 `tiny_7.font`, euod, fuzclust) | undecoded (W gap G9); compare with the held f822 `tiny_7` | — |
 | Q5 | kana-kanji conversion | lost; the band layout is SCREENSHOT; a romaji-to-kana table is OURS if wanted | SCREENSHOT/OURS |
