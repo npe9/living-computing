@@ -4311,8 +4311,9 @@ class Machine:
         self.x[a] = self.env.y[b]
         self.nxt(code, off)
 
-    # pmi a4 put_local_value, a5 put_unsafe_value (TM-444 pp30-31): on the
-    # PSI each may globalise; kl0 has no stacks, so each copies (OURS)
+    # pmi a4 put_local_value, a5 put_unsafe_value (TM-444 pp30-31): a4 puts a
+    # pointer to an unbound variable of the clause's own environment (TM-444
+    # p31 ex. 8, PRINTED); kl0 has no stacks, so each copies (OURS)
     op_put_local_value = op_put_value_p
     op_put_unsafe_value = op_put_value_p
 
