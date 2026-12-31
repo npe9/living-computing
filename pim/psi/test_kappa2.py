@@ -120,10 +120,14 @@ def nulls(t):
 class Package(unittest.TestCase):
     def test_compile(self):
         # the files the held CATALOG.COMs name; 11 classes from kappa.ptf
-        # (HELD-COMPILED), one with two slot values not constant
+        # (HELD-COMPILED), one with two slot values not constant; 11 -> 8
+        # when espc compiled on_backtrack/2 (deep sweep follow-up,
+        # 2026-12-29): kappaLUU_as_kappa_interface, kappa_delete_record_tool
+        # and kappaUPT_ACC_KP now come from their source, and the session
+        # tests below pass on them
         ts, rep = kappa2.compile_package()
         self.assertEqual((len(rep['files']), len(ts), len(rep['held']), sorted(rep['lost'])),
-                         (649, 770, 11, ['kappaLUU_SIMPOS_MT_interface']))
+                         (649, 770, 8, ['kappaLUU_SIMPOS_MT_interface']))
         self.assertEqual(rep['held']['kappaPCM_unnest'],
                          ['its head is not read (kappa2/kernel/pcm/PCPUNNEST.ESP)'])
 

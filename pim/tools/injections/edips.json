@@ -169,6 +169,15 @@
    ]
   },
   {
+   "name": "macro_mode_allowed",
+   "file": "psi/edips.py",
+   "old": "'meta_duplicate', 'yank', 'wider')",
+   "new": "'meta_duplicate', 'yank', 'wider', 'mode')",
+   "expect": [
+    "test_reading"
+   ]
+  },
+  {
    "name": "no_target_after",
    "file": "psi/edips.py",
    "old": "        self.target, self.point = after, after[0]",

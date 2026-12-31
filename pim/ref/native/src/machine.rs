@@ -1223,16 +1223,28 @@ impl Machine {
 
     pub fn taken_check(&mut self, g: u32) -> R<Taken> {
         let mut park = 0;
+        let mut near = 0;
         for sh in self.chain_of(self.shoen) {
             let st = self.get(sh + SH_STATUS).v;
             if st == TERMINATED || st == REMOVED {
                 return Ok(Taken::Aborted);
             }
-            if park == 0 && (st == STOPPED || (st == DORMANT && self.prio.is_some()) || self.rsc_left(sh) <= 0) {
-                park = sh;
+            if park == 0 {
+                let left = self.rsc_left(sh);
+                if st == STOPPED || (st == DORMANT && self.prio.is_some()) || left <= 0 {
+                    park = sh;
+                } else if near == 0 && left < RSC_NEAR {
+                    near = sh;
+                }
             }
         }
         if park == 0 {
+            // pimm.py near_report: near the limit (TR-556), reported once
+            if near != 0 && self.get(near + SH_RSC_FLAGS).v & RSC_REPORT_DISALLOWED == 0 {
+                let f = self.get(near + SH_RSC_FLAGS).v | RSC_REPORT_DISALLOWED;
+                self.put(near + SH_RSC_FLAGS, w(INT, f))?;
+                self.report(near, Some(REPORT_RESOURCE_LOW), None)?;
+            }
             return Ok(Taken::Run);
         }
         let pst = self.get(park + SH_STATUS).v;

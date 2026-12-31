@@ -175,6 +175,9 @@ python3 -I psi/esp_census.py --check
 echo "=== PSI side: MENDELS's bind-phase drives (OURS input, quickcheck-style: a fixed net, seeded drives, shrinking), the stops they found pinned ==="
 python3 -I psi/test_mendels_drive.py
 
+echo "=== PSI side: MENDELS's printed Robot set (TR-792 p.24 Fig. 8): net, formulas, the tableau's empty automaton (FINDING), TR-500's form (psi/test_mendels_robot.py) ==="
+python3 -I psi/test_mendels_robot.py
+
 echo "=== PSI side: the SIMPOS top level, the debugger's listener starts a held program in a new process (step 3o) ==="
 python3 -I psi/test_boot_route.py
 python3 -I psi/test_esp_route.py
@@ -376,6 +379,8 @@ echo "=== PIM/m reference model, several PEs (rung M3, docs/multi_pe.md): white 
 python3 ref/pimm/m3_gc.py
 echo "=== PIM/m reference model, several PEs (rung M4, docs/multi_pe.md): the shoen across PEs, foster parents, WTC, %terminated, control and statistics ==="
 python3 ref/pimm/m4_shoen.py
+echo "=== PIM/m reference model: resource_low near the limit (TR-556 PDF p4; the margin the held firmware's quota), lockstep_shoen3's script on pimm.py (ref/pimm/test_resource_near.py) ==="
+python3 ref/pimm/test_resource_near.py
 echo "=== Multicore S0 (docs/multicore_plan.md 6): KLIC's placed nq13/nq12/nq8 ported into PIMOS; held sources, port edits, pinned N-PE runs judged again (the runs themselves: s0_nq.py --run, opt-in) ==="
 python3 -I ref/pimm/s0_nq.py --check
 echo "=== IFS applications on PIMOS (docs/ifs_apps.md): the pinned outcome table, the printed results in their archives, the runner's injections ==="

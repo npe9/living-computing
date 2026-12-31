@@ -102,7 +102,7 @@ def main(argv):
               'SH_MASK', 'STOPPED', 'REPORT_ABORTED', 'REPORT_EXCEPTION', 'REPORT_STOPPED',
               'EXC_REDUCTION_FAILURE', 'EXC_RAISED', 'REPORT_RESOURCE_ADDED',
               'REPORT_RESOURCE_REPORT_ALLOWED', 'SH_RSC_HI', 'SH_RSC_LO', 'SH_RSC_FLAGS',
-              'RSC_REPORT_DISALLOWED', 'REPORT_RESOURCE_LOW'):
+              'RSC_REPORT_DISALLOWED', 'REPORT_RESOURCE_LOW', 'RSC_NEAR'):
         lines.append('Integer lay_%s = %d;' % (k, getattr(L, k)))
     lines.append('')
     for m in im.mods:

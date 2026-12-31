@@ -189,7 +189,11 @@ def around(root, s, e):
     return out[::-1]
 
 
-MACRO_ORDERS = ('kill', 'duplicate', 'meta_kill', 'meta_duplicate', 'yank', 'wider', 'mode')
+# PRINTED, TM-090 p.53 (4E-3, 1985) §5: a macro may use the editor's built-in
+# commands except the meta-commands (undo, macro definition, mode change), so
+# `mode` is not a macro order (deep sweep C7, 2026-12-29); the line form below
+# stays OURS (the page writes macros as clauses)
+MACRO_ORDERS = ('kill', 'duplicate', 'meta_kill', 'meta_duplicate', 'yank', 'wider')
 
 
 def macros(text):

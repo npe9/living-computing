@@ -24,6 +24,8 @@ Injections, OBSERVED (tools/injections/interpreter.json, tools/inject_run.py):
   table_entry_changed      test_as_compiled, test_generated_from_held
   cal_table_a_list         test_esp_goals
   cil_hook_lost            test_bind_hook
+  on_backtrack_not_interpreted  test_on_backtrack  (2026-12-29)
+  espc_on_backtrack_no_shared   test_on_backtrack  (2026-12-29)
 """
 import os
 import sys
@@ -111,7 +113,7 @@ class Table(unittest.TestCase):
         text, ok, bad = interp_table.make()
         with open(interp_table.OUT) as f:
             self.assertEqual(f.read(), text)
-        self.assertEqual((len(ok), len(bad)), (110, 77))
+        self.assertEqual((len(ok), len(bad)), (111, 76))
         # every built-in the table says it runs has its method
         t = [t for t in espc.standins(['interpreter_builtin'])][0]
         self.assertEqual({(p.name, p.arity - 1) for p in t.class_preds} - {('supported', 2), ('unsupported', 2)},
@@ -143,9 +145,35 @@ class Goals(unittest.TestCase):
 
     def test_refused_loudly(self):
         m = machine()
-        for g in ('halt(1)', 'no_such_goal(1, 2)', 'X', '(X = 1, bus_reset)', 'on_backtrack(true)'):
+        for g in ('halt(1)', 'no_such_goal(1, 2)', 'X', '(X = 1, bus_reset)', 'cut_back_to(1)'):
             with self.subTest(g), self.assertRaises(K.Refusal):
                 interpret(m, g, '')
+
+    def test_on_backtrack(self):
+        # TM-090 p.48: execute(on_backtrack(X)) :- !, on_backtrack(interpret(X));
+        # TM-354 p.1: on-backtrack(Goals, Id) runs Goals when backtracking
+        # passes, a cut does not remove it, reset-on-backtrack(Id) does.
+        # The interpreted goal against the same goal compiled (espc blt 89)
+        m = machine()
+        add(m, 'class ob has\nattribute n := 0;\n:note(C, X) :- C!n := C!n * 10 + X;\n'
+               ':n(C, N) :- N = C!n, C!n := 0;\nend.\n', 'simpos')
+
+        def n():
+            return int(list(K.call_class_method(m, 'simpos##ob', 'n', [K.Var()]))[0][0])
+        # each goal ends in an alternative: kl0 runs the goals before the
+        # alternative backtracking reaches (Machine.fail); with none left
+        # the run just ends (OURS, the outermost failure of a solve)
+        for text, names, sols, after in [
+                ('((on_backtrack(:note(#ob, 1), _), fail) ; true)', '', 1, 1),
+                ('(((on_backtrack(:note(#ob, 2), _) -> true), fail) ; true)', '', 1, 2),
+                ('((on_backtrack(:note(#ob, 3), I), reset_on_backtrack(I), fail) ; true)', '', 1, 0),
+                ('(((X = 1 ; X = 2), on_backtrack(:note(#ob, X), _)) ; X = 0)', 'X', 3, 12)]:
+            with self.subTest(text):
+                self.assertEqual((len(interpret(m, text, names)), n()), (sols, after))
+                if '->' not in text:            # espc does not model if-then-else
+                    self.assertEqual((len(compiled(m, text, names)), n()), (sols, after))
+        # the 1985 form, one argument (TM-090 p.48), interpreted only
+        self.assertEqual((interpret(m, '((on_backtrack(:note(#ob, 4)), fail) ; true)', ''), n()), ([()], 4))
 
     def test_bind_hook(self):
         m = machine()
