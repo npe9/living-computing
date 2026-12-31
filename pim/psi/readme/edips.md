@@ -32,7 +32,7 @@ DIR]`; live, the system menu's `edips`.
 | Point | Choice | Label |
 |---|---|---|
 | `meta_` | the same order on the structure around the target | INFERENCE |
-| a part of `a, b, c` | goes with its separator, and its neighbour is the target then: `1+2*3`, target 2, gives `1+3` (target 3) or leftwards `1*3` (target 1) | PRINTED, TM-090 PDF p52 Fig. 1; comes with it: INFERENCE |
+| a part of `a, b, c` | goes with its separator, and its neighbour is the target then: `1+2*3`, target 2, gives `1+3` (target 3) or leftwards `1*3` (target 1) | PRINTED, TM-090 PDF p52 Fig. 1 (D), (E): both the separator going with the part and the target moving to the neighbour (re-read on the page image 2026-12-30; injections no_target_after, never_leftwards, target_not_shifted); that the same holds for every infix chain, `a, b, c` among them, not only the printed `1+2*3`: INFERENCE |
 | which way | the menu's kill rightwards, the DEL key leftwards | the two ways PRINTED; which is which INFERENCE |
 | typing | puts the editor in string mode, the characters before the target | PRINTED, TM-090 PDF p53 §4; the place INFERENCE |
 | clicks | one makes the token the target, one on the target widens it; a double click stretches a string target | OURS |

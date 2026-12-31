@@ -195,6 +195,17 @@
    "expect": [
     "test_the_printed_deletions"
    ]
+  },
+  {
+   "name": "target_not_shifted",
+   "file": "psi/edips.py",
+   "old": "            after = next(((n.s - (e - s), n.e - (e - s)) if n.s == e else (n.s, n.e)",
+   "new": "            after = next(((n.s, n.e)",
+   "expect": [
+    "test_the_printed_deletions",
+    "test_the_steps",
+    "test_undo_of_each_change"
+   ]
   }
  ]
 }
