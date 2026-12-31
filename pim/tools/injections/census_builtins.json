@@ -1,0 +1,56 @@
+{
+ "about": "census built-in rows 93 -> 76 (2026-12-31): the census counts espc's goal-rule built-ins (psi/esp_census.py compiled_builtins), length/3 as an application local (NOT_BUILTINS), three PSI-II names of kl0 rows in espc.BUILTINS (number_to_integer/2, number_to_single_floating_point/2, set_pcb/3), and docs/census_builtin_rows.tsv checked against the held mnemonic table (tools/gaps.py census_builtin_rows); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_esp_census.py::Builtins",
+  "psi/test_espc.py::CensusAliases"
+ ],
+ "injections": [
+  {
+   "name": "census_arith3_not_counted",
+   "file": "psi/esp_census.py",
+   "old": "            | set(espc.ARITH3_BUILTINS) | {(n, 1) for n in espc.LEVEL_CUTS}\n",
+   "new": "            | {(n, 1) for n in espc.LEVEL_CUTS}\n",
+   "expect": [
+    "test_goal_rules_compile"
+   ]
+  },
+  {
+   "name": "census_length_a_builtin",
+   "file": "psi/esp_census.py",
+   "old": "    out.update({k: kind for k, (kind, _why) in NOT_BUILTINS.items()})\n",
+   "new": "",
+   "expect": [
+    "test_not_builtins"
+   ]
+  },
+  {
+   "name": "alias_ntoint_as_ntosfl",
+   "file": "psi/espc.py",
+   "old": "    ('number_to_integer', 2): ('6d', ('in', 'out')),\n",
+   "new": "    ('number_to_integer', 2): ('6c', ('in', 'out')),\n",
+   "expect": [
+    "test_on_kl0",
+    "test_opcodes"
+   ]
+  },
+  {
+   "name": "alias_set_pcb_reads",
+   "file": "psi/espc.py",
+   "old": "    ('set_pcb', 3): ('94', ('in', 'in', 'in')),\n",
+   "new": "    ('set_pcb', 3): ('90', ('in', 'in', 'out')),\n",
+   "expect": [
+    "test_on_kl0",
+    "test_opcodes"
+   ]
+  },
+  {
+   "name": "rows_wrong_opcode",
+   "file": "docs/census_builtin_rows.tsv",
+   "old": "get_byte\t2\tblt\ta8\tgetBYTE",
+   "new": "get_byte\t2\tblt\ta0\tgetBYTE",
+   "expect": [
+    "test_builtin_rows_mnemonics"
+   ]
+  }
+ ]
+}

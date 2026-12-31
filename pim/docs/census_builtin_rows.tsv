@@ -1,0 +1,90 @@
+# The census built-ins espc still lacks (docs/gaps.md BLT-*), each with the instruction the held
+# microcode's mnemonic table names for it: the rows psi/kl0_opcodes.tsv would need before espc
+# can emit them and kl0 run them (2026-12-31; OURS proposal, for the KL0 agent and the owner).
+# Not read by kl0 or espc.  tools/gaps.py reads it for the BLT rows' fill and --check fails when a
+# mnemonic here is not the one asm/pu_sysinit.py --mnemonics prints at class << 8 | opcode, or a
+# census row has no line here.
+# Columns: name, arity; class and opcode (the decode index, ref/psi3/sysidat.py 3); mnemonic (the
+# table's, HELD, '-' none); operands (i in, o out, in source order; '?' unknown); modes: where
+# the argument modes come from (PRINTED TR-044 App. A, PDF page, when its arity is the census
+# one; otherwise INFERENCE and why); name: why this mnemonic is this built-in (INFERENCE: the
+# abbreviation, and a sibling row kl0 already runs); witness: held compiled cells, if any.
+# The names and arities are HELD-SOURCE, cil src/cil_kl0.esp's class builtin (line given);
+# the cal_esp ones its debugger deb2.12 (file:line).
+name	arity	class	opcode	mnemonic	operands	modes	name_basis	witness
+address	2	blt	70	ADRRESS	io	PRINTED TR-044 A.9 PDF p.41 address(?X, ^Address)	the abbreviation; beside 172 WORD (blt 72 word/3, a kl0 row); cil_kl0.esp:83	-
+physical_address	3	blt	71	PHYADR	iio	INFERENCE: TR-044 A.9 p.41 prints physical_address(Address, ^Physical_Address), arity 2; the third as area_size/3 (blt c3, a kl0 row: N, Area, ^Size)	the abbreviation; cil_kl0.esp:202	-
+register	3	blt	78	REG	ioo	PRINTED TR-044 A.10 PDF p.42 register(Register, ^Tag, ^Value)	the abbreviation; cil_kl0.esp:218	pimmcsp pseudo_mpc read_wcs/4, read_self/6 (blt 78 x4, docs/simpos/csp_boundary.md §2: "as 72")
+set_register	3	blt	79	stREG	iii	PRINTED TR-044 A.10 PDF p.42 set_register(Register, Tag, Value)	the abbreviation; cil_kl0.esp:244	pimmcsp pseudo_mpc write_wcs/4, write_self/5 (blt 79 x5, csp_boundary.md §2: "as 73")
+get_console	1	blt	7c	getCNSL	o	INFERENCE: as read_console/1 (TR-044 A.10 p.42 read_console(^X))	the abbreviation; beside 17d putCNSL (blt 7d put_console/1, a kl0 row); cil_kl0.esp:135	-
+read_console	1	blt	7e	redCNSL	o	PRINTED TR-044 A.10 PDF p.42 read_console(^X)	the abbreviation; beside 17f dspCNSL (blt 7f display_console/1, a kl0 row); cil_kl0.esp:217	-
+trace_off	0	blt	88	TRCoff	-	PRINTED by name only: no arguments (cil_kl0.esp:270 `trace_off`)	the abbreviation; cil_kl0.esp:270; cal_esp deb2.12/cm.esp:635	-
+trace_on	0	blt	8f	TRACEon	-	PRINTED by name only: no arguments (cil_kl0.esp:271 `trace_on`)	the abbreviation; cil_kl0.esp:271; cal_esp deb2.12/cm.esp:634	-
+exception_hook	2	blt	8b	EXCP_HK	ii	PRINTED TR-044 A.11 PDF p.42 exception_hook(Exception, Handler)	the abbreviation; beside 18a BIND_HK (blt 8a bind_hook, a kl0 row); cil_kl0.esp:125	-
+epcb	4	blt	93	EPCB	iioo	INFERENCE: csp_boundary.md §2 reads the held cell as N, I, ^Tag, ^Value	the abbreviation; beside 190 PCB (blt 90 pcb/3, a kl0 row); cil_kl0.esp:121	pimmcsp pseudo_pe_process epcb_entry/5 @72 (blt 93 x1, with an extra operand cell as blt 82's)
+set_system_register	2	blt	95	stSYREG	ii	PRINTED TR-044 A.10 PDF p.42 set_system_register(Register, Value)	the abbreviation; beside 191 SYSREG (blt 91 system_register/2, a kl0 row); cil_kl0.esp:250; cal_esp deb2.12/entry.esp:809	-
+set_system_clock	2	blt	96	stSYCLK	ii	INFERENCE: as system_clock/2 (blt 92, a kl0 row: ^H, ^L) with both in	the abbreviation; beside 192 SYSCLK; cil_kl0.esp:249	-
+initialize_process	2	blt	97	iniPROC	ii	INFERENCE: TR-044 A.9 p.41 prints initialize_process(Process, Start_Code, Stack_Area), arity 3	the abbreviation; cil_kl0.esp:150	-
+create_process	3	blt	98	crePROC	?	INFERENCE: no printed form; three operands	the abbreviation; beside 199 chgPROC (blt 99 change_process/1, a kl0 row); cil_kl0.esp:113	-
+kill_process	1	blt	9c	kilPROC	i	INFERENCE: as change_process/1 (blt 99, a kl0 row)	the abbreviation; cil_kl0.esp:156	-
+put_byte	2	blt	a0	putBYTE	ii	PRINTED TR-044 A.12 PDF p.43 put_byte(Address, Data)	the abbreviation; cil_kl0.esp:208	-
+put_double_byte	2	blt	a1	putDBYT	ii	PRINTED TR-044 A.12 PDF p.43 put_double_byte(Address, Data)	the abbreviation; cil_kl0.esp:210	-
+put_double_byte_swapped	2	blt	a2	putDBYX	ii	PRINTED TR-044 A.12 PDF p.43 put_double_byte_swapped(Address, Data)	the abbreviation (X: swapped); cil_kl0.esp:211	-
+put_vector	2	blt	a3	putVCT	ii	PRINTED TR-044 A.12 PDF p.43 put_vector(Address, Vector)	the abbreviation; cil_kl0.esp:214	-
+put_string	2	blt	a5	putSTR	ii	PRINTED TR-044 A.12 PDF p.43 put_string(Address, String)	the abbreviation; cil_kl0.esp:212	-
+put_string_swapped	2	blt	a6	putSTRX	ii	PRINTED TR-044 A.12 PDF p.43 put_string_swapped(Address, String)	the abbreviation (X: swapped); cil_kl0.esp:213	-
+put_with_tag	3	blt	a7	putwTAG	iii	PRINTED TR-044 A.12 PDF p.43 put_with_tag(I/O_Address, Memory_Address, Length)	the abbreviation; cil_kl0.esp:215	-
+get_byte	2	blt	a8	getBYTE	io	PRINTED TR-044 A.12 PDF p.43 get_byte(Address, ^Data)	the abbreviation; cil_kl0.esp:134	-
+get_double_byte	2	blt	a9	getDBYT	io	PRINTED TR-044 A.12 PDF p.43 get_double_byte(Address, ^Data)	the abbreviation; cil_kl0.esp:136	-
+get_double_byte_swapped	2	blt	aa	getDBYX	io	PRINTED TR-044 A.12 PDF p.43 get_double_byte_swapped(Address, ^Data)	the abbreviation; cil_kl0.esp:137	-
+get_vector	2	blt	ab	getVCT	ii	PRINTED TR-044 A.12 PDF p.43 get_vector(Address, Vector)	the abbreviation; cil_kl0.esp:140	-
+get_vector_swapped	2	blt	ac	getVCTX	ii	PRINTED TR-044 A.12 PDF p.43 get_vector_swapped(Address, Vector)	the abbreviation; cil_kl0.esp:141	-
+get_string	2	blt	ad	getSTR	ii	PRINTED TR-044 A.12 PDF p.43 get_string(Address, String)	the abbreviation; cil_kl0.esp:138	-
+get_string_swapped	2	blt	ae	getSTRX	ii	PRINTED TR-044 A.12 PDF p.43 get_string_swapped(Address, String)	the abbreviation; cil_kl0.esp:139	-
+get_with_tag	3	blt	af	getwTAG	iii	PRINTED TR-044 A.12 PDF p.43 get_with_tag(I/O_Address, Memory_Address, Length)	the abbreviation; cil_kl0.esp:142	-
+interrupt_code	3	blt	b0	ITCD	iio	INFERENCE: TR-044 A.10 p.42 prints interrupt_code(Interrupt, Interrupt_Code), arity 2; the extra operand first, as area_size/3's	the abbreviation; cil_kl0.esp:154	-
+set_interrupt_code	3	blt	b1	stITCD	iii	INFERENCE: as interrupt_code/3 with all in	the abbreviation; cil_kl0.esp:237	-
+pop_interrupt_stack	2	blt	b2	chgPpop	?	INFERENCE: the name only (change process and pop?); no printed form	the position (between stITCD and TRAP) and "pop"; cil_kl0.esp:204	-
+trap	2	blt	b3	TRAP	ii	PRINTED TR-044 A.10 PDF p.42 trap(Interrupt, Interrupt_Code)	the abbreviation; cil_kl0.esp:272	-
+exception_handler_table	2	blt	b4	EXHTB	io	INFERENCE: TR-044 A.11 p.42 prints exception_handler_table(Process, Exception_Table) (no mode mark legible); out as pcb/3's last	the abbreviation; cil_kl0.esp:124	-
+set_exception_handler_table	2	blt	b5	stEXHTB	ii	PRINTED TR-044 A.11 PDF p.42 set_exception_handler_table(Process, Exception_Table)	the abbreviation; cil_kl0.esp:234	-
+interrupt_stack_top	1	blt	b6	ITSTKTP	o	INFERENCE: the name (a value read)	the abbreviation; cil_kl0.esp:155	-
+halt	1	blt	bf	HALT	i	PRINTED TR-044 A.9 PDF p.41 halt(Halt_Code)	the abbreviation; cil_kl0.esp:143	pimmcsp read_receive_buffer/2 (blt bf x2 after an "out of bounds" message, csp_boundary.md §2)
+area_flags	3	blt	c0	ARFLG	iio	INFERENCE: TR-044 A.9 p.41 prints area_flags(Area, ^Flag), arity 2; the extra operand first, as area_size/3 (blt c3, a kl0 row)	the abbreviation; beside 1c3 ARSIZE (blt c3); cil_kl0.esp:91	-
+page_map_base	3	blt	c2	PGMPBSE	iio	INFERENCE: TR-044 A.9 p.41 page_map_base(Area, ^Base), arity 2; as area_size/3	the abbreviation; cil_kl0.esp:200	-
+mask_ecc_correction_interrupt	1	blt	c6	mskECIT	i	INFERENCE: the name (a mask set)	the abbreviation; cil_kl0.esp:163	-
+move_page_map	3	blt	c7	mvPGMP	iii	INFERENCE: TR-044 A.9 p.41 move_page_map(Area, New_Base), arity 2; as set_area_size/3	the abbreviation; cil_kl0.esp:169	-
+set_area_flags	3	blt	c8	stARFLG	iii	INFERENCE: TR-044 A.9 p.41 set_area_flags(Area, Flag), arity 2; as area_flags/3 with all in	the abbreviation; cil_kl0.esp:231	-
+set_page_map_base	3	blt	c9	stPGMPB	iii	INFERENCE: TR-044 A.9 p.41 set_page_map_base(Area, Base), arity 2; as above	the abbreviation; cil_kl0.esp:240	-
+set_area_size	3	blt	ca	stARSZ	iii	INFERENCE: TR-044 A.9 p.41 set_area_size(Area, Size), arity 2; as area_size/3 with all in	the abbreviation; beside 1c3 ARSIZE; cil_kl0.esp:232	-
+set_area_size_limit	3	blt	cb	stARSLM	iii	INFERENCE: TR-044 A.9 p.41 set_area_size_limit(Area, Limit), arity 2; as area_size_limit/3 with all in	the abbreviation; beside 1c4 ARSZLMT; cil_kl0.esp:233	-
+collect_free_pages	1	blt	cd	colFRPG	i	INFERENCE: one operand, its mode not printed	the abbreviation; cil_kl0.esp:104	-
+collect_stack_garbage	2	blt	ce	colSKGB	ii	INFERENCE: two operands, modes not printed (TM-1021 p.1 names collect_stack_garbage: the process's stack area only)	the abbreviation; cil_kl0.esp:106	-
+collect_garbage	1	blt	cf	colGRBG	i	INFERENCE: TR-044 A.9 p.41 prints collect_garbage with no argument; cil's has one	the abbreviation; cil_kl0.esp:105	-
+special_function	2	blt	ff	SPCLFNC	ii	INFERENCE: the name only	the abbreviation; cil_kl0.esp:255	-
+code_address	1	blt	0f	CADR?	i	INFERENCE: a type test like location/1 (blt 0a LOC?, a kl0 row)	the abbreviation, among the type tests 100 ATOM? .. 116 BOUND?; cil_kl0.esp:103	-
+protected_type	1	blt	08	PRTC?	i	PRINTED TR-044 A.2 PDF p.39 protected_type(?X)	the abbreviation, among the type tests; cil_kl0.esp:205	-
+protection_key	2	blt	09	PRTCK?	io	PRINTED TR-044 A.2 PDF p.39 protection_key(X, ^Key)	the abbreviation; cil_kl0.esp:207	-
+module	3	blt	0e	MOD?	ioo	INFERENCE: a type test with outputs as string/3 (blt 0b STRG?, a kl0 row: S, ^L, ^Z)	the abbreviation; cil_kl0.esp:167	-
+new_module_entry	3	blt	17	nwMDent	?	INFERENCE: the name only	the abbreviation; cil_kl0.esp:178	-
+new_module	3	blt	1b	nwMOD	oii	INFERENCE: as new_string/3 (blt 1c nwSTRG, a kl0 row: ^S, L, Z)	the abbreviation; cil_kl0.esp:177	-
+new_protected_object	3	blt	1d	nwPRTC	oii	PRINTED TR-044 A.3 PDF p.39 new_protected_object(^Object, Key, Value)	the abbreviation; cil_kl0.esp:180	-
+new_word	3	blt	1f	nwWORD	?	INFERENCE: the name only	the abbreviation; beside 11e nwOBJ (blt 1e new_object/2, a kl0 row); cil_kl0.esp:183	-
+module_element	3	blt	24	MODelm	iio	INFERENCE: as vector_element/3 (blt 20 VCTelm, a kl0 row)	the abbreviation; cil_kl0.esp:168; cal_esp deb2.12/kernel.esp:391	-
+protected_value	3	blt	26	PRTval	iio	PRINTED TR-044 A.4.1 PDF p.39 protected_value(Protected, Key, ^Value)	the abbreviation; cil_kl0.esp:206	-
+set_module_element	3	blt	2c	stMDelm	iii	INFERENCE: as set_vector_element/3 (blt 28 stVelm, a kl0 row)	the abbreviation; cil_kl0.esp:239	-
+set_protected_value	3	blt	2e	stPTval	iii	PRINTED TR-044 A.4.2 PDF p.40 set_protected_value(Protected, Key, Value)	the abbreviation; cil_kl0.esp:243	-
+vector_element_location	3	blt	38	Velmloc	iio	PRINTED TR-044 A.4.2 PDF p.40 vector_element_location(Vector, Position, ^Location)	the abbreviation; beside 139 FRSTloc (blt 39 first_location/2, a kl0 row); cil_kl0.esp:279	pimmcsp csp_mpsi_data_converter convert_flt/2 @4e6 `blt 38 00 01 01` (csp_boundary.md §2: the address of element 0)
+second_location	2	blt	3a	SCNDloc	io	PRINTED TR-044 A.4.2 PDF p.40 second_location(Vector, ^Location)	the abbreviation; beside 139 FRSTloc (blt 39); cil_kl0.esp:230	-
+code_position	4	blt	3c	CODpos	ioo?	INFERENCE: cal_esp deb2.12/kernel.esp:390 `code_position(Code,Mod,Pos,Phead)` then module_element(Mod, Phead-2, PH): Code in, the rest out	the abbreviation	-
+divide_extended	5	blt	4f	DIVext	iiioo	PRINTED TR-044 A.5 PDF p.40 divide_extended(X1, X2, Y, ^R1, ^R2)	the abbreviation; beside 14c ADDext, 14e MULext (blt 4c, 4e, kl0 rows); cil_kl0.esp:118	-
+search_characters_forward	5	blt	5e	schCHAf	iiiio	INFERENCE: as search_character/5 (blt 5c schCHA, a kl0 row)	the abbreviation; cil_kl0.esp:225	-
+search_characters_backward	5	blt	5f	schCHAb	iiiio	INFERENCE: as search_character/5	the abbreviation; cil_kl0.esp:223	-
+$$call_method	3	pmi	70	CALM	iii	INFERENCE: cil_kl0.esp:507-511 (SPEC method_call(Obj, M, {A1..An}); KL0 method_call(Obj, m, A1..An)); its held comment gives `:refute(Obj,Method,Args)`	the abbreviation (call method), beside 073 CALMI (pmi 73 call_method, a kl0 row)	-
+$$call_overridden_method	4	pmi	76	CALOM	iiii	INFERENCE: cil_kl0.esp:525 `'$$call_overridden_method'(OD,Method,Args,Obj)`, the class object, the method name, the argument vector and the object, all bound by then	the abbreviation (call overridden method; 077 EXEOM); cil_kl0.esp:525	-
+overridden_method_call	4	pmi	76	CALOM	?	INFERENCE: cal_esp deb2.12/output.esp:705 prints the KL0 form `overridden_method_call(Table, Name, Obj, Arg2,...,Argn)`: the number of arguments not fixed	the abbreviation; the source name of $$call_overridden_method/4 (cil_kl0.esp:66 `method_call/n -> '$$call_method'/n`, by analogy)	-
+apply	2	pmi	65	CALAPP	ii	PRINTED TR-044 A.11 PDF p.42 apply(Definition, Arguments)	the abbreviation (call apply; 066 EXEAPP its last-call form); cil_kl0.esp:90; cal_esp deb2.12/cm.esp:635; kwic	-
+predicate_call	4	pmi	67	CALPRE	?	INFERENCE: cil_kl0.esp:495-500 "KL0 : predicate_call(Code,A1,A2,..,An)": the number of arguments not fixed	the abbreviation (call predicate; 068 EXEPRE); cal_esp deb2.12/output.esp:461	-
+raise	6	pmi	69	CALRAI	?	INFERENCE: TR-044 A.11 p.42 prints raise(Exception, Arguments), arity 2	the abbreviation (call raise; 06a EXERAI); cil_kl0.esp:216	-
+succeed	1	pmi	f4	SUCCD	i	PRINTED TR-044 A.11 PDF p.42 success(Level); FGCS'84 ANGC2-2 p.5 §3.3	the abbreviation; cil_kl0.esp:267	pimmcsp inspectors' command loops (pmi f4 x15, csp_boundary.md §2)
+bus_reset	0	-	-	-	-	PRINTED TR-044 A.12 PDF p.43 bus_reset (no arguments)	no mnemonic in the table names it (ACQUIRE: the KL0 built-in manual TM-388 ch.4 cites is not held); cil_kl0.esp:99	-

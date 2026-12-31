@@ -1962,6 +1962,20 @@ BUILTINS = {
     ('put_console', 1): ('7d', ('in',)),
     ('display_console', 1): ('7f', ('in',)),
     ('substring', 7): ('36', ('in', 'in', 'in', 'in', 'out', 'out', 'out')),
+    # census built-ins (2026-12-31): the PSI-II names of rows kl0 runs.
+    # HELD-SOURCE, cil src/cil_kl0.esp:55-69, "The followings are converted
+    # by esp compiler": `integer_to_floating_point(X,Y) ->
+    # number_to_single_floating_point(X,Y)` and `floating_point_to_integer(
+    # X,Y) -> number_to_integer(X,Y)`, so each is the instruction of the
+    # older name (blt 6c, 6d: KNOWN-PLAINTEXT rows); the held microcode's
+    # mnemonics are the new names' (16c NtoSFL, 16d NtoINT, asm/pu_sysinit.py
+    # --mnemonics).  Users: cil's kl0##builtin wrappers (cil_kl0.esp:190-193)
+    ('number_to_single_floating_point', 2): ('6c', ('in', 'out')),
+    ('number_to_integer', 2): ('6d', ('in', 'out')),
+    # set_pcb(N, I, V), blt 94 (the row set_pcb_entry, INFERENCE): the name
+    # and arity HELD-SOURCE (cil_kl0.esp:241, beside pcb/3 = blt 90 above);
+    # the opcode the mnemonic table's 194 stPCB beside 190 PCB (INFERENCE)
+    ('set_pcb', 3): ('94', ('in', 'in', 'in')),
 }
 # KNOV (IFS No.21, 2026-12-09): the cuts by level, TM-388 4.6 p.111-112
 # (PRINTED meanings): relative_cut(Level) cuts "all alternatives below the
