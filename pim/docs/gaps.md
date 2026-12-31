@@ -16,7 +16,7 @@ the source file has the detail.
 | microcode | 17 | 11 | 10 | 38 |
 | Bluespec | 5 | 0 | 0 | 5 |
 | PIMOS | 1 | 2 | 1 | 4 |
-| apps PIMOS | 62 | 0 | 0 | 62 |
+| apps PIMOS | 61 | 0 | 0 | 61 |
 | apps both | 12 | 0 | 0 | 12 |
 | apps SIMPOS | 10 | 0 | 0 | 10 |
 | apps other | 3 | 0 | 0 | 3 |
@@ -28,7 +28,7 @@ the source file has the detail.
 | reconstruction | 4 | 51 | 0 | 55 |
 | not held | 0 | 0 | 10 | 10 |
 | infrastructure | 2 | 0 | 0 | 2 |
-| **all** | **220** | **438** | **71** | **729** |
+| **all** | **219** | **438** | **71** | **728** |
 
 ## What next, in order (across tracks)
 
@@ -205,7 +205,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | REC-O3 | O3 PIMOS 1.x-3.5 code, the CAL-built `.kbn` era, and the UNIX "PIM interface software" (Bristol) | ACQUIRE | verdict not; today: 3.6. | none. | `docs/recreation_plan.md` |
 | MCORE-1 | PIMOS (held objects) on N PE threads at native speed: done through the demo (S0-S5, 2026-12-10); left: per-PE priorities, and the stale-hook rule in the Bluespec core | BUILD | ref/native (Rust, OURS): one PE runs the 21 KLIC oracle programs identical (30.8M instr/s, 20x pimm.py PyPy); N PEs deterministic, M1-M6 and S0's pins identical; OS threads 200 of 200 PASS; the demo (docs/multicore_demo.md, ref/native/demo.py) boots PIMOS to Shell>> on 1-16 threads, nq13 73712, MGTP/N unsat, table 23 of 23 PASS. Not added: priorities per PE (the LIFO queue S0's pins assume); the stale-hook rule is in pimm.py (multicore_plan.md section 7 item 7) but not in the Bluespec core's PimmGBox wake (no lockstep reaches it) | per-PE priorities checked against the M5/M6 and S0 pins; a lockstep run that reaches a parked goal's stale hook, then the rule in PimmGBox | `docs/multicore_plan.md` |
 
-### apps PIMOS (62)
+### apps PIMOS (61)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -218,7 +218,6 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | APP-C:94 | Multiple Sequence Alignment by Genetic Algorithm (No. 94) | BUILD | PARTIAL: alignga (HELD, 4 PEs): STOPS: failure: >> Cannot throw the goal to node "4"., INSTALL 2-3, gav/PIM/demo.com's goal (2... | alignga (the documented goal): STOPS: failure: >> Cannot throw the goal to node "4"., then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-R:95/DH7-16 | contract research 95/DH7-16 | BUILD | NEEDS-OTHER: read 2026-12-30: DeepForest 0.71's PIMOS half (pimos/contour.kl1, traverse.kl1, Readme 6, 8) reads its data through f... | a file module (OURS stand-in) and a nucleotide data set, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-R:95/DH7-6 | contract research 95/DH7-6 | BUILD | NEEDS-OTHER: read 2026-12-30: the PIMOS engines (pim/MGTPst.kl1, DLGst.kl1; documents/manual.tex 310-330: compile(["DLGst.kl1","fo... | mg2kl1 output for hase2.mg (a KLIC run) or an OURS port of mg2kl1, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-R:96/DH8-12 | contract research 96/DH8-12 | BUILD | PARTIAL: rlrpar (4 PEs): RUNS-DIFFERS; rlrpar_20 (20 PEs): RUNS-DIFFERS (ifs_uncovered.md); members kl1:77 c:12 | why the 20-PE parse stops at EPos 10 and never ends (ifs_uncovered.md note), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-R:96/DH8-16 | contract research 96/DH8-16 | BUILD | NEEDS-OTHER: read 2026-12-30: DeepForest 0.72 (Readme 3-6) is KLIC (src/unix, test.com); its src/pimos holds the same contour/trav... | as 95/DH7-16, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-P:sample3 | primer sample module sample3 | BUILD | RUNS-DIFFERS: primer_sample3 (HELD, 1 PE): RUNS-DIFFERS (ifs_uncovered.md) | the difference (ifs_uncovered.md note), then RUNS-MATCHES | `docs/run_everything_plan.md` |
 | APP-D:sample/bestpath | PDSS sample bestpath | BUILD | STOPS: stops: s_bestpath: compile: !ERROR! undefined module : work:: bp (referred from : work:: bestpath); B3 (`ref/pimm/ora... | cause: held (`docs/oracle_suite.md`), then RUNS-MATCHES | `docs/run_everything_plan.md` |

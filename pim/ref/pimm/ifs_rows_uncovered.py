@@ -139,6 +139,7 @@ ROWS['helic2_drs'] = dict(
     unix=dict(command='dtransrg', dir='drs/src/TRANS/', sources=['nc.c', 'vect.c', 'y_tab.c', 'lex_yyF.c']),
     typed=[WORK, 'listener', 'compile([{KL1}]).', 'main: main.', 'run cntrct.c', 'ab', '0', 'end', 'quit'],
     printed=[(ln, 'INSTALL 4') for ln in _TREE], timeout=1200,
+    app_read=5,     # DRS's own commands after `main: main.` (ifs_sweep.no_return)
     note='DRS, the reasoning system of HELIC-II, the archive\'s KLIC text ported (ref/native/helic2_port.py). '
          'INSTALL\'s `{r11,nil}` shows as `r11(nil)`: PIMOS writes a vector with an atom first as a term')
 
@@ -172,6 +173,7 @@ ROWS['helic2_cui'] = dict(
     ROWS['helic2_drs'], archive=CUI, doc='man/operation 7',
     unix=dict(ROWS['helic2_drs']['unix'], dir='cui/src/TRANS/', command='ctransrg'),
     typed=[WORK, 'listener', 'compile([{KL1}]).', 'main: main.'] + _SAID,
+    app_read=len(_SAID),    # the debate's lines, read by HELIC-II's prompts (ifs_sweep.no_return)
     printed=[(ln.replace("'show claim'", 'show claim'), 'operation 7' + (' "%s"' % ln if "'show" in ln else '')) for ln in _SHOWN],
     heap=38_000_000, timeout=2400,      # past 24M cells live in the second type table's compilation
     note='CUI, the debate system of HELIC-II, ported the same way: the debate its operation manual prints, '
@@ -234,17 +236,91 @@ ROWS['rlrpar'] = dict(
     typed=[WORK, 'listener',
            'compile(["parser_main","gram_main",' + ','.join('"gram%d"' % i for i in range(1, 36)) + ']).',
            'parser_main:lrparser(%s,OCTREE).' % _RLR_SENT], timeout=3000,
-    ours_printed=[('OCTREE =', 'the Listener shows OCTREE: the goal finished (OURS check)')],
     note='R-LRPar 1.0 PIMOS version (JAIST, May 1997), gram260 (260 rules, 35 files); the manual prints '
-         'no OCTREE. On 4 PEs the goal never ends: lrparser/2 hands out the processor numbers 2 to PEs-2 '
-         '(build_lst_num(2,PEs-1), parser_main.kl1 38-46: one on 4 PEs) and each word of input/9 takes one, '
-         'given back only when the whole sentence is read (gram_main.kl1 542-553) (DERIVED)')
+         'no OCTREE. The goal never returns (STOPS, no return), before the main pass ends: lrparser/2\'s '
+         'demand-driven balancer (distributing_process, parser_main.kl1 129-133) pairs each get(PE) with a '
+         'processor number from a pool of PEs-3 (build_lst_num(2,PEs-1), 38-46: one on 4 PEs), each number '
+         'given back only when the goal that took it ends (gram_main.kl1 542-545), and the goals that hold '
+         'one wait for results of goals it placed on numbers of their own (gram21.kl1 prp0 sh/re, 103-111: '
+         'the parent keeps its number and reads NStk1 from the child at PE1). The program\'s, not the '
+         'machine\'s (INFERENCE): numbers do come back across PEs (rlrpar_20_trace), the stop is the '
+         'balancer waiting for a number with all of them held (rlrpar_20_want), at the same point under OS '
+         'threads and the round-robin with two seeds, the random balancer, which never waits for a number, '
+         'runs the same parse to its end (rlrpar_rd, rlrpar_rd_20), and more numbers run further '
+         '(rlrpar_64, rlrpar_20_pool) (OBSERVED 2026-12-31)')
 ROWS['rlrpar_20'] = dict(
     ROWS['rlrpar'], alt_of='rlrpar', doc='doc/Manual.pimos (4) [1], [3]',
     typed=ROWS['rlrpar']['typed'][:-1] + ['parser_main:lrparser(%s,OCTREE,20).' % _RLR_SENT],
-    n=20, note='the manual\'s query [3]: 20 processors. It prints `EPos = 10`, `Length = 11` (illformed_process: '
-               'the main pass did not take the sentence whole) and then never ends; whether the model or '
-               'the program is the cause is open')
+    n=20, note='the manual\'s query [3]: 20 processors, numbers 0 to 19 (build_lst_num(0,PEs), 59-66). It '
+               'prints `EPos = 10`, `Length = 11` (illformed_process, 148-161: the main pass found no tree, '
+               'the repair begins at word 10) and never returns: the repair\'s parses (addword, delword, '
+               'subword, addcagy, delcagy at each position, 166-190) take numbers faster than they give them '
+               'back, the balancer\'s deadlock as in rlrpar (INFERENCE; 52,215 and 53,763 reductions in two runs; '
+               'the random balancer, query [5], runs to its end)')
+ROWS['rlrpar_64'] = dict(
+    ROWS['rlrpar'], alt_of='rlrpar', fidelity='HELD, OURS PEs', n=64,
+    note='the manual\'s query [2] (all processors) on 64 PEs, OURS: lrparser/2 then hands out 2 to 62 '
+         '(61 numbers). The main pass ends (`EPos = 10`, `Length = 11`, as on 20 PEs) and the repair stops '
+         'as rlrpar_20\'s, at 106,882 reductions (OBSERVED)')
+ROWS['rlrpar_20_pool'] = dict(
+    ROWS['rlrpar_20'], fidelity='MENDED', alt_of='rlrpar_20',
+    mend=[('H8-12/R-LRPar/LR_kl1/parser/parser_main.kl1',
+           b'\tbuild_lst_num(0,LastProc,Resources3),\n\tRequests  = {Requests1,Requests2},\n'
+           b'\tResources = {Resources1,Resources2,Resources3},\n'
+           b'\tdistributing_process(MergedRequests,MergedResources),',
+           b'\tbuild_lst_num(0,LastProc,R0), append(R0,R0,R1), append(R1,R1,R2), append(R2,R2,R3),\n'
+           b'\tappend(R3,R3,R4), append(R4,R4,R5), append(R5,R5,Resources3),\n'
+           b'\tRequests  = {Requests1,Requests2},\n'
+           b'\tResources = {Resources1,Resources2,Resources3},\n'
+           b'\tdistributing_process(MergedRequests,MergedResources),')],
+    note='query [3] with lrparser/3\'s pool of processor numbers given 64 times over (0..19, 64 '
+         'times: 1,280; OURS mend, parser_main.kl1 62): the same 20 PEs. It runs further than rlrpar_20 '
+         '(1,901,055 reductions, 36,925 goals waiting; 83,080 with the pool given 8 times over) and stops '
+         'the same way: the pool\'s size moves the stop, so the stop is the balancer\'s (OBSERVED 2026-12-31)')
+ROWS['rlrpar_20_trace'] = dict(
+    ROWS['rlrpar_20'], fidelity='MENDED', alt_of='rlrpar_20',
+    mend=[('H8-12/R-LRPar/LR_kl1/parser/parser_main.kl1',
+           b'distributing_process([get(R)|Requests],[S|Resources]) :-\n\ttrue |\n\tR = S,\n',
+           b'distributing_process([get(R)|Requests],[S|Resources]) :-\n\ttrue |\n\tR = S,\n'
+           b'\tshoen:raise(pimos_tag#shell,get_std(out),[putt(give(S),20,20,20),nl,flush(_)]),\n')],
+    note='query [3] with each processor number the demand-driven balancer hands out written, '
+         '`give(N)` (OURS mend, parser_main.kl1 130-133, the program\'s own write): 201 hand-outs of the '
+         '20 numbers, 142 before `EPos`, so numbers come back across PEs; under the one-thread round-robin '
+         '(IFS_DET=2, 3) 194 each, 143 before `EPos` (OBSERVED 2026-12-31)')
+ROWS['rlrpar_20_want'] = dict(
+    ROWS['rlrpar_20'], fidelity='MENDED', alt_of='rlrpar_20',
+    mend=[('H8-12/R-LRPar/LR_kl1/parser/parser_main.kl1',
+           b'distributing_process([get(R)|Requests],[S|Resources]) :-\n\ttrue |\n\tR = S,\n'
+           b'\tdistributing_process(Requests,Resources).\n',
+           b'distributing_process([get(R)|Requests],Resources) :-\n\ttrue |\n'
+           b'\tshoen:raise(pimos_tag#shell,get_std(out),[putt(want,20,20,20),nl,flush(_)]),\n'
+           b'\tdistributing_process1(R,Requests,Resources).\n'
+           b'distributing_process1(R,Requests,[S|Resources]) :-\n\ttrue |\n\tR = S,\n'
+           b'\tshoen:raise(pimos_tag#shell,get_std(out),[putt(give(S),20,20,20),nl,flush(_)]),\n'
+           b'\tdistributing_process(Requests,Resources).\n')],
+    note='query [3] with each request the demand-driven balancer takes written, `want`, and each number '
+         'it hands out, `give(N)` (OURS mend, parser_main.kl1 130-133): it ends at a `want` with no '
+         '`give` after it (217 wants, 216 gives; 195 and 194 under IFS_DET=2): the stop is the balancer '
+         'waiting for a number while all 20 are held (OBSERVED 2026-12-31)')
+ROWS['rlrpar_20_pool_trace'] = dict(
+    ROWS['rlrpar_20_pool'], alt_of='rlrpar_20',
+    mend=ROWS['rlrpar_20_pool']['mend'] + ROWS['rlrpar_20_trace']['mend'],
+    note='rlrpar_20_pool with rlrpar_20_trace\'s write (OURS mends): more than 23,513 hand-outs (the '
+         'window\'s last 200,000 characters) at 40,833,898 reductions before the stop; 3,702 and 3,700 at '
+         '5.6M under the round-robin (IFS_DET=2, 3) (OBSERVED 2026-12-31)')
+ROWS['rlrpar_rd'] = dict(
+    ROWS['rlrpar'], alt_of='rlrpar', doc='doc/Manual.pimos (4) [1], [4]',
+    typed=ROWS['rlrpar']['typed'][:-1] + ['parser_main:lrparser_rd(%s,OCTREE).' % _RLR_SENT],
+    note='the manual\'s query [4]: random dynamic load balancing (distributing_process_rd, parser_main.kl1 '
+         '135-142): the processor numbers 0 to PEs-1 handed out round and round, never waited for. It runs '
+         'to its end: OCTREE, 4,053 trees, each written (write_list), with the repair\'s scores (the window '
+         'kept, its last 200,000 characters, has lost the EPos line) (15,706,721 reductions, OBSERVED '
+         '2026-12-31); the manual prints none to compare')
+ROWS['rlrpar_rd_20'] = dict(
+    ROWS['rlrpar_rd'], doc='doc/Manual.pimos (4) [1], [5]', n=20,
+    typed=ROWS['rlrpar']['typed'][:-1] + ['parser_main:lrparser_rd(%s,OCTREE,20).' % _RLR_SENT],
+    note='the manual\'s query [5]: query [4] with 20 processors; the same 4,053 trees (16,218,386 '
+         'reductions, OBSERVED 2026-12-31)')
 
 # ---- PIMOS's own src_util KL1 utilities (2026-12-30) -------------------
 # pimos.tar.Z src_util/parallel (README 4: compile MLB.kl1; STB.kl1 and
@@ -317,12 +393,13 @@ ROWS['primer_std_io'] = _primer(
     doc='primer25.tex 874-890', note='the primer\'s `Input=[ ... ]` filled (OURS)')
 ROWS['primer_window'] = _primer(
     ['window'], ['window:create(W), W=[putl("Hit return to exit."), getl(L)].', ''],
-    doc='primer25.tex 906-933', note='the return typed (OURS)')
+    doc='primer25.tex 906-933', note='the return typed (OURS)', app_read=1)
 ROWS['primer_file'] = _primer(
     ['file'], ['file:open("sample1.kl1",r,F,S), F=[getl(L)].'], doc='primer25.tex 949-1000',
     note='a file of the run read (OURS)')
 ROWS['primer_sample6'] = _primer(
     ['std_io', 'window', 'file', 'sample6'], ['sample6:demo.', 'sample1.kl1', ''], doc='primer25.tex 1012-1058',
+    app_read=2,     # the file name and the return, read by sample6's getl (ifs_sweep.no_return)
     note='the file named sample1.kl1, the return typed (OURS)')
 ROWS['primer_sample7'] = _primer(['sample7'], ['sample7:foo.'], n=4, doc='primer25.tex 1109-1118')
 ROWS['primer_sample8'] = _primer(['sample8'], ['sample8:foo(1,2,3).'], n=4, doc='primer25.tex 1123-1133',
@@ -336,6 +413,7 @@ ROWS['primer_echo'] = _primer(
 ROWS['primer_sample10'] = _primer(
     ['file', 'sample10'], ['sample10:go("sample10.kl1").', '5.', '7.', '1.', 'exit.'],
     doc='primer25.tex 2207-2265',
+    app_read=4,     # the line numbers and exit., read at sample10's `> ` (ifs_sweep.no_return)
     printed=[('Number of Lines = 42', PR + ' 2256'), ('5 : go(Name):- true|', PR + ' 2258'),
              ('7 : std_inter(IO)@priority($,-100),', PR + ' 2260'), ('1 : :- module sample10.', PR + ' 2262')])
 ROWS['primer_timer'] = _primer(['timer'], ['timer:create(T), T=[get_count(C)].'], doc='primer25.tex 2271-2283',
@@ -365,8 +443,17 @@ PINNED = {
     'bestpath_90k': ('RUNS-NO-ORACLE', '-'),
     'pdss_bestpath': ('RUNS-NO-ORACLE', '-'),
     # the primer's samples (2026-12-30, OBSERVED on ref/native)
-    'rlrpar': ('RUNS-DIFFERS', '-'),
-    'rlrpar_20': ('RUNS-DIFFERS', '-'),
+    # a typed goal that never returns is a stop (owner, 2026-12-31): before
+    # it RUNS-DIFFERS by the OURS check `OCTREE =`, now dropped
+    'rlrpar': ('STOPS', 'no return: parser_main:lrparser('),
+    'rlrpar_20': ('STOPS', 'no return: parser_main:lrparser('),
+    'rlrpar_64': ('STOPS', 'no return: parser_main:lrparser('),
+    'rlrpar_20_pool': ('STOPS', 'no return: parser_main:lrparser('),
+    'rlrpar_20_trace': ('STOPS', 'no return: parser_main:lrparser('),
+    'rlrpar_20_want': ('STOPS', 'no return: parser_main:lrparser('),
+    'rlrpar_20_pool_trace': ('STOPS', 'no return: parser_main:lrparser('),
+    'rlrpar_rd': ('RUNS-NO-ORACLE', '-'),
+    'rlrpar_rd_20': ('RUNS-NO-ORACLE', '-'),
     'util_parallel': ('STOPS', 'compile: !ERROR![MLB.kl1@42] in pes_list_sub/ 2 : undefined predicate found : current_processor/ 2'),
     'util_parallel_mended': ('RUNS-NO-ORACLE', '-'),
     'util_plib': ('RUNS-NO-ORACLE', '-'),

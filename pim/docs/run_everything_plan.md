@@ -252,7 +252,7 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | R:96/DH8-09 | contract research 96/DH8-09 | `ifs/contract-research/96/DH8-09/` | UNIX-KLIC | NOT-TARGET | not run; README names klic,java; members kl1:13 c:6 java:21 (cr_scan.py) | none (not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported)) | n/a | unnamed |
 | R:96/DH8-10 | contract research 96/DH8-10 | `ifs/contract-research/96/DH8-10/` | UNIX-KLIC | NOT-TARGET | not run; README names klic; members kl1:1 (cr_scan.py) | none (not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported)) | n/a | unnamed |
 | R:96/DH8-11 | contract research 96/DH8-11 | `ifs/contract-research/96/DH8-11/` | UNIX-KLIC | NOT-TARGET | not run; README names klic; members kl1:24 (cr_scan.py) | none (not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported)) | n/a | unnamed |
-| R:96/DH8-12 | contract research 96/DH8-12 | `ifs/contract-research/96/DH8-12/` | PIMOS | PARTIAL | rlrpar (4 PEs): RUNS-DIFFERS; rlrpar_20 (20 PEs): RUNS-DIFFERS (ifs_uncovered.md); members kl1:77 c:12 | why the 20-PE parse stops at EPos 10 and never ends (ifs_uncovered.md note) | RUNS-NO-ORACLE |  |
+| R:96/DH8-12 | contract research 96/DH8-12 | `ifs/contract-research/96/DH8-12/` | PIMOS | DONE | rlrpar_rd (4 PEs): RUNS-NO-ORACLE (ifs_uncovered.md); as shipped rlrpar (4 PEs): STOPS: no return: the demand-driven balancer of queries [2] and [3] waits for a processor number held by goals that wait in turn (INFERENCE from parser_main.kl1 129-133, gram21.kl1 103-111 and five traced runs; the random balancer runs, more numbers run further); members kl1:77 c:12 | none (done bar met) | RUNS-NO-ORACLE |  |
 | R:96/DH8-13 | contract research 96/DH8-13 | `ifs/contract-research/96/DH8-13/` | other | NOT-TARGET | not run; README names -; members c:2 (cr_scan.py) | none (not KL1/ESP) | n/a | unnamed |
 | R:96/DH8-14 | contract research 96/DH8-14 | `ifs/contract-research/96/DH8-14/` | other | NOT-TARGET | not run; README names -; members - (cr_scan.py) | none (not KL1/ESP) | n/a | unnamed |
 | R:96/DH8-15 | contract research 96/DH8-15 | `ifs/contract-research/96/DH8-15/` | UNIX-KLIC | NOT-TARGET | not run; README names klic,java; members kl1:69 java:22 (cr_scan.py) | none (not a target (owner decision 8, 2026-12-03: only the 21 KLIC 2.002 test/ programs are ported)) | n/a | unnamed |
@@ -540,9 +540,9 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 
 | class | PIMOS | both | SIMPOS | UNIX-KLIC | other | SYSTEM | total | NEW | unnamed |
 |---|---|---|---|---|---|---|---|---|---|
-| DONE | 84 | 15 | 8 | 18 | 0 | 2 | 127 | 62 | 17 |
+| DONE | 85 | 15 | 8 | 18 | 0 | 2 | 128 | 62 | 17 |
 | IN-FLIGHT | 0 | 2 | 0 | 0 | 0 | 1 | 3 | 0 | 0 |
-| PARTIAL | 2 | 0 | 12 | 0 | 0 | 1 | 15 | 0 | 0 |
+| PARTIAL | 1 | 0 | 12 | 0 | 0 | 1 | 14 | 0 | 0 |
 | RUNS-DIFFERS | 18 | 3 | 0 | 0 | 0 | 0 | 21 | 14 | 1 |
 | STOPS | 36 | 0 | 0 | 3 | 0 | 0 | 39 | 39 | 0 |
 | BUDGET | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |

@@ -10,6 +10,9 @@ OURS, the runner; the archives' files are served as held.
     python3 -I ref/native/ifs_uncovered.py --summary OUTDIR   merge into the summary
     python3 -I ref/native/ifs_uncovered.py --markdown    write docs/ifs_uncovered.md
     python3 -I ref/native/ifs_uncovered.py --list
+    IFS_DET=SEED ... --run OUTDIR ROW   an experiment: the one-thread round-robin, its
+                                        schedule randomized by SEED (> 1), not OS threads;
+                                        never --summary such a run
 
 A row is run as ifs_sweep.run_row runs one: its files served by
 ifs_sweep.serve, its lines typed at `Shell>> ` (each line one GO, the
@@ -184,6 +187,14 @@ def run_row(name, out, n=None):
     row = dict(ROWS[name], name=name)
     n = n or row.get('n', 4)
     os.environ['PE_NATIVE_THREADS'] = '1'
+    det = int(os.environ.get('IFS_DET', '0'))
+    if det:
+        # an experiment's switch, not a row's (OURS, 2026-12-31): one thread,
+        # the round-robin, its schedule randomized by the seed when above 1
+        # (pe_native.put, as ifs_native.py --det); never --summary such a run
+        os.environ.pop('PE_NATIVE_THREADS')
+        if det > 1:
+            os.environ['PE_NATIVE_SEED'] = str(det)
     if row.get('wallclock'):    # the system timer in real seconds (src/clock.rs); the date stays the boot's
         lt = time.localtime()
         os.environ['PIMNATIVE_WALLCLOCK'] = '%.3f' % time.mktime(lt[:3] + (0, 0, 0) + lt[6:])
@@ -370,9 +381,9 @@ def oracle_misses(rows=None):
     return miss
 
 
-def pin_misses(results):
+def pin_misses(results, rows=None):
     bad = []
-    for name, row in ROWS.items():
+    for name, row in (rows or ROWS).items():
         if name not in results:
             bad.append('%s: not run' % name)
             continue
@@ -417,6 +428,18 @@ def injections(results):
     rows = copy.deepcopy(ROWS)
     rows['cmgtp_qg5_13']['printed'][0] = ('Number of Failed Branches = 15174',) + rows['cmgtp_qg5_13']['printed'][0][1:]
     one('a printed value altered in the rows', oracle_misses(rows), {'cmgtp_qg5_13'})
+    # a typed goal that never returns (ifs_sweep.no_return, 2026-12-31):
+    # the Listener's last prompt lost (sample7's `[3]`: its goal printed
+    # nothing, and its prompt [2] ends the window), and HELIC-II's own
+    # commands counted as the Listener's lines
+    r = copy.deepcopy(results)
+    w = r['primer_sample7']['window'].rstrip()
+    assert w.endswith('[3]'), w[-20:]
+    r['primer_sample7']['window'] = w[:-3]
+    one('the Listener\'s last prompt lost (primer_sample7)', pin_misses(r), {'primer_sample7'})
+    rows = copy.deepcopy(ROWS)
+    rows['helic2_drs'].pop('app_read')
+    one('app_read dropped from helic2_drs', pin_misses(results, rows), {'helic2_drs'})
     return ok, lines
 
 

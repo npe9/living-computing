@@ -438,6 +438,7 @@ def define_rows(row0, archive):
         doc='README:120-176',
         serve=[(r'^system\.sav$', None), (r'^(DIS|MMI|TOTAL)/', '/')],
         typed=[WORK, 'listener', 'load("system.sav").', 'main:go.', '0.', '10.'],
+        app_read=2,     # `0.` and `10.` answer mmi's own `"> "` prompt (ifs_sweep.no_return)
         note='the held system.sav loaded (README:120-121 puts it in the current directory), '
              'then main:go, demand generation (0.), quit (10.) (README:159-176)',
         # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 1G under PyPy,
