@@ -145,9 +145,11 @@ sum check) and the atom table (`ipl_loader:decode_atom/3`), both real
 IPL code that can replace the stand-ins. Left waiting: the file name
 on the console (C1).
 
-The built-in merger is in (`lockstep_pool.py`), as a waiting goal and
-not as the machine's merger cell, because every request to the IPL's
-keyed pool goes through one. The pool copies its table at every
+The built-in merger is in (`lockstep_pool.py`), because every request
+to the IPL's keyed pool goes through one. (Written when it was a waiting
+goal and not the machine's merger cell; since 2026-12-01 it is the
+firmware's merger, owner decision "Replace", `pimm_semantics.md` row
+`merge`.) The pool copies its table at every
 request (`set_vector_element` without MRB): `decode_atom/3`'s table
 is 1024 cells, `atom_table/1`'s 16384, so the IPL's own atom table
 could not run until `set_vector_element` updated in place under the

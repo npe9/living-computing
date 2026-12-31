@@ -740,8 +740,8 @@
   {
    "name": "espc_meta_unmapped",
    "file": "psi/espc.py",
-   "old": "MODIFIED_BASE = {'keypad': 0x8200, 'meta': 0x8300, 'control_meta': 0x8400}",
-   "new": "MODIFIED_BASE = {'keypad': 0x8200, 'control_meta': 0x8400}",
+   "old": "MODIFIED_FAMILIES = ('keypad', 'meta', 'control_meta')",
+   "new": "MODIFIED_FAMILIES = ('keypad', 'control_meta')",
    "expect": [
     "setUpClass",
     "test_backward",

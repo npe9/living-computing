@@ -74,11 +74,14 @@ as_resource					NAMED	TM-065	13	11	prose	tm0065.classes.tsv
 as_resource	-	-	-	-	NAMED	TR-524	37	36	Named only in a nature list in Appendix A	tr0524.classes.tsv
 as_scroll					PROSE	TM-125	8-13	7-12	mixin 2): the class for supplying the function to scroll the window.	tm0125.classes.tsv
 as_select					PROSE	TM-125	8-13	7-12	mixin 4): the class for supplying the function for selecting the item by mouse.	tm0125.classes.tsv
-as_standard_io_window	-	-	-	-	NAMED	TM-364	-	-	appears in a nature list in TM-364 (OCR grep only)	ESP-manuals.classes.tsv
+as_standard_input	v2_as_esp_parser	-	-	-	PRINTED-INTERFACE	TM-364	38	37	standard input; the parents come from the page's tree (a diagram; only standard_io_window's class block is a list) (TM-364 p.38 (folio 37) 「クラス standard_io_window の継承クラス」, read on the page image 2026-12-30)	ESP-manuals.classes.tsv
+as_standard_io_window	as_standard_input, as_standard_output	-	-	-	PRINTED-INTERFACE	TM-364	38	37	under it also an unnamed mixin, "e.g. adding the del key's function"; the parents come from the page's tree (a diagram; only standard_io_window's class block is a list) (TM-364 p.38 (folio 37) 「クラス standard_io_window の継承クラス」, read on the page image 2026-12-30)	ESP-manuals.classes.tsv
+as_standard_output	with_formatted_output, v2_as_esp_unparser	-	-	-	PRINTED-INTERFACE	TM-364	38	37	standard output; the parents come from the page's tree (a diagram; only standard_io_window's class block is a list) (TM-364 p.38 (folio 37) 「クラス standard_io_window の継承クラス」, read on the page image 2026-12-30)	ESP-manuals.classes.tsv
 as_string_output					PROSE	TM-125	8-13	7-12	mixin 2): the class for supplying the function to output a string.	tm0125.classes.tsv
 as_submenu					PROSE	TM-125	8-13	7-12	mixin 4): the class for supplying the function as a sub menu. In the multi_column menu, each column is	tm0125.classes.tsv
 as_superior	as_relation (prose: as_relation is inherited by as_superior)				PROSE	TM-125	8-13	7-12	mixin 4.2 1): the class for supplying the function as superior window. If the user want to use the sub	tm0125.classes.tsv
 as_superior		inferiors			PROSE	TR-046	13		window hierarchy mixin; slot inferiors lists inferior window pointers.	TR-046.classes.tsv
+as_temporary_window	with_mouse_sense, as_popup_window	-	-	-	PRINTED-INTERFACE	TM-364	38	37	temporary window; the parents come from the page's tree (a diagram; only standard_io_window's class block is a list) (TM-364 p.38 (folio 37) 「クラス standard_io_window の継承クラス」, read on the page image 2026-12-30)	ESP-manuals.classes.tsv
 as_temporary_window					PROSE	TM-125	8-13	7-12	mixin 4.2 1): the class for supplying the function as temporary window.	tm0125.classes.tsv
 as«?»choice					PROSE	TM-125	8-13	7-12	mixin 4): the class for supplying the basic function as a choice window.  This class manages the choice	tm0125.classes.tsv
 as«?»single_select					PROSE	TM-125	8-13	7-12	mixin 4): the class for supplying the function of single select.	tm0125.classes.tsv
@@ -87,7 +90,9 @@ b					PROSE	TM-065	7	5	EXAMPLE (inheritance/has_a explanation)	tm0065.classes.ts
 bag					PROSE	TR-056	10	8	"Other pools will be also defined" -- planned.	TR-056.classes.tsv
 bare-window	with-display, as-inside, *	instance: width, height	:create/2	:refresh/0; :initialize/1	PRINTED-SOURCE	TM-061	8	7	':ge«?»-size' (t degraded)	tm0061.classes.tsv
 bare_window	with_display, as_inside, *	instance: width, height	:create/2 (calls :new,:initialize,:start)	:refresh/0; :initialize/1 (arg size(W,H))	PRINTED-SOURCE	TM-065	15	13	'*' = own position in nature list (TM-061 p4 prose: 自クラスの位置も指定できる); :get_size/:clear_rectangle/:start not defined here	tm0065.classes.tsv
+bare_window	with_default_mouse, as_inside, graphic_primitive, with_display	-	-	-	PRINTED-INTERFACE	TM-364	38	37	with_display: the interface to the bitmap handler; the parents come from the page's tree (a diagram; only standard_io_window's class block is a list) (TM-364 p.38 (folio 37) 「クラス standard_io_window の継承クラス」, read on the page image 2026-12-30)	ESP-manuals.classes.tsv
 bare_window					PROSE	TM-125	8-13	7-12	mixin 4.2 1): the class for supplying the basic function of the window.  For example, making the object,	tm0125.classes.tsv
+basic_window	external, bare_window	-	-	-	PRINTED-INTERFACE	TM-364	38	37	"every user window inherits it"; the parents come from the page's tree (a diagram; only standard_io_window's class block is a list) (TM-364 p.38 (folio 37) 「クラス standard_io_window の継承クラス」, read on the page image 2026-12-30)	ESP-manuals.classes.tsv
 basic_window					PROSE	TM-125	8-13	7-12	mixin 4.2 1): the class supplying the function as a window. Every window must inherit this class.	tm0125.classes.tsv
 basic_window	-	-	-	-	NAMED	TR-044	19	15	example class object "#basic_window" in ESP Reference Manual syntax section	ESP-manuals.classes.tsv
 binary file	(file)	-	-	-	PROSE	TR-055	16	13	no internal structure; text or program code	TR-055.classes.tsv
@@ -203,6 +208,7 @@ index buffer	buffer			:record_key/1; :set_record_key/1	PRINTED-INTERFACE	TR-059	
 index file	table file				PROSE	TR-059	18-20	16-18	record = links|key|data; duplicate keys; hashed, no key ordering.	TR-059.classes.tsv
 index file marker	file marker	current key; record position		:key/1; :set_key/1	PRINTED-INTERFACE	TR-059	19	17	descriptions printed swapped (":key" under "To set a key").	TR-059.classes.tsv
 inferior-window	-	-	-	-	NAMED	TM-143	6	-	"basic window class (always needed)"; printed with hyphens; real identifier presumably uses underscores (INFERENCE)	TM-143.classes.tsv
+inferior_window	as_inferior, basic_window	-	-	-	PRINTED-INTERFACE	TM-364	38	37	basic window; the parents come from the page's tree (a diagram; only standard_io_window's class block is a list) (TM-364 p.38 (folio 37) 「クラス standard_io_window の継承クラス」, read on the page image 2026-12-30)	ESP-manuals.classes.tsv
 instance file	(table file)	-	-	-	PROSE	TR-055	17	14	"a table file to store objects"; each class knows how to store/restore its instances; VTOC built as an instance file for file objects	TR-055.classes.tsv
 instance file					PROSE	TR-056	27-28	25-26	table (fixed-length record) file.	TR-056.classes.tsv
 instance file	table file (table instance file)				PROSE	TR-059	20-21	18-19	one per permanent class; fixed-length instance records; heap instance file avoided.	TR-059.classes.tsv
@@ -212,6 +218,7 @@ interrupt_process	process				PROSE	TR-056	20-21	18-19	dispatched by hardware at 
 io_port	port				NAMED	TR-059	29	27	"a special type of port".	TR-059.classes.tsv
 keyboard					NAMED	TM-061	5	4		tm0061.classes.tsv
 keyboard					NAMED	TM-065	10	8	physical I/O device class	tm0065.classes.tsv
+labeled_sash	with_margin, with_label, with_border	-	-	-	PRINTED-INTERFACE	TM-364	38	37	the window frame; the parents come from the page's tree (a diagram; only standard_io_window's class block is a list) (TM-364 p.38 (folio 37) 「クラス standard_io_window の継承クラス」, read on the page image 2026-12-30)	ESP-manuals.classes.tsv
 labeled_sash					PROSE	TM-125	8-13	7-12	mixin 4.2 1): the class for making a window which has border, margins and label.	tm0125.classes.tsv
 labeled_superior_window					PROSE	TM-125	8-13	7-12	stand-alone: the class for making the superior window with label.	tm0125.classes.tsv
 library	-	-	:get_class_object/2	-	PRINTED-INTERFACE	TR-283	18	16	Table 4 'class library'; p5: library subsystem manages all class objects; packages; class complete name = package name + class name	tr0283.classes.tsv
@@ -338,6 +345,7 @@ source/sink port	(port)	-	-	-	PROSE	TM-009	8	Page 7	hole to the outer world; pse
 sparse array	index (implemented as)				PROSE	TR-056	9	7	class name not quoted.	TR-056.classes.tsv
 standard-io-window	10 directly inherited classes; 40 classes in total after inheritance	121 slots incl. 1 class slot	14 class methods	527 methods in total incl. the 14 class methods	PROSE	TM-181	3	-2-	counts only; hyphenated as printed (screenshot shows #standard_... with underscore)	TM-181.classes.tsv
 standard_io_window	-	-	:create/2	:activate/0	PRINTED-INTERFACE	TM-364	74	73	:create(#standard_io_window,{size(300,500)},Window), :activate(Window) (OCR, Japanese manual; not eyed)	ESP-manuals.classes.tsv
+standard_io_window	as_standard_io_window, labeled_sash, as_scroll, as_output, as_graphics, as_markers, reshape_notifier, as_input, as_mouse_input, inferior_window	-	-	-	PRINTED-INTERFACE	TM-364	38	37	the class definition printed in full (`class standard_io_window has nature ...; end.`) (TM-364 p.38 (folio 37) 「クラス standard_io_window の継承クラス」, read on the page image 2026-12-30)	ESP-manuals.classes.tsv
 standard_io_window	-	-	:create/2 ({size(..),position(..)} attribute list, Window)	:activate/0	PRINTED-INTERFACE	TM-388	17	-	usage in ESP Guide example "class my_window has nature standard_io_window" (OCR, not eyed)	ESP-manuals.classes.tsv
 standard_output_file	-	-	:create/2 (File, path string)	:close_output/0	PRINTED-INTERFACE	TM-364	74	73	:create(#standard_output_file, File, "btree.txt"), :close_output(File) (OCR)	ESP-manuals.classes.tsv
 status_line					PROSE	TM-125	8-13	7-12	internal: the class for managing the status line. The status line is located at the bottom of the display	tm0125.classes.tsv
@@ -373,6 +381,7 @@ temporary_menu					PROSE	TM-125	8-13	7-12	stand-alone: the class for making the 
 temporary_multi_column_menu					PROSE	TM-125	8-13	7-12	stand-alone: the class for making the single select multi column temporary menu.	tm0125.classes.tsv
 temporary_multiple_select_menu					PROSE	TM-125	8-13	7-12	stand-alone: the class for making the temporary multi select single column menu.	tm0125.classes.tsv
 temporary_multiple_select_multi_column_menu					PROSE	TM-125	8-13	7-12	stand-alone: the class for making the temporary multi select multi column menu.	tm0125.classes.tsv
+temporary_window	as_temporary_window, basic_window	-	-	-	PRINTED-INTERFACE	TM-364	38	37	inherited instead of inferior_window for a temporary window; the parents come from the page's tree (a diagram; only standard_io_window's class block is a list) (TM-364 p.38 (folio 37) 「クラス standard_io_window の継承クラス」, read on the page image 2026-12-30)	ESP-manuals.classes.tsv
 test	remote_object (nature)	-	:do/1 (Class, Node) [head printed with no body]; :make/2 (Class, Instance, Node) -> :g_call(Class, make, {Instance}, Node); local :l_call/2 for do and make (make -> :new(Class, Instance))	:do/0 -> :g_call(Instance, do, {}); local :l_call/2 (do)	PRINTED-SOURCE	TR-283	19	17	EXAMPLE: Appendix 1 'Definition of Primitive Methods (in ESP)', benchmark for Table 2; the only complete ROAM user class printed	tr0283.classes.tsv
 test	remote_object (by TR-283 Appendix 1)	-	:do/1 (#test, Node), :make/2 (#test, Instance, Node)	:do/0	PRINTED-INTERFACE	TR-524	36	35	EXAMPLE (benchmark class, Table 3 'ROAM' rows); body printed in TR-283 p19	tr0524.classes.tsv
 translation_table	default_translation_table				PROSE	TR-046	14		"the user translation table inherits this class" (default_translation_table); stored in a slot of e_window; executed by the window manager (p16).	TR-046.classes.tsv
@@ -384,6 +393,8 @@ user		directory of experts (expert directory)			PROSE	TR-061	8		"a class of obje
 user					NAMED	TR-056	26	24	"class 'user' and class 'group' must be defined".	TR-056.classes.tsv
 user management	-	-	-	-	NAMED	TM-229	4	-3-	supervisor: management of logged-in users; class name unknown	TM-229.classes.tsv
 user_window					PROSE	TM-125	8-13	7-12	mixin 4.2 1): the class for making the standard window which can be used by the user.	tm0125.classes.tsv
+v2_as_esp_parser	-	-	-	-	NAMED	TM-364	38	37	the parser (under as_standard_input) (TM-364 p.38 (folio 37) 「クラス standard_io_window の継承クラス」, read on the page image 2026-12-30)	ESP-manuals.classes.tsv
+v2_as_esp_unparser	-	-	-	-	NAMED	TM-364	38	37	the unparser (under as_standard_output) (TM-364 p.38 (folio 37) 「クラス standard_io_window の継承クラス」, read on the page image 2026-12-30)	ESP-manuals.classes.tsv
 volume				:mount/1; :dismount/0; :allocate/1; :deallocate/1; :link/1	PRINTED-INTERFACE	TR-059	6-7;27	4-5;25	volume descriptor (id, VTOC, root directory file, free page pool) in fixed area; only the file manager uses volume access; a volume is a device port to a handler channel (p30-31).	TR-059.classes.tsv
 waiting_frame					PROSE	TM-100	10,14	8,12	inherited by process "to put the process into the waiting queue of a stream".	tm0100.classes.tsv
 waiting_queue				:hook/1, :unhook/1, :empty/0 (called)	PROSE	TM-100	14	12	"constructed on a doubly-linked list"; entries must be instances of waiting_frame.	tm0100.classes.tsv
@@ -429,6 +440,7 @@ with_capability	-	-	-	-	NAMED	TR-524	37	36	Named only in a nature list in Append
 with_default_mouse					PROSE	TM-125	8-13	7-12	mixin 3): the class for supplying the basic function  about mouse control, to detect the mouse  movement	tm0125.classes.tsv
 with_display					NAMED	TM-065	15	13	nature of bare_window only	tm0065.classes.tsv
 with_file_capability	-	-	-	-	NAMED	TR-524	37	36	Named only in a nature list in Appendix A	tr0524.classes.tsv
+with_formatted_output	-	-	-	:putf/3	PRINTED-INTERFACE	TM-364	38	37	formatted output; the method :putf/3 named beside it (TM-364 p.38 (folio 37) 「クラス standard_io_window の継承クラス」, read on the page image 2026-12-30)	ESP-manuals.classes.tsv
 with_goal_demon					NAMED	TR-061	12		Fig.1 only (superclass of e_program).	TR-061.classes.tsv
 with_internal_communication	-	-	-	-	NAMED	TR-524	37	36	Named only in a nature list in Appendix A	tr0524.classes.tsv
 with_label	as_inside, *, as_label			:draw_label/0 (...); :clear_label/0 (...); :refresh_label/0; after :refresh/0	PRINTED-SOURCE	TM-065	15	13		tm0065.classes.tsv

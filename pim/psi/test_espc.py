@@ -2144,6 +2144,75 @@ class Behaviour(unittest.TestCase):
                                                   'refused compiled only': 1})
 
 
+class KeyCodes(unittest.TestCase):
+    """The key constant macros against TM-388 (ESP Guide, 1987) App. E
+    "KEYBOARD CODE ENTRY TABLE", PDF pp.160-162 (folios 148-150), the
+    values as printed (hex), read on the page images 2026-12-30 (owner
+    decision 2026-12-30: adopt the table whole).  Through compiled ESP, so
+    the macro expansion is what is checked.
+
+    Injections, OBSERVED 2026-12-30 (tools/injections/keys.json,
+    tools/inject_run.py; each caught, nothing else failed; the first four
+    also fail test_euod.py HeldKeyTable test_jacmcm):
+      keys_enter_ours    key#enter back to 16#8007        -> test_named_keys
+      keys_pf_base_ours  PF_BASE back to 16#8100          -> test_pf_keys
+      keys_meta_add      meta# as 16#8300 + the code      -> test_modified
+      keys_ctlmeta_bit   control_meta# without the 80 bit -> test_modified
+      keys_space_refused meta#" " refused (0x20 < o)      -> test_modified
+      se_meta_range_ours standard_editor's meta range back to 16#8300..
+                         -> test_pmacs.py test_execute_command_forms
+    (keys_pf_base_ours plants 0x08100, a length unlike keys_enter_ours's:
+    with the same size in the same second a stale espc .pyc reported
+    test_named_keys for it once.)
+    """
+    SRC = """class t has
+:named(C, L) :- L = [key#bell, key#bs, key#tab, key#lf, key#cr, key#esc, key#del, key#help,
+                     key#abort, key#up, key#down, key#left, key#right, key#enter];
+:pf(C, L) :- L = [pf#0, pf#8, pf#9, pf#10, pf#15, pf#18];
+:modified(C, L) :- L = [meta#"a", meta#"A", meta#"0", meta#"<", meta#"~", meta#del, meta#bs, meta#" ",
+                        control#"a", control#"@", control#"_",
+                        control_meta#"a", control_meta#"Z", control_meta#"[",
+                        keypad#"0", keypad#"9", keypad#",", keypad#"-", keypad#"."];
+:mouse(C, L) :- L = [mouse#l, mouse#rr];
+end."""
+
+    @classmethod
+    def setUpClass(cls):
+        ts, failed = espc.compile_text(cls.SRC, 'user')
+        assert failed == {}, failed
+        cls.m = K.Machine(espc.library(ts))
+
+    def got(self, sel):
+        return repr(K.call_class_method(self.m, 'user##t', sel, [K.Var()]))
+
+    def test_named_keys(self):
+        # p.162: bell 7, bs 8, tab 9, lf A, cr D, esc 1B, del 7F, help 88,
+        # abort 89, up 8F, down 90, left 91, right 92, enter FF
+        want = [0x07, 0x08, 0x09, 0x0A, 0x0D, 0x1B, 0x7F, 0x88, 0x89, 0x8F, 0x90, 0x91, 0x92, 0xFF]
+        self.assertEqual(self.got('named'), repr([[want]]).replace(' ', ''))
+
+    def test_pf_keys(self):
+        # p.162: pf#N = 80 + N; so pf#8 = help, pf#9 = abort, pf#15 = up,
+        # pf#18 = right (the table's aliases)
+        self.assertEqual(self.got('pf'), repr([[[0x80, 0x88, 0x89, 0x8A, 0x8F, 0x92]]]).replace(' ', ''))
+
+    def test_modified(self):
+        # pp.160-162: meta = ASCII | 80 (a E1, A C1, 0 B0, < BC, ~ FE; the
+        # named keys' meta column: del FF, bs 88); control = ASCII & 1F
+        # (a 1, @ 0, _ 1F); control-meta = control | 80 (a 81, Z 9A, [ 9B);
+        # keypad "0" B0, "9" B9, "," AC, "-" AD, "." AE
+        # meta#" " (EUODHILOS def.esp:1390; the space not printed) A0 by
+        # the same rule, INFERENCE
+        want = [0xE1, 0xC1, 0xB0, 0xBC, 0xFE, 0xFF, 0x88, 0xA0, 0x01, 0x00, 0x1F, 0x81, 0x9A, 0x9B,
+                0xB0, 0xB9, 0xAC, 0xAD, 0xAE]
+        self.assertEqual(self.got('modified'), repr([[want]]).replace(' ', ''))
+
+    def test_mouse(self):
+        # p.162: mouse#l -> 'mouse#l' (an atom), as the held .ptf symbols
+        self.assertIn('mouse#l', self.got('mouse'))
+        self.assertIn('mouse#rr', self.got('mouse'))
+
+
 class MacroBank(unittest.TestCase):
     """`with_macro` (TM-388 §3.7.3 pp.72-75): a bank's plain clause-level
     rules expand head arguments and body terms top-down; a bank inherits
@@ -9643,7 +9712,7 @@ end."""),
         self.assertEqual(rows[:len(want)], [ln[:99] for ln in want])
         self.assertEqual(rows[45], self.M10_MODE % 1)
         self.assertEqual(rows[46], 'Read: >sys>user>pmpsi>boot.init.1')
-        m, fr, stop = self.pmacs_run('exshow', seq + [k(0x8006)])
+        m, fr, stop = self.pmacs_run('exshow', seq + [k(0x88)])
         self.assertEqual(self.m10_rows(m, fr)[0][46], 'Undefined key')
         self.assertEqual(self.m10_buffer_text(m), '\n'.join(want))
         m, fr, stop = self.pmacs_run('exshow', [k(self.C_X)] + ks('q'))
@@ -9796,7 +9865,7 @@ end."""),
         rows, _rev = self.m10_rows(m, fr)
         self.assertEqual(rows[0], ('ab' + t1)[:44])
         self.assertEqual(rows[13][:36], 'PMACS(fundamental)[44,13] *-1* cal >')   # 13 text rows (P2)
-        m, fr, stop = self.pmacs_run('cal', self.m10_keys('ab') + [k(0x8100 + 11)])
+        m, fr, stop = self.pmacs_run('cal', self.m10_keys('ab') + [k(0x80 + 11)])
         self.assertEqual(stop.detail, 'send simpos##cal_op_menu:create/2 (class class not loaded)')
         m, fr, stop = self.pmacs_run('cal', self.m10_keys('ab') + [k(self.C_X), k(self.C_Z)])
         self.assertIsNone(self.m10_window(m))
@@ -10005,7 +10074,7 @@ end."""),
         for n, point, mark, echo in ((1, 0, 8, 'illegal syntax'), (2, 8, 16, 'illegal syntax'),
                                      (3, 16, 19, 'illegal syntax'), (4, 17, 16, 'Mark set')):
             with self.subTest(n=n):
-                m, fr, stop = self.pmacs_run('syntax', [k(0x8100 + n)])
+                m, fr, stop = self.pmacs_run('syntax', [k(0x80 + n)])
                 self.assertEqual(stop.cause, 'would suspend')
                 self.assertEqual(self.pm_state(m), ('\n'.join(self.PM_TEXT), point, mark))
                 self.assertEqual(self.pm_echo(m, fr), echo)

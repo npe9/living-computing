@@ -384,7 +384,7 @@ rules the letters are constants: a metasymbol is a nonterminal named
   (drawn as the whole rectangle inverted, OURS).
 - `espc.py`:
   - `keypad#"c"`, `meta#"c"` and `control_meta#"c"` are constants
-    (0x8200, 0x8300, 0x8400 + the code; the values are OURS);
+    (0x8200, 0x8300, 0x8400 + the code; the values were OURS until 2026-12-30, now PRINTED, TM-388 App. E: keypad and meta ASCII | 0x80, control_meta (ASCII & 0x1F) | 0x80);
   - a newline inside a string literal is code 10 (INFERENCE).
 - `asm/simpos_census/esplex.py`: `(|)` is an atom, as `(,)` is.
 - `esp_reader.py`: CLASS_HEAD takes a quoted class name.

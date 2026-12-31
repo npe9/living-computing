@@ -51,7 +51,7 @@ import test_pmacs as T  # noqa: E402
 import test_pmacs_kanji as KJ  # noqa: E402
 from test_pmacs_kanji import jis, CONV, PF10, RET  # noqa: E402
 
-PF0, PF1, PF2, PF3, PF4, PF5, PF6, PF7 = range(0x8100, 0x8108)
+PF0, PF1, PF2, PF3, PF4, PF5, PF6, PF7 = range(0x80, 0x88)
 SCREENS = KJ.SCREENS
 
 

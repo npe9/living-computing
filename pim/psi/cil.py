@@ -166,18 +166,19 @@ REWRITES = {
          '    Operator_pool!operators := [];',
          'the operator pool emptied, the stand-in\'s way'),
     ],
-    # the position parser's white-character skip (ds_fep.esp check_token/2,
-    # :1865-1868, `Code < key#enter` "white character skipping") holds only
-    # if key#enter is below every printable code.  espc's key#enter is OURS
-    # (16#8007, espc.KEY_CODES: "only their distinctness matters"), above
-    # every JIS code, so every character would be skipped and no clause
-    # found.  OURS: the bound written as 32, below the printable codes (the
-    # value of key#enter is not printed; CIL's two uses, here and es_trc.esp
-    # pmacs_command/1, are evidence that it is a small code; reported as an
-    # open item, espc's table not changed for one app)
-    SRC_DIR + 'ds_fep.esp': [
-        ('    Code < key#enter, !,', '    Code < 32, !,', 'key#enter below the printable codes'),
-    ],
+    # (ds_fep.esp check_token/2, :1864-1867, `Code < key#enter` "white
+    # character skipping": until 2026-12-30 rewritten here to `Code < 32`,
+    # OURS, because espc's key#enter was then 16#8007, above every JIS
+    # code.  Since 2026-12-30 key#enter is PRINTED, FF (TM-388 App. E
+    # p.162), so the held text is compiled as it is: every control (00-1F)
+    # and meta (80-FE) code is below FF and every character's JIS code
+    # (16#2121..) above, which is the comment's reading and es_trc.esp
+    # pmacs_command/1's ("allows control_code and meta_code").  NOT RUN:
+    # ds_fep's lex/7 needs move_to_nonblank/1 and see/2 on a text buffer,
+    # which no stand-in has, so test_cil passes without the rewrite and
+    # also with the old 16#8007 bound planted here (both observed
+    # 2026-12-30, docs/deep_sweep_phase2_followup_2026-12-30.md).  es_trc's pmacs_command/1 changes meaning with the
+    # value: at 16#8007 every JIS character passed it, at FF none does.)
 }
 def compiled_text(member):
     """the held file's text as compiled here (REWRITES applied)"""

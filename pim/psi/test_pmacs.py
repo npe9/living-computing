@@ -67,7 +67,7 @@ end.""".replace('@LINES@', ',\n'.join(
 ESC, C_AT, C_A, C_E, C_F, C_G, C_N, C_Q, C_R, C_S, C_U, C_V, C_X, C_Y, C_B, C_L, C_Z = (
     27, 0, 1, 5, 6, 7, 14, 17, 18, 19, 21, 22, 24, 25, 2, 12, 26)
 RET, DEL = 13, 127
-PF1, PF2 = 0x8101, 0x8102
+PF1, PF2 = 0x81, 0x82
 
 
 def load_tests(loader, tests, pattern):
@@ -320,12 +320,12 @@ class PmacsFeatures(test_espc.Window):
         # key list, a meta code (cil es_trc.esp:765-775)
         m, fr = self.feat()
         E, B = self.editor(m), self.buffer(m)
-        self.assertTrue(self.send(m, E, 'execute_command', 0x8300 + ord('>')))
+        self.assertTrue(self.send(m, E, 'execute_command', 0x80 | ord('>')))
         self.assertEqual(K.deref(m.get_slot(B, 'point')), len(self.TEXT))
         self.assertTrue(self.send(m, E, 'execute_command', self.jstr('goto_beginning')))
         self.assertEqual(K.deref(m.get_slot(B, 'point')), 0)
         # meta-f, which only the escape table binds (ESC f): past `foo`
-        self.assertTrue(self.send(m, E, 'execute_command', 0x8300 + ord('f')))
+        self.assertTrue(self.send(m, E, 'execute_command', 0x80 | ord('f')))
         self.assertEqual(K.deref(m.get_slot(B, 'point')), 3)
         self.assertTrue(self.send(m, E, 'execute_command', self.jstr('goto_beginning')))
         I = m.get_slot(self.m10_window(m), 'interpreter')

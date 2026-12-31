@@ -120,6 +120,22 @@
 %     makes the pane again there (cells that fit, title, the transcript's
 %     lines), unless a MOVE has already moved the pane there.
 
+% THE PRINTED NATURE LIST (2026-12-30): TM-364 (ESP入門, 1987) PDF p.38
+% (folio 37), 「クラス standard_io_window の継承クラス」, read on the page
+% image: `class standard_io_window has nature as_standard_io_window,
+% labeled_sash, as_scroll, as_output, as_graphics, as_markers,
+% reshape_notifier, as_input, as_mouse_input, inferior_window; end.`  The
+% page's tree: as_standard_io_window <- (a del-key mixin, unnamed),
+% as_standard_input (<- v2_as_esp_parser), as_standard_output (<-
+% with_formatted_output :putf/3, v2_as_esp_unparser); labeled_sash <-
+% with_margin, with_label, with_border; inferior_window <- as_inferior,
+% basic_window (<- external, bare_window <- with_default_mouse, as_inside,
+% graphic_primitive, with_display).  THIS STAND-IN DOES NOT USE THAT LIST:
+% it predates the mixin stand-ins and carries its own bodies (OURS), and
+% every application's window runs on it, so building it from the mixins
+% instead is a change of its own (listed in docs/deep_sweep_phase2_
+% followup_2026-12-30.md), not a relabel.
+
 class standard_io_window has
 
 % :create(#standard_io_window, Options, W) -- INTERPOLATED (body OURS):

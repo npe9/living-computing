@@ -19,9 +19,21 @@
 % (MEASURED; solid black 89) and one in four would be too dense; and that flags 2 and 3, which no held use sets, look as 1 does.  Marker (21-22) and half size
 % (23) are NOT DRAWN: no source shows them.
 
+% THE NATURE as_graphics IS OURS, an implementation device only (what
+% update/3 draws with).  PRINTED against it as a class relation: WINCS
+% (IPSJ 115459, 1988, PDF p.2 (folio 907) Fig. 3, read on the page image
+% 2026-12-30) gives `window_class(with_cwi, output, sequence(precede,
+% [input]), prohibition([output, as_markers]), joint([]))`: with_cwi, the
+% "optimal screen display class", is itself of the output metaclass, put
+% before the input classes, and (the form being window_class(Class, Meta,
+% Order, prohibition([Class, ExceptionClass]..), joint(..))) excludes the
+% other output classes except as_markers (INTERPRETATION).  KWIC's held
+% window (its one user) names no as_output or as_graphics either.  So the
+% as_graphics methods a with_cwi window inherits here are OURS; the nature
+% is kept because update/3 draws through them (no behaviour change).
 class with_cwi has
 
-nature as_graphics;             % OURS: what update/3 draws with
+nature as_graphics;             % OURS: what update/3 draws with (see above)
 
 instance
 
