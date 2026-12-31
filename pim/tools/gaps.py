@@ -364,7 +364,11 @@ def census_rows():
                       if n and n not in names]
             longer = [(n, SUBSTRING_ONLY[(bare, n)]) for n in names if (bare, n) in SUBSTRING_ONLY]
             names = [n for n in names if (bare, n) not in SUBSTRING_ONLY]
-            doc = ('no held report documents it; named only in %s' % ', '.join(names[:5]) + (
+            prose = [r for r in printed.get(bare, []) if r['tier'] == 'NAMED'
+                     and r.get('notes', '').startswith('DESCRIBED')]
+            doc = ('described in prose, no method printed: %s PDF p%s; also named in %s' % (
+                prose[0]['report'], prose[0]['pdf_page'], ', '.join(names[:5]))) if prose else \
+                ('no held report documents it; named only in %s' % ', '.join(names[:5]) + (
                 ' (+%d)' % (len(names) - 5) if len(names) > 5 else '')) if names else \
                 'no held report names it'
             if longer:
@@ -423,6 +427,9 @@ def census_rows():
 # success-throw (p at level 4, q 5, s 6: after s's succeed(4), p's next
 # goal r runs).
 PRINTED_BUILTINS = {
+    # TM-354 (docs/deep_sweep_followup_2026-12-29.md C6): a held report calls
+    # it a built-in (組込述語) though neither text above names it
+    'absolute_cut/1': 'TM-354 PDF p1 (PSI-II, 1987: absolute-cut(Level), a built-in)',
     'cut_and_fail/0': 'TR-044 (1984) PDF p.42 §A.11 (PRINTED)',
     'succeed/1': 'TR-044 p.42 §A.11 success(Level), FGCS\'84 ANGC2-2 p.5 §3.3 (PRINTED)',
 }

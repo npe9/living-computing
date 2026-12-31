@@ -79,7 +79,7 @@ module mkFitCu(PimCU);
     action
       let x = q.first; q.deq;
       if (x.op == MRead) r.enq(m.sub(truncate(x.a)));
-      else begin
+      else if (x.op == MWrite || x.op == MWriteStack) begin   // a misc command (clear_D_Cache): no cache here
         m.upd(truncate(x.a), x.d);
         mI.upd(truncate(x.a), x.d);                       // HARVARD
       end

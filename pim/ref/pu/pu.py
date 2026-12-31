@@ -149,6 +149,9 @@ CCF_NAMES = {0x04: 'wait', 0x05: 'undo', 0x06: 'reset_TRB', 0x07: 'read_TRB_top 
 # (F5's CU) sees the command.  The rival (mekbn's strobe reading, a read /
 # write of [MAR2++] each step) is excluded by the printed command, not by
 # a run: only 'off_nm_misc' (the held words stop at 1edc) is caught.
+# F5 clear_D_Cache (2026-12-29): the F5 CU models it (bsv/PimKl1Cu.bsv
+# QExecMiscW; the Bluespec PU sends 1edc's MDR1 and 1edd / 1ede's MAR2 to
+# the CU at these words; ref/pu/readme/f5_cu.md "clear_D_Cache").
 MISC_NOP_WORDS = set()
 # F4 thirty-third milestone: CCF 1b, rassy's 'unify_write mar2 mdr2', at
 # these words is a plain write of MDR2 at MAR2 (both as loaded by the words

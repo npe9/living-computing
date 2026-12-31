@@ -27,7 +27,7 @@ PORTED = {
     'librarian.py': 'd79becd833bed8a3164220361040b56afff11c58d2a5cac22246cbc19b927515',
     'held.py': '8a57f95e7afbc53d003218a657843038b4a8a081bed433a07e08925c028f8b56',
     'ptfdump.py': '09a7969f9d9c79d1007bedb4b55afa74ddf080aa67c265161d2ba08be99d9e8e',
-    'espc.py': 'c49f977ca5ceef6e8ae4b4d6d34aaecb9b5ce6ddef7cdcdf90ebafb799bb9e45',
+    'espc.py': 'fe1ac6ce151b8107ab29bd3662fa4994830722ba011303ccfcd9237601d8cb27',
     'esplex.py': '199cf2c6708e6417f6dbe7b650e7eeb17cbda530b80b1afda455bbfa17ffd676',
     'espscan.py': '380aef8e6bebe6f1c9082cfa6bdd6f9be81cb3fc8a49557be885e2bbf9e093aa',
 }

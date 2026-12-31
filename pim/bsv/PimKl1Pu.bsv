@@ -256,7 +256,13 @@ import "BDPI" function Action pu_mem_load();
 // (no answer); write_stack (CCF 16 / 17, rassy's name) is a write the CU may
 // allocate without a block load (PimKl1Cu.bsv).  Requests are served in
 // the order given.
-typedef enum { MRead, MWrite, MWriteStack } MOp deriving (Bits, Eq);
+// F5 clear_D_Cache (2026-12-29): the CU's misc unit (TR-709 PDF pp. 15-17,
+// Tables 1-2): set_misc_command (CCF 0e) puts the code on the data bus into
+// the CU's MCR; execute_misc_write (CCF 1f) executes MCR's command with the
+// address bus and the data bus.  Neither is answered; neither is a write of
+// a cell, so neither is in PuRes.memw (ref/pu's pu.MISC_NOP_WORDS: no cell
+// changes)
+typedef enum { MRead, MWrite, MWriteStack, MSetMisc, MExecMiscW } MOp deriving (Bits, Eq);
 typedef struct { MOp op; Bit#(32) a; PV d; } MemReq deriving (Bits);
 interface PuMemPort;
   method Action req(MemReq r);
@@ -269,7 +275,7 @@ module mkPuMemFlat#(PuMem m)(PuMemPort);
   FIFOF#(PV) rs <- mkFIFOF;
   method Action req(MemReq r);
     if (r.op == MRead) begin let v <- m.read(r.a); rs.enq(v); end
-    else m.write(r.a, r.d);
+    else if (r.op == MWrite || r.op == MWriteStack) m.write(r.a, r.d);   // no cache: a misc command is nothing
   endmethod
   method ActionValue#(PV) resp;
     rs.deq; return rs.first;
@@ -438,6 +444,7 @@ typedef struct {
   Maybe#(Bit#(6)) mcf; Maybe#(Tuple2#(FlIx, Bool)) flagw; Alf alfN;
   Maybe#(Bool) alfOvfN; CV alfCyN; PV alu;
   Bool rd; Bool wstk; WrIx mdr; Bit#(32) addr; Maybe#(Tuple2#(Bit#(32), PV)) memw;
+  Maybe#(MemReq) misc;                                  // the misc unit's command to the CU (MISC_NOP_WORDS)
 } P2 deriving (Bits);
 
 // the condition and the sequencer
@@ -1166,8 +1173,17 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
     end
     // memory (RULES['ccf_rassy'], pu.CCF_RASSY)
     Bool rd = False; Bool wrt = False; Bool step = False; WrIx mar = wMAR1; WrIx mdr = wMDR1;
+    // pu.MISC_NOP_WORDS (new_module's 1edc-1ede): no cell, no register; the
+    // command goes to the CU's misc unit (TR-709: set_misc_command puts MDR1
+    // into MCR; execute_misc_write runs MCR's command at MAR2 with MDR2, the
+    // values before the word, as a write's)
+    Bool miscW = wMiscNop(rdg, upc) && (fCCF(x) == 'h0e || fCCF(x) == 'h1f);
+    Maybe#(MemReq) misc = Invalid;
+    if ((rdBit(x) || wrBit(x) || incBit(x)) && miscW)
+      misc = tagged Valid (fCCF(x) == 'h0e ? MemReq { op: MSetMisc, a: 0, d: wr[wMDR1] }
+                                           : MemReq { op: MExecMiscW, a: wr[wMAR2].v, d: wr[wMDR2] });
     if ((rdBit(x) || wrBit(x) || incBit(x))
-        && !(wMiscNop(rdg, upc) && (fCCF(x) == 'h0e || fCCF(x) == 'h1f))) begin   // pu.MISC_NOP_WORDS: the misc unit
+        && !(miscW)) begin   // pu.MISC_NOP_WORDS: the misc unit
       let ccf = fCCF(x);
       if (ccf >= 'h08 && ccf <= 'h0d) begin
         rd = True; mar = ccf[0] == 1 ? wMAR2 : wMAR1; mdr = ccf[1] == 1 ? wMDR2 : wMDR1;
@@ -1204,7 +1220,7 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
       if (step && !isValid(nw[mar])) nw = setW(nw, mar, pv(ma.tag, addr + 1));  // RULES['ccf_load_over_step']
     end
     return tuple2(s, P2 { nw: nw, regw: regw, as1s: as1s, seen: seen, r6w: r6w, mcf: mcf, flagw: flagw,
-                 alfN: alfN, alfOvfN: alfOvfN, alfCyN: alfCyN, alu: x == 0 ? pv(0, 0) : aluV, rd: rd, wstk: wrt && (fCCF(x) == 'h16 || fCCF(x) == 'h17), mdr: mdr, addr: addr, memw: memw });
+                 alfN: alfN, alfOvfN: alfOvfN, alfCyN: alfCyN, alu: x == 0 ? pv(0, 0) : aluV, rd: rd, wstk: wrt && (fCCF(x) == 'h16 || fCCF(x) == 'h17), mdr: mdr, addr: addr, memw: memw, misc: misc });
   endfunction
 
   // the condition and the sequencer (was rule doSeq): from the state before the word
@@ -1368,6 +1384,7 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
         if (va matches tagged Valid .v) an[i] <= v;
       end
       if (q.memw matches tagged Valid {.a, .v}) mem.req(MemReq { op: q.wstk ? MWriteStack : MWrite, a: a, d: v });
+      else if (q.misc matches tagged Valid .m) mem.req(m);      // the CU's misc unit (clear_D_Cache)
       cond <= r.condN; condCyc <= r.ccN; tdar <= r.tdarN;
       tdarClean <= (r.tdarN.k == TE && r.tdarN.cyc == cycle) ? True : (tdarClean && jk(xw) == 1);
       if (q.flagw matches tagged Valid {.f, .b}) flags[f] <= tagged Valid b;

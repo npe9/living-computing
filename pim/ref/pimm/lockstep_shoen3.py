@@ -219,6 +219,17 @@ set by the first resource_low); `resource: reported again` sends
 allow_shoen_resource_report first (its stub at the root), and the
 second park reports resource_low again; each `, funded` part funds it
 fully and binds X, and the shoen ends.
+Near the limit (deep sweep C11, the owner's decision 2026-12-30): a goal
+taken with some resource left but under RSC_NEAR (10000h) reports
+resource_low once, as TR-556 PDF p4 §2.3 prints ("near the limit"); the
+margin, 10000h, is one supply unit, PARAM rscsu (pimm_layout.RSC_NEAR).  `add_resource` (funded 1000)
+now reports [started, resource_added, resource_low]; two parts more (22 ->
+24, 13283 -> 13876 lines): `resource: near the limit` funds 1000 after
+allow_resource_report, the goal runs and resource_low comes with no
+second park; `, bound` ends it.
+Observed 2026-12-30: bsv/PimmShBox.bsv check8's near test replaced by
+False -> shoen3 FAIL at part 15 (add_resource), line 177 (restored by copy,
+cmp'd); pimm.py injections in tools/injections/resource_near.json.
 
 Observed R7L resource injections into bsv/PimmShBox.bsv, 2026-11-25,
 each from a backup copy, `run_pimm_lockstep.sh` on each test in turn,
@@ -257,7 +268,7 @@ import pimm_layout as L  # noqa: E402
 # U3e fifteenth step (2026-12-03): pimm.py's write_variable in the firmware's
 # layout (a separate variable cell, its M line, per element written), 13165 -> 13283 trace
 # lines in both models; every trace identical
-PINNED = dict(parts=22, lines=13283)
+PINNED = dict(parts=24, lines=13876)   # 22, 13283 before `resource: near the limit` (2026-12-30)
 I = lambda v: (pimm.INT, v & 0xffffffff)           # noqa: E731
 STATUS = {L.DORMANT: 'dormant', L.STARTED: 'started', L.TERMINATED: 'terminated',
           L.REMOVED: 'removed', L.STOPPED: 'stopped'}
@@ -565,6 +576,33 @@ def script():
     s.unifyc(12, I(-7))
     s.run()
     s.out(8)
+
+    # (m) near the limit (deep sweep C11, 2026-12-30; TR-556 PDF p4 §2.3,
+    # PRINTED: reported when consumption NEARS the bound): as (l), but
+    # funded once with 1000 (under RSC_NEAR, more than hash/3 needs): the
+    # released goal is taken with some left, under the margin, so
+    # resource_low is reported and it runs; hash/3 suspends on X, nothing
+    # parks; X bound ends it
+    s.label('resource: near the limit')
+    code('ipl_pool', 'hash/3', 0)
+    s.vector(2, 12, [None, None, None])            # X in 12
+    s.cons(3, 13, A('start'), None)                # C in 14
+    s.newvar(8)                                    # Report
+    goal(execute4, 0, 2, 3, 8)
+    s.run()
+    m = s.live()
+    sh = max(c[1] for c in m.mem.values() if c[0] == pimm.SHREC)
+    s.argc(1, (pimm.SHREC, sh))
+    s.newvar(9)
+    s.arg(2, 9)
+    s.spawn(m.stubs['allow_shoen_resource_report']['addr'], 2)
+    s.run()
+    s.fund_parked(9, hi=0, lo=1000, once=True)
+    s.out(8)
+    s.label('resource: near the limit, bound')
+    s.unifyc(12, I(-7))
+    s.run()
+    s.out(8)
     return s
 
 
@@ -667,7 +705,9 @@ EXPECT = [
       'shut', None],
      ['EXCEPTION WAS OCCURRED in BIOS : error code:', 'raised', 'vector'],
      AO((3, 'removed', None, 0, -1), (1, 'started', 8, 0, -1)) + [(0, 'removed', None, 0, 1)]),
-    ('add_resource', [STREAM('started', 'resource_added')], [],
+    # 2026-12-30: funded with 1000, under RSC_NEAR, so its goal reports
+    # resource_low near the limit as it is taken (TR-556; pimm.py near_report)
+    ('add_resource', [STREAM('started', 'resource_added', 'resource_low')], [],
      AO((3, 'removed', None, 0, -1), (1, 'started', 8, 0, -1)) + [(0, 'removed', None, 0, 1),
                                                                    (1, 'started', None, 0, -1)]),
     ('allow_resource_report', [STREAM('started', 'resource_report_allowed', *LOW[1:])], [],
@@ -688,6 +728,19 @@ EXPECT = [
      [STREAM('started', 'resource_low', 'resource_report_allowed', 'resource_added',
              *LOW[1:], 'terminated')], [],
      R11 + [(0, 'terminated', None, 0, -1), (0, 'terminated', None, 0, -1)]),
+    # near the limit: the second resource_low comes with the goal running
+    # (no second `E park`), before exhaustion; under the old rule (none
+    # left) it would never come
+    ('resource: near the limit',
+     [STREAM('started', 'resource_low', 'resource_report_allowed', 'resource_added',
+             'resource_low')], [],
+     R11 + [(0, 'terminated', None, 0, -1), (0, 'terminated', None, 0, -1),
+            (1, 'started', None, 0, -1)]),
+    ('resource: near the limit, bound',
+     [STREAM('started', 'resource_low', 'resource_report_allowed', 'resource_added',
+             'resource_low', 'terminated')], [],
+     R11 + [(0, 'terminated', None, 0, -1), (0, 'terminated', None, 0, -1),
+            (0, 'terminated', None, 0, -1)]),
 ]
 # The goals left waiting, by hand: `stop` and `abort inner` leave their
 # root shoen's control/2 and report/2 (no monitor closes them); `abort
@@ -695,7 +748,7 @@ EXPECT = [
 # the inner's report stream.  The goals discarded were woken first.  R7L:
 # the two `resource` parts' shoens leave their control/2 and report/2
 # too (14 -> 18).
-WAITING = 18
+WAITING = 20                     # 18 -> 20: `resource: near the limit` (2026-12-30)
 # the lines that say a goal was discarded or parked, per part
 # R7L: plus one `E park` for each shoen's first goal, parked for resource
 # (add_resource's goal was funded by its Control before it was taken)
@@ -705,7 +758,8 @@ TAKEN = {'failure': P1, 'failure, mask 1 << 25': P1, 'raise/3': P1,
          'stop: woken, parked': ['E park'], 'abort inner': P2, 'abort inner: woken': ['E aborted'],
          'abort outer': P2, 'abort outer: woken': ['E aborted', 'E aborted'],
          'raise/3, tag 3, mask 1': P1, 'allow_resource_report': P1, 'execute1': P1,
-         'resource: silent': P2, 'resource: reported again': P2}
+         'resource: silent': P2, 'resource: reported again': P2,
+         'resource: near the limit': P1}
 
 
 def jis_text(v):

@@ -52,7 +52,7 @@ without the rewrite (observed, 839 s, in a scratch worktree). It ALSO passes wit
 16#8007 bound planted in the rewrite's place (observed, 1726 s): ds_fep's lex/7 is not
 reached, because it needs move_to_nonblank/1 and see/2 on a text buffer and no stand-in
 has them (`standin/editor_text_buffer.esp` has see/3 only). So the drop is untested by any
-route; the buffers hold JIS codes (insert_string/load_file store a string's JIS cells), the
+route (kept dropped by the owner's answer, 2026-12-31: NO TEST REACHES IT); the buffers hold JIS codes (insert_string/load_file store a string's JIS cells), the
 case the printed reading needs. Changed meaning: es_trc's pmacs_command/1 let every JIS
 character through at 16#8007 and lets none through at FF (the tracer's goal window now
 gives a typed character to the editor only when it is a control or meta code, as its
@@ -179,7 +179,8 @@ se_meta_range_ours -> test_pmacs.py test_execute_command_forms.
 
 ## D. Gap-register delta
 
-`tools/gaps.py --write`: 759 -> 758 rows. Gone: REC-S23 (the `#` constants' values; the
+`tools/gaps.py --write`: 759 -> 758 rows on this branch (after the merge of master
+9194af17b, which had 757 with its own follow-up's rows: 756). Gone: REC-S23 (the `#` constants' values; the
 recreation entry's verdict is now "done", and done entries have no row). Changed evidence,
 no type change: CLS-as_esp_parser ("named only in tm0364" -> "no held report names it;
 tm0364 names only v2_as_esp_parser (PDF p.38)"), CLS-as_esp_unparser (tm0161 kept, tm0364
@@ -189,7 +190,12 @@ moved to "names only v2_as_esp_unparser"), BLT-cut_and_fail_0 ("named by neither
 `docs/simpos/standin_audit.tsv` moved by line numbers only (the stand-in headers grew).
 `tools/test_gaps.py` gained five checks for the three rules; three injections (one per rule, `inject_run.py`) all caught.
 
-## E. Owner questions
+## E. Owner questions (answered 2026-12-31: "do recommended")
+
+Answers: (1) standard_io_window stays labelled, not rebuilt; (2) the held 3.x handler stays
+the oracle, TM-503 Table 6.1 is a label only; and the CIL shim stays dropped, with the note
+that no test reaches ds_fep's lex/7 (§A). The questions as asked:
+
 
 1. **standard_io_window built from its printed natures.** TM-364 p.38 prints the class's
    nature list and the tree under it. Our stand-in is one self-contained class, and

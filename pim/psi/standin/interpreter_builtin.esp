@@ -161,6 +161,8 @@ class interpreter_builtin has
 :put_console(_, _0) :- !,  put_console(_0);
 % LABEL: HELD-SOURCE: cil_kl0.esp:221
 :remainder_constant(_, _0,_1,_2) :- !,  divide_with_remainder(_0,_1,_,_2);
+% LABEL: HELD-SOURCE: cil_kl0.esp:222
+:reset_on_backtrack(_, _0) :- !,  reset_on_backtrack(_0);
 % LABEL: HELD-SOURCE: cil_kl0.esp:223
 :search_character(_, _0,_1,_2,_3,_4) :- !,  search_character(_0,_1,_2,_3,_4);
 % LABEL: HELD-SOURCE: cil_kl0.esp:229
@@ -313,6 +315,7 @@ supported(pcb, 3) :- !;
 supported(physical_word, 3) :- !;
 supported(put_console, 1) :- !;
 supported(remainder_constant, 3) :- !;
+supported(reset_on_backtrack, 1) :- !;
 supported(search_character, 5) :- !;
 supported(search_string_difference, 3) :- !;
 supported(second, 2) :- !;
@@ -406,7 +409,6 @@ unsupported(put_with_tag, 3) :- !;
 unsupported(raise, 6) :- !;
 unsupported(read_console, 1) :- !;
 unsupported(register, 3) :- !;
-unsupported(reset_on_backtrack, 1) :- !;
 unsupported(search_characters_backward, 5) :- !;
 unsupported(search_characters_forward, 5) :- !;
 unsupported(second_location, 2) :- !;

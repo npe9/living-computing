@@ -1,8 +1,10 @@
 % SCAFFOLDING stand-in for the class `list_bucket`, compiled by
-% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: no class of
-% that name is printed or held (docs/simpos/required/classes.tsv row
-% list_bucket, tier D: one program, unconfirmed; it may be a SIMPOS pool
-% class or a class lost from KNOV's archive).  KNOV (IFS No.21,
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: its source is
+% not held.  It IS a SIMPOS pool class, PRINTED by name (TM-078 p.35, 4E-4
+% Fig. 1, 1984: list_bucket inherits as_bucket and list; deep sweep row 10,
+% read on the page image 2026-12-29), and p.34 §2(2) prints a bucket's
+% position as a path `[position1, ..., positionN]`, ordered positions
+% counted from 0, which the [N|Rest] reading below agrees with.  KNOV (IFS No.21,
 % 2026-12-09): kb_m.esp (the assumption-generation knowledge, assum.inf's
 % def/2 tree, manual.j A.1.4) keeps the tree in list_buckets: `root is
 % list_bucket` (:21), and for each concept `:create(#list_bucket,LIST),

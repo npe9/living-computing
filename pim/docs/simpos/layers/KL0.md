@@ -280,8 +280,16 @@ KNOWN (TH App A pp.241–245):
 MEASURED: method calls in `.ptf` carry a selector name/arity atom, not a key; the key is presumably
 built at load time or by microcode.
 
-**UNKNOWN:** the descriptor word layout, the hash function width, and how class objects differ
-from instances in memory.
+**UNKNOWN for PSI-III:** the descriptor word layout, the hash function width, and how class objects differ
+from instances in memory. **PRINTED for PSI-II** (TM-353 p.1 Fig. 2, 6B-5, Ikeda, Murasawa,
+Yoshida, Chikayama; read on the page image 2026-12-29, deep sweep row 7): an object is an HVCT
+pointer to its descriptor, then slots 0..N-1; the descriptor holds, in order, its size M (CDSC),
+the object size N, the method-table mask (INT), the method-table pointer (HVCT), the slot-table
+mask (INT), the slot-table pointer (HVCT; printed "Pointer to Method Table" again, a misprint by
+its place) and a user-defined area; a table is its size (CDSC), index entries {Num, Entry
+Address}, then Num pairs {Key, Slot No. / Method Code Address}; the key is the selector's atom
+number plus its arity, ANDed with the mask to pick an index entry, then searched linearly (1-2
+probes). That PSI-III keeps this layout is INFERENCE (lineage).
 
 ## 6. What is enough to build a KL0 engine, and what is not
 

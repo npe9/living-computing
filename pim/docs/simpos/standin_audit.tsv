@@ -199,10 +199,10 @@ psi/standin/as_program.esp	58	as_program:resign_core/1	PRINTED	block	yes
 psi/standin/as_program.esp	64	as_program:invoke/1	PRINTED	block	yes
 psi/standin/as_program.esp	95	as_program:entry_of_invoke/2	INTERPOLATED	block	yes
 psi/standin/as_program.esp	108	as_program:get_arguments/2	INTERPOLATED	block	-
-psi/standin/as_resource.esp	48	as_resource:assign/1	INTERPOLATED	block	-
-psi/standin/as_resource.esp	57	as_resource:assign/2	INTERPOLATED	block	-
-psi/standin/as_resource.esp	60	as_resource:assigned/1	INTERPOLATED	block	-
-psi/standin/as_resource.esp	67	as_resource:resign/1	INTERPOLATED	block	-
+psi/standin/as_resource.esp	55	as_resource:assign/1	INTERPOLATED	block	-
+psi/standin/as_resource.esp	64	as_resource:assign/2	INTERPOLATED	block	-
+psi/standin/as_resource.esp	67	as_resource:assigned/1	INTERPOLATED	block	-
+psi/standin/as_resource.esp	74	as_resource:resign/1	INTERPOLATED	block	-
 psi/standin/as_server_program.esp	20	as_server_program:convert_con_req/6	INFERENCE	block	-
 psi/standin/as_server_program.esp	26	as_server_program:give_answer/3	INFERENCE	block	-
 psi/standin/as_server_program.esp	32	as_server_program:get_line/2	INFERENCE	block	-
@@ -767,11 +767,11 @@ psi/standin/inferior_io_form.esp	133	inferior_io_form:show_text/2	OURS	block	-
 psi/standin/inferior_io_form.esp	171	inferior_io_form:cell_at/5	OURS	block	-
 psi/standin/inspector.esp	29	inspector:class create/2	INFERENCE	block	-
 psi/standin/inspector.esp	44	inspector:inspect/2	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/interpreter.esp	31	interpreter:class interpret/2	INFERENCE	block	-
-psi/standin/interpreter.esp	35	interpreter:class create/3	INFERENCE	block	-
-psi/standin/interpreter.esp	42	interpreter:class interpret_clause/4	OURS	block	-
-psi/standin/interpreter.esp	52	interpreter:interpret/2	INFERENCE	block	-
-psi/standin/interpreter.esp	57	interpreter:set_default_class/3	INFERENCE	block	-
+psi/standin/interpreter.esp	41	interpreter:class interpret/2	INFERENCE	block	-
+psi/standin/interpreter.esp	45	interpreter:class create/3	INFERENCE	block	-
+psi/standin/interpreter.esp	52	interpreter:class interpret_clause/4	OURS	block	-
+psi/standin/interpreter.esp	62	interpreter:interpret/2	INFERENCE	block	-
+psi/standin/interpreter.esp	67	interpreter:set_default_class/3	INFERENCE	block	-
 psi/standin/interpreter_builtin.esp	15	interpreter_builtin:class supported/3	OURS	block	-
 psi/standin/interpreter_builtin.esp	20	interpreter_builtin:class unsupported/3	OURS	block	-
 psi/standin/interpreter_builtin.esp	23	interpreter_builtin:class add/4	HELD	block	-
@@ -845,45 +845,46 @@ psi/standin/interpreter_builtin.esp	157	interpreter_builtin:class pcb/4	HELD	blo
 psi/standin/interpreter_builtin.esp	159	interpreter_builtin:class physical_word/4	HELD	block	-
 psi/standin/interpreter_builtin.esp	161	interpreter_builtin:class put_console/2	HELD	block	-
 psi/standin/interpreter_builtin.esp	163	interpreter_builtin:class remainder_constant/4	HELD	block	-
-psi/standin/interpreter_builtin.esp	165	interpreter_builtin:class search_character/6	HELD	block	-
-psi/standin/interpreter_builtin.esp	167	interpreter_builtin:class search_string_difference/4	HELD	block	-
-psi/standin/interpreter_builtin.esp	169	interpreter_builtin:class second/3	HELD	block	-
-psi/standin/interpreter_builtin.esp	171	interpreter_builtin:class set_first/3	HELD	block	-
-psi/standin/interpreter_builtin.esp	173	interpreter_builtin:class set_location_element/3	HELD	block	-
-psi/standin/interpreter_builtin.esp	175	interpreter_builtin:class set_physical_word/4	HELD	block	-
-psi/standin/interpreter_builtin.esp	177	interpreter_builtin:class set_second/3	HELD	block	-
-psi/standin/interpreter_builtin.esp	179	interpreter_builtin:class set_string_element/4	HELD	block	-
-psi/standin/interpreter_builtin.esp	181	interpreter_builtin:class set_substring/5	HELD	block	-
-psi/standin/interpreter_builtin.esp	183	interpreter_builtin:class set_subvector/5	HELD	block	-
-psi/standin/interpreter_builtin.esp	185	interpreter_builtin:class set_vector_element/4	HELD	block	-
-psi/standin/interpreter_builtin.esp	187	interpreter_builtin:class set_word/4	HELD	block	-
-psi/standin/interpreter_builtin.esp	189	interpreter_builtin:class shift_left/4	HELD	block	-
-psi/standin/interpreter_builtin.esp	191	interpreter_builtin:class shift_right/4	HELD	block	-
-psi/standin/interpreter_builtin.esp	193	interpreter_builtin:class stack_to_heap_vector/3	HELD	block	-
-psi/standin/interpreter_builtin.esp	195	interpreter_builtin:class stack_vector/3	HELD	block	-
-psi/standin/interpreter_builtin.esp	197	interpreter_builtin:class string/4	HELD	block	-
-psi/standin/interpreter_builtin.esp	199	interpreter_builtin:class string_element/4	HELD	block	-
-psi/standin/interpreter_builtin.esp	201	interpreter_builtin:class string_tail/4	HELD	block	-
-psi/standin/interpreter_builtin.esp	203	interpreter_builtin:class structure/2	HELD	block	-
-psi/standin/interpreter_builtin.esp	205	interpreter_builtin:class substring/5	HELD	block	-
-psi/standin/interpreter_builtin.esp	207	interpreter_builtin:class subtract/4	HELD	block	-
-psi/standin/interpreter_builtin.esp	209	interpreter_builtin:class subtract_constant/4	HELD	block	-
-psi/standin/interpreter_builtin.esp	211	interpreter_builtin:class subtract_extended/5	HELD	block	-
-psi/standin/interpreter_builtin.esp	213	interpreter_builtin:class subvector/5	HELD	block	-
-psi/standin/interpreter_builtin.esp	215	interpreter_builtin:class system_clock/3	HELD	block	-
-psi/standin/interpreter_builtin.esp	217	interpreter_builtin:class system_register/3	HELD	block	-
-psi/standin/interpreter_builtin.esp	219	interpreter_builtin:class true/1	HELD	block	-
-psi/standin/interpreter_builtin.esp	221	interpreter_builtin:class type/3	HELD	block	-
-psi/standin/interpreter_builtin.esp	223	interpreter_builtin:class unbound/2	HELD	block	-
-psi/standin/interpreter_builtin.esp	225	interpreter_builtin:class unify/3	HELD	block	-
-psi/standin/interpreter_builtin.esp	227	interpreter_builtin:class value/3	HELD	block	-
-psi/standin/interpreter_builtin.esp	229	interpreter_builtin:class vector_element/4	HELD	block	-
-psi/standin/interpreter_builtin.esp	231	interpreter_builtin:class vector_tail/4	HELD	block	-
-psi/standin/interpreter_builtin.esp	233	interpreter_builtin:class vector_to_list/4	HELD	block	-
-psi/standin/interpreter_builtin.esp	235	interpreter_builtin:class word/4	HELD	block	-
-psi/standin/interpreter_builtin.esp	237	interpreter_builtin:class xor/4	HELD	block	-
-psi/standin/interpreter_builtin.esp	239	interpreter_builtin:class xor_string/5	HELD	block	-
-psi/standin/interpreter_builtin.esp	241	interpreter_builtin:class xor_string_elements/6	HELD	block	-
+psi/standin/interpreter_builtin.esp	165	interpreter_builtin:class reset_on_backtrack/2	HELD	block	-
+psi/standin/interpreter_builtin.esp	167	interpreter_builtin:class search_character/6	HELD	block	-
+psi/standin/interpreter_builtin.esp	169	interpreter_builtin:class search_string_difference/4	HELD	block	-
+psi/standin/interpreter_builtin.esp	171	interpreter_builtin:class second/3	HELD	block	-
+psi/standin/interpreter_builtin.esp	173	interpreter_builtin:class set_first/3	HELD	block	-
+psi/standin/interpreter_builtin.esp	175	interpreter_builtin:class set_location_element/3	HELD	block	-
+psi/standin/interpreter_builtin.esp	177	interpreter_builtin:class set_physical_word/4	HELD	block	-
+psi/standin/interpreter_builtin.esp	179	interpreter_builtin:class set_second/3	HELD	block	-
+psi/standin/interpreter_builtin.esp	181	interpreter_builtin:class set_string_element/4	HELD	block	-
+psi/standin/interpreter_builtin.esp	183	interpreter_builtin:class set_substring/5	HELD	block	-
+psi/standin/interpreter_builtin.esp	185	interpreter_builtin:class set_subvector/5	HELD	block	-
+psi/standin/interpreter_builtin.esp	187	interpreter_builtin:class set_vector_element/4	HELD	block	-
+psi/standin/interpreter_builtin.esp	189	interpreter_builtin:class set_word/4	HELD	block	-
+psi/standin/interpreter_builtin.esp	191	interpreter_builtin:class shift_left/4	HELD	block	-
+psi/standin/interpreter_builtin.esp	193	interpreter_builtin:class shift_right/4	HELD	block	-
+psi/standin/interpreter_builtin.esp	195	interpreter_builtin:class stack_to_heap_vector/3	HELD	block	-
+psi/standin/interpreter_builtin.esp	197	interpreter_builtin:class stack_vector/3	HELD	block	-
+psi/standin/interpreter_builtin.esp	199	interpreter_builtin:class string/4	HELD	block	-
+psi/standin/interpreter_builtin.esp	201	interpreter_builtin:class string_element/4	HELD	block	-
+psi/standin/interpreter_builtin.esp	203	interpreter_builtin:class string_tail/4	HELD	block	-
+psi/standin/interpreter_builtin.esp	205	interpreter_builtin:class structure/2	HELD	block	-
+psi/standin/interpreter_builtin.esp	207	interpreter_builtin:class substring/5	HELD	block	-
+psi/standin/interpreter_builtin.esp	209	interpreter_builtin:class subtract/4	HELD	block	-
+psi/standin/interpreter_builtin.esp	211	interpreter_builtin:class subtract_constant/4	HELD	block	-
+psi/standin/interpreter_builtin.esp	213	interpreter_builtin:class subtract_extended/5	HELD	block	-
+psi/standin/interpreter_builtin.esp	215	interpreter_builtin:class subvector/5	HELD	block	-
+psi/standin/interpreter_builtin.esp	217	interpreter_builtin:class system_clock/3	HELD	block	-
+psi/standin/interpreter_builtin.esp	219	interpreter_builtin:class system_register/3	HELD	block	-
+psi/standin/interpreter_builtin.esp	221	interpreter_builtin:class true/1	HELD	block	-
+psi/standin/interpreter_builtin.esp	223	interpreter_builtin:class type/3	HELD	block	-
+psi/standin/interpreter_builtin.esp	225	interpreter_builtin:class unbound/2	HELD	block	-
+psi/standin/interpreter_builtin.esp	227	interpreter_builtin:class unify/3	HELD	block	-
+psi/standin/interpreter_builtin.esp	229	interpreter_builtin:class value/3	HELD	block	-
+psi/standin/interpreter_builtin.esp	231	interpreter_builtin:class vector_element/4	HELD	block	-
+psi/standin/interpreter_builtin.esp	233	interpreter_builtin:class vector_tail/4	HELD	block	-
+psi/standin/interpreter_builtin.esp	235	interpreter_builtin:class vector_to_list/4	HELD	block	-
+psi/standin/interpreter_builtin.esp	237	interpreter_builtin:class word/4	HELD	block	-
+psi/standin/interpreter_builtin.esp	239	interpreter_builtin:class xor/4	HELD	block	-
+psi/standin/interpreter_builtin.esp	241	interpreter_builtin:class xor_string/5	HELD	block	-
+psi/standin/interpreter_builtin.esp	243	interpreter_builtin:class xor_string_elements/6	HELD	block	-
 psi/standin/kana_kanji_dictionary.esp	46	kana_kanji_dictionary:class loaded/1	OURS	block	-
 psi/standin/kana_kanji_dictionary.esp	53	kana_kanji_dictionary:class candidates/3	OURS	block	-
 psi/standin/kana_kanji_dictionary.esp	75	kana_kanji_dictionary:class learn/3	PRINTED	block	yes
@@ -967,7 +968,7 @@ psi/standin/list.esp	99	list:get_at/3	INTERPOLATED	block	-
 psi/standin/list.esp	114	list:add_after/3	PRINTED	block	-
 psi/standin/list.esp	118	list:add_before/3	PRINTED	block	-
 psi/standin/list.esp	123	list:remove_at/3	PRINTED	block	-
-psi/standin/list_bucket.esp	30	list_bucket:get_at/3	INTERPOLATED	block	-
+psi/standin/list_bucket.esp	32	list_bucket:get_at/3	INTERPOLATED	block	-
 psi/standin/list_index.esp	52	list_index:class create/2	INTERPOLATED	block	-
 psi/standin/list_index.esp	57	list_index:class create/3	INFERENCE	block	-
 psi/standin/list_index.esp	68	list_index:add_at/3	INTERPOLATED	block	yes
@@ -1333,7 +1334,7 @@ psi/standin/port.esp	63	port:send/2	INTERPOLATED	block	yes
 psi/standin/port.esp	72	port:receive/2	PRINTED	block	yes
 psi/standin/port.esp	78	port:connect/2	INTERPOLATED	block	yes
 psi/standin/port.esp	85	port:who_is_connecting_to/2	INTERPOLATED	block	-
-psi/standin/port_set.esp	33	port_set:receive/2	INTERPOLATED	block	-
+psi/standin/port_set.esp	34	port_set:receive/2	INTERPOLATED	block	-
 psi/standin/post_queue.esp	25	post_queue:class create/2	INTERPOLATED	block	-
 psi/standin/post_queue.esp	35	post_queue:add_object/2	INTERPOLATED	block	yes
 psi/standin/post_queue.esp	43	post_queue:remove_object/2	INTERPOLATED	block	yes
@@ -1362,9 +1363,9 @@ psi/standin/printer.esp	111	printer:close_output/1	INTERPOLATED	block	-
 psi/standin/printer_spooler.esp	21	printer_spooler:next_message/2	INTERPOLATED	block	-
 psi/standin/printer_spooler.esp	27	printer_spooler:output/1	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/printer_spooler.esp	30	printer_spooler:page_out/1	INTERPOLATED	block	-
-psi/standin/priority_channel.esp	21	priority_channel:class create/4	INTERPOLATED	block	-
-psi/standin/priority_channel.esp	30	priority_channel:send_with_priority/3	INTERPOLATED	block	-
-psi/standin/priority_channel.esp	41	priority_channel:receive/2	INFERENCE	block	yes
+psi/standin/priority_channel.esp	25	priority_channel:class create/4	INTERPOLATED	block	-
+psi/standin/priority_channel.esp	34	priority_channel:send_with_priority/3	INTERPOLATED	block	-
+psi/standin/priority_channel.esp	45	priority_channel:receive/2	INFERENCE	block	yes
 psi/standin/priority_message.esp	17	priority_message:class create/4	INTERPOLATED	block	-
 psi/standin/priority_port.esp	21	priority_port:send_with_priority/3	PRINTED	block	-
 psi/standin/priority_port.esp	29	priority_port:send_to/3	INFERENCE	block	-
