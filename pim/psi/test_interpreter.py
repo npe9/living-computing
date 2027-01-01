@@ -113,7 +113,10 @@ class Table(unittest.TestCase):
         text, ok, bad = interp_table.make()
         with open(interp_table.OUT) as f:
             self.assertEqual(f.read(), text)
-        self.assertEqual((len(ok), len(bad)), (111, 76))
+        # 111 / 76 until 2026-12-31: number_to_integer/2,
+        # number_to_single_floating_point/2 and set_pcb/3 joined espc.BUILTINS
+        # (the census built-ins, docs/gaps.md)
+        self.assertEqual((len(ok), len(bad)), (114, 73))
         # every built-in the table says it runs has its method
         t = [t for t in espc.standins(['interpreter_builtin'])][0]
         self.assertEqual({(p.name, p.arity - 1) for p in t.class_preds} - {('supported', 2), ('unsupported', 2)},

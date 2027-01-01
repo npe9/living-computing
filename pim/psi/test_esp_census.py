@@ -29,6 +29,12 @@ Fast checks on a few rows (about 10 s; the whole census is ~35 s and its
   (logisim's is commented out in simulation.esp: no link, kind '(b) no
   link'; aligndp links and is kind (a)).
 - test_simpos_qualified: `simpos##C` and a bare `C` are one class.
+- Builtins (2026-12-31, no census run): test_goal_rules_compile, the
+  built-ins counted as compiled beyond espc.BUILTINS (compiled_builtins:
+  espc's goal rules and LOWERED loops), each compiled in a probe class;
+  test_not_builtins, length/3 counted as an application local
+  (NOT_BUILTINS); test_builtin_rows_mnemonics, docs/census_builtin_rows.tsv
+  (76 lines) against the held mnemonic table (tools/gaps.py).
 
 Injections, OBSERVED 2026-11-28 (`python3 tools/inject_run.py
 tools/injections/esp_census.json`: planted, tested, restored by the
@@ -43,6 +49,14 @@ reversed patch and compared):
 3. the simpos## normalisation dropped (`if pkg else c`):
    test_simpos_qualified fails (aligndp names both simpos##standard_window
    and standard_window); the others pass.
+
+Injections, OBSERVED 2026-12-31 (`python3 tools/inject_run.py
+tools/injections/census_builtins.json`, with test_espc.py CensusAliases):
+4. ARITH3_BUILTINS left out of compiled_builtins: test_goal_rules_compile
+   fails (add/3, subtract/3, multiply/3 missing from the list).
+5. NOT_BUILTINS not applied: test_not_builtins fails.
+6. census_builtin_rows.tsv get_byte/2 at blt a0 (putBYTE) instead of a8:
+   test_builtin_rows_mnemonics fails.
 """
 import os
 import sys
@@ -101,6 +115,41 @@ class Census(unittest.TestCase):
         # (2026-12-27, psi/standin/font_13.esp)
         self.assertEqual(r.get('standard_window'), 'provided')
         self.assertEqual(r.get('font_13'), 'provided')
+
+
+
+class Builtins(unittest.TestCase):
+    """What the census counts as a built-in espc compiles, and the names
+    it does not count as built-ins (2026-12-31; no census run, ~1 s)."""
+
+    def test_goal_rules_compile(self):
+        import espc
+        extra = E.compiled_builtins() - set(espc.BUILTINS)
+        # the 13 the census counted as lacking before (docs/gaps.md BLT-*),
+        # and absolute_cut_and_fail/1 (KNOV's, a level cut)
+        self.assertEqual(sorted('%s/%d' % k for k in extra), [
+            'absolute_cut/1', 'absolute_cut_and_fail/1', 'add/3', 'cut_and_fail/0', 'decrement/2',
+            'equal/2', 'increment/2', 'less_than/2', 'multiply/3', 'or_string_elements/5',
+            'relative_cut/1', 'subtract/3', 'unify/2', 'xor_string_elements/5'])
+        # each one compiles in a class with no local of its name
+        for n, a in sorted(extra):
+            goal = n if a == 0 else '%s(%s)' % (n, ', '.join('V%d' % i for i in range(a)))
+            ts, failed = espc.compile_text('class probe has\n:p(C, V0, V1, V2, V3, V4) :- %s;\nend.\n'
+                                           % goal, 'probe')
+            self.assertEqual((failed, ts[0].refusals), ({}, []), goal)
+
+    def test_not_builtins(self):
+        k = E.builtin_kinds()
+        self.assertEqual(k[('length', 3)], 'app-local')
+        self.assertNotIn(k[('length', 3)], E.KNOWN_KINDS)
+
+    def test_builtin_rows_mnemonics(self):
+        # docs/census_builtin_rows.tsv against the held mnemonic table
+        sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
+        import gaps
+        rows = gaps.census_builtin_rows()
+        self.assertEqual(rows['get_byte/2']['mnemonic'], 'getBYTE')
+        self.assertEqual(len(rows), 76)
 
 
 if __name__ == '__main__':

@@ -654,3 +654,31 @@ espc raises KeyError (not a CompileRefusal) on 17 held classes; the
 census reports them as failed classes.
 
 <!-- end verbatim -->
+
+## The census built-ins (2026-12-31): 93 -> 76 rows
+
+`docs/gaps.md`'s BLT-* rows (one per built-in a census application calls
+that espc lacks) went from 93 to 76:
+
+- 13 were already compiled by a goal rule of espc's, not through
+  `espc.BUILTINS`, which was all the census looked at: `equal/2`,
+  `less_than/2`, `increment/2`, `decrement/2`, `add/3`, `subtract/3`,
+  `multiply/3`, `relative_cut/1`, `absolute_cut/1`, `cut_and_fail/0`,
+  `unify/2`, and the LOWERED loops `or_string_elements/5` and
+  `xor_string_elements/5`. `esp_census.py compiled_builtins` counts them;
+  `test_esp_census.py Builtins` compiles each in a probe class.
+- `length/3` is Kappa-II's own local predicate (four classes define it;
+  SRVNODE2's kappa_server_info calls it without its copy), counted as
+  `app-local` (`esp_census.py NOT_BUILTINS`, INFERENCE).
+- `number_to_integer/2` (blt 6d) and `number_to_single_floating_point/2`
+  (blt 6c) are the PSI-II names of rows kl0 runs (HELD-SOURCE, cil
+  `cil_kl0.esp:68-69`), `set_pcb/3` is blt 94 (INFERENCE, the mnemonic
+  table's stPCB): `espc.BUILTINS` and `espc.rs`; `test_espc.py
+  CensusAliases`.
+
+The other 76 need an instruction kl0 does not have.
+`../docs/census_builtin_rows.tsv` gives each one's instruction from the held
+mnemonic table, which `tools/gaps.py` checks. Its modes come from TR-044
+App. A (PRINTED, read on the page images) or are marked INFERENCE. These
+are the `kl0_opcodes.tsv` rows still to add.
+Injections: `tools/injections/census_builtins.json` (5, OBSERVED).

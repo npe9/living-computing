@@ -283,10 +283,39 @@ CENSUS_FILLS = {
                            'substitution, psi/windev.py, psi/gog_esp.py)', 'psi/windev.py', "default font_13"),
     ('class', 'str_machine_id'): ('a kl0 model for the CSP only: me_psi/1 (psi/csp_machine.py, '
                                   'INTERPOLATED)', 'psi/csp_machine.py', "('simpos##str_machine_id'"),
-    ('builtin', 'unify/2'): ('espc compiles it as = when the class has no local unify/2 (psi/espc.py\'s goal '
-                             'rule, not espc.BUILTINS, so the census counts it)', 'psi/espc.py',
-                             "f == 'unify' and ('unify', 2) not in self.locals_"),
+    ('builtin', '$$call_method/3'): ('for cil\'s one call (kl0##builtin method_call/3) an OURS rewrite: psi/cil.py '
+                                     'REWRITES it as :call_method(#simpos##cil_catalogue, ...), the dynamic call '
+                                     '(call_method4); the instruction itself still needs a kl0 row '
+                                     '(docs/census_builtin_rows.tsv: pmi 70 CALM)', 'psi/cil.py',
+                                     "'the built-in $$call_method/3'"),
 }
+
+
+# The instruction each remaining census built-in would be (2026-12-31):
+# docs/census_builtin_rows.tsv, hand-kept (an OURS proposal of the rows
+# psi/kl0_opcodes.tsv would need).  Its mnemonic column must be the held
+# table's at class << 8 | opcode (asm/pu_sysinit.py, the decode index of
+# ref/psi3/sysidat.py 3), and it must have one line per census built-in
+# row and no other: a built-in espc comes to compile drops its line.
+CENSUS_BUILTIN_ROWS = 'docs/census_builtin_rows.tsv'
+
+
+def census_builtin_rows():
+    """-> {name/arity: row of CENSUS_BUILTIN_ROWS}; raises on a mnemonic
+    that is not the held table's"""
+    sys.path.insert(0, os.path.join(PIM, 'asm'))
+    import pu_store
+    st = pu_store.stores()
+    out = {}
+    for r in tsv_rows(CENSUS_BUILTIN_ROWS):
+        if r['class'] != '-':
+            i = {'pmi': 0, 'blt': 1}[r['class']] << 8 | int(r['opcode'], 16)
+            if st.mnemonic(i) != r['mnemonic']:
+                raise ValueError('%s %s/%s: %s %s is %r in the mnemonic table, not %r' % (
+                    CENSUS_BUILTIN_ROWS, r['name'], r['arity'], r['class'], r['opcode'],
+                    st.mnemonic(i), r['mnemonic']))
+        out['%s/%s' % (r['name'], r['arity'])] = r
+    return out
 
 
 def census_rows():
@@ -302,9 +331,12 @@ def census_rows():
       may be an application class missing from its archive, not SIMPOS.
     - built-in: BUILD (the PSI's built-in set is in the held syspsi's
       mnemonic table and decode table, ref/psi3/sysidat.py).  The fill
-      says whether kl0 has a KL0 row of that name (psi/kl0_opcodes.tsv)
-      and as many operands as the arity (espc then needs only to emit
-      it), or of that name only; the
+      gives the instruction docs/census_builtin_rows.tsv proposes for it
+      (the held mnemonic table's, checked), the kl0_opcodes.tsv row it
+      needs; failing that, whether kl0 has a KL0 row of that name and as
+      many operands as the arity (espc then needs only to emit it), or of
+      that name only.  A built-in espc compiles by a goal rule of its
+      own counts as compiled (psi/esp_census.py compiled_builtins); the
       documenting column whether the ESP manual TeX (held) or cil's
       `class builtin` (HELD COPY) names it (required/builtins.tsv).  A
       name neither text gives is flagged: it may be an application
@@ -382,6 +414,12 @@ def census_rows():
                        (CENSUS_FILLS[('class', bare)][0] if ('class', bare) in CENSUS_FILLS
                         else 'stand-in: none (census rule)') + ('' if beyond else '; MENDELS names it too'),
                        clip(doc, 160), CENSUS_SRC))
+    prop = census_builtin_rows()
+    stale = sorted(set(prop) - set(seen_b))
+    lacking = sorted(set(seen_b) - set(prop))
+    if stale or lacking:
+        raise ValueError('%s: lines for no census built-in row %s; census built-in rows with no line %s' % (
+            CENSUS_BUILTIN_ROWS, stale, lacking))
     for b, (beyond, apps) in seen_b.items():
         name = b.rsplit('/', 1)[0]
         r = blt.get(b, {})
@@ -397,6 +435,13 @@ def census_rows():
         other = [s for n_ops, s in kl0.get(name, []) if n_ops != arity]
         if ('builtin', b) in CENSUS_FILLS:
             fill = CENSUS_FILLS[('builtin', b)][0]
+        elif b in prop and prop[b]['class'] != '-':
+            p = prop[b]
+            fill = 'needs a kl0_opcodes.tsv row: %s %s %s by the held mnemonic table (%s), operands %s (%s)' % (
+                p['class'], p['opcode'], p['mnemonic'], CENSUS_BUILTIN_ROWS, p['operands'],
+                p['modes'].split(':')[0].split(' TR-044')[0] + (' TR-044' if 'PRINTED TR-044' in p['modes'] else ''))
+        elif b in prop:
+            fill = 'no mnemonic names it (%s): %s' % (CENSUS_BUILTIN_ROWS, prop[b]['name_basis'])
         elif rows:
             fill = 'kl0 has a row of that name and operand count: ' + ', '.join(rows[:2])
         elif other:
@@ -429,8 +474,8 @@ def census_rows():
 PRINTED_BUILTINS = {
     # TM-354 (docs/deep_sweep_followup_2026-12-29.md C6): a held report calls
     # it a built-in (組込述語) though neither text above names it
-    'absolute_cut/1': 'TM-354 PDF p1 (PSI-II, 1987: absolute-cut(Level), a built-in)',
-    'cut_and_fail/0': 'TR-044 (1984) PDF p.42 §A.11 (PRINTED)',
+    # (absolute_cut/1, TM-354 PDF p1, and cut_and_fail/0, TR-044 PDF p.42
+    # §A.11, until 2026-12-31: espc compiles both, the census counts them)
     'succeed/1': 'TR-044 p.42 §A.11 success(Level), FGCS\'84 ANGC2-2 p.5 §3.3 (PRINTED)',
 }
 

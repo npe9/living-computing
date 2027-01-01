@@ -53,7 +53,8 @@ WHAT IS MEASURED, per row:
   certain; D: one program, unconfirmed, perhaps an application class not
   in its archive; '-': not in that census, which covered the SIMPOS-only
   programs).
-- each goal f/n: one espc compiles (espc.BUILTINS) or one it lacks.
+- each goal f/n: one espc compiles (COMPILED: espc.BUILTINS, or a
+  built-in goal() compiles by a rule of its own) or one it lacks.
 - class-method sends `:m(#C, ...)` to a PROVIDED class that finds no
   method (Librarian.send over the stand-ins and the held six, and the
   SIMPOS_MODELS keys).  Instance sends are untyped and not counted.
@@ -86,6 +87,29 @@ PLAN = os.path.join(ROOT, 'docs', 'apps_plan.md')
 DETAIL = os.path.join(ROOT, 'docs', 'esp_census.md')
 CLASSES_TSV = os.path.join(ROOT, 'docs', 'simpos', 'required', 'classes.tsv')
 BUILTINS_TSV = os.path.join(ROOT, 'docs', 'simpos', 'required', 'builtins.tsv')
+
+
+def compiled_builtins():
+    """The built-in goals espc compiles (2026-12-31): espc.BUILTINS, and
+    those goal() compiles by a rule of its own, each labelled at its rule
+    in psi/espc.py: the generated predicates of the comparison and
+    arithmetic macros by name (COMPARE_BUILTINS, ARITH_BUILTINS,
+    ARITH3_BUILTINS: equal/2, less_than/2, increment/2, decrement/2,
+    add/3, subtract/3, multiply/3), the level cuts (LEVEL_CUTS:
+    relative_cut/1, absolute_cut/1, absolute_cut_and_fail/1),
+    cut_and_fail/0 (`!, fail`), unify/2 (`=`, TM-388 4.4 p.105: "completely
+    the same function as ordinary unification") and the LOWERED locals
+    (or_string_elements/5, xor_string_elements/5: OURS loops of witnessed
+    instructions).  Until 2026-12-31 only espc.BUILTINS counted, and 13 of
+    these stood in docs/gaps.md as built-ins espc lacks (all but
+    absolute_cut_and_fail/1, which only KNOV calls) (OURS, tooling)."""
+    lowered, _n = espc.parse_text(espc.LOWERED_TEXT, '<espc LOWERED>')
+    return (set(espc.BUILTINS) | set(espc.COMPARE_BUILTINS) | set(espc.ARITH_BUILTINS)
+            | set(espc.ARITH3_BUILTINS) | {(n, 1) for n in espc.LEVEL_CUTS}
+            | {('cut_and_fail', 0), ('unify', 2)}
+            | {(c['name'], len(c['head'])) for c in lowered[0]['clauses']})
+
+
 BEGIN = '<!-- BEGIN esp_census.py --markdown (generated; edit psi/esp_census.py) -->'
 END = '<!-- END esp_census.py --markdown -->'
 
@@ -434,7 +458,26 @@ def builtin_kinds():
             c = line.rstrip('\n').split('\t')
             if c[1].isdigit():
                 out[(c[0], int(c[1]))] = c[2]
+    out.update({k: kind for k, (kind, _why) in NOT_BUILTINS.items()})
     return out
+
+
+# names builtins.tsv (a scan: a goal no local of its class defines is a
+# built-in) records as built-ins that a reading of their sites shows are
+# not, with the kind given instead and the reason (2026-12-31)
+NOT_BUILTINS = {
+    # kappa2: length(String, Pos, Length) is a local predicate of four
+    # kappa2 classes (net/REMUITR.ESP:1141, utility/bck/BCKCMN.ESP:262,
+    # dbi/DBDDEF.ESP:664, rep/UTLTBD.ESP:546; HELD-SOURCE), each called as
+    # `length(Buffer,Position,Pos)` after `substring(Buffer,Position,...)`;
+    # the one call no local answers, net/SRVNODE2.ESP:66 in class
+    # kappa_server_info's copy/4, is that same line with the local not
+    # copied (INFERENCE: an application predicate missing from that class,
+    # not a KL0 built-in; no compiled kappa_server_info is held).  TR-044
+    # App. A, TM-388 ch. 4 and the ESP manual TeX (ESPtex, ESPtex-j: the
+    # word only, in prose and \setlength) print no length/3
+    ('length', 3): ('app-local', 'kappa2: a local of four other classes'),
+}
 
 
 # -- the census ---------------------------------------------------------------
@@ -467,6 +510,7 @@ def census(provided=None, rows=ROWS):
     for name, r in raw.items():
         for c in r['walk'][0]:
             elsewhere[c].add(name)
+    COMPILED = compiled_builtins()
     out = {}
     for name, r in raw.items():
         defined, names, calls, sends, natures = r['walk']
@@ -488,8 +532,8 @@ def census(provided=None, rows=ROWS):
             res[q] = how
         missing = sorted(q for q, h in res.items() if h == 'missing')
         simpos_named = sorted(q for q, h in res.items() if h in ('provided', 'missing'))
-        lacks = sorted(c for c in calls if c not in espc.BUILTINS and BK.get(c) in KNOWN_KINDS)
-        unknown = sorted(c for c in calls if c not in espc.BUILTINS and BK.get(c) not in KNOWN_KINDS)
+        lacks = sorted(c for c in calls if c not in COMPILED and BK.get(c) in KNOWN_KINDS)
+        unknown = sorted(c for c in calls if c not in COMPILED and BK.get(c) not in KNOWN_KINDS)
         own_windows = window_classes(r['defs'], res)
         no_method = sorted('%s:%s/%d' % (c[1], m, n) for c, m, n in sends
                            if c[0] in (None, 'simpos') and res.get(c[1]) == 'provided'
@@ -511,7 +555,7 @@ def census(provided=None, rows=ROWS):
             tier={q: TI.get(q, '-') for q in missing},
             lacks=lacks, unknown=unknown, unknown_kind={c: BK.get(c, '-') for c in unknown},
             own_windows=sorted(set(own_windows)),
-            compiles=sorted(c for c in calls if c in espc.BUILTINS),
+            compiles=sorted(c for c in calls if c in COMPILED),
             no_method=no_method, link=link,
             windowish=sorted(q for q in simpos_named if WINDOWISH.search(q)),
             nature_simpos=sorted(set('%s' % c for p, c in natures if res.get(c) in ('provided', 'missing')

@@ -145,6 +145,10 @@ class interpreter_builtin has
 :not_less_than(_, _0,_1) :- !,  not_less_than(_0,_1);
 % LABEL: HELD-SOURCE: cil_kl0.esp:191
 :number(_, _0) :- !,  number(_0);
+% LABEL: HELD-SOURCE: cil_kl0.esp:192
+:number_to_single_floating_point(_, _0,_1) :- !,  number_to_single_floating_point(_0, _1);
+% LABEL: HELD-SOURCE: cil_kl0.esp:194
+:number_to_integer(_, _0,_1) :- !,  number_to_integer(_0, _1);
 % LABEL: HELD-SOURCE: cil_kl0.esp:196
 :object(_, _0,_1,_2) :- !,  object(_0,_1,_2);
 % LABEL: HELD-SOURCE: cil_kl0.esp:199
@@ -173,6 +177,8 @@ class interpreter_builtin has
 :set_first(_, _0,_1) :- !,  set_first(_0,_1);
 % LABEL: HELD-SOURCE: cil_kl0.esp:240
 :set_location_element(_, _0,_1) :- !,  set_location_element(_0,_1);
+% LABEL: HELD-SOURCE: cil_kl0.esp:243
+:set_pcb(_, _0,_1,_2) :- !,  set_pcb(_0,_1,_2);
 % LABEL: HELD-SOURCE: cil_kl0.esp:244
 :set_physical_word(_, _0,_1,_2) :- !,  set_physical_word(_0,_1,_2);
 % LABEL: HELD-SOURCE: cil_kl0.esp:247
@@ -307,6 +313,8 @@ supported(not_equal_string, 2) :- !;
 supported(not_identical, 2) :- !;
 supported(not_less_than, 2) :- !;
 supported(number, 1) :- !;
+supported(number_to_single_floating_point, 2) :- !;
+supported(number_to_integer, 2) :- !;
 supported(object, 3) :- !;
 supported(or, 3) :- !;
 supported(or_string, 4) :- !;
@@ -321,6 +329,7 @@ supported(search_string_difference, 3) :- !;
 supported(second, 2) :- !;
 supported(set_first, 2) :- !;
 supported(set_location_element, 2) :- !;
+supported(set_pcb, 3) :- !;
 supported(set_physical_word, 3) :- !;
 supported(set_second, 2) :- !;
 supported(set_string_element, 3) :- !;
@@ -391,8 +400,6 @@ unsupported(new_module, 3) :- !;
 unsupported(new_module_entry, 3) :- !;
 unsupported(new_protected_object, 3) :- !;
 unsupported(new_word, 3) :- !;
-unsupported(number_to_single_floating_point, 2) :- !;
-unsupported(number_to_integer, 2) :- !;
 unsupported(page_map_base, 3) :- !;
 unsupported(physical_address, 3) :- !;
 unsupported(pop_interrupt_stack, 2) :- !;
@@ -419,7 +426,6 @@ unsupported(set_exception_handler_table, 2) :- !;
 unsupported(set_interrupt_code, 3) :- !;
 unsupported(set_module_element, 3) :- !;
 unsupported(set_page_map_base, 3) :- !;
-unsupported(set_pcb, 3) :- !;
 unsupported(set_protected_value, 3) :- !;
 unsupported(set_register, 3) :- !;
 unsupported(set_system_clock, 2) :- !;

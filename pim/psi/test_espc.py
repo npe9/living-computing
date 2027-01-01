@@ -2144,6 +2144,47 @@ class Behaviour(unittest.TestCase):
                                                   'refused compiled only': 1})
 
 
+class CensusAliases(unittest.TestCase):
+    """The census built-ins of 2026-12-31 that are kl0 rows under another
+    name (espc.BUILTINS): number_to_single_floating_point/2 = blt 6c and
+    number_to_integer/2 = blt 6d (HELD-SOURCE, cil src/cil_kl0.esp:68-69,
+    "converted by esp compiler" from integer_to_floating_point and
+    floating_point_to_integer), set_pcb/3 = blt 94 (INFERENCE, the
+    mnemonic table's 194 stPCB beside pcb/3's 190 PCB).  Compiled, then run
+    on kl0.
+
+    Injections, OBSERVED 2026-12-31 (tools/injections/census_builtins.json):
+    - alias_ntoint_as_ntosfl (number_to_integer/2 -> 6c): test_opcodes and
+      test_on_kl0 fail;
+    - alias_set_pcb_reads (set_pcb/3 -> 90 with an out operand):
+      test_opcodes and test_on_kl0 fail."""
+    T = '''class t has
+:ni(C, X, Y) :- number_to_integer(X, Y);
+:nf(C, X, Y) :- number_to_single_floating_point(X, Y);
+:sp(C, N, I, V, R) :- set_pcb(N, I, V), pcb(N, I, R);
+end.'''
+
+    @classmethod
+    def setUpClass(cls):
+        ts, failed = espc.compile_text(cls.T, 'user')
+        assert not failed and not any(t.refusals for t in ts), (failed, [t.refusals for t in ts])
+        (cls.t,) = ts
+        cls.m = K.Machine(espc.library(ts))
+
+    def test_opcodes(self):
+        blt = lambda name: [op for t, op, _a, _b in code(self.t, name) if t == 0x21]
+        self.assertEqual(blt('ni'), [0x6d])
+        self.assertEqual(blt('nf'), [0x6c])
+        self.assertEqual(blt('sp'), [0x94, 0x90])
+
+    def test_on_kl0(self):
+        run = lambda sel, *a: K.call_class_method(self.m, 'user##t', sel, list(a) + [K.Var()])
+        self.assertEqual(repr(run('ni', K.Flt.of(3.75))), '[[3.75, 3]]')
+        self.assertEqual(repr(run('ni', 7)), '[[7, 7]]')
+        self.assertEqual(repr(run('nf', 2)), repr([[2, K.Flt.of_int(2)]]))
+        self.assertEqual(repr(run('sp', 1, 5, 42)), '[[1, 5, 42, 42]]')
+
+
 class KeyCodes(unittest.TestCase):
     """The key constant macros against TM-388 (ESP Guide, 1987) App. E
     "KEYBOARD CODE ENTRY TABLE", PDF pp.160-162 (folios 148-150), the

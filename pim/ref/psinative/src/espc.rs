@@ -1137,7 +1137,7 @@ fn quoted(t: &P, u: &Unit, deep: bool) -> Q<VP> {
 
 // ------------------------------------------------------------------- goals
 /// espc.BUILTINS: (name, opcode, its operands: i in, o out)
-const BUILTINS: [(&str, u32, &str); 100] = [
+const BUILTINS: [(&str, u32, &str); 103] = [
     ("new_heap_vector", 0x19, "oi"),
     ("first", 0x21, "io"),
     ("second", 0x22, "io"),
@@ -1239,6 +1239,9 @@ const BUILTINS: [(&str, u32, &str); 100] = [
     ("put_console", 0x7d, "i"),
     ("display_console", 0x7f, "i"),
     ("substring", 0x36, "iiiiooo"),
+    ("number_to_single_floating_point", 0x6c, "io"),
+    ("number_to_integer", 0x6d, "io"),
+    ("set_pcb", 0x94, "iii"),
 ];
 fn builtin(n: &str, k: usize) -> Option<(u32, &'static [u8])> {
     BUILTINS.iter().find(|b| b.2.len() == k && b.0 == n).map(|b| (b.1, b.2.as_bytes()))

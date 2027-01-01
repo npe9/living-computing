@@ -41,7 +41,8 @@
    failed checks read with the tables emptied in memory): SUBSTRING_ONLY
    emptied -> --check "STALE docs/gaps.md" and the two CLS-as_esp_* checks
    FAIL; PRINTED_BUILTINS emptied -> "STALE docs/gaps.md" and
-   "BLT-cut_and_fail_0 named by TR-044" FAIL; the `done` skip removed ->
+   "BLT-cut_and_fail_0 named by TR-044" FAIL (BLT-succeed_1 since
+   2026-12-31, the cut_and_fail row closed); the `done` skip removed ->
    caught (exit 1).
    Plus the audit's parsing on a text: a `LABEL:` line wins over the first
    label word; the comment block directly above a head is its label block;
@@ -187,8 +188,10 @@ expect('CLS-as_esp_parser: tm0364 only by v2_as_esp_parser',
        and 'named only in tm0364' not in ids['CLS-as_esp_parser'].evidence)
 expect('CLS-as_esp_unparser: tm0161 kept, tm0364 dropped',
        'CLS-as_esp_unparser' in ids and 'named only in tm0161;' in ids['CLS-as_esp_unparser'].evidence)
-expect('BLT-cut_and_fail_0 named by TR-044',
-       'BLT-cut_and_fail_0' in ids and 'TR-044' in ids['BLT-cut_and_fail_0'].evidence)
+# (BLT-cut_and_fail_0 until 2026-12-31, when the census counted espc's
+# goal-rule built-ins as compiled and that row closed)
+expect('BLT-succeed_1 named by TR-044',
+       'BLT-succeed_1' in ids and 'TR-044' in ids['BLT-succeed_1'].evidence)
 
 # spot-check row stale
 real_all = SA.all_methods
