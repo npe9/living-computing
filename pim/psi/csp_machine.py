@@ -211,6 +211,10 @@ CONTEXT_BLOCKS = 0x8000          # OURS
 CONTEXT_BLOCK = 0x100            # HELD-SOURCE (the shift by 8 above)
 CONTEXT_BLOCK_COUNT = 64         # OURS bound (63 contexts, TR-055 p5)
 PCB_WORDS = 32                   # HELD-SOURCE (pcb_entry/4's index < 32)
+EPCB_OFFSET = 0x40                # HELD-SOURCE (do_set_epcb/4 @2e7-2ef + 0x40)
+EPCB_WORDS = 0xac                 # HELD-SOURCE: pseudo_pe_process epcb_entry/5 @6f-71 checks 0 =< I < 0xac
+# which built-in reads each area value (the census built-ins, 2026-12-31)
+AREA_READERS = {'top': 'c1', 'size': 'c3', 'limit': 'c4', 'flags': 'c0', 'page_map_base': 'c2'}
 
 # The hardware context whose area 3 holds the KL1 network area (the area
 # instance's process_no, P5b step 5).  OURS: the CSP's own context, 0; the
@@ -280,8 +284,45 @@ class PseudoPSI:
             return r.get('limit', AREA_LIMIT)
         if which not in r:
             raise K.Refusal('machine', 'blt %s: the %s of area %d of context %d was never set'
-                            % ({'top': 'c1', 'size': 'c3'}[which], which, area, ctx))
+                            % (AREA_READERS.get(which, '?'), which, area, ctx))
         return r[which]
+
+    # the census built-ins (2026-12-31): blt c7-cb set an area value of a
+    # context, which blt c0-c4 read (OURS: recorded; no page map's words
+    # are modelled)
+    def set_area_value(self, ctx, area, which, value):
+        self.areas.setdefault((ctx, area), {})[which] = value
+
+    # blt 95 (census built-ins): a system register set, read by blt 91
+    def set_system_register(self, n, value):
+        self.__dict__.setdefault('system_registers', {})[n] = value
+
+    # blt 78 / 79 (census built-ins): the register space, the CSP's "second
+    # space" (csp_boundary.md §2: pseudo_mpc read_self/6 and write_self/5 at
+    # 48 gevc, 49 mcr, 4a set_mcr, 4b reset_mcr; read_wcs/4 and write_wcs/4
+    # at 30000+A / 40000+A for WCS 6800..7fff).  OURS: a store of what the
+    # CSP wrote; a register never written refuses, since no held word has
+    # been read for it yet (the WCS words are syspsi's: csp_boundary.md §11
+    # "Next blockers" 1)
+    def read_register(self, n):
+        w = self.__dict__.setdefault('registers', {}).get(n)
+        if w is None:
+            raise K.Refusal('machine', 'blt 78: register %x never written (the register space is not read '
+                            'from held firmware yet, csp_boundary.md §11)' % (n & 0xffffffff))
+        return w
+
+    def write_register(self, n, tag, value):
+        if not 0 <= tag < 256:
+            raise K.Refusal('machine', 'blt 79: tag %d is not a byte' % tag)
+        self.__dict__.setdefault('registers', {})[n] = (tag, value)
+
+    # blt 93 (census built-ins): EPCB word I of context N, the block word
+    # 0x40 + I (do_set_epcb/4 @2e7-2ef; the held EPCB entry 445f reads
+    # word 5: CONTEXT_BLOCKS above)
+    def read_epcb(self, n, i):
+        if not 0 <= n < CONTEXT_BLOCK_COUNT or not 0 <= i < EPCB_WORDS:
+            raise K.Refusal('machine', 'blt 93: EPCB word %d of context %d out of range' % (i, n))
+        return self.read_physical(CONTEXT_BLOCKS + n * CONTEXT_BLOCK + EPCB_OFFSET + i)
 
     def set_area_size(self, ctx, area, size):
         self.areas.setdefault((ctx, area), {})['size'] = size
@@ -300,6 +341,9 @@ class PseudoPSI:
     # blt 91 (P5b step 5): a system register of the CSP's own PSI-III
     def system_register(self, n):
         """System register N (SYSTEM_REGISTERS); any other refuses."""
+        set_ = self.__dict__.get('system_registers', {})
+        if n in set_:
+            return set_[n]
         if n not in SYSTEM_REGISTERS:
             raise K.Refusal('machine', 'blt 91: system register %d has no model value (csp_machine.'
                             'SYSTEM_REGISTERS)' % n)

@@ -780,9 +780,13 @@ class Scan(unittest.TestCase):
         # absolute_cut rows (kl0_opcodes.tsv, INFERENCE; 9 cells; the only
         # table change, MEASURED)
         # 20 since Kappa-II (2026-12-26): blt 7d (kl0_opcodes.tsv; 3 cells)
-        self.assertEqual(len(self.s['unnamed']), 20)
+        # 2 since the census built-ins' kl0 rows (2026-12-31,
+        # psi/readme/espc.md): pmi f4 succeed (15 cells), blt 38
+        # vector_element_location (1), blt bf halt (2); left blt f1, pmi 00
+        self.assertEqual(len(self.s['unnamed']), 2)
         self.assertEqual(c['pmi 31'], 0)
-        self.assertEqual(c['pmi f4'], 15)
+        self.assertEqual(c['pmi f4'], 0)
+        self.assertEqual(dict(c), {'blt f1': 1, 'pmi 00': 1})
 
     def test_machine(self):
         c = collections.Counter(r[3] for r in self.s['machine'])

@@ -1,0 +1,111 @@
+{
+ "about": "the census built-ins' kl0 rows (2026-12-31, psi/readme/espc.md \"The census built-ins: kl0 rows\"): kl0_opcodes.tsv rows, their kl0 handlers and csp_machine answers, espc.BUILTINS / LEVEL_CUTS succeed / PMI_CALLS, and the census's count of them; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_espc.py::CensusRows",
+  "psi/test_kl0.py::CensusRowsModel",
+  "psi/test_esp_census.py::Builtins"
+ ],
+ "injections": [
+  {
+   "name": "vel_loc_element_0",
+   "file": "psi/kl0.py",
+   "old": "        self.x[c] = Loc(vec, i)\n",
+   "new": "        self.x[c] = Loc(vec, 0)\n",
+   "expect": [
+    "test_executes"
+   ]
+  },
+  {
+   "name": "succeed_one_level_higher",
+   "file": "psi/kl0.py",
+   "old": "getattr(k[3], 'depth', 0) > d:",
+   "new": "getattr(k[3], 'depth', 0) > d - 1:",
+   "expect": [
+    "test_executes"
+   ]
+  },
+  {
+   "name": "epcb_at_start_code",
+   "file": "psi/csp_machine.py",
+   "old": "EPCB_OFFSET = 0x40 ",
+   "new": "EPCB_OFFSET = 0x70 ",
+   "expect": [
+    "test_epcb"
+   ]
+  },
+  {
+   "name": "register_not_stored",
+   "file": "psi/csp_machine.py",
+   "old": "        self.__dict__.setdefault('registers', {})[n] = (tag, value)\n",
+   "new": "        self.__dict__.setdefault('registers', {})\n",
+   "expect": [
+    "test_register"
+   ]
+  },
+  {
+   "name": "apply_as_predicate_call",
+   "file": "psi/espc.py",
+   "old": "PMI_CALLS = {('apply', 2): (0x65, 0x66),",
+   "new": "PMI_CALLS = {('apply', 2): (0x67, 0x68),",
+   "expect": [
+    "test_calls",
+    "test_opcodes"
+   ]
+  },
+  {
+   "name": "halt_as_trap",
+   "file": "psi/espc.py",
+   "old": "    ('halt', 1): ('bf', ('in',)),\n",
+   "new": "    ('halt', 1): ('b3', ('in',)),\n",
+   "expect": [
+    "test_opcodes",
+    "test_refuses"
+   ]
+  },
+  {
+   "name": "area_flags_read_size",
+   "file": "psi/kl0.py",
+   "old": "self._area_read(code, off, a, b, c, 'c0', 'flags')",
+   "new": "self._area_read(code, off, a, b, c, 'c0', 'size')",
+   "expect": [
+    "test_areas_and_system_register"
+   ]
+  },
+  {
+   "name": "divide_extended_swapped",
+   "file": "psi/kl0.py",
+   "old": "for reg, w in ((ext[3] >> 24, q), (ext[3] >> 16 & 255, r)):",
+   "new": "for reg, w in ((ext[3] >> 24, r), (ext[3] >> 16 & 255, q)):",
+   "expect": [
+    "test_executes"
+   ]
+  },
+  {
+   "name": "protection_key_ignored",
+   "file": "psi/kl0.py",
+   "old": "        if not (k is t.key or (isinstance(k, int) and isinstance(t.key, int) and k == t.key)):\n",
+   "new": "        if False:\n",
+   "expect": [
+    "test_executes"
+   ]
+  },
+  {
+   "name": "census_pmi_calls_not_counted",
+   "file": "psi/esp_census.py",
+   "old": "            | set(espc.PMI_CALLS) | {",
+   "new": "            | {",
+   "expect": [
+    "test_goal_rules_compile"
+   ]
+  },
+  {
+   "name": "search_backward_as_forward",
+   "file": "psi/kl0.py",
+   "old": "        self._search_characters(code, off, a, b, c, 'search_characters_backward', False)",
+   "new": "        self._search_characters(code, off, a, b, c, 'search_characters_backward', True)",
+   "expect": [
+    "test_executes"
+   ]
+  }
+ ]
+}

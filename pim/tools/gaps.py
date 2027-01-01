@@ -476,7 +476,12 @@ PRINTED_BUILTINS = {
     # it a built-in (組込述語) though neither text above names it
     # (absolute_cut/1, TM-354 PDF p1, and cut_and_fail/0, TR-044 PDF p.42
     # §A.11, until 2026-12-31: espc compiles both, the census counts them)
+    # (succeed/1's row closed with the census built-ins' kl0 rows,
+    # 2026-12-31: pmi f4, espc.LEVEL_CUTS; kept for the record)
     'succeed/1': 'TR-044 p.42 §A.11 success(Level), FGCS\'84 ANGC2-2 p.5 §3.3 (PRINTED)',
+    # TR-044 PDF p.43 (folio 39) §A.12 lists bus_reset with no arguments,
+    # read on the page image (docs/census_builtin_rows.tsv, 2026-12-31)
+    'bus_reset/0': 'TR-044 p.43 §A.12 bus_reset (PRINTED)',
 }
 
 

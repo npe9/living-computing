@@ -1976,6 +1976,82 @@ BUILTINS = {
     # and arity HELD-SOURCE (cil_kl0.esp:241, beside pcb/3 = blt 90 above);
     # the opcode the mnemonic table's 194 stPCB beside 190 PCB (INFERENCE)
     ('set_pcb', 3): ('94', ('in', 'in', 'in')),
+    # The census built-ins (2026-12-31, psi/readme/espc.md "The census
+    # built-ins: kl0 rows"): each the kl0_opcodes.tsv row of the same
+    # opcode (INFERENCE rows), the opcode the held microcode's mnemonic
+    # table's (asm/pu_sysinit.py --mnemonics), the name and arity cil
+    # src/cil_kl0.esp's (HELD-SOURCE), the roles PRINTED (TR-044 App. A
+    # pp.39-43) or INFERENCE as docs/census_builtin_rows.tsv gave them (its
+    # lines are gone now; the rows keep its columns).  Operands past the
+    # third go in the next cell's bytes, as for every two-cell built-in
+    ('vector_element_location', 3): ('38', ('in', 'in', 'out')),
+    ('second_location', 2): ('3a', ('in', 'out')),
+    ('register', 3): ('78', ('in', 'out', 'out')),
+    ('set_register', 3): ('79', ('in', 'in', 'in')),
+    ('epcb', 4): ('93', ('in', 'in', 'out', 'out')),
+    ('halt', 1): ('bf', ('in',)),
+    ('address', 2): ('70', ('in', 'out')),
+    ('physical_address', 3): ('71', ('in', 'in', 'out')),
+    ('area_flags', 3): ('c0', ('in', 'in', 'out')),
+    ('page_map_base', 3): ('c2', ('in', 'in', 'out')),
+    ('move_page_map', 3): ('c7', ('in', 'in', 'in')),
+    ('set_area_flags', 3): ('c8', ('in', 'in', 'in')),
+    ('set_page_map_base', 3): ('c9', ('in', 'in', 'in')),
+    ('set_area_size', 3): ('ca', ('in', 'in', 'in')),
+    ('set_area_size_limit', 3): ('cb', ('in', 'in', 'in')),
+    ('set_system_register', 2): ('95', ('in', 'in')),
+    ('read_console', 1): ('7e', ('out',)),
+    ('get_console', 1): ('7c', ('out',)),
+    ('exception_hook', 2): ('8b', ('in', 'in')),
+    ('exception_handler_table', 2): ('b4', ('in', 'in')),
+    ('set_exception_handler_table', 2): ('b5', ('in', 'in')),
+    ('trap', 2): ('b3', ('in', 'in')),
+    ('trace_on', 0): ('8f', ()),
+    ('trace_off', 0): ('88', ()),
+    ('set_system_clock', 2): ('96', ('in', 'in')),
+    ('initialize_process', 2): ('97', ('in', 'in')),
+    ('create_process', 3): ('98', ('in', 'in', 'in')),       # modes not known: all in (INFERENCE)
+    ('kill_process', 1): ('9c', ('in',)),
+    ('interrupt_code', 3): ('b0', ('in', 'in', 'out')),
+    ('set_interrupt_code', 3): ('b1', ('in', 'in', 'in')),
+    ('pop_interrupt_stack', 2): ('b2', ('in', 'in')),        # modes not known (INFERENCE)
+    ('interrupt_stack_top', 1): ('b6', ('out',)),
+    ('mask_ecc_correction_interrupt', 1): ('c6', ('in',)),
+    ('collect_free_pages', 1): ('cd', ('in',)),
+    ('collect_stack_garbage', 2): ('ce', ('in', 'in')),
+    ('collect_garbage', 1): ('cf', ('in',)),
+    ('special_function', 2): ('ff', ('in', 'in')),
+    ('code_address', 1): ('0f', ('in',)),
+    ('protected_type', 1): ('08', ('in',)),
+    ('protection_key', 2): ('09', ('in', 'out')),
+    ('module', 3): ('0e', ('in', 'out', 'out')),
+    ('new_module_entry', 3): ('17', ('in', 'in', 'in')),     # modes not known (INFERENCE)
+    ('new_module', 3): ('1b', ('out', 'in', 'in')),
+    ('new_protected_object', 3): ('1d', ('out', 'in', 'in')),
+    ('new_word', 3): ('1f', ('in', 'in', 'in')),             # modes not known (INFERENCE)
+    ('module_element', 3): ('24', ('in', 'in', 'out')),
+    ('protected_value', 3): ('26', ('in', 'in', 'out')),
+    ('set_module_element', 3): ('2c', ('in', 'in', 'in')),
+    ('set_protected_value', 3): ('2e', ('in', 'in', 'in')),
+    ('code_position', 4): ('3c', ('in', 'out', 'out', 'out')),
+    ('divide_extended', 5): ('4f', ('in', 'in', 'in', 'out', 'out')),
+    ('search_characters_forward', 5): ('5e', ('in', 'in', 'in', 'in', 'out')),
+    ('search_characters_backward', 5): ('5f', ('in', 'in', 'in', 'in', 'out')),
+    ('put_byte', 2): ('a0', ('in', 'in')),
+    ('put_double_byte', 2): ('a1', ('in', 'in')),
+    ('put_double_byte_swapped', 2): ('a2', ('in', 'in')),
+    ('put_vector', 2): ('a3', ('in', 'in')),
+    ('put_string', 2): ('a5', ('in', 'in')),
+    ('put_string_swapped', 2): ('a6', ('in', 'in')),
+    ('put_with_tag', 3): ('a7', ('in', 'in', 'in')),
+    ('get_byte', 2): ('a8', ('in', 'out')),
+    ('get_double_byte', 2): ('a9', ('in', 'out')),
+    ('get_double_byte_swapped', 2): ('aa', ('in', 'out')),
+    ('get_vector', 2): ('ab', ('in', 'in')),
+    ('get_vector_swapped', 2): ('ac', ('in', 'in')),
+    ('get_string', 2): ('ad', ('in', 'in')),
+    ('get_string_swapped', 2): ('ae', ('in', 'in')),
+    ('get_with_tag', 3): ('af', ('in', 'in', 'in')),
 }
 # KNOV (IFS No.21, 2026-12-09): the cuts by level, TM-388 4.6 p.111-112
 # (PRINTED meanings): relative_cut(Level) cuts "all alternatives below the
@@ -1995,7 +2071,34 @@ BUILTINS = {
 # ACUT; its meaning PRINTED, TM-388 4.6 folio 112), the Level in A0 as da's
 # (INFERENCE); cil's workspace, tracer and core interpreter use it with a
 # level/1 value (es_wks.esp interpret_goal/4, es_int.esp interpret_real/5)
-LEVEL_CUTS = {'relative_cut': 0xd9, 'absolute_cut_and_fail': 0xda, 'absolute_cut': 0xd8}
+# Census built-ins (2026-12-31): succeed(Level), pmi f4 (the mnemonic
+# table's 0f4 SUCCD; its meaning PRINTED, TR-044 A.11 p.42 success(Level)
+# and FGCS'84 ANGC2-2 p.5 §3.3): the held cells `f4 R 00 00` in the
+# inspectors' command loops (pimmcsp), the Level in A_R as these.  It
+# does not return, so the clause's proceed after it is not reached
+LEVEL_CUTS = {'relative_cut': 0xd9, 'absolute_cut_and_fail': 0xda, 'absolute_cut': 0xd8, 'succeed': 0xf4}
+# Census built-ins (2026-12-31): the built-ins that are calls, pmi
+# instructions of the held mnemonic table (asm/pu_sysinit.py --mnemonics):
+# name/arity -> (call opcode, last-call opcode).  Compiled as a local call
+# is, the arguments in A0.., the instruction `pmi OP 00 n 00` (n the
+# count, as a send's; OURS encoding: no held cell of these); the last call
+# in a clause with an environment is the call and the clause's
+# deallocate_proceed (the table names no deallocating form).
+# predicate_call/N takes any N >= 1
+# (cil_kl0.esp:495-500 "the number of arguments not fixed")
+PMI_CALLS = {('apply', 2): (0x65, 0x66),
+             ('$$call_method', 3): (0x70, 0x71),
+             ('raise', 6): (0x69, 0x6a),
+             ('$$call_overridden_method', 4): (0x76, 0x77),
+             ('overridden_method_call', 4): (0x76, 0x77)}
+PREDICATE_CALL = (0x67, 0x68)
+
+
+def pmi_call(name, n):
+    """the PMI_CALLS entry of name/n, or None"""
+    if name == 'predicate_call' and n >= 1:
+        return PREDICATE_CALL
+    return PMI_CALLS.get((name, n))
 # comparison macros: source operator -> (blt opcode, swap operands)
 # (witnessed by source text, not by mnemonic: kl0_opcodes.tsv rows 62,
 # 65, 66, 67; `X =< Y` compiles to `67 Y X`, p_icon.esp `Y=<Icon!height/2`)
@@ -3870,6 +3973,15 @@ class ClauseCompiler:
                 a.named_selector(g.name, n, g.named)      # decision F6-7 (above)
             else:
                 a.selector(g.name, n)
+        elif getattr(g, 'pcall', None):
+            op, exe = g.pcall
+            if last and not self.env:
+                a.pmi(exe, 0, n)
+            else:
+                self.ensure_env()
+                a.pmi(op, 0, n)
+                if last:
+                    self.finish_proceed()
         else:
             key = (g.name, n)
             if last:
@@ -4164,6 +4276,9 @@ class ClassCompiler:
         # and arity (the Librarian step, 2026-12-02: as_menu.esp's local
         # list/1, which succeeds on [], against blt 0c list/1).  LABEL:
         # INFERENCE (a local is the class's own definition)
+        if pmi_call(f, len(args)) and (f, len(args)) not in self.locals_:
+            # census built-ins (PMI_CALLS): a call by a pmi instruction
+            return [Goal('call', name=f, args=vals, vars=self.vcount(vals), pcall=pmi_call(f, len(args)))]
         if (f, len(args)) in BUILTINS and (f, len(args)) not in self.locals_:
             # KNOV (2026-12-09): a slot as an output argument (vinf.esp:69
             # `first(One,Obj!ass_rule)`): the slot's value read into a new

@@ -46,8 +46,8 @@
   {
    "name": "rows_wrong_opcode",
    "file": "docs/census_builtin_rows.tsv",
-   "old": "get_byte\t2\tblt\ta8\tgetBYTE",
-   "new": "get_byte\t2\tblt\ta0\tgetBYTE",
+   "old": "bus_reset\t0\t-\t-\t-",
+   "new": "bus_reset\t0\tblt\ta0\t-",
    "expect": [
     "test_builtin_rows_mnemonics"
    ]
