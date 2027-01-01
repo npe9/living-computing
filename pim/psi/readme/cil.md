@@ -88,11 +88,14 @@ spec_ds 43, kl0 2, esp_call 4, meta 4, user 2), 0 dropped, 0 failed and 151
 predicates refused (2026-12-15).  Since 2026-12-16 (bind_hook/2, below): 150
 classes (spec_es 53: the OURS cil_bind_hook is gone) and 113 refused.
 Since 2026-12-18 (code/3 and location/1, "The inspector" below): 103, and
-since 2026-12-28 (method_call/3 and its callers): 78, all in kl0##builtin: this capsule wraps ESP's built-ins one by one for SPEC
+since 2026-12-28 (method_call/3 and its callers): 78; since 2026-12-31
+(number_to_integer/2, number_to_single_floating_point/2 and set_pcb/3, the
+census built-ins, `docs/gaps.md` BLT-*): 74, all in kl0##builtin: this capsule wraps ESP's built-ins one by one for SPEC
 programs, and the refused ones are the machine built-ins espc has no opcode
-for (or_string_elements/5, and_string_elements/5,
-complement_string_elements/3, apply/2, word/3, type/2, the register and
-page-map built-ins ...) and their callers.  spec_es##inspector_body's 8
+for (apply/2, the register, page-map, process and byte I/O built-ins ...)
+and their callers.  Each has a line in `docs/census_builtin_rows.tsv`:
+the instruction the held mnemonic table names for it, the kl0_opcodes.tsv
+row it needs.  spec_es##inspector_body's 8
 (code/3 and its callers) compile now.
 
 meta##builtin's 38 (bind_hook/2 and when/3) compile now.  The SPEC back

@@ -1264,8 +1264,23 @@ for that device, and the standing RECEIVE on LUN 1 stays unfinished,
 for hours if need be, while SENDs on LUN 0 go on. PIMOS learns that
 the reply has come when the built-in binds that RECEIVE's `Result`.
 How the firmware held a command open on LUN 1 while running others on
-LUN 0 (disconnect and reselection, presumably) is below the built-in
-and not in the held source: INFERENCE. What the built-in must do is
+LUN 0 is below the built-in and not in the held source. The mechanism
+is printed for VPIM's built-ins (TM-1044 PDF p.266, folio 257, §13.3,
+read on the image 2026-12-31): as initiator the PE connects to the
+target, the target disconnects, and its later reconnection is seen by
+the CPU at a slit check, from the SPC's interrupt flag; the built-ins
+work at the level of reserving bus I/O, so some outputs are fixed at the
+reservation and others when the transfer ends (p.266), and `^ID` and
+`^NewSCSI` are unified at the reservation (PDF p.268, folio 259).
+FGCS'92 POSP-1 PDF p.7 (folio 275, §3.4) prints that the primitive
+"only reserves the operation and actual operation will be done
+eventually, with lower level real-time routines"; its sentence that
+NewSCSI "is instantiated only after completing the operation" reads
+against p.268. That it means the reservation is INTERPRETATION: POSP-1
+prints the 13-argument form and p.268 VPIM's 7-argument one, so a real
+difference between them is as possible; open. So
+disconnect and reselection is PRINTED for VPIM, and that the PIM/m
+firmware did the same is INFERENCE. What the built-in must do is
 fixed, and it is what both models already do (`pimm_semantics.md`,
 `scsi_command`: "gives `Id` and `NewObj` at once and leaves the other
 three as new variables").
