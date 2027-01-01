@@ -1,0 +1,28 @@
+{
+ "mgtp_n": {
+  "18": {
+   "errors": [],
+   "instructions": 116649391,
+   "loads": [],
+   "name": "mgtp_n",
+   "pes": {
+    "heap": 25165824,
+    "n": 6,
+    "reductions": 6708922
+   },
+   "seed": 18,
+   "stop": "nothing left to run, 1694 goals waiting",
+   "typed": [
+    "setenv task:package=work",
+    "listener",
+    "compile([\"mgtpv0\",\"util\"]).",
+    "statistics.",
+    "print_length(100).",
+    "print_depth(20).",
+    "mgtpv0: main(1,5,3,[((0,0,0),p(i({4},i(n({4}),{6}))),p(i({5},i(n({5}),{7})))),((0,0,0),p(i({4},i({6},{4}))),p(i({5},i({7},{5})))),((0,0,0),p(i(i({4},i({6},{8})),i({6},i({4},{8})))),p(i(i({5},i({7},{9})),i({7},i({5},{9}))))),((0,0,0),p(i(i({4},{6}),i(i({8},{4}),i({8},{6})))),p(i(i({5},{7}),i(i({9},{5}),i({9},{7}))))),((0,0,0),p(i(i({4},{6}),i(i(n({4}),{6}),{6}))),p(i(i({5},{7}),i(i(n({5}),{7}),{7}))))],[gen(p({1}),p(i({1},{3})),p({3}))],[tst(p(i(i(a,i(a,b)),i(a,b))))],(1,1,2,YYNN),Result,Ncalc,Delta) ."
+   ],
+   "window": "\n...\n The value of task: package is work . \nShell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : work\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>util.kl1.1\n[util.kl1@1] Compile Module : util\n=>  :- module util .\nCompile Succeeded : util\n\n!WARNING! register shortage in the guard 11 time(s) : count_list/ 3\nCompile File : PSI::>sys>user>pmpsi>mgtpv0.kl1.1\n[mgtpv0.kl1@1] Compile Module : mgtpv0\n=>  :- module mgtpv0 .\nCompile Succeeded : mgtpv0\n\n!WARNING! register shortage in the guard 14 time(s) : subsDS/ 4\n\"work:: mgtpv0\" Loaded\n\"work:: util\" Loaded\nTotal Number of Warning : 2\nCompilation Time = 15387 [MSEC]\n\n[2]  19 reductions\n 1 msec\n\n[3]  14 reductions\n 1 msec\n\n[4]  14 reductions\n 1 msec\n\n[5]  Delta =[((0,0,0),p(i({4},i(n({4}),{6}))),p(i({5},i(n({5}),{7})))),((0,0,0),p(i({4},i({6},{4}))),p(i({5},i({7},{5})))),((0,0,0),p(i(i({4},i({6},{8})),i({6},i({4},{8})))),p(i(i({5},i({7},{9})),i({7},i({5},{9}))))),((0,0,0),p(i(i({4},{6}),i(i({8},{4}),i({8},{6})))),p(i(i({5},{7}),i(i({9},{5}),i({9},{7}))))),((0,0,0),p(i(i({4},{6}),i(i(n({4}),{6}),{6}))),p(i(i({5},{7}),i(i(n({5}),{7}),{7})))),((1,3,dummy),p(i(n(i({4},i({6},{4}))),{8})),p(i(n(i({5},i({7},{5}))),{9}))),((2,3,dummy),p(i({4},i({6},{6}))),p(i({5},i({7},{7})))),((3,5,dummy),p(i(i({4},{6}),i(i({6},{8}),i({4},{8})))),p(i(i({5},{7}),i(i({7},{9}),i({5},{9}))))),((4,3,dummy),p(i({4},i(i({6},i({4},{8})),i({6},{8})))),p(i({5},i(i({7},i({5},{9})),i({7},{9}))))),((5,1,dummy),p(i(n(i({4},i(n({4}),{6}))),{8})),p(i(n(i({5},i(n({5}),{7}))),{9}))),((1,4,dummy),p(i({4},i({6},i(n({6}),{8})))),p(i({5},i({7},i(n({7}),{9}))))),((2,5,dummy),p(i({4},i(i({6},i({8},{10})),i({8},i({6},{10}))))),p(i({5},i(i({7},i({9},{11})),i({9},i({7},{11})))))),((3,6,dummy),p(i(i({4},i({6},i({8},{10}))),i({4},i({8},i({6},{10}))))),p(i(i({5},i({7},i({9},{11}))),i({5},i({9},i({7},{11})))))),((4,6,dummy),p(i(i({4},i({6},{8})),i({4},i(i(n({6}),{8}),{8})))),p(i(i({5},i({7},{9})),i({5},i(i(n({7}),{9}),{9}))))),((5,2,dummy),p(i({4},i({6},i({8},{6})))),p(i({5},i({7},i({9},{7}))))),((1,5,dummy),p(i(n({4}),i({4},{6}))),p(i(n({5}),i({5},{7})))),((2,7,dummy),p(i({4},i(i({6},{8}),i(i({10},{6}),i({10},{8}))))),p(i({5},i(i({7},{9}),i(i({11},{7}),i({11},{9})))))),((3,8,dummy),p(i(i(n({4}),{6}),i(i({4},{6}),{6}))),p(i(i(n({5}),{7}),i(i({5},{7}),{7}))))]\n Ncalc = 18\n Result = unsat\n YYNN = yes\n 385326 reductions\n 27 msec\n\n[6] ",
+   "written": {}
+  }
+ }
+}
