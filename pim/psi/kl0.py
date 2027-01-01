@@ -6064,15 +6064,39 @@ class Machine:
     def op_execute_raise(self, code, off, a, b, c, v):
         self.op_call_raise(code, off, a, b, c, v)
 
-    def op_execute_overridden_method(self, code, off, a, b, c, v):
-        self.op_call_overridden_method(code, off, a, b, c, v)
+    def op_call_overridden_method(self, code, off, a, b, c, v, last=False):
+        """pmi 76 CALOM '$$call_overridden_method'(OD, Method, Args, Obj), 77
+        EXEOM its last call.  The operand order is cil's (cil_kl0.esp:519-525,
+        HELD-SOURCE: overridden_method_call/2 takes OD, Method, Obj, Args out
+        of its vector and calls it so; owner decision 2027-01-01 "do
+        recommended").  INFERENCE, the meaning: OD the class object whose
+        method runs, as ESP's `Class:m(Obj, ...)` (Machine.dispatch's
+        `named`, decision F6-7): Method/(n+1) of OD's combined method, the
+        class section for a class object receiver, else the instance
+        section, with Args's n elements then Obj as the arguments.  An OD
+        that is not a class object, or not in Obj's class order, refuses.
+        EXECUTES"""
+        od, meth, args, obj = deref(self.x[0]), deref(self.x[1]), deref(self.x[2]), deref(self.x[3])
+        if not isinstance(od, ClassRef):
+            raise Refusal('unbound argument' if isinstance(od, Var) else 'built-in',
+                          'call_overridden_method class %r (%s @%x)' % (od, code.id, off))
+        if not isinstance(meth, Atom):
+            raise Refusal('unbound argument' if isinstance(meth, Var) else 'built-in',
+                          'call_overridden_method method %r (%s @%x)' % (meth, code.id, off))
+        if isinstance(args, Atom) and args.name == '{}':
+            args = Vec([])
+        if not isinstance(args, Vec):
+            raise Refusal('unbound argument' if isinstance(args, Var) else 'built-in',
+                          'call_overridden_method arguments %r (%s @%x)' % (args, code.id, off))
+        self._pcall_cont(code, off, last)
+        n = len(args.args)
+        for i, e in enumerate(args.args):
+            self.x[i] = e
+        self.x[n] = obj
+        return self.dispatch(obj, meth.name, n + 1, named=od.cid)
 
-    def op_call_overridden_method(self, code, off, a, b, c, v):
-        """pmi 76 CALOM '$$call_overridden_method'/4, overridden_method_call/4
-        (INFERENCE; the two held sources give different argument orders,
-        psi/readme/espc.md).  REFUSES"""
-        raise Refusal('built-in', 'call_overridden_method (%s @%x): the operand order is not settled'
-                      % (code.id, off))
+    def op_execute_overridden_method(self, code, off, a, b, c, v):
+        self.op_call_overridden_method(code, off, a, b, c, v, last=True)
 
     def op_set_subvector(self, code, off, a, b, c, v):
         s, z, low = self.ext_cell(code, off, 'set_subvector')

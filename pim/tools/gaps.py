@@ -452,7 +452,9 @@ def census_rows():
         gap = 'built-in %s, espc lacks it: needed by %s%s' % (
             b, ', '.join(apps), ('; also by %d other census row(s)' % len(others)) if others else '')
         out.append(Row('BLT-' + re.sub(r'\W+', '_', b.replace('$', 'S')).strip('_'), 'census built-ins',
-                       clip(gap, 170), 'BUILD',
+                       # ACQUIRE when its line says no held source gives it
+                       # (bus_reset/0, owner decision 2027-01-01)
+                       clip(gap, 170), 'ACQUIRE' if b in prop and '(ACQUIRE' in prop[b]['name_basis'] else 'BUILD',
                        fill + ('' if beyond else '; MENDELS calls it too'),
                        clip(('named by ' + ' and '.join(texts)) if texts else
                             'named by neither the ESP manual nor cil\'s class builtin: confirm it is a '

@@ -1330,7 +1330,7 @@ fn pmi_call(f: &str, k: usize) -> Option<(u32, u32)> {
         ("apply", 2) => Some((0x65, 0x66)),
         ("$$call_method", 3) => Some((0x70, 0x71)),
         ("raise", 6) => Some((0x69, 0x6a)),
-        ("$$call_overridden_method" | "overridden_method_call", 4) => Some((0x76, 0x77)),
+        ("$$call_overridden_method", 4) => Some((0x76, 0x77)),
         _ => None,
     }
 }

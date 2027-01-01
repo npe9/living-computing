@@ -18,3 +18,4 @@
 # the cal_esp ones its debugger deb2.12 (file:line).
 name	arity	class	opcode	mnemonic	operands	modes	name_basis	witness
 bus_reset	0	-	-	-	-	PRINTED TR-044 A.12 PDF p.43 bus_reset (no arguments)	no mnemonic in the table names it (ACQUIRE: the KL0 built-in manual TM-388 ch.4 cites is not held); cil_kl0.esp:99	-
+overridden_method_call	4	-	-	-	-	HELD-SOURCE cal-esp deb2.12 output.esp:705 the goal form overridden_method_call(Table, Name, Obj, Arg2, ..., Argn); cil_kl0.esp:519-525 takes it apart	not an instruction: cil calls it as '$$call_overridden_method'(OD, Method, Args, Obj), pmi 76 CALOM (owner decision 2027-01-01, cil's order); a goal rule rebuilding the argument vector would compile it (OURS, not done)	-

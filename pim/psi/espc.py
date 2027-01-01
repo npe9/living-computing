@@ -2092,8 +2092,12 @@ LEVEL_CUTS = {'relative_cut': 0xd9, 'absolute_cut_and_fail': 0xda, 'absolute_cut
 PMI_CALLS = {('apply', 2): (0x65, 0x66),
              ('$$call_method', 3): (0x70, 0x71),
              ('raise', 6): (0x69, 0x6a),
-             ('$$call_overridden_method', 4): (0x76, 0x77),
-             ('overridden_method_call', 4): (0x76, 0x77)}
+             ('$$call_overridden_method', 4): (0x76, 0x77)}
+# overridden_method_call/N is not pmi 76's operand order: it is the goal
+# form (Table, Name, Obj, Arg2, ..., Argn) (cal-esp deb2.12 output.esp:705,
+# HELD-SOURCE), which cil_kl0.esp:519-525 takes apart and calls as
+# '$$call_overridden_method'(OD, Method, Args, Obj); not compiled (owner
+# decision 2027-01-01 fixes pmi 76 to cil's order)
 PREDICATE_CALL = (0x67, 0x68)
 
 

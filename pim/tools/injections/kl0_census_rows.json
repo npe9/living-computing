@@ -162,6 +162,24 @@
     "test_executes",
     "test_held_convert_flt"
    ]
+  },
+  {
+   "name": "overridden_od_obj_swapped",
+   "file": "psi/kl0.py",
+   "old": "        od, meth, args, obj = deref(self.x[0]), deref(self.x[1]), deref(self.x[2]), deref(self.x[3])\n",
+   "new": "        obj, meth, args, od = deref(self.x[0]), deref(self.x[1]), deref(self.x[2]), deref(self.x[3])\n",
+   "expect": [
+    "test_overridden_method"
+   ]
+  },
+  {
+   "name": "overridden_args_obj_swapped",
+   "file": "psi/kl0.py",
+   "old": "        od, meth, args, obj = deref(self.x[0]), deref(self.x[1]), deref(self.x[2]), deref(self.x[3])\n",
+   "new": "        od, meth, obj, args = deref(self.x[0]), deref(self.x[1]), deref(self.x[2]), deref(self.x[3])\n",
+   "expect": [
+    "test_overridden_method"
+   ]
   }
  ]
 }

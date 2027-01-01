@@ -134,7 +134,7 @@ class Builtins(unittest.TestCase):
             '$$call_method/3', '$$call_overridden_method/4',
             'absolute_cut/1', 'absolute_cut_and_fail/1', 'add/3', 'apply/2', 'cut_and_fail/0', 'decrement/2',
             'equal/2', 'increment/2', 'less_than/2', 'multiply/3', 'or_string_elements/5',
-            'overridden_method_call/4', 'raise/6',
+            'raise/6',
             'relative_cut/1', 'subtract/3', 'succeed/1', 'unify/2', 'xor_string_elements/5'])
         self.assertEqual(sorted(a for n, a in extra if n == 'predicate_call'), list(range(1, 32)))
         # each one compiles in a class with no local of its name
@@ -158,9 +158,11 @@ class Builtins(unittest.TestCase):
         import gaps
         rows = gaps.census_builtin_rows()
         # 76 -> 1 with the kl0 rows (2026-12-31, later): only bus_reset/0,
-        # which no mnemonic of the table names, is left
-        self.assertEqual(sorted(rows), ['bus_reset/0'])
-        self.assertEqual(rows['bus_reset/0']['mnemonic'], '-')
+        # which no mnemonic of the table names, is left; and since the owner
+        # fixed pmi 76 to cil's order (2027-01-01) overridden_method_call/4,
+        # the debugger's goal form, not an instruction
+        self.assertEqual(sorted(rows), ['bus_reset/0', 'overridden_method_call/4'])
+        self.assertEqual({r['mnemonic'] for r in rows.values()}, {'-'})
 
 
 if __name__ == '__main__':

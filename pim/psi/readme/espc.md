@@ -704,9 +704,9 @@ when run, in three kinds:
 
 | Kind | Rows | What |
 |---|---|---|
-| EXECUTES | blt 38 vector_element_location, 3a second_location, 08/09/1d/26/2e the protected objects (`kl0.Protected`), 4f divide_extended, 5e/5f search_characters_forward/backward, 0f code_address and 0e module (type tests no kl0 term passes: they fail), bf halt (the run stops, cause `halt`), 8b exception_hook, b4/b5 the exception handler tables (recorded, nothing delivered), 8f/88 trace_on/off (a flag), c6 (nothing to do: no ECC), cd/ce/cf the collector's three (TM-1021 2.1, PRINTED): `psigc.py`'s heap model collects, as its memory_manager models do, with their operands (collect_free_pages(^N), collect_stack_garbage(P, ^N): INFERENCE there; 0 and nothing with no heap model); pmi f4 succeed, 65/66 apply, 67/68 predicate_call, 70/71 `$$call_method` | 29 |
+| EXECUTES | blt 38 vector_element_location, 3a second_location, 08/09/1d/26/2e the protected objects (`kl0.Protected`), 4f divide_extended, 5e/5f search_characters_forward/backward, 0f code_address and 0e module (type tests no kl0 term passes: they fail), bf halt (the run stops, cause `halt`), 8b exception_hook, b4/b5 the exception handler tables (recorded, nothing delivered), 8f/88 trace_on/off (a flag), c6 (nothing to do: no ECC), cd/ce/cf the collector's three (TM-1021 2.1, PRINTED): `psigc.py`'s heap model collects, as its memory_manager models do, with their operands (collect_free_pages(^N), collect_stack_garbage(P, ^N): INFERENCE there; 0 and nothing with no heap model); pmi f4 succeed, 65/66 apply, 67/68 predicate_call, 70/71 `$$call_method`, 76/77 `$$call_overridden_method` (owner decision 2027-01-01) | 31 |
 | MODEL (`csp_machine.py`; with no model attached they refuse as blt 72 does) | blt 78/79 register / set_register (the CSP's second space: a store of what was written, a register never written refuses), 93 epcb (word 5's block + 0x40 + I, where `do_set_epcb/4` writes it; I < 0xac, `epcb_entry/5`'s check), c0/c2 area_flags / page_map_base, c7-cb the area setters, 95 set_system_register (blt 91 reads it) | 11 |
-| REFUSES (cause `machine`/`built-in`: no model of that hardware) | blt a0-af the I/O built-ins (no bus), 70/71 address, physical_address, 7c/7e get/read_console, b3 trap, 96 set_system_clock, 97/98/9c the process built-ins, b0-b2/b6 the interrupt stack, ff special_function, 17/1b/1f/24/2c/3c the module built-ins; pmi 69/6a raise, 76/77 the overridden-method call | 39 |
+| REFUSES (cause `machine`/`built-in`: no model of that hardware) | blt a0-af the I/O built-ins (no bus), 70/71 address, physical_address, 7c/7e get/read_console, b3 trap, 96 set_system_clock, 97/98/9c the process built-ins, b0-b2/b6 the interrupt stack, ff special_function, 17/1b/1f/24/2c/3c the module built-ins; pmi 69/6a raise | 37 |
 
 Held cells now run: pimmcsp's pmi f4 x15 (the inspectors' command loops),
 blt 38 x1 (`convert_flt/2`: run in `test_kl0.py CensusRowsModel`, its
@@ -760,17 +760,25 @@ for that space is the boot's next step (csp_boundary.md §11 blocker 1).
   4.  test_kl0: classes loaded 14475 -> 16691 from CensusRowsModel's
   machines (its instructions 240,026 unchanged).  kappa2 DIFFERENT on the
   base tree only in its printed timing column.
-- **Owner question (pmi 76)**: `$$call_overridden_method(OD, Method, Args,
-  Obj)` (cil_kl0.esp:525) and `overridden_method_call(Table, class_object,
-  Obj, Self)` (cal_esp deb2.12 output.esp:746) name one instruction with
-  two argument orders; the row refuses until one is chosen.  Recommended:
-  cil's order, the one the held built-in wrapper itself gives.
+- **pmi 76, owner decision 2027-01-01 ("do recommended")**: cil's order,
+  `$$call_overridden_method(OD, Method, Args, Obj)` (cil_kl0.esp:519-525),
+  runs: OD's method on Obj, as `OD:Method(Obj, ...)` (dispatch's `named`),
+  `test_espc.py CensusRows.test_overridden_method` (q overrides p's val/3;
+  the call gets p's 105 only, the plain send 6 then 105).
+  `overridden_method_call/N` is not compiled to it any more: deb2.12
+  output.esp:705 gives it as the goal form (Table, Name, Obj, Arg2, ...,
+  Argn), which cil takes apart before the call; deb2.12's one call
+  (output.esp:746) is not reached by any run (cal_esp lockstep unchanged).
+  Injection `overridden_od_obj_swapped` -> test_overridden_method.
+- **Owner decisions 2027-01-01, the others**: bus_reset/0 ACQUIRE until a
+  source turns up; search_characters_forward/backward's C one character
+  (INFERENCE, a non-integer refuses); the CSP boot stop at blt 78 stays.
 
 `espc.rs` mirrors BUILTINS (171), succeed and PMI_CALLS (`G::PCall`);
 `ref/psinative/espc_check.py`: all 50 the same.  Tests: `test_espc.py
 CensusRows` (compile and run), `test_kl0.py CensusRowsModel` (the model
 rows, and the held convert_flt/2), `test_esp_census.py Builtins`; injections
-`tools/injections/kl0_census_rows.json` (17, OBSERVED, all caught as
+`tools/injections/kl0_census_rows.json` (19, OBSERVED, all caught as
 documented; one per family ties a name to its opcode through
 `test_builtins_are_their_rows`).  Re-pins: `test_kl0` rows 225 -> 304, `pu_sysinit`
 mnemonics.kl0 (218, 179, 61, 83) -> (297, 257, 87, 111),

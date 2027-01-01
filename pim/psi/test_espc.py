@@ -10376,8 +10376,8 @@ class CensusRows(unittest.TestCase):
     for the rows that execute, run on kl0.  The ones that refuse (no model of
     that hardware) are checked to refuse loudly.
 
-    Injections, OBSERVED 2026-12-31 (tools/injections/kl0_census_rows.json,
-    17, with test_kl0 CensusRowsModel and test_esp_census Builtins; each
+    Injections, OBSERVED 2026-12-31 and 2027-01-01 (tools/injections/kl0_census_rows.json,
+    19, with test_kl0 CensusRowsModel and test_esp_census Builtins; each
     failed exactly this set): vel_loc_element_0, succeed_one_level_higher,
     divide_extended_swapped, protection_key_ignored,
     search_backward_as_forward -> test_executes; apply_as_predicate_call ->
@@ -10390,7 +10390,9 @@ class CensusRows(unittest.TestCase):
     test_builtins_are_their_rows; halt_as_trap -> that, test_opcodes,
     test_refuses; succeed_with_proceed -> test_opcodes;
     collect_free_pages_unified -> test_executes; convert_flt_no_location ->
-    test_executes and test_kl0's test_held_convert_flt (17 in all)."""
+    test_executes and test_kl0's test_held_convert_flt;
+    overridden_od_obj_swapped, overridden_args_obj_swapped ->
+    test_overridden_method (19 in all)."""
     T = '''class t has
 :vl(C, V, L, X) :- new_heap_vector(V, 3), set_vector_element(V, 2, x), vector_element_location(V, 2, L), location_element(L, X);
 :sl(C, V, X) :- new_stack_vector(V, 2), second_location(V, L), set_location_element(L, X);
@@ -10509,6 +10511,37 @@ end.'''
     def test_refuses(self):
         self.assertEqual(self.run_('io'), 'REFUSED machine')
         self.assertEqual(self.run_('ha'), 'REFUSED halt')
+
+    def test_overridden_method(self):
+        # pmi 76/77 in cil's order (owner decision 2027-01-01):
+        # '$$call_overridden_method'(OD, Method, Args, Obj) runs OD's method
+        # on Obj, as `p:val(Obj, ...)`: q overrides val/3, the call gets p's
+        ts, failed = espc.compile_text('''class p has
+:val(C, X, Y) :- add(X, 100, Y);
+end.
+class q has
+nature p;
+:val(C, X, Y) :- add(X, 1, Y);
+:om(C, R) :- '$$call_overridden_method'(#p, val, {5, R}, C);
+:om1(C, R) :- '$$call_overridden_method'(#p, val, {5, R}, C), true;
+:mine(C, R) :- :val(C, 5, R);
+:bad(C, R) :- '$$call_overridden_method'(nothing, val, {5, R}, C);
+end.''', 'user')
+        self.assertFalse(failed or any(t.refusals for t in ts))
+        (q,) = [t for t in ts if t.id == 'user##q']
+        self.assertEqual([('%02x' % t, '%02x' % o) for t, o, _a, _b in code(q, 'om') if o in (0x76, 0x77)],
+                         [('20', '77')])
+        self.assertEqual([('%02x' % t, '%02x' % o) for t, o, _a, _b in code(q, 'om1') if o in (0x76, 0x77)],
+                         [('20', '76')])
+        m = K.Machine(espc.library(ts))
+        run = lambda sel: K.call_class_method(m, 'user##q', sel, [K.Var()])
+        # the plain send: q's then p's, the primaries OR-combined (TM-388
+        # 3.4); the overridden call: p's only
+        self.assertEqual(repr(run('mine')), '[[6], [105]]')
+        self.assertEqual(repr(run('om')), '[[105]]')
+        self.assertEqual(repr(run('om1')), '[[105]]')
+        with self.assertRaises(K.Refusal):
+            run('bad')
 
     def test_builtins_are_their_rows(self):
         # every espc.BUILTINS entry whose opcode is a census row: the row's

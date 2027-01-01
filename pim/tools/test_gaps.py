@@ -194,6 +194,8 @@ expect('CLS-as_esp_unparser: tm0161 kept, tm0364 dropped',
 # (BLT-succeed_1 until the census built-ins' kl0 rows, later on 2026-12-31)
 expect('BLT-bus_reset_0 named by TR-044',
        'BLT-bus_reset_0' in ids and 'TR-044' in ids['BLT-bus_reset_0'].evidence)
+expect('BLT-bus_reset_0 ACQUIRE (owner decision 2027-01-01)',
+       'BLT-bus_reset_0' in ids and ids['BLT-bus_reset_0'].type == 'ACQUIRE')
 
 # spot-check row stale
 real_all = SA.all_methods
