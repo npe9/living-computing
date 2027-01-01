@@ -338,6 +338,14 @@ def wait_vector_3a00(m):
         # 'wvect_refo_x_off')
         v = m.M(w[1])
         m.setA(m.x, v)
+    elif w[0] == REF | 1 and m.M(w[1])[0] == VECT and 'wvect_refx_o_off' not in pimf.INJECTED:
+        # MC-F4 (2026-12-30; MODEL-STARTED, the sweep's census 201066767):
+        # through one REFx to an MRB-off long vector, HELD 8 words 3a04
+        # 3a05 0b43 0b44 0b65 3a06 3a07 3a16: A[x] := it with its MRB on,
+        # nothing freed (the REFx's path is shared), then the same test.
+        # INFERENCE.  Injection 'wvect_refx_o_off'
+        v = (VECT | 1, m.M(w[1])[1])
+        m.setA(m.x, v)
     else:
         v = guard_operand(m, m.x)
     if v is None:

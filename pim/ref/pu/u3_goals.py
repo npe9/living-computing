@@ -193,6 +193,12 @@ the observed point is the first STOP / FAIL line.
                      and the program walk R13 (residual pins)
   r16_plus1          R16 + 1 after the boot: FAIL at the boot check
   ccf_wait_raise     CCF 04 'wait' raises: STOP in the boot, 202f
+  ecr_fill_off       (MC-OPEN-1, 2026-12-30, OBSERVED) the ECR probe's fill
+                     left out: crr_proceed_short MOVED (a boot STOP at
+                     203a); every other run unchanged
+  ecr_short_off      (2026-12-30, OBSERVED) crr_proceed_short without the
+                     cold start's 2038: MOVED back to 219f (289 words,
+                     cell 10 in the residual); every other run unchanged
   U3 third step (2026-11-28): c_on_true now STOPs at 20a4 (20a1's SC2F a
   immediate b0, 20a3 reads cell b0); every other append2 result above is
   unchanged.  main() also runs the program 'suspend' (SUSP_PINNED, ref/pu/readme/u3.md
@@ -661,9 +667,17 @@ SLICE_PINNED = dict(steps=33, matched=16, slices=1, picks=0, words=417,
 # 'crr_proceed_short', this pin) the old stop, 219f on cell 10.  (Entered
 # at 2003 with rcnt 17 instead: the run-out arm reads (10 : 16), rcnt,
 # and stops at 2269, ALU operation em2_01, not decoded; not pinned.)
-CRRP_PINNED = dict(steps=26, matched=16, slices=0, picks=3, words=289,
-                   stop=(16, '219f: ALU input from a read of memory never written'),
-                   residual=([], ['R15'], [[], [], [], ['cell 10']]))
+# MC-RUN-crr_proceed_short (2026-12-30): with the cold start's 2038
+# (ECR_SHORT_PROGS) the stop moves 219f -> 2278, 289 -> 364 words, and
+# cell 10 leaves the residual (the held words wrote it).  Was
+# words=289, stop=(16, '219f: ALU input from a read of memory never
+# written'), residual=([], ['R15'], [[], [], [], ['cell 10']]).
+CRRP_PINNED_OLD = dict(steps=26, matched=16, slices=0, picks=3, words=289,
+                       stop=(16, '219f: ALU input from a read of memory never written'),
+                       residual=([], ['R15'], [[], [], [], ['cell 10']]))
+CRRP_PINNED = dict(steps=26, matched=16, slices=0, picks=3, words=364,
+                   stop=(16, '2278: JMPF 8 (bit 26 with this kind not decided)'),
+                   residual=([], ['R15'], [[], [], [], []]))
 # 'twovar' (path b): the two notings (the second pushing X on the
 # suspension stack, declared).  U3d third step: cell 1a4 is f4p, the size-4 free
 # list, written by start's 3384 (2065's calls), so the suspend runs whole
@@ -738,7 +752,7 @@ PRIO_PINNED = dict(steps=15, matched=6, slices=0, picks=0, words=PRIO_WORDS,
                    stop=(6, REJOIN_STOP_WHY),
                    residual=([], ['R19', 'cell f2000000'], []))
 STOP_PINS = {'slice': lambda: SLICE_HELD_PINNED, 'crr_proceed': lambda: CRRP_HELD_PINNED,
-             'slice_short': lambda: SLICE_PINNED, 'crr_proceed_short': lambda: CRRP_PINNED,
+             'slice_short': lambda: SLICE_PINNED, 'crr_proceed_short': lambda: CRRP_PINNED if ECR_ON[0] else CRRP_PINNED_OLD,
              'twovar': lambda: TWOVAR_PINNED, 'prio': lambda: PRIO_PINNED}
 
 
@@ -758,7 +772,9 @@ def stop_moved(out, n, prog):
     if prog == 'twovar' and out.get('pimm_hooks') != TWOVAR_PIMM_HOOKS:
         return True
     return (stop_got(out, n) != STOP_PINS[prog]() or bool(out['fail']) or bool(out['boot_stop'])
-            or out['boot_residual'] != BOOT_RESIDUAL_PINNED or out['boot_words'] != BOOT_PINNED)
+            or out['boot_residual'] != BOOT_RESIDUAL_PINNED
+            or out['boot_words'] != dict(BOOT_PINNED, **(ECR_BOOT_WORDS if ECR_ON[0] and prog[:-6] in ECR_SHORT_PROGS
+                                                          and prog.endswith('_short') else {})))
 
 
 PROG_PINS = {'suspend': lambda: (SUSP_PINNED, SUSP_RESIDUAL_PINNED, SUSP_PROG_RESIDUAL_PINNED,
@@ -1271,7 +1287,7 @@ def run_upto(p, upc, stop):
     return len(p.trace) - n0
 
 
-def boot(p, hp, entry=None, params=None, clears=False, full_start=False):
+def boot(p, hp, entry=None, params=None, clears=False, full_start=False, cold_ecr=False):
     """start's held words, in place of the old INITIAL stand-in (module
     docstring "The boot").  Returns [(what, words)]; raises Unmodelled."""
     p.ir = START_CELL                               # OURS: start's cell
@@ -1302,10 +1318,21 @@ def boot(p, hp, entry=None, params=None, clears=False, full_start=False):
     done = []
     p.step(PMPF_ENTRY if entry is None else entry)  # the entry's flag word (OURS: which)
     done.append(('%04x PMPF' % (PMPF_ENTRY if entry is None else entry), 1))
-    if COLD_ECR:
+    if cold_ecr:
         # the cold start's ECR set-up (200b's call 2038, the writer of
         # cell 10), run where the harness enters: ECR_PINNED
-        done.append(('2038 ECR', p.call(0x2038, limit=200)))
+        # MC-OPEN-1 (2026-12-30): 203a-203d's CCF 1b as plain writes of
+        # MDR2 at MAR2 (pu.ECR_WRITE_WORDS) and 203f's ALU operation 7 as
+        # a - b - 1 (pu.SUB_WITH_ONE_WORDS), word-scoped to this probe
+        # (ECR_FILL; injection 'ecr_fill_off' leaves them out)
+        added = [(getattr(PU, n), w - getattr(PU, n)) for n, w in ECR_FILL.items() if ECR_ON[0]]
+        for st, new in added:
+            st |= new
+        try:
+            done.append(('2038 ECR', p.call(0x2038, limit=200)))
+        finally:
+            for st, new in added:
+                st -= new
     if params is not None:
         # P5b step 4's correction (u3e_ipl.py "The CSP's parameter cells"):
         # the cells the held console processor's ipl/1 puts (bmadr, ihp,
@@ -1398,7 +1425,43 @@ START_CLEAR_PROGS = set()
 START_FULL_PROGS = set()
 START_NET_END = 0x20c0
 WPKB = {0xb8: 0xa0020000, 0xb9: 0xa0027fff}
-ECR_PINNED = '203a: CCF 1b (rassy unify_write mar2 mdr2): not modelled'
+# MC-OPEN-1 (2026-12-30): with ECR_FILL the probe's 2038 runs to its
+# return (203a-203d write [38] := 3c1, [3c] := ffffffff, [3a] :=
+# ffffffff, [10] := 1800) and crr_proceed runs 26 of 26 after it: no
+# stop.  Was '203a: CCF 1b (rassy unify_write mar2 mdr2): not modelled'
+# (injection 'ecr_fill_off' gives it back).
+ECR_PINNED = None
+ECR_PINNED_OLD = '203a: CCF 1b (rassy unify_write mar2 mdr2): not modelled'
+# ECR_ON[0] False (ref/pu/u4_lockstep.py sets it): no ECR_FILL, no cold
+# start in the short run, and the old pins (ECR_PINNED_OLD,
+# CRRP_PINNED_OLD), so the Bluespec PU's lockstep script stays as it was:
+# the bench's word sets (bsv/PimKl1PuWords.bsv) come from pu.py's base
+# sets and the blt / fam / pkt harnesses, and this fill is in none of
+# them.  Mirroring it (203a-203d into wEcrWrite, 203f into wSub1) is the
+# F5 catch-up's (plan decision 2).
+ECR_ON = [True]
+# MC-OPEN-1 (2026-12-30; ref/pu/readme/f4.md "F4, the gap rows MC-F4 /
+# MC-OPEN", section 2): the probe's word-scoped fill.  CCF 1b at 203a-203d
+# = a plain write of MDR2 at MAR2: TR-709 (the PIM/m CU chip) Table 1, PDF
+# p. 24, prints unify_write (code 18) as a write plus an unconditional push
+# of the address onto the trail buffer (PDF p. 16), no compare of the
+# old contents; 1b is rassy's 'unify_write mar2 mdr2' (the port variant:
+# INFERENCE); the push is not modelled (its one reader, read_TRB_top CCF
+# 07, is not run).  203f = sub_with_one, a - b - 1 (family (D)'s reading,
+# filled at six F4 words).  Filled only while the probe's 2038 runs.
+ECR_FILL = {'ECR_WRITE_WORDS': {0x203a, 0x203b, 0x203c, 0x203d},
+            'SUB_WITH_ONE_WORDS': {0x203f}}
+# MC-RUN-crr_proceed_short (2026-12-30): the short crr_proceed run takes
+# the cold start's 2038 too (the firmware's own order: 2000 -> 200b's call
+# 2038 before the harness's entry), so cell 10 is the held words' value
+# ({INT, 1800}, 203d) when 219e reads it: STOP 16 at 219f -> at 2278 (JMPF 8
+# 'goto if', F4's word-scoped pk_jmpf8).  Injection 'ecr_short_off' (the old
+# pin).  NOT carried further: with 2278 read as F4 reads it, the run-out
+# writes heap cells pimm.py does not (e0008053 := 9, e0008056 := 10000),
+# the firmware's run-out order, which F4's carried boot follows instead
+# (decision 33).
+ECR_SHORT_PROGS = {'crr_proceed'}
+ECR_BOOT_WORDS = {'2038': 9}      # the boot's extra step there (2038 to its return)
 SIZED_REFILLS = True          # injection 'refills_off'
 REFILLS_FROM, BET_INIT, GSET_INIT = 0x2065, 0x2070, 0x208e
 W1C_STALE = True              # injection 'w1c_unset'
@@ -1526,7 +1589,8 @@ def run(verbose=False, entry=None, prog=None):
     out['pu'] = p
     try:
         done = boot(p, hp, entry, params, clears=prog in START_CLEAR_PROGS,
-                    full_start=prog in START_FULL_PROGS)
+                    full_start=prog in START_FULL_PROGS,
+                    cold_ecr=COLD_ECR or ECR_ON[0] and CRR_SHORT[0] is not None and prog in ECR_SHORT_PROGS)
     except PU.Unmodelled as e:
         out['boot_stop'] = str(e)
         print('STOP boot: %s' % e)
@@ -4858,6 +4922,9 @@ INJECT = {
     'r13_harness': _r13_harness,
     'r16_plus1': lambda: _post_boot(0x16, 'plus1'),
     'ccf_wait_raise': lambda: PU.CCF_RASSY.pop(0x04),
+    # MC-OPEN-1 (2026-12-30): the ECR probe's fill left out
+    'ecr_fill_off': lambda: ECR_FILL.clear(),
+    'ecr_short_off': lambda: ECR_SHORT_PROGS.clear(),
     # U3 third step: the suspend / wake rules and declarations
     'cnd_noalu_poison': lambda: PU.RULES.update(cnd_noalu_poison=True),
     'cnd_noalu_raise': lambda: PU.RULES.update(cnd_noalu_poison=False),
@@ -5045,8 +5112,9 @@ def main(argv):
     oe, _ = run(False, prog='crr_proceed')
     globals().update(COLD_ECR=False)
     print('boot stop: %s' % oe['boot_stop'])
-    if oe['boot_stop'] != ECR_PINNED:
-        print('FAIL the ECR probe moved: %r, pinned %r' % (oe['boot_stop'], ECR_PINNED))
+    want_ecr = ECR_PINNED if ECR_ON[0] else ECR_PINNED_OLD
+    if oe['boot_stop'] != want_ecr:
+        print('FAIL the ECR probe moved: %r, pinned %r' % (oe['boot_stop'], want_ecr))
         return 1
     print('--- the same run entered at 2003 (2022 set_PMPF), rcnt RCNT_SHORT (OURS)')
     RCNT[0] = RCNT_SHORT

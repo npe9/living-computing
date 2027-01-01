@@ -70,10 +70,13 @@ PU_SECTION = ((PU_F4, '## F4, second milestone: boot0 to 257, boot to 27 (2026-1
               (PU_F4, '## F4, fifteenth milestone: the resource exchange, the child foster parent, the stop at 2d2 (2026-12-10)'),
               (PU_F4, '## F4, fifteenth milestone, second part: owner decision 18, the runs to the boot goal\'s record (2026-12-10)'))  # an item's key in any
 PU_OPEN = [
-    ('CCF 1b', '203a CCF 1b unify_write: semantics undecided (cell 10, ECR probe,'
-     ' crr_proceed_short). TR-709 Table 1 (PDF p. 24) prints unify_write as 18 only, a'
-     ' write plus an unconditional push of the address (PDF p. 16); rassy\'s 19-1b have'
-     ' no row, and an ECR cell is not a CU resource TR-709 names: not decided by it'),
+    ('CCF 1b', '203a CCF 1b unify_write: a plain write of MDR2 at MAR2 at 203a-203d (ECR_FILL)'
+     ' and 2a16 / 2a17 / 2a24 / 2a26 (F4 timer_ecr): INFERENCE, word-scoped. TR-709 Table 1'
+     ' (PDF p. 24) prints unify_write (18) as a write plus an unconditional push of the'
+     ' address (PDF p. 16), no compare; 1b as its port variant is rassy\'s name only; the push'
+     ' is not modelled (read_TRB_top, CCF 07, not run). Discriminated: 203d writes cell 10'
+     ' := 1800, which crr_proceed_short reads at 219e (219f -> 2278); the other 12 CCF 1b'
+     ' words not run'),
     ('1da3', '1da3 JMPF 1 goto jr = 1d80 | JR & f, jr := 1da1\'s ALU result at 1da2 (DSTF e,'
      ' WRBF set; MULTIWAY_JR_WORDS, SPECIAL_DST_WRBF_WORDS: INFERENCE, word-scoped,'
      ' discriminated by the product); OR vs + NOT told apart; SYNTHETIC 364d / 3601 / 3664'
@@ -496,7 +499,7 @@ def pu_lines():
         p = U.STOP_PINS[name]()
         out.append('- %s: %d/%d, %d words, %s' % (name, p['matched'], p['steps'], p['words'],
                                                  stop(p)))
-    out.append('- ECR probe (crr_proceed + 2038): %s' % U.ECR_PINNED)
+    out.append('- ECR probe (crr_proceed + 2038): %s' % (U.ECR_PINNED or 'no stop (2038 runs to its return, ECR_FILL)'))
     import u3e_ipl as E
     e = E.IPL_PINNED
     out.append('- U3e ipl (ref/pu/u3e_ipl.py, ipl_loader:load/4): %d/%d, %d words, %s'

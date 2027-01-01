@@ -34,6 +34,17 @@ RV_SHARED_RUN.add(0x1a)
 # 199283842, two REFx to it, HELD 34a0 34a1 349c 349d 3461 349c 349d 3464
 # 3459.  Injection 'rv_shared_01_off')
 RV_SHARED_RUN.add(0x01)
+# MC-F4 (2026-12-30; MODEL-STARTED, the sweep's read_variable row, 227
+# segments): the ends the segments' held effects show, each the row's
+# result into A[x] and the cell: VECT4x 19 (census 200767957, HELD 34a0
+# 34a1 349c 349d 3463; 111 segments), VECT5x 1b (200518678), VECTx 1f (376;
+# and through a REFo, 201055279), MRB-on pointers as they stand; a code 26
+# / 27 as it stands, not MRB-stamped (200865974, through a REFo, HELD ..
+# 3460 349c 349d 3473; 192399690 a 27); an MHOOKed variable through a REFx
+# as an unbound one, {REFx, the variable} (200881519, .. 3461 349c 349d 3472
+# 3473).  INFERENCE (word paths).  Injection 'rv_shared_mcf4_off'
+RV_SHARED_MCF4 = {0x19, 0x1b, 0x1f, 0x26, 0x27, 0x0c}
+RV_SHARED_RUN |= RV_SHARED_MCF4
 
 
 def rv_shared(m, sp, c):
@@ -59,12 +70,15 @@ def rv_shared(m, sp, c):
     if w[0] not in RV_SHARED_RUN or 'rv_shared_rows_off' in pimf.INJECTED and w[0] not in (0, 2, 3) \
             or w[0] == 0x1c and 'rv_shared_1c_off' in pimf.INJECTED \
             or w[0] == 0x01 and 'rv_shared_01_off' in pimf.INJECTED \
-            or w[0] == 0x1a and 'rv_shared_1a_off' in pimf.INJECTED:   # (1c: f4_segments 1282 / 2023, F4 twenty-third)
+            or w[0] == 0x1a and 'rv_shared_1a_off' in pimf.INJECTED \
+            or w[0] in RV_SHARED_MCF4 and 'rv_shared_mcf4_off' in pimf.INJECTED:   # (1c: f4_segments 1282 / 2023, F4 twenty-third)
         raise Unreached('read_variable (shared, 349c): the end %s, that row not run' % fmt(w))
-    if w[0] in (UNDF, 0x0a, 0x0b):
+    if w[0] in (UNDF, 0x0a, 0x0b, 0x0c):
         if last is None:
             raise Unreached('read_variable (shared): a variable in the cell itself')
         v = (REFx, last[1])
+    elif w[0] in (0x26, 0x27) and 'rv_shared_code_stamp' not in pimf.INJECTED:
+        v = w                       # a code as it stands (MC-F4, above; rival injection 'rv_shared_code_stamp')
     elif w[0] & ~1 in (INT, ATOM):
         v = (w[0] & ~1, w[1])
     else:
@@ -1279,10 +1293,20 @@ def wait_vector_N_39f0(m):
             guards.wait_ref(m, m.x, refs, v)
             guards.fail_alt(m)
             return
-        if not (VECT0 <= v[0] <= VECT0 + 13 and (v[0] - VECT0) >> 1 == m.fam) \
+        if len(refs) == 1 and refs[0][0] == REFx and not v[0] & 1 \
+                and VECT0 <= v[0] <= VECT0 + 13 and (v[0] - VECT0) >> 1 == m.fam \
+                and 'wvn_refx_o_off' not in pimf.INJECTED:
+            # MC-F4 (2026-12-30; MODEL-STARTED, the sweep's census
+            # 200930247, 20 segments): a REFx to a VECTno of the size, HELD
+            # 2 words 39e4 39e1 (the VECTnx row): A[x] and R02 := it with
+            # its MRB on, nothing freed.  INFERENCE.  Injection 'wvn_refx_o_off'
+            v = (v[0] | 1, v[1])
+            m.setA(m.x, v)
+        elif not (VECT0 <= v[0] <= VECT0 + 13 and (v[0] - VECT0) >> 1 == m.fam) \
                 or refs[0][0] == REFx and not v[0] & 1:
             raise Unreached('wait_vector_N through %s to %s, not run' % (fmt(refs[0]), fmt(v)))
-        guards.wait_ref(m, m.x, refs, v)
+        else:
+            guards.wait_ref(m, m.x, refs, v)
         w = v
     if VECT0 <= w[0] <= VECT0 + 13 and (w[0] - VECT0) >> 1 == m.fam:
         # F4 second milestone (boot0 instruction 144, a VECT4o against 4;

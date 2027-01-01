@@ -2909,6 +2909,19 @@ F4_SETUP = {'gv_odsf2_mar1': ('S_MAR1_ODSF2_ENTRIES', 'get_value'),
             'odpf0_refx_wmv_intx': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x01)),   # 199284979
             'odpf0_refx_wmv_mhook': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x0c)),   # 199297002
             'odpf0_refx_wmv_atomx': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x03)),   # 191143119
+            # MC-F4 (2026-12-30): write_marked_value on a REFx to an INTo
+            # (decision 32's row, as the others; the sweep's MC-F4-4 row,
+            # 43 MODEL-STARTED segments, the first at census 3660)
+            'odpf0_refx_wmv_into': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x00)),   # seg 3660
+            # and put_marked_value on a REFx to an INTo (f4_arms pmv_refx_into's
+            # triple, SYNTHETIC since the twenty-second milestone; the sweep's
+            # put_marked_value row, 11 segments, the first at census 242023)
+            'odpf0_refx_into': ('ODPF0_REFX', ('put_marked_value', 0x07, 0x00)),   # seg 242023
+            # write_marked_value on a REFx to an MRB-off pointer: a LISTo and a
+            # VECT3o (the sweep's census 200500310, 200664795; f4_arms
+            # wmv_refx_listo / wmv_refx_vect3o) and a CODx (200646000)
+            'odpf0_refx_wmv_listo': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x04)),
+            'odpf0_refx_wmv_vect3o': ('ODPF0_REFX', ('write_marked_value', 0x07, 0x16)),
             # an operand held directly, MRB off: MRP false (setup.S_OTHER_ROW_MRP;
             # switch_on_non_atom on a VECT2o, 68014)
             'sona_direct_mrp': ('S_OTHER_ROW_MRP', 'switch_on_non_atom'),

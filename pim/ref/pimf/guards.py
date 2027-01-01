@@ -261,6 +261,14 @@ def switch_on_non_list_3300(m):
             m.setA(m.x, v)
             m.setM(refs[-1][1], m.R(0x19))
             m.setR(0x19, refs[0])
+        elif len(refs) == 2 and refs[0][0] == REFx and refs[1][0] == REF and v[0] == LIST \
+                and 'sonl_refx_refo_off' not in pimf.INJECTED:
+            # MC-F4 (2026-12-30; MODEL-STARTED, census 201307747): a REFx then
+            # a REFo to a LISTo, HELD 2 words 3304 3301 (the LISTx row): A[x]
+            # and R02 := the list with its MRB on, nothing freed (shared).
+            # INFERENCE.  Injection 'sonl_refx_refo_off'
+            v = (LIST | 1, v[1])
+            m.setA(m.x, v)
         elif refs:
             if len(refs) != 1:
                 raise Unreached('switch_on_non_list: a chain of %d' % len(refs))
@@ -289,6 +297,17 @@ def switch_on_non_list_3300(m):
         m.setA(m.x, v)
         m.setM(refs[1][1], m.R(0x19))
         m.setR(0x19, refs[0])
+        m.jump(m.label())
+        return
+    if refs and len(refs) == 2 and refs[0][0] == REFx and refs[1][0] == REF and v[0] < 0x20 \
+            and 'sonl_refx_refo_off' not in pimf.INJECTED:
+        # MC-F4 (2026-12-30; MODEL-STARTED): a REFx then a REFo to a
+        # non-list, HELD 6 words 3314 3315 2447 2440 2461 241d (an ATOMo,
+        # census 200816241) / 8 words .. 2442 2460 24bc 2461 241d (a VECT4o,
+        # 201181108): A[x] := the value, an atomic one MRB off, a pointer
+        # MRB on, nothing freed, to the label.  INFERENCE.  Injection
+        # 'sonl_refx_refo_off'
+        m.setA(m.x, (v[0] & ~1, v[1]) if v[0] & ~1 in (INT, ATOM) else (v[0] | 1, v[1]))
         m.jump(m.label())
         return
     if refs:
@@ -760,7 +779,11 @@ def wait_atom_3960(m):
             # 3945 3905 3907-3909; injection 'watom_ref_mrb_off')
             fail_alt(m)
             return
-        if refs[0][0] == REFx and v[0] == ATOM | 1 and v[1] != m.c24 and 'watom_refx_fail_off' not in pimf.INJECTED:
+        if refs[0][0] == REFx and (v[0] == ATOM | 1 or v[0] == ATOM and 'watom_refx_atomo_fail_off' not in pimf.INJECTED) \
+                and v[1] != m.c24 and 'watom_refx_fail_off' not in pimf.INJECTED:
+            # (an ATOMo the same: MC-F4 2026-12-30, MODEL-STARTED census
+            # 201239832, HELD 3964-3967.  INFERENCE.  Injection
+            # 'watom_refx_atomo_fail_off')
             # (another ATOMx through a REFx: A[x] := the atom, MRB off, the
             # fail exit R11 + 1; F4 thirty-third milestone, OBSERVED
             # ipl:boot/0 199879941, 199882100, HELD 3964-3967.  Injection
@@ -774,7 +797,11 @@ def wait_atom_3960(m):
             # 'watom_ref_code_off')
             fail_alt(m)
             return
-        if refs[0][0] == REFx and v == (ATOM | 1, m.c24) and 'watom_refx_atomx_off' not in pimf.INJECTED:
+        if (refs[0][0] == REFx or refs[0][0] == REF and 'watom_refo_atomx_off' not in pimf.INJECTED) \
+                and v == (ATOM | 1, m.c24) and 'watom_refx_atomx_off' not in pimf.INJECTED:
+            # (a REFo the same: MC-F4 2026-12-30, MODEL-STARTED census
+            # 200864083, HELD 3964 3965, A[x] := the atom MRB off, the cell
+            # kept.  INFERENCE.  Injection 'watom_refo_atomx_off')
             # (the atom itself, ATOMx through a REFx: A[x] := it, MRB off, on;
             # 200156840, HELD 3964 3965.  Injection 'watom_refx_atomx_off')
             v = (ATOM, v[1])
