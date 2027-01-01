@@ -477,6 +477,10 @@ PRINTED_BUILTINS = {
     # (absolute_cut/1, TM-354 PDF p1, and cut_and_fail/0, TR-044 PDF p.42
     # §A.11, until 2026-12-31: espc compiles both, the census counts them)
     'succeed/1': 'TR-044 p.42 §A.11 success(Level), FGCS\'84 ANGC2-2 p.5 §3.3 (PRINTED)',
+    # TR-044 PDF p.41 (folio 37, A-4) §A.9 prints it with no arguments; cil
+    # calls it /1 (deep_sweep_phase2_kl0_edips_2026-12-30.md item 13; read on
+    # the page image 2026-12-31)
+    'collect_garbage/1': 'TR-044 (1984) PDF p.41 §A.9 as collect_garbage/0 (PRINTED; the arity a VERSION DIFFERENCE)',
 }
 
 

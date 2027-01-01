@@ -176,6 +176,7 @@ se_meta_range_ours -> test_pmacs.py test_execute_command_forms.
 - Not in this brief and not done: `literature_gaps.md:572` TM-883 Multi-PSI column (action
   19), TM-210 -> IPSJ 113880 (action 22), `deep_sweep_2026-12-29.md` §5 page numbers (action
   23), `fep_services.md:1267` (action 18's first half).
+  Actions 15, 18, 19, 22 and 23 were done on 2026-12-31: see §G.
 
 ## D. Gap-register delta
 
@@ -224,3 +225,51 @@ All on the final tree (the commit that adds this file):
   test_gaps 3/3 caught.
 - Full suite: one run, detached, log `~/pim-suites/keys/` (verdict in the hand-back report;
   the log is the record).
+
+## G. The remaining citation and label items (2026-12-31)
+
+From master bd7307e61 (after the KL0/Edips merge). Each page below was read on its image
+(`pdftoppm`, 110-400 dpi), not taken from the OCR or the sweep's row. Docs and one gaps
+citation only; no behaviour changed.
+
+- **15. LABEL.** `pimm_semantics.md` row `calculate_priority_from_current`: the top-of-range
+  rule (a new shoen's top goal at the shoen's maximum; no pragma = the parent's priority) is
+  PRINTED, FGCS'88 IRT-3 PDF p.8 (folio 237) and TR-483 PDF p.12 (folio 9) §2.4.2; that every
+  goal here sits at the top stays ours (priorities dropped). n/4095 (IRT-3 p.8, TR-483 PDF
+  p.13) and the held `pimos.logins` MaxPrio 4095 noted against the manual's and firmware's 4096
+  (C14); the model keeps 4096.
+- **18. LABEL.** `fep_services.md` (the "presumably" paragraph): disconnect, then reconnection
+  seen at a slit check, is PRINTED for VPIM (TM-1044 PDF p.266, folio 257, §13.3), INFERENCE for
+  the PIM/m firmware; ^ID and ^NewSCSI at the reservation (PDF p.268, folio 259); POSP-1 PDF p.7
+  (folio 275) cited for "only reserves the operation"; its "instantiated only after completing
+  the operation" reads against p.268, and that it means the reservation is INTERPRETATION, open
+  (POSP-1 prints the 13-argument form, p.268 VPIM's 7-argument one). **C15:** TM-1044 PDF p.268 prints Info as
+  {command record buffer size, transfer record buffer size, extended-message flag 0/1, unused};
+  the held `scsi_handler.kl1` reads the third cell as `Ext_LUN` (`Max_LUN := 2048 * Ext_LUN`;
+  `check_lun` LUN =< Ext_LUN * 2040 + 7, i.e. 2047 at 1, TM-1044's LUN_I / LUN_T range, PDF pp.267-268). The held stand-in's
+  4 is outside 0/1; recorded in `pimm_semantics.md` row `scsi_init`, kept (LUN 0 and 1 pass
+  either way; `pimm.py` not touched), not decided.
+- **19. DONE.** `literature_gaps.md` boot table: two TM-883 rows (PIMOS速修マニュアル 第1.5版,
+  May 1990, §3.2, PDF pp.13-14), Pseudo Multi-PSI and Multi-PSI, with the `mpsi:` names as
+  printed (the sweep row dropped the prefix), and a note: 2000 with a `.mbn` IMPL and 202 with
+  a `.kbn` IMPL is PRINTED; that they are the help text's Micro / KL1 Start Address is INFERENCE;
+  the help text's 200 differs from the 202 both panels print.
+- **22. DONE.** `pu_acquisition_targets.md` "Confirmed facts": TM-210 is the same sheet as
+  IPSJ 113880 (same paper and layout, own pagination; both PDF p.2 compared); Fig. 2 at 400 dpi: Dispatch Memory 3K, MIR 52..0, WCS
+  16K, address generator 13..0, micro stack 16, trace 1K (PRINTED), with §3.4's 64 -> 53 bits.
+- **23. DONE.** `deep_sweep_2026-12-29.md` §5: dated corrections on the rows (TM-503 Table 6.1
+  = PDF p.65, a file-version table; TM-090 Fig. 1 = PDF p.52; TR-478 pp.5-6 = the merger), and
+  the TM-210 and TM-503 rows marked as since read. Old text kept, corrections appended.
+- **Item 13's leftover, collect_garbage. LABEL (tool).** TR-044 PDF p.41 (folio 37) §A.9 prints
+  `collect_garbage` with no arguments. `tools/gaps.py` PRINTED_BUILTINS gained one entry, so the
+  row BLT-collect_garbage_1 now says so (VERSION DIFFERENCE against cil's /1). `gaps.py --write`:
+  one row's evidence changed, 729 rows.
+- **Not done (code, other owners):** `psi/kl0.py:4308-4309`'s "each may globalise" comment
+  (item 11's leftover; `psi/kl0.py` is the census agent's); the `ref/pu/readme` citations of
+  actions 1-3 and 5 (C2-C4; the PU owner's). Actions 20-21 (MENDELS) are new drives, not labels.
+
+Checks. On ca44616ea (the §G commit): `tools/quick_checks.sh` PASS (145 checks); one full
+suite, detached, log `~/pim-suites/p2docs/suite.log` (names this worktree), judged by
+`tools/suite_verdict.py`: PASS (21 expected FAIL lines). `gaps.py --check` PASS (729 rows),
+`state.py --check` PASS, `run_everything.py --check` PASS (411 rows). The wording fix-up after
+it (docs only, no generated doc or tool) re-ran quick_checks and the three `--check` tools.

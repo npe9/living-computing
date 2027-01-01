@@ -570,6 +570,15 @@ Appendix C):
   | `boot.init` in `psdpim` (Pseudo PIM/m, 1991) | `/usr/psi/pimos/kl1/pimm.MEkbn` | `pimos:pimm_ipl.kbn` + `pimm_ipl.sym` | `20c` |
   | console help text (`CSP`) | - | - | `2000` (Multi-PSI), `200` (Pseudo MPSI) |
   | PIMOS 3.0 primer, CSP auto-boot panel (Appendix D item 8) | `pmpsi:kl1kp.kbn`, patch `pmpsi:kl1pat.com` | `pimos:pimos.kbn` + `pimos.sym` | `202` |
+  | TM-883 (PIMOS速修マニュアル 第1.5版, May 1990) §3.2, PDF pp.13-14 (folios 11-12), Pseudo Multi-PSI | CLEAR, INIT, INIT, IMPL `.mbn` "(Don't care on Pseudo)"; IMPL `.kbn` `pmpsi:kl1kp.kbn`; PATCH `pmpsi:kl1pat.com` | `pimos:pimos.kbn` + `pimos:pimos.sym` | `202` |
+  | TM-883, the same panel, Multi-PSI | CLEAR `mpsi:MCLEAR.MBN`; INIT `mpsi:MINIT.MBN` and `mpsi:MIDAT.MBN` (two INIT files); IMPL `.mbn` `mpsi:MPSI.MBN`; IMPL `.kbn` "(Don't care on MPSI)"; PATCH `mpsi:MPSIPAT.com` | `pimos:pimos.kbn` + `pimos:pimos.sym` | `2000` |
+
+  *Note 2026-12-31 (TM-883, read on the page images; `deep_sweep_phase2_2026-12-30.md` row 10): a second print of the
+  primer's panel, with the Multi-PSI column the primer lacks. PRINTED: `2000` stands where IMPL is a `.mbn` microcode image (Multi-PSI)
+  and `202` where IMPL is a `.kbn` (Pseudo Multi-PSI), as the console help's `2000` (Multi-PSI) above. The panel labels both
+  fields START ADDRESS; that they are the help text's "Micro Start Address" (Multi-PSI) and "KL1 Start Address" (Pseudo MPSI)
+  (`environment_audit.md`) is INFERENCE from that pairing. The
+  help text's `200` for Pseudo MPSI differs from the `202` both panels print. PIM/m's `20c` stays open.*
 
   *Note 2026-11-23: these start values do not compete with the `.kbn`
   header's `0xE0001E81`. That value is the image's own entry,
