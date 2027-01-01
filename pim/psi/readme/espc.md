@@ -682,3 +682,65 @@ mnemonic table, which `tools/gaps.py` checks. Its modes come from TR-044
 App. A (PRINTED, read on the page images) or are marked INFERENCE. These
 are the `kl0_opcodes.tsv` rows still to add.
 Injections: `tools/injections/census_builtins.json` (5, OBSERVED).
+(Later the same day 75 of them became rows: next section.)
+
+## The census built-ins: kl0 rows (2026-12-31): 76 -> 1
+
+75 of the 76 are `kl0_opcodes.tsv` rows now, with their kl0 handlers and
+espc entries; their lines in `../docs/census_builtin_rows.tsv` are gone
+(each row keeps that file's columns in its meaning and witness).
+`docs/gaps.md` 711 -> 636 rows, BLT-* 76 -> 1; `cil.py compile` refuses 1
+predicate of kl0##builtin (74 before).  Left: **bus_reset/0**, which no
+mnemonic of the held table names (PRINTED in TR-044 A.12 p.43; the
+instruction is not known: ACQUIRE).
+
+79 rows, all INFERENCE (the opcode and the table's mnemonic HELD-SOURCE,
+`asm/pu_sysinit.py --mnemonics`; the name and arity HELD-SOURCE, cil
+`src/cil_kl0.esp`; the modes PRINTED, TR-044 App. A pp.39-43, or
+INFERENCE, as the census rows gave them): 74 opcodes and the last-call
+forms of five calls (pmi 66 EXEAPP, 68 EXEPRE, 6a EXERAI, 71 EXEM, 77
+EXEOM).  The held syspsi words behind them are not run.  What each does
+when run, in three kinds:
+
+| Kind | Rows | What |
+|---|---|---|
+| EXECUTES | blt 38 vector_element_location, 3a second_location, 08/09/1d/26/2e the protected objects (`kl0.Protected`), 4f divide_extended, 5e/5f search_characters_forward/backward, 0f code_address and 0e module (type tests no kl0 term passes: they fail), bf halt (the run stops, cause `halt`), 8b exception_hook, b4/b5 the exception handler tables (recorded, nothing delivered), 8f/88 trace_on/off (a flag), c6 and cd/ce/cf (nothing to do: no ECC, Python collects); pmi f4 succeed, 65/66 apply, 67/68 predicate_call, 70/71 `$$call_method` | 29 |
+| MODEL (`csp_machine.py`; with no model attached they refuse as blt 72 does) | blt 78/79 register / set_register (the CSP's second space: a store of what was written, a register never written refuses), 93 epcb (word 5's block + 0x40 + I, where `do_set_epcb/4` writes it; I < 0xac, `epcb_entry/5`'s check), c0/c2 area_flags / page_map_base, c7-cb the area setters, 95 set_system_register (blt 91 reads it) | 11 |
+| REFUSES (cause `machine`/`built-in`: no model of that hardware) | blt a0-af the I/O built-ins (no bus), 70/71 address, physical_address, 7c/7e get/read_console, b3 trap, 96 set_system_clock, 97/98/9c the process built-ins, b0-b2/b6 the interrupt stack, ff special_function, 17/1b/1f/24/2c/3c the module built-ins; pmi 69/6a raise, 76/77 the overridden-method call | 39 |
+
+Held cells now run: pimmcsp's pmi f4 x15 (the inspectors' command loops),
+blt 38 x1 (`convert_flt/2`, whose blt 73 then writes the element through
+the location), blt bf x2 (`read_receive_buffer/2`): `csp_scan.py scan`
+unnamed 20 -> 2 (blt f1, pmi 00).  The CSP boot (`test_csp_impl.py`) stops
+at the same cell, blt 78 @5c9, same step count, now inside the model:
+register 37fff (30000 + 7fff) never written; reading syspsi's WCS words
+for that space is the boot's next step (csp_boundary.md §11 blocker 1).
+
+- **succeed(Level)**: FGCS'84 ANGC2-2 p.5 §3.3 (PRINTED): with p at level
+  4, q at 5 and s at 6, s's `succeed(4)` goes on with p's goal after q.  So
+  the call at depth Level + 1 returns: kl0 walks the continuations to the
+  first that resumes depth Level, cutting that call's alternatives
+  (INFERENCE).  espc: `LEVEL_CUTS`, the held form `f4 R 00 00`.
+- **The calls** (`espc.PMI_CALLS`, `pmi_call()`): compiled as a local call,
+  the arguments in A0.., `pmi OP 00 n 00` (OURS encoding: no held cell of
+  these); the last call without an environment is the EXE form, with one
+  the call and `f1`.  apply/2 calls a code reference with the vector's
+  elements (as KWIC's OURS apply/2, which KWIC keeps: its source is
+  rewritten before espc sees it); predicate_call/N any N >= 1;
+  `$$call_method/3` is `Machine.refute` (cil's own source is rewritten to
+  its OURS model, so cil does not reach it).
+- **Owner question (pmi 76)**: `$$call_overridden_method(OD, Method, Args,
+  Obj)` (cil_kl0.esp:525) and `overridden_method_call(Table, class_object,
+  Obj, Self)` (cal_esp deb2.12 output.esp:746) name one instruction with
+  two argument orders; the row refuses until one is chosen.  Recommended:
+  cil's order, the one the held built-in wrapper itself gives.
+
+`espc.rs` mirrors BUILTINS (171), succeed and PMI_CALLS (`G::PCall`);
+`ref/psinative/espc_check.py`: all 50 the same.  Tests: `test_espc.py
+CensusRows` (compile and run), `test_kl0.py CensusRowsModel` (the model
+rows), `test_esp_census.py Builtins`; injections
+`tools/injections/kl0_census_rows.json` (11, OBSERVED, all caught as
+documented).  Re-pins: `test_kl0` rows 225 -> 304, `pu_sysinit`
+mnemonics.kl0 (218, 179, 61, 83) -> (297, 257, 87, 111),
+`test_interpreter` table 114/73 -> 184/3 (`interp_table.py --write`),
+`test_csp` unnamed 20 -> 2, the boot's stop text, `loading.py` espc pin.

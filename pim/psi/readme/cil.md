@@ -90,7 +90,8 @@ classes (spec_es 53: the OURS cil_bind_hook is gone) and 113 refused.
 Since 2026-12-18 (code/3 and location/1, "The inspector" below): 103, and
 since 2026-12-28 (method_call/3 and its callers): 78; since 2026-12-31
 (number_to_integer/2, number_to_single_floating_point/2 and set_pcb/3, the
-census built-ins, `docs/gaps.md` BLT-*): 74, all in kl0##builtin: this capsule wraps ESP's built-ins one by one for SPEC
+census built-ins, `docs/gaps.md` BLT-*): 74; since the census built-ins' kl0 rows (later
+on 2026-12-31, `readme/espc.md`): 1, bus_reset/0 (no opcode known).  The 74 were all in kl0##builtin: this capsule wraps ESP's built-ins one by one for SPEC
 programs, and the refused ones are the machine built-ins espc has no opcode
 for (apply/2, the register, page-map, process and byte I/O built-ins ...)
 and their callers.  Each has a line in `docs/census_builtin_rows.tsv`:
