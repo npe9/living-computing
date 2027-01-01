@@ -315,7 +315,14 @@ class Table(unittest.TestCase):
             self.assertIn(r['status'], ('KNOWN-PLAINTEXT', 'INFERENCE'), r)
             if r['status'] == 'INFERENCE':
                 self.assertIn('INFERENCE', r['meaning'], r)
-        self.assertEqual([(r['class'], r['opcode']) for r in rows if r['status'] == 'INFERENCE'],
+        # the census built-ins' rows (2026-12-31, psi/readme/espc.md "The
+        # census built-ins: kl0 rows"): 74 opcodes and 5 last-call forms,
+        # all INFERENCE, after the others
+        census = [(r['class'], r['opcode']) for r in rows if 'Census built-ins, 2026-12-31' in r['meaning']]
+        self.assertEqual(len(census), 79)
+        self.assertTrue(all(r['status'] == 'INFERENCE' for r in rows if (r['class'], r['opcode']) in census))
+        self.assertEqual([(r['class'], r['opcode']) for r in rows
+                          if r['status'] == 'INFERENCE' and (r['class'], r['opcode']) not in census],
                          # pmi 31 get_vector_1, blt e9 if_atomic: INFERENCE from
                          # the mnemonic table (F6 sixth milestone); blt e5 is
                          # KNOWN-PLAINTEXT on utter's CTS.esp:190/196; blt 07
@@ -418,7 +425,8 @@ class Table(unittest.TestCase):
         # 222: blt 4c, 4e (INFERENCE, celplace, 2026-12-27)
         # 224: blt 89 on_backtrack, 8e reset_on_backtrack (Kappa-II, 2026-12-27)
         # 225: blt 5a (TCP/IP, 2026-12-27)
-        self.assertEqual(len(rows), 225)
+        # 304: the census built-ins' 79 (2026-12-31, psi/readme/espc.md)
+        self.assertEqual(len(rows), 304)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run
@@ -2800,6 +2808,105 @@ end.
         got = {k: sum(v.values()) for k, v in method_cuts.counts()[0].items()}
         self.assertEqual(got, {('primary', 'given'): 8005, ('local', 'own'): 21323, ('or', 'own'): 7034,
                                ('before', 'own'): 20, ('after', 'own'): 36})
+
+
+class CensusRowsModel(unittest.TestCase):
+    """The census built-ins' rows that psi/csp_machine.py answers (2026-12-31,
+    psi/readme/espc.md "The census built-ins: kl0 rows"): blt 78/79 the
+    register space, blt 93 the EPCB (word 5's block + 0x40 + I, where
+    do_set_epcb/4 writes it), blt c0/c2/c7-cb the area values, blt 95 the
+    system registers.  With no model attached each refuses as blt 72 does
+    (cause 'opcode', 'no PSI machine model attached').
+
+    Injections, OBSERVED 2026-12-31 (tools/injections/kl0_census_rows.json):
+    epcb_at_start_code fails test_epcb, register_not_stored test_register,
+    area_flags_read_size test_areas_and_system_register (and nothing else
+    here); the rest of the file's 11 fail test_espc CensusRows or
+    test_esp_census Builtins (listed in CensusRows' header)."""
+
+    def setUp(self):
+        import csp_machine as CM
+        self.CM = CM
+        self.m = K.Machine(K.load_six())
+        self.m.reset()
+        # an operand cell after the instruction at 0 (blt 93's fourth operand)
+        self.code = types.SimpleNamespace(id='test', cells={1: (1, 0x00, 0, 0x05000000)},
+                                          t=types.SimpleNamespace(symbols=[]))
+
+    def test_no_model(self):
+        for op in (self.m.op_register, self.m.op_epcb, self.m.op_area_flags, self.m.op_set_system_register):
+            with self.assertRaises(K.Refusal) as e:
+                op(self.code, 0, 0, 1, 2, 0)
+            self.assertEqual(e.exception.cause, 'opcode')
+            self.assertIn('no PSI machine model attached', e.exception.detail)
+
+    def test_register(self):
+        m, c = self.m, self.code
+        psi = self.CM.attach(m)
+        m.x[0], m.x[1], m.x[2] = 0x48, 3, 77
+        m.op_set_register(c, 0, 0, 1, 2, 0)
+        m.x[3] = 0x48
+        m.op_register(c, 0, 3, 4, 5, 0)
+        self.assertEqual((m.x[4], m.x[5]), (3, 77))
+        m.x[3] = 0x49
+        with self.assertRaises(K.Refusal) as e:
+            m.op_register(c, 0, 3, 4, 5, 0)
+        self.assertEqual(e.exception.cause, 'machine')
+        self.assertEqual(psi.registers, {0x48: (3, 77)})
+
+    def test_epcb(self):
+        m, c = self.m, self.code
+        CM = self.CM
+        psi = CM.attach(m)
+        # do_set_epcb/4's word: block of context 2, + 0x40 + 7
+        psi.write_physical(CM.CONTEXT_BLOCKS + 2 * CM.CONTEXT_BLOCK + 0x40 + 7, 1, 99)
+        m.x[0], m.x[1] = 2, 7
+        m.op_epcb(c, 0, 0, 1, 4, 0)
+        self.assertEqual((m.x[4], m.x[5]), (1, 99))
+        self.assertEqual(m.pc[1], 2)          # two cells
+        m.x[1] = 0xac                         # epcb_entry/5's bound
+        with self.assertRaises(K.Refusal):
+            m.op_epcb(c, 0, 0, 1, 4, 0)
+
+    def test_held_convert_flt(self):
+        # held cells: pimmcsp##csp_mpsi_data_converter convert_flt/2 @4da-4ed
+        # (a 1-vector, blt 38 its element 0's location, blt 73 writes the
+        # word with kl0_tag's flt tag through it, blt 20 reads the element):
+        # the integer's bits come back as a float (IEEE single 3fc00000 = 1.5)
+        m = self.m
+        code = m.code('pimmcsp##csp_mpsi_data_converter')
+        y = K.Var()
+        self.assertEqual(sum(1 for _ in m.solve((code, 0x4da), [0x3fc00000, y])), 1)
+        self.assertEqual(repr(K.resolve(y)), '1.5')
+
+    def test_areas_and_system_register(self):
+        m, c = self.m, self.code
+        psi = self.CM.attach(m)
+        m.x[0], m.x[1], m.x[2] = 1, 12, 0x30
+        m.op_set_area_flags(c, 0, 0, 1, 2, 0)
+        m.x[2] = 0x400
+        m.op_set_page_map_base(c, 0, 0, 1, 2, 0)
+        m.x[2] = 0x500
+        m.op_move_page_map(c, 0, 0, 1, 2, 0)
+        m.x[2] = 64
+        m.op_set_area_size(c, 0, 0, 1, 2, 0)
+        m.x[2] = 128
+        m.op_set_area_size_limit(c, 0, 0, 1, 2, 0)
+        got = []
+        for op in (m.op_area_flags, m.op_page_map_base, m.op_area_size, m.op_area_size_limit):
+            op(c, 0, 0, 1, 3, 0)
+            got.append(m.x[3])
+        self.assertEqual(got, [0x30, 0x500, 64, 128])
+        m.x[1] = 13
+        with self.assertRaises(K.Refusal) as e:
+            m.op_area_flags(c, 0, 0, 1, 3, 0)
+        self.assertIn('blt c0', e.exception.detail)
+        m.x[0], m.x[1] = 9, 5
+        m.op_set_system_register(c, 0, 0, 1, 0, 0)
+        m.x[0] = 9
+        m.op_system_register(c, 0, 0, 0, 0, 0)
+        self.assertEqual(m.x[0], 5)
+        self.assertEqual(psi.system_register(4), self.CM.SYSTEM_REGISTERS[4])
 
 
 if __name__ == '__main__':

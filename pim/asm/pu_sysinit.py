@@ -414,8 +414,12 @@ PINNED = {'header': (20480, 8286, 20480),
                # cloud/integrate-2 (2026-12-27): blt 5a
                # exclusive_or_string_elements XORSTRe, 89 on_backtrack
                # ON_BACK, 8e reset_on_backtrack rstONBK (3 hits); index +1
-               # 60 -> 61, -1 81 -> 83 (MEASURED)
-               'kl0': (218, 179, 61, 83),
+               # 60 -> 61, -1 81 -> 83 (MEASURED); 297, 257 with the
+               # census built-ins' 79 rows (2026-12-31, psi/readme/espc.md;
+               # INFERENCE rows named by the table's own mnemonics, 78
+               # hits: pop_interrupt_stack's chgPpop is the miss); index +1
+               # 61 -> 87, -1 83 -> 111 (MEASURED)
+               'kl0': (297, 257, 87, 111),
                'kl1': (205, 179, 57, 55),
                'anchors': ['ALLOC', 'PROC', 'GLIST', 'PLIST', 'ADD', 'SUB', 'AND', 'OR']},
  'pointers': {'5000-503f code': (110, 12, 1.3, 3, 0.7),

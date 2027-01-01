@@ -468,7 +468,9 @@ def census_rows():
         gap = 'built-in %s, espc lacks it: needed by %s%s' % (
             b, ', '.join(apps), ('; also by %d other census row(s)' % len(others)) if others else '')
         out.append(Row('BLT-' + re.sub(r'\W+', '_', b.replace('$', 'S')).strip('_'), 'census built-ins',
-                       clip(gap, 170), 'BUILD',
+                       # ACQUIRE when its line says no held source gives it
+                       # (bus_reset/0, owner decision 2027-01-01)
+                       clip(gap, 170), 'ACQUIRE' if b in prop and '(ACQUIRE' in prop[b]['name_basis'] else 'BUILD',
                        fill + ('' if beyond else '; MENDELS calls it too'),
                        clip(('named by ' + ' and '.join(texts)) if texts else
                             'named by neither the ESP manual nor cil\'s class builtin: confirm it is a '
@@ -492,11 +494,16 @@ PRINTED_BUILTINS = {
     # it a built-in (組込述語) though neither text above names it
     # (absolute_cut/1, TM-354 PDF p1, and cut_and_fail/0, TR-044 PDF p.42
     # §A.11, until 2026-12-31: espc compiles both, the census counts them)
+    # (succeed/1's row closed with the census built-ins' kl0 rows,
+    # 2026-12-31: pmi f4, espc.LEVEL_CUTS; kept for the record)
     'succeed/1': 'TR-044 p.42 §A.11 success(Level), FGCS\'84 ANGC2-2 p.5 §3.3 (PRINTED)',
     # TR-044 PDF p.41 (folio 37, A-4) §A.9 prints it with no arguments; cil
     # calls it /1 (deep_sweep_phase2_kl0_edips_2026-12-30.md item 13; read on
     # the page image 2026-12-31)
     'collect_garbage/1': 'TR-044 (1984) PDF p.41 §A.9 as collect_garbage/0 (PRINTED; the arity a VERSION DIFFERENCE)',
+    # TR-044 PDF p.43 (folio 39) §A.12 lists bus_reset with no arguments,
+    # read on the page image (docs/census_builtin_rows.tsv, 2026-12-31)
+    'bus_reset/0': 'TR-044 p.43 §A.12 bus_reset (PRINTED)',
 }
 
 
@@ -716,7 +723,7 @@ ORDER = [
      'sweep\'s stops (MC-F4-1..3); '
      'toward the next boot milestone, a counted ipl:boot/0 run with every OURS value in the register and '
      '32d2 backed by a table-format reading against the CSP\'s make_builtin_table',
-     ['BOOT-22', 'BOOT-06', 'MC-F4-1', 'MC-F4-2', 'MC-F4-3', 'BOOT-01']),
+     ['BOOT-18', 'BOOT-06', 'MC-F4-1', 'MC-F4-2', 'MC-F4-3', 'BOOT-01']),
     ('Tutorial-usable SIMPOS (owner 2026-12-02: Librarian and Pmacs first). TM-134 runs from me/me to shut '
      'down (A1, T1-T7); Pmacs\'s documented feature set done (pmacs.md section 9: 21 of 21 since 2026-12-12, '
      'the kana-kanji conversion with SKK-JISYO as the dictionary, and the mark drawn in reverse video, owner decision 2). '
@@ -745,9 +752,6 @@ ORDER = [
      'forms, a recommendation), F6-11\'s sign run on the held words, F6-4\'s two-float arm (open); sysinit\'s '
      'init microcode (F6-5..F6-9 done 2026-12-11)',
      ['REC-H1', 'REC-H2', 'REC-H3']),
-    ('Boot register rows a held routine can lay (BUILD): run the held CSP\'s initialize / syspara_init '
-     'for peno, pecx / pecy, (10 : 42), pmp_pes, wpkbb / wpkbl and the network table',
-     ['BOOT-10', 'BOOT-12', 'BOOT-08', 'BOOT-09', 'BOOT-03', 'BOOT-15']),
     ('The reconstruction track (owner 2026-12-12: everything documented, working; '
      'docs/reconstruction_survey.md section 4): the grade-A programs in order, the PSI font editor '
      '(TM-112 user guide, TM-115), the PSI graphics tool (TM-785 manual, its printed generated program as '

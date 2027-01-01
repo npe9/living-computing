@@ -10368,5 +10368,203 @@ end.'''
         self.assertEqual(len(call('u', v)), 1)
         self.assertIsInstance(K.deref(v), K.Var)
 
+
+class CensusRows(unittest.TestCase):
+    """The census built-ins' kl0 rows (2026-12-31, psi/readme/espc.md "The
+    census built-ins: kl0 rows"): espc.BUILTINS, LEVEL_CUTS succeed/1 and
+    PMI_CALLS, each compiled to its kl0_opcodes.tsv row's instruction and,
+    for the rows that execute, run on kl0.  The ones that refuse (no model of
+    that hardware) are checked to refuse loudly.
+
+    Injections, OBSERVED 2026-12-31 and 2027-01-01 (tools/injections/kl0_census_rows.json,
+    19, with test_kl0 CensusRowsModel and test_esp_census Builtins; each
+    failed exactly this set): vel_loc_element_0, succeed_one_level_higher,
+    divide_extended_swapped, protection_key_ignored,
+    search_backward_as_forward -> test_executes; apply_as_predicate_call ->
+    test_calls, test_opcodes;
+    epcb_at_start_code -> test_epcb; register_not_stored -> test_register;
+    area_flags_read_size -> test_areas_and_system_register;
+    census_pmi_calls_not_counted -> test_goal_rules_compile;
+    io_get_byte_as_get_double_byte, area_set_size_as_limit,
+    kill_process_as_change_process (one per family) ->
+    test_builtins_are_their_rows; halt_as_trap -> that, test_opcodes,
+    test_refuses; succeed_with_proceed -> test_opcodes;
+    collect_free_pages_unified -> test_executes; convert_flt_no_location ->
+    test_executes and test_kl0's test_held_convert_flt;
+    overridden_od_obj_swapped, overridden_args_obj_swapped ->
+    test_overridden_method (19 in all)."""
+    T = '''class t has
+:vl(C, V, L, X) :- new_heap_vector(V, 3), set_vector_element(V, 2, x), vector_element_location(V, 2, L), location_element(L, X);
+:sl(C, V, X) :- new_stack_vector(V, 2), second_location(V, L), set_location_element(L, X);
+:pr(C, K, V, R) :- new_protected_object(P, K, V), protected_type(P), protection_key(P, K), protected_value(P, K, R);
+:ps(C, R) :- new_protected_object(P, 7, a), set_protected_value(P, 7, b), protected_value(P, 7, R);
+:pw(C, R) :- new_protected_object(P, 7, a), protected_value(P, 8, R);
+:pt(C, X) :- protected_type(X);
+:dx(C, H, L, Y, Q, R) :- divide_extended(H, L, Y, Q, R);
+:sf(C, B, E, P) :- search_characters_forward("hello", B, E, #"l", P);
+:sb(C, B, E, P) :- search_characters_backward("hello", B, E, #"l", P);
+:tr(C) :- trace_on, trace_off, mask_ecc_correction_interrupt(1);
+:gc(C, M, P, N) :- collect_garbage(M), collect_free_pages(P), collect_stack_garbage(C, N);
+:gp(C, P) :- collect_free_pages(P);
+:ap2(C, Code, X, Y) :- apply(Code, {X, Y}), true;
+:pc2(C, Code, X, Y) :- predicate_call(Code, X, Y);
+:cm2(C, O, R) :- '$$call_method'(O, twice, {3, R}), true;
+:ty(C, X) :- code_address(X);
+:ty(C, X) :- module(X, _, _);
+:eh(C, T) :- exception_hook(e, h), set_exception_handler_table(1, tab), exception_handler_table(1, T);
+:io(C) :- put_byte(1, 2);
+:io(C) :- get_byte(1, _);
+:ha(C) :- halt(0);
+:ap(C, Code, X, Y) :- apply(Code, {X, Y});
+:pc(C, Code, X, Y) :- predicate_call(Code, X, Y), true;
+:cm(C, O, R) :- '$$call_method'(O, twice, {3, R});
+:twice(C, X, Y) :- add(X, X, Y);
+:su(C, R) :- outer(R);
+local
+pair(X, Y) :- add(X, 1, Y);
+outer(R) :- level(L), middle(L), R = after;
+middle(L) :- inner(L), fail;
+inner(L) :- succeed(L);
+end.'''
+
+    @classmethod
+    def setUpClass(cls):
+        ts, failed = espc.compile_text(cls.T, 'user')
+        assert not failed and not any(t.refusals for t in ts), (failed, [t.refusals for t in ts])
+        (cls.t,) = ts
+        cls.m = K.Machine(espc.library(ts))
+
+    def run_(self, sel, *a):
+        try:
+            return repr(K.call_class_method(self.m, 'user##t', sel, list(a)))
+        except K.Refusal as e:
+            return 'REFUSED %s' % e.cause
+
+    def test_opcodes(self):
+        ops = lambda name: [('%02x' % t, '%02x' % op) for t, op, _a, _b in code(self.t, name)
+                            if op not in (0xa1, 0xa3, 0xa7, 0xf0, 0xf1, 0x23, 0x5f) or t == 0x21]
+        self.assertIn(('21', '38'), ops('vl'))
+        self.assertIn(('21', '3a'), ops('sl'))
+        self.assertEqual([o for t, o in ops('pr') if t == '21'], ['1d', '08', '09', '26'])
+        self.assertEqual([o for t, o in ops('dx') if t == '21'], ['4f'])
+        self.assertEqual([o for t, o in ops('sf') if t == '21'], ['5e'])
+        self.assertEqual([o for t, o in ops('sb') if t == '21'], ['5f'])
+        self.assertEqual([o for t, o in ops('tr') if t == '21'], ['8f', '88', 'c6'])
+        self.assertEqual([o for t, o in ops('gc') if t == '21'], ['cf', 'cd', 'ce'])
+        self.assertEqual([(t, o) for t, o in ops('ap2') if o in ('65', '66')], [('20', '65')])
+        self.assertEqual([(t, o) for t, o in ops('pc2') if o in ('67', '68')], [('20', '68')])
+        self.assertEqual([(t, o) for t, o in ops('cm2') if o in ('70', '71')], [('20', '70')])
+        self.assertEqual([o for t, o in ops('eh') if t == '21'], ['8b', 'b5', 'b4'])
+        self.assertEqual([o for t, o in ops('ha') if t == '21'], ['bf'])
+        # the calls: apply last with no environment is 66 EXEAPP; a call
+        # followed by `true` is 67 CALPRE in an environment
+        self.assertEqual([(t, o) for t, o in ops('ap') if o in ('65', '66')], [('20', '66')])
+        self.assertEqual([(t, o) for t, o in ops('pc') if o in ('67', '68')], [('20', '67')])
+        self.assertEqual([(t, o) for t, o in ops('cm') if o in ('70', '71')], [('20', '71')])
+        # succeed ends its clause: no proceed after f4 (as the held cells)
+        self.assertEqual([(t, o) for t, o, _a, _b in [(('%02x' % c[0]), '%02x' % c[1], 0, 0) for c in code(self.t, 'inner')]], [('20', 'f4')])
+        # the two-cell built-ins: the fourth and fifth operands in the next cell
+        (c4f,) = [c for p in self.t.preds() if p and p.name == 'dx' for i, c in enumerate(p.cells)
+                  if c[1] == 0x21 and c[3] >> 24 == 0x4f]
+        self.assertEqual(c4f[3] & 0xffffff, 0x000102)
+
+    def test_executes(self):
+        r = self.run_
+        self.assertEqual(r('vl', K.Var(), K.Var(), K.Var()), '[[{0,0,x}, loc@2, x]]')
+        self.assertTrue(r('sl', K.Var(), 5).endswith(',5}, 5]]'), r('sl', K.Var(), 5))
+        self.assertEqual(r('pr', 3, K.Atom('v'), K.Var()), '[[3, v, v]]')
+        self.assertEqual(r('ps', K.Var()), '[[b]]')
+        self.assertEqual(r('pw', K.Var()), 'REFUSED built-in')
+        self.assertEqual(r('pt', 3), '[]')
+        self.assertEqual(r('dx', 1, 5, 2, K.Var(), K.Var()), '[[1, 5, 2, -2147483646, 1]]')
+        self.assertEqual(r('dx', 0, 5, 0, K.Var(), K.Var()), 'REFUSED built-in')
+        self.assertEqual(r('sf', 0, 4, K.Var()), '[[0, 4, 2]]')
+        self.assertEqual(r('sb', 4, 0, K.Var()), '[[4, 0, 3]]')
+        self.assertEqual(r('sf', 4, 4, K.Var()), '[]')
+        self.assertEqual(r('tr'), '[[]]')
+        got = r('gc', 1, K.Var(), K.Var())
+        self.assertTrue(got.startswith('[[1, ') and got.count(',') == 2, got)
+        self.assertEqual(r('gc', 4, K.Var(), K.Var()), 'REFUSED built-in')
+        # the result register is not the argument's (cd 01, then A1 unified
+        # with A0): an output is written, not unified with what was there
+        self.assertRegex(r('gp', K.Var()), r'^\[\[\d+\]\]$')
+        self.assertTrue(self.m.firmware_trace is False)
+        self.assertEqual(r('ty', 3), '[]')
+        self.assertEqual(r('eh', K.Var()), '[[tab]]')
+        self.assertEqual(self.m.exception_hooks, {K.Atom('e'): K.Atom('h')})
+        # succeed(L) from inner: middle (one level below outer) returns, so
+        # its `fail` is not reached and outer goes on (FGCS'84 ANGC2-2 §3.3)
+        self.assertEqual(r('su', K.Var()), '[[after]]')
+
+    def test_calls(self):
+        code_ = self.m.code('user##t')
+        (pair,) = [p for p in code_.preds.values() if p.name == 'pair']
+        ref = K.CodeRef(code_, pair.offset)
+        self.assertEqual(self.run_('ap', ref, 4, K.Var()), '[[<code user##t @%x pair>, 4, 5]]' % pair.offset)
+        self.assertEqual(self.run_('pc', ref, 9, K.Var()), '[[<code user##t @%x pair>, 9, 10]]' % pair.offset)
+        self.assertEqual(self.run_('ap2', ref, 4, K.Var()), '[[<code user##t @%x pair>, 4, 5]]' % pair.offset)
+        self.assertEqual(self.run_('pc2', ref, 9, K.Var()), '[[<code user##t @%x pair>, 9, 10]]' % pair.offset)
+        self.assertEqual(self.run_('cm2', K.ClassRef('user##t'), K.Var()), '[[#user##t, 6]]')
+        self.assertEqual(self.run_('ap', 3, 4, K.Var()), 'REFUSED built-in')
+        self.assertEqual(self.run_('cm', K.ClassRef('user##t'), K.Var()), '[[#user##t, 6]]')
+
+    def test_refuses(self):
+        self.assertEqual(self.run_('io'), 'REFUSED machine')
+        self.assertEqual(self.run_('ha'), 'REFUSED halt')
+
+    def test_overridden_method(self):
+        # pmi 76/77 in cil's order (owner decision 2027-01-01):
+        # '$$call_overridden_method'(OD, Method, Args, Obj) runs OD's method
+        # on Obj, as `p:val(Obj, ...)`: q overrides val/3, the call gets p's
+        ts, failed = espc.compile_text('''class p has
+:val(C, X, Y) :- add(X, 100, Y);
+end.
+class q has
+nature p;
+:val(C, X, Y) :- add(X, 1, Y);
+:om(C, R) :- '$$call_overridden_method'(#p, val, {5, R}, C);
+:om1(C, R) :- '$$call_overridden_method'(#p, val, {5, R}, C), true;
+:mine(C, R) :- :val(C, 5, R);
+:bad(C, R) :- '$$call_overridden_method'(nothing, val, {5, R}, C);
+end.''', 'user')
+        self.assertFalse(failed or any(t.refusals for t in ts))
+        (q,) = [t for t in ts if t.id == 'user##q']
+        self.assertEqual([('%02x' % t, '%02x' % o) for t, o, _a, _b in code(q, 'om') if o in (0x76, 0x77)],
+                         [('20', '77')])
+        self.assertEqual([('%02x' % t, '%02x' % o) for t, o, _a, _b in code(q, 'om1') if o in (0x76, 0x77)],
+                         [('20', '76')])
+        m = K.Machine(espc.library(ts))
+        run = lambda sel: K.call_class_method(m, 'user##q', sel, [K.Var()])
+        # the plain send: q's then p's, the primaries OR-combined (TM-388
+        # 3.4); the overridden call: p's only
+        self.assertEqual(repr(run('mine')), '[[6], [105]]')
+        self.assertEqual(repr(run('om')), '[[105]]')
+        self.assertEqual(repr(run('om1')), '[[105]]')
+        with self.assertRaises(K.Refusal):
+            run('bad')
+
+    def test_builtins_are_their_rows(self):
+        # every espc.BUILTINS entry whose opcode is a census row: the row's
+        # mnemonic is the built-in's name and its operands' ^ marks are the
+        # roles, in order (the operands past the third in the next cell)
+        import re
+        rows = {r['opcode']: r for r in K.load_table() if r['class'] == 'blt'
+                and 'Census built-ins, 2026-12-31' in r['meaning']}
+        mine = {k: v for k, v in espc.BUILTINS.items() if v[0] in rows}
+        self.assertEqual(len(mine), 68)
+        for (name, n), (op, roles) in sorted(mine.items()):
+            r = rows[op]
+            self.assertEqual(r['mnemonic'], name, (name, op))
+            ops = re.sub(r'\([^)]*\)|next cell:|<< \d+|\|', ' ', r['operands'])
+            marks = ['out' if t.startswith('^') else 'in' for t in re.findall(r'\^?[A-Za-z]\w*', ops)]
+            self.assertEqual(marks, list(roles), (name, r['operands']))
+        # the pmi rows: each PMI_CALLS opcode and its last-call form have rows
+        pmi = {r['opcode'] for r in K.load_table() if r['class'] == 'pmi'}
+        for op, exe in set(espc.PMI_CALLS.values()) | {espc.PREDICATE_CALL}:
+            self.assertIn('%02x' % op, pmi)
+            self.assertIn('%02x' % exe, pmi)
+        self.assertIn('f4', pmi)
+
+
 if __name__ == '__main__':
     unittest.main()

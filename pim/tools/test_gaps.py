@@ -42,7 +42,8 @@
    emptied -> --check "STALE docs/gaps.md" and the two CLS-as_esp_* checks
    FAIL; PRINTED_BUILTINS emptied -> "STALE docs/gaps.md" and
    "BLT-cut_and_fail_0 named by TR-044" FAIL (BLT-succeed_1 since
-   2026-12-31, the cut_and_fail row closed); the `done` skip removed ->
+   2026-12-31, the cut_and_fail row closed; BLT-bus_reset_0 since the
+   census built-ins' kl0 rows closed succeed's); the `done` skip removed ->
    caught (exit 1).
    2027-01-01: DECIDED_STOPS: the committed STATE.md gives no MC-RUN-prio /
    MC-RUN-U3e_ipl row; prio's stop text changed -> its row is back.
@@ -192,8 +193,11 @@ expect('CLS-as_esp_unparser: tm0161 kept, tm0364 dropped',
        'CLS-as_esp_unparser' in ids and 'named only in tm0161;' in ids['CLS-as_esp_unparser'].evidence)
 # (BLT-cut_and_fail_0 until 2026-12-31, when the census counted espc's
 # goal-rule built-ins as compiled and that row closed)
-expect('BLT-succeed_1 named by TR-044',
-       'BLT-succeed_1' in ids and 'TR-044' in ids['BLT-succeed_1'].evidence)
+# (BLT-succeed_1 until the census built-ins' kl0 rows, later on 2026-12-31)
+expect('BLT-bus_reset_0 named by TR-044',
+       'BLT-bus_reset_0' in ids and 'TR-044' in ids['BLT-bus_reset_0'].evidence)
+expect('BLT-bus_reset_0 ACQUIRE (owner decision 2027-01-01)',
+       'BLT-bus_reset_0' in ids and ids['BLT-bus_reset_0'].type == 'ACQUIRE')
 
 # 2027-01-01: the decision-4/5 stops (DECIDED_STOPS) have no MC-RUN row
 # while the run stops there; a moved stop brings the row back

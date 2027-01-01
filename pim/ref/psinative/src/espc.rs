@@ -1137,7 +1137,7 @@ fn quoted(t: &P, u: &Unit, deep: bool) -> Q<VP> {
 
 // ------------------------------------------------------------------- goals
 /// espc.BUILTINS: (name, opcode, its operands: i in, o out)
-const BUILTINS: [(&str, u32, &str); 103] = [
+const BUILTINS: [(&str, u32, &str); 171] = [
     ("new_heap_vector", 0x19, "oi"),
     ("first", 0x21, "io"),
     ("second", 0x22, "io"),
@@ -1242,6 +1242,74 @@ const BUILTINS: [(&str, u32, &str); 103] = [
     ("number_to_single_floating_point", 0x6c, "io"),
     ("number_to_integer", 0x6d, "io"),
     ("set_pcb", 0x94, "iii"),
+    ("vector_element_location", 0x38, "iio"),
+    ("second_location", 0x3a, "io"),
+    ("register", 0x78, "ioo"),
+    ("set_register", 0x79, "iii"),
+    ("epcb", 0x93, "iioo"),
+    ("halt", 0xbf, "i"),
+    ("address", 0x70, "io"),
+    ("physical_address", 0x71, "iio"),
+    ("area_flags", 0xc0, "iio"),
+    ("page_map_base", 0xc2, "iio"),
+    ("move_page_map", 0xc7, "iii"),
+    ("set_area_flags", 0xc8, "iii"),
+    ("set_page_map_base", 0xc9, "iii"),
+    ("set_area_size", 0xca, "iii"),
+    ("set_area_size_limit", 0xcb, "iii"),
+    ("set_system_register", 0x95, "ii"),
+    ("read_console", 0x7e, "o"),
+    ("get_console", 0x7c, "o"),
+    ("exception_hook", 0x8b, "ii"),
+    ("exception_handler_table", 0xb4, "ii"),
+    ("set_exception_handler_table", 0xb5, "ii"),
+    ("trap", 0xb3, "ii"),
+    ("trace_on", 0x8f, ""),
+    ("trace_off", 0x88, ""),
+    ("set_system_clock", 0x96, "ii"),
+    ("initialize_process", 0x97, "ii"),
+    ("create_process", 0x98, "iii"),
+    ("kill_process", 0x9c, "i"),
+    ("interrupt_code", 0xb0, "iio"),
+    ("set_interrupt_code", 0xb1, "iii"),
+    ("pop_interrupt_stack", 0xb2, "ii"),
+    ("interrupt_stack_top", 0xb6, "o"),
+    ("mask_ecc_correction_interrupt", 0xc6, "i"),
+    ("collect_free_pages", 0xcd, "o"),
+    ("collect_stack_garbage", 0xce, "io"),
+    ("collect_garbage", 0xcf, "i"),
+    ("special_function", 0xff, "ii"),
+    ("code_address", 0x0f, "i"),
+    ("protected_type", 0x08, "i"),
+    ("protection_key", 0x09, "io"),
+    ("module", 0x0e, "ioo"),
+    ("new_module_entry", 0x17, "iii"),
+    ("new_module", 0x1b, "oii"),
+    ("new_protected_object", 0x1d, "oii"),
+    ("new_word", 0x1f, "iii"),
+    ("module_element", 0x24, "iio"),
+    ("protected_value", 0x26, "iio"),
+    ("set_module_element", 0x2c, "iii"),
+    ("set_protected_value", 0x2e, "iii"),
+    ("code_position", 0x3c, "iooo"),
+    ("divide_extended", 0x4f, "iiioo"),
+    ("search_characters_forward", 0x5e, "iiiio"),
+    ("search_characters_backward", 0x5f, "iiiio"),
+    ("put_byte", 0xa0, "ii"),
+    ("put_double_byte", 0xa1, "ii"),
+    ("put_double_byte_swapped", 0xa2, "ii"),
+    ("put_vector", 0xa3, "ii"),
+    ("put_string", 0xa5, "ii"),
+    ("put_string_swapped", 0xa6, "ii"),
+    ("put_with_tag", 0xa7, "iii"),
+    ("get_byte", 0xa8, "io"),
+    ("get_double_byte", 0xa9, "io"),
+    ("get_double_byte_swapped", 0xaa, "io"),
+    ("get_vector", 0xab, "ii"),
+    ("get_vector_swapped", 0xac, "ii"),
+    ("get_string", 0xad, "ii"),
+    ("get_string_swapped", 0xae, "ii"),
+    ("get_with_tag", 0xaf, "iii"),
 ];
 fn builtin(n: &str, k: usize) -> Option<(u32, &'static [u8])> {
     BUILTINS.iter().find(|b| b.2.len() == k && b.0 == n).map(|b| (b.1, b.2.as_bytes()))
@@ -1254,11 +1322,24 @@ fn compare(op: &str) -> Option<(&'static str, u32, bool)> {
     ];
     C.iter().find(|c| c.0 == op).copied()
 }
+/// espc.pmi_call: the built-ins that are calls (espc.PMI_CALLS), (call
+/// opcode, last-call opcode)
+fn pmi_call(f: &str, k: usize) -> Option<(u32, u32)> {
+    match (f, k) {
+        ("predicate_call", k) if k >= 1 => Some((0x67, 0x68)),
+        ("apply", 2) => Some((0x65, 0x66)),
+        ("$$call_method", 3) => Some((0x70, 0x71)),
+        ("raise", 6) => Some((0x69, 0x6a)),
+        ("$$call_overridden_method", 4) => Some((0x76, 0x77)),
+        _ => None,
+    }
+}
 fn level_cut(f: &str) -> Option<u32> {
     match f {
         "relative_cut" => Some(0xd9),
         "absolute_cut_and_fail" => Some(0xda),
         "absolute_cut" => Some(0xd8),
+        "succeed" => Some(0xf4),
         _ => None,
     }
 }
@@ -1293,6 +1374,8 @@ enum G {
     RelCut(i64),
     RelCutTo(VP),
     Call(S, Vec<VP>),
+    /// espc.PMI_CALLS: a call by a pmi instruction (call op, last-call op)
+    PCall(Vec<VP>, u32, u32),
     Send(S, Vec<VP>, Option<S>),
     Unify(VP, VP, Vec<S>),
     Compare(u32, bool, VP, VP, Vec<S>),
@@ -1307,7 +1390,7 @@ struct Goal {
 impl Goal {
     fn calls(&self) -> Option<&[VP]> {
         match &self.g {
-            G::Call(_, a) | G::Send(_, a, _) => Some(a),
+            G::Call(_, a) | G::Send(_, a, _) | G::PCall(a, _, _) => Some(a),
             _ => None,
         }
     }
@@ -1708,13 +1791,17 @@ impl Cc<'_, '_> {
                         return self.finish();
                     }
                 }
-                G::Call(..) | G::Send(..) => {
+                G::Call(..) | G::Send(..) | G::PCall(..) => {
                     self.call(g, last)?;
                     if last {
                         return Ok(());
                     }
                     self.after_call = true;
                     self.new_chunk(self.chunk[i] + 1, goals[i + 1..].iter().find_map(|g| g.calls()));
+                }
+                G::LevelCut(0xf4, _) => {
+                    // succeed/1 does not return (espc.compile): the clause ends
+                    return self.inline(g);
                 }
                 _ => {
                     self.inline(g)?;
@@ -2776,6 +2863,19 @@ impl Cc<'_, '_> {
                 }
                 Ok(())
             }
+            G::PCall(_, op, exe) => {
+                let (op, exe) = (*op, *exe);
+                if last && !self.env {
+                    self.asm.pmi(exe, 0, n, 0)
+                } else {
+                    self.ensure_env()?;
+                    self.asm.pmi(op, 0, n, 0)?;
+                    if last {
+                        self.finish()?
+                    }
+                    Ok(())
+                }
+            }
             G::Call(name, _) => {
                 let key = (name.clone(), n);
                 if last {
@@ -3093,6 +3193,11 @@ impl ClassC<'_, '_> {
             _ => {}
         }
         let mut vals = all(args)?;
+        if let (Some((op, exe)), false) = (pmi_call(f, k), local) {
+            let c = vcount(&vals.iter().collect::<Vec<_>>());
+            out.push(Goal { g: G::PCall(vals, op, exe), vars: c });
+            return Ok(());
+        }
         if let (Some((_, roles)), false) = (builtin(f, k), local) {
             for (i, v) in vals.iter_mut().enumerate() {
                 if roles[i] == b'o' && v.computed() {

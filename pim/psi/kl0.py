@@ -701,6 +701,20 @@ class Loc:
         return 'loc@%d' % self.index
 
 
+class Protected:
+    """A protected object (TR-044 App. A.2-A.4, PRINTED: new_protected_object
+    (^Object, Key, Value), protection_key(X, ^Key), protected_value(P, Key,
+    ^Value), set_protected_value(P, Key, Value); census built-ins,
+    2026-12-31).  OURS form: the key and the value"""
+    __slots__ = ('key', 'value')
+
+    def __init__(self, key, value):
+        self.key, self.value = key, value
+
+    def __repr__(self):
+        return '<protected %r>' % (self.key,)
+
+
 class Instance:
     """An object.  `serial` is its creation order (OURS), the key two
     objects are compared by (Machine._collate, owner decision 2026-12-10).
@@ -5544,6 +5558,545 @@ class Machine:
         self.x[c] = csp.area_register(self._int(self.x[a], 'area_size_limit'),
                                       self._int(self.x[b], 'area_size_limit'), 'limit')
         self.nxt(code, off)
+
+    # -- the census built-ins (2026-12-31, psi/readme/espc.md "The census
+    # built-ins: kl0 rows"): the kl0_opcodes.tsv rows the 76 census rows of
+    # docs/census_builtin_rows.tsv proposed.  Each opcode and mnemonic is the
+    # held microcode's mnemonic table's (asm/pu_sysinit.py --mnemonics,
+    # HELD-SOURCE), each name and arity cil src/cil_kl0.esp's (HELD-SOURCE);
+    # the operand modes PRINTED (TR-044 App. A pp.39-43) or INFERENCE, as the
+    # row says.  The held syspsi words behind them are not run here.  Three
+    # kinds: EXECUTES (a term operation of kl0's own terms), MODEL (answered
+    # by psi/csp_machine.py's PSI-III; with no model attached it refuses as
+    # blt 72 does), REFUSES (no model of that hardware: the instruction
+    # decodes and compiles, and refuses loudly when run).
+
+    # group 1: the built-ins with held cells in pimmcsp
+    def op_vector_element_location(self, code, off, a, b, c, v):
+        """blt 38 Velmloc vector_element_location(V, P, ^L) (PRINTED TR-044
+        A.4.2 p.40): the location of element P of vector V, as blt 39 is
+        for element 0.  Held cell pimmcsp##csp_mpsi_data_converter
+        convert_flt/2 @4e6 `38 00 01 01` (V the new 1-vector, P = 0, L over
+        P), which then writes the word with blt 73: that write lands in the
+        element (op_set_physical_word's Loc arm).  EXECUTES"""
+        vec = self._vec(self.x[a], 'vector_element_location')
+        i = self._int(self.x[b], 'vector_element_location')
+        if not 0 <= i < len(vec.args):
+            raise Refusal('built-in', 'vector_element_location %d of %d' % (i, len(vec.args)))
+        self.x[c] = Loc(vec, i)
+        self.nxt(code, off)
+
+    def op_second_location(self, code, off, a, b, c, v):
+        """blt 3a SCNDloc second_location(V, ^L) (PRINTED TR-044 A.4.2
+        p.40): the location of element 1.  EXECUTES"""
+        vec = self._vec(self.x[a], 'second_location')
+        if len(vec.args) < 2:
+            raise Refusal('built-in', 'second_location of a %d-element vector' % len(vec.args))
+        self.x[b] = Loc(vec, 1)
+        self.nxt(code, off)
+
+    def op_register(self, code, off, a, b, c, v):
+        """blt 78 REG register(Register, ^Tag, ^Value) (PRINTED TR-044 A.9
+        p.42): a word of the PSI-III's register space, the CSP's "second
+        space" (pimmcsp##pseudo_mpc read_self/6: 48 gevc, 49 mcr;
+        read_wcs/4 @5c9: 30000+A, 40000+A for WCS 6800..7fff;
+        docs/simpos/csp_boundary.md §2).  MODEL: csp_machine.PseudoPSI
+        read_register; a register never written refuses"""
+        csp = self._csp(code, off, '78')
+        self.x[b], self.x[c] = csp.read_register(self._int(self.x[a], 'register'))
+        self.nxt(code, off)
+
+    def op_set_register(self, code, off, a, b, c, v):
+        """blt 79 stREG set_register(Register, Tag, Value) (PRINTED TR-044
+        A.9 p.42): the write partner of blt 78 (pseudo_mpc write_self/5,
+        write_wcs/4 @8a0-8a5).  MODEL"""
+        csp = self._csp(code, off, '79')
+        csp.write_register(self._int(self.x[a], 'set_register'), self._int(self.x[b], 'set_register'),
+                           self._int(self.x[c], 'set_register'))
+        self.nxt(code, off)
+
+    def op_epcb(self, code, off, a, b, c, v):
+        """blt 93 EPCB epcb(N, I, ^Tag, ^Value): word I of context N's
+        extended process control block.  The operands from the held cell
+        pimmcsp##pseudo_pe_process epcb_entry/5 @72 `93 00 01 00`, then the
+        cell 01000000 (the fourth operand's register in its high byte, as
+        blt 82), then A0 and A1 unified with the third and fourth arguments
+        (HELD-SOURCE cells; tag first INFERENCE, as blt 82).  The word is
+        word 5's block + 0x40 + I, where do_set_epcb/4 @2e7-2ef writes it
+        and the held EPCB entry (sysidat 0x193 -> 445f) reads word 5
+        (csp_machine.CONTEXT_BLOCKS).  MODEL"""
+        r2, z, low = self.ext_cell(code, off, 'epcb')
+        if z or low:
+            raise Refusal('operand', 'epcb operand cell with low bytes set: unwitnessed')
+        csp = self._csp(code, off, '93')
+        self.x[c], self.x[r2] = csp.read_epcb(self._int(self.x[a], 'epcb'), self._int(self.x[b], 'epcb'))
+        self.nxt(code, off, 2)
+
+    def op_halt(self, code, off, a, b, c, v):
+        """blt bf HALT halt(Halt_Code) (PRINTED TR-044 A.9 p.41): the
+        machine stops.  Held cells pimmcsp##pseudo_memory
+        read_receive_buffer/2 @f5, @120: display_console of "FEP Network Read
+        Buffer out of bounds.", `a7 03 00 00`, `bf 03 00 00`, `fe` (the code
+        0 in A3).  The run stops here with the code (cause 'halt'); what a
+        console operator's restart would do (the held code fails next) is
+        not modelled.  EXECUTES (as a stop)"""
+        raise Refusal('halt', 'halt(%r) (%s @%x)' % (deref(self.x[a]), code.id, off))
+
+    # group 2: TR-044-PRINTED I/O, area and control built-ins
+    def _no_model(self, code, off, op, what, why):
+        raise Refusal('machine', 'blt %s %s (%s @%x): %s' % (op, what, code.id, off, why))
+
+    def _io(self, code, off, a, b, c, v):
+        """blt a0-af, the byte / double-byte / vector / string I/O built-ins
+        (PRINTED TR-044 A.12 p.43; two variants in the held firmware,
+        sysidat 0x1a0-0x1af and 0x400-0x40f, ref/psi3/sysidat.py).  REFUSES:
+        no I/O bus is modelled"""
+        op = '%02x' % (code.cells[off][3] >> 24) if hasattr(code, 'cells') and off in code.cells else '??'
+        self._no_model(code, off, op, 'I/O', 'no I/O bus model (the PSI-III\'s bus addresses are not modelled)')
+
+    op_put_byte = op_put_double_byte = op_put_double_byte_swapped = _io
+    op_put_vector = op_put_string = op_put_string_swapped = op_put_with_tag = _io
+    op_get_byte = op_get_double_byte = op_get_double_byte_swapped = _io
+    op_get_vector = op_get_vector_swapped = op_get_string = op_get_string_swapped = op_get_with_tag = _io
+
+    def op_address(self, code, off, a, b, c, v):
+        """blt 70 ADRRESS address(?X, ^Address) (PRINTED TR-044 A.9 p.41).
+        REFUSES: kl0's terms have no addresses (as blt 12 value/2 of an
+        address)"""
+        self._no_model(code, off, '70', 'address(%r)' % (deref(self.x[a]),), 'kl0\'s terms have no memory address')
+
+    def op_physical_address(self, code, off, a, b, c, v):
+        """blt 71 PHYADR physical_address/3 (INFERENCE operands).  REFUSES"""
+        self._no_model(code, off, '71', 'physical_address', 'no page map is modelled')
+
+    def _area_write(self, code, off, a, b, c, op, which):
+        csp = self._csp(code, off, op)
+        csp.set_area_value(self._int(self.x[a], which), self._int(self.x[b], which), which,
+                           self._int(self.x[c], which))
+        self.nxt(code, off)
+
+    def _area_read(self, code, off, a, b, c, op, which):
+        csp = self._csp(code, off, op)
+        self.x[c] = csp.area_register(self._int(self.x[a], which), self._int(self.x[b], which), which)
+        self.nxt(code, off)
+
+    def op_area_flags(self, code, off, a, b, c, v):
+        """blt c0 ARFLG area_flags(N, Area, ^Flag) (INFERENCE: TR-044 A.9
+        p.41 prints area_flags(Area, ^Flag); the context first, as blt
+        c3).  MODEL: the value set_area_flags gave; never set refuses"""
+        self._area_read(code, off, a, b, c, 'c0', 'flags')
+
+    def op_page_map_base(self, code, off, a, b, c, v):
+        """blt c2 PGMPBSE page_map_base(N, Area, ^Base) (INFERENCE, as
+        c0).  MODEL"""
+        self._area_read(code, off, a, b, c, 'c2', 'page_map_base')
+
+    def op_set_area_flags(self, code, off, a, b, c, v):
+        """blt c8 stARFLG set_area_flags(N, Area, Flag).  MODEL (recorded)"""
+        self._area_write(code, off, a, b, c, 'c8', 'flags')
+
+    def op_set_page_map_base(self, code, off, a, b, c, v):
+        """blt c9 stPGMPB set_page_map_base(N, Area, Base).  MODEL (recorded)"""
+        self._area_write(code, off, a, b, c, 'c9', 'page_map_base')
+
+    def op_move_page_map(self, code, off, a, b, c, v):
+        """blt c7 mvPGMP move_page_map(N, Area, New_Base) (INFERENCE: TR-044
+        A.9 p.41 move_page_map(Area, New_Base)).  MODEL: the base recorded
+        (no page map's words are modelled, so nothing is moved)"""
+        self._area_write(code, off, a, b, c, 'c7', 'page_map_base')
+
+    def op_set_area_size(self, code, off, a, b, c, v):
+        """blt ca stARSZ set_area_size(N, Area, Size): what blt c3 reads.
+        MODEL"""
+        self._area_write(code, off, a, b, c, 'ca', 'size')
+
+    def op_set_area_size_limit(self, code, off, a, b, c, v):
+        """blt cb stARSLM set_area_size_limit(N, Area, Limit): what blt c4
+        reads.  MODEL"""
+        self._area_write(code, off, a, b, c, 'cb', 'limit')
+
+    def op_set_system_register(self, code, off, a, b, c, v):
+        """blt 95 stSYREG set_system_register(Register, Value) (PRINTED
+        TR-044 A.9 p.42): what blt 91 reads.  MODEL"""
+        csp = self._csp(code, off, '95')
+        csp.set_system_register(self._int(self.x[a], 'set_system_register'),
+                                self._int(self.x[b], 'set_system_register'))
+        self.nxt(code, off)
+
+    def op_read_console(self, code, off, a, b, c, v):
+        """blt 7e redCNSL read_console(^X) (PRINTED TR-044 A.10 p.42).
+        REFUSES: the console's keyboard is not modelled (blt 7d / 7f, its
+        output, are)"""
+        self._no_model(code, off, '7e', 'read_console', 'no console input is modelled')
+
+    def op_get_console(self, code, off, a, b, c, v):
+        """blt 7c getCNSL get_console(^X) (INFERENCE, as read_console).
+        REFUSES"""
+        self._no_model(code, off, '7c', 'get_console', 'no console input is modelled')
+
+    def op_exception_hook(self, code, off, a, b, c, v):
+        """blt 8b EXCP_HK exception_hook(Exception, Handler) (PRINTED
+        TR-044 A.11 p.42).  EXECUTES as a record (Machine.exception_hooks;
+        no firmware exception is delivered to it: OURS)"""
+        self.__dict__.setdefault('exception_hooks', {})[deref(self.x[a])] = deref(self.x[b])
+        self.nxt(code, off)
+
+    def op_exception_handler_table(self, code, off, a, b, c, v):
+        """blt b4 EXHTB exception_handler_table(Process, Exception_Table)
+        (PRINTED TR-044 A.11 p.42, both unmarked): unifies the table with the
+        one set_exception_handler_table recorded for the process; none
+        recorded refuses.  EXECUTES (recorded tables only)"""
+        p = deref(self.x[a])
+        tables = self.__dict__.setdefault('exception_tables', {})
+        if p not in tables:
+            raise Refusal('built-in', 'exception_handler_table of %r: none set (no firmware table is modelled)' % (p,))
+        if self.unify(self.x[b], tables[p]):
+            self.nxt(code, off)
+        else:
+            self.fail()
+
+    def op_set_exception_handler_table(self, code, off, a, b, c, v):
+        """blt b5 stEXHTB set_exception_handler_table(Process, Table)
+        (PRINTED TR-044 A.11 p.42).  EXECUTES as a record"""
+        self.__dict__.setdefault('exception_tables', {})[deref(self.x[a])] = deref(self.x[b])
+        self.nxt(code, off)
+
+    def op_trap(self, code, off, a, b, c, v):
+        """blt b3 TRAP trap(Interrupt, Interrupt_Code) (PRINTED TR-044 A.9
+        p.42).  REFUSES: interrupts are not delivered by this model"""
+        self._no_model(code, off, 'b3', 'trap(%r, %r)' % (deref(self.x[a]), deref(self.x[b])),
+                       'interrupt delivery is not modelled')
+
+    # group 3: INFERENCE rows
+    def op_trace_on(self, code, off, a, b, c, v):
+        """blt 8f TRACEon trace_on (HELD-SOURCE: no arguments).  EXECUTES:
+        the flag Machine.firmware_trace (OURS: no firmware trace is made)"""
+        self.firmware_trace = True
+        self.nxt(code, off)
+
+    def op_trace_off(self, code, off, a, b, c, v):
+        """blt 88 TRCoff trace_off.  EXECUTES (the flag)"""
+        self.firmware_trace = False
+        self.nxt(code, off)
+
+    def op_set_system_clock(self, code, off, a, b, c, v):
+        """blt 96 stSYCLK set_system_clock(H, L) (INFERENCE).  REFUSES:
+        blt 92's clock is the host's"""
+        self._no_model(code, off, '96', 'set_system_clock', 'the clock blt 92 reads is the host\'s')
+
+    def _process(self, code, off, a, b, c, v):
+        """blt 97 initialize_process, 98 create_process, 9c kill_process,
+        b0-b2, b6 the interrupt built-ins (INFERENCE operands).  REFUSES:
+        the hardware contexts and their interrupt stacks are not modelled
+        (kl0's dispatcher, blt 99, switches only processes it made)"""
+        op = '%02x' % (code.cells[off][3] >> 24) if hasattr(code, 'cells') and off in code.cells else '??'
+        self._no_model(code, off, op, 'process / interrupt', 'hardware contexts and interrupt stacks are not modelled')
+
+    op_initialize_process = op_create_process = op_kill_process = _process
+    op_interrupt_code = op_set_interrupt_code = op_pop_interrupt_stack = op_interrupt_stack_top = _process
+
+    def op_mask_ecc_correction_interrupt(self, code, off, a, b, c, v):
+        """blt c6 mskECIT mask_ecc_correction_interrupt(X) (INFERENCE).
+        EXECUTES as nothing: the model has no ECC (OURS)"""
+        self.nxt(code, off)
+
+    def op_collect_garbage(self, code, off, a, b, c, v):
+        """blt cf colGRBG collect_garbage(Mode) (TM-1021 2.1 and Table 3,
+        PRINTED: modes 1-3): psi/psigc.py's heap model collects, as its
+        memory_manager collect_garbage/2 model does; with no heap model
+        (PSI_GC=off, the native engine) nothing is collected.  EXECUTES"""
+        import psigc
+        mode = self._int(self.x[a], 'collect_garbage')
+        if not 1 <= mode <= 3:
+            raise Refusal('built-in', 'collect_garbage(%d): the modes are 1-3 (TM-1021 Table 3)' % mode)
+        if psigc.HEAP[0] is not None:
+            psigc.HEAP[0].collect(mode)
+        self.nxt(code, off)
+
+    def op_collect_free_pages(self, code, off, a, b, c, v):
+        """blt cd colFRPG collect_free_pages(^N) (TM-1021 2.1, PRINTED: unused
+        pages made free; N the pages, INFERENCE as psi/psigc.py's model).
+        EXECUTES"""
+        import psigc
+        h = psigc.HEAP[0]
+        self.x[a] = psigc.free_pages(h) if h is not None else 0
+        self.nxt(code, off)
+
+    def op_collect_stack_garbage(self, code, off, a, b, c, v):
+        """blt ce colSKGB collect_stack_garbage(Process, ^N) (TM-1021 2.1,
+        PRINTED: one process's stacks; the operands INFERENCE as psi/psigc.py's
+        model): the trail entries taken out.  EXECUTES"""
+        import psigc
+        h = psigc.HEAP[0]
+        if h is None:
+            n = 0
+        else:
+            p = deref(self.x[a])
+            sets = h.register_sets()
+            r = [r for o, r in sets if o is p] or [self.registers()]
+            seen = {}
+            h.mark(h.roots(sets), seen, None)
+            n = len(h.squeeze(r[0], seen))
+        self.x[b] = n
+        self.nxt(code, off)
+
+    def op_special_function(self, code, off, a, b, c, v):
+        """blt ff SPCLFNC special_function/2 (INFERENCE: the name only).
+        REFUSES"""
+        self._no_model(code, off, 'ff', 'special_function', 'its meaning is not known')
+
+    def op_code_address(self, code, off, a, b, c, v):
+        """blt 0f CADR? code_address(X), among the type tests (INFERENCE):
+        no kl0 term is a code address, so it fails, as the other type
+        tests fail on what they do not name"""
+        self.fail()
+
+    def op_module(self, code, off, a, b, c, v):
+        """blt 0e MOD? module(X, ^L, ^Z) (INFERENCE, a type test with
+        outputs as blt 0b string/3): no kl0 term is a module, so it fails"""
+        self.fail()
+
+    def _module(self, code, off, a, b, c, v):
+        """blt 17 new_module_entry, 1b new_module, 1f new_word, 24
+        module_element, 2c set_module_element, 3c code_position (INFERENCE
+        operands).  REFUSES: modules (a class's code as a word vector) are
+        not kl0 terms"""
+        op = '%02x' % (code.cells[off][3] >> 24) if hasattr(code, 'cells') and off in code.cells else '??'
+        self._no_model(code, off, op, 'module', 'modules are not modelled as terms')
+
+    op_new_module_entry = op_new_module = op_new_word = op_module_element = _module
+    op_set_module_element = op_code_position = _module
+
+    def op_divide_extended(self, code, off, a, b, c, v):
+        """blt 4f DIVext divide_extended(X1, X2, Y, ^R1, ^R2) (PRINTED TR-044
+        A.5 p.40).  INFERENCE, as blt 4c / 4e (_extended): X1, X2 the high
+        and low unsigned words of the dividend, Y unsigned; R1 the quotient,
+        R2 the remainder, the next cell's two high bytes.  A zero divisor
+        or a quotient wider than 32 bits refuses"""
+        x1, x2 = self._num(self.x[a], 'divide_extended'), self._num(self.x[b], 'divide_extended')
+        y = self._num(self.x[c], 'divide_extended') & 0xffffffff
+        ext = self.operand(code, off)
+        if ext[1] != 0x00 or ext[3] & 0xffff:
+            raise Refusal('code', '%s @%x: divide_extended extension cell %r unwitnessed' % (code.id, off, ext))
+        if y == 0:
+            raise Refusal('built-in', 'divide_extended by 0')
+        q, r = divmod((x1 & 0xffffffff) << 32 | (x2 & 0xffffffff), y)
+        if q >> 32:
+            raise Refusal('built-in', 'divide_extended: quotient %x wider than 32 bits' % q)
+        for reg, w in ((ext[3] >> 24, q), (ext[3] >> 16 & 255, r)):
+            self.x[reg] = w - (1 << 32) if w >> 31 else w
+        self.nxt(code, off, 2)
+
+    def _search_characters(self, code, off, a, b, c, what, fwd):
+        """blt 5e schCHAf / 5f schCHAb search_characters_forward /
+        _backward(S, B, E, C, ^P) (INFERENCE: as blt 5c search_character/5,
+        one direction each; C one character code, the operand cell as 5c's:
+        C << 24 | ^P << 16).  B..E both included; none found fails"""
+        ch, r, low = self.ext_cell(code, off, what)
+        if low:
+            raise Refusal('operand', '%s operand cell with low bytes set: unwitnessed' % what)
+        cs = self._str(self.x[a], what).codes()
+        i, e = self._int(self.x[b], what), self._int(self.x[c], what)
+        k = self._int(self.x[ch], what)
+        if min(i, e) < 0 or max(i, e) >= len(cs):
+            raise Refusal('built-in', '%s %d..%d of %d' % (what, i, e, len(cs)))
+        rng = range(i, e + 1) if fwd else range(i, e - 1, -1)
+        for j in rng:
+            if cs[j] == k:
+                self.x[r] = j
+                return self.nxt(code, off, 2)
+        self.fail()
+
+    def op_search_characters_forward(self, code, off, a, b, c, v):
+        self._search_characters(code, off, a, b, c, 'search_characters_forward', True)
+
+    def op_search_characters_backward(self, code, off, a, b, c, v):
+        self._search_characters(code, off, a, b, c, 'search_characters_backward', False)
+
+    # protected objects (TR-044 A.2-A.4, PRINTED operands): kl0.Protected
+    def op_protected_type(self, code, off, a, b, c, v):
+        """blt 08 PRTC? protected_type(?X) (PRINTED TR-044 A.2 p.39): a type
+        test.  EXECUTES"""
+        if isinstance(deref(self.x[a]), Protected):
+            self.nxt(code, off)
+        else:
+            self.fail()
+
+    def op_protection_key(self, code, off, a, b, c, v):
+        """blt 09 PRTCK? protection_key(X, ^Key) (PRINTED TR-044 A.2 p.39):
+        a protected object's key; anything else fails (a type test).
+        EXECUTES"""
+        t = deref(self.x[a])
+        if not isinstance(t, Protected):
+            return self.fail()
+        self.x[b] = t.key
+        self.nxt(code, off)
+
+    def op_new_protected_object(self, code, off, a, b, c, v):
+        """blt 1d nwPRTC new_protected_object(^Object, Key, Value) (PRINTED
+        TR-044 A.3 p.39).  EXECUTES"""
+        self.x[a] = Protected(deref(self.x[b]), deref(self.x[c]))
+        self.nxt(code, off)
+
+    def _protected(self, t, key, what):
+        t = deref(t)
+        if not isinstance(t, Protected):
+            raise Refusal('unbound argument' if isinstance(t, Var) else 'built-in', '%s on %r' % (what, t))
+        k = deref(key)
+        if not (k is t.key or (isinstance(k, int) and isinstance(t.key, int) and k == t.key)):
+            # INFERENCE: a wrong key is a protection violation, which the
+            # firmware would raise; refused loudly here
+            raise Refusal('built-in', '%s with key %r: the object\'s key is %r' % (what, k, t.key))
+        return t
+
+    def op_protected_value(self, code, off, a, b, c, v):
+        """blt 26 PRTval protected_value(Protected, Key, ^Value) (PRINTED
+        TR-044 A.4.1 p.39).  EXECUTES; a wrong key refuses (INFERENCE)"""
+        self.x[c] = self._protected(self.x[a], self.x[b], 'protected_value').value
+        self.nxt(code, off)
+
+    def op_set_protected_value(self, code, off, a, b, c, v):
+        """blt 2e stPTval set_protected_value(Protected, Key, Value)
+        (PRINTED TR-044 A.4.2 p.40): not undone on backtracking, as
+        set_vector_element.  EXECUTES"""
+        self._protected(self.x[a], self.x[b], 'set_protected_value').value = deref(self.x[c])
+        self.nxt(code, off)
+
+    # the pmi built-ins: calls (espc.PMI_CALLS) and succeed (LEVEL_CUTS)
+    def op_succeed(self, code, off, a, b, c, v):
+        """pmi f4 SUCCD succeed(Level) (TR-044 A.11 p.42 success(Level),
+        PRINTED; FGCS'84 ANGC2-2 p.5 §3.3, PRINTED: with p at level 4, q at
+        5 and s at 6, s's succeed(4) goes on with p's goal after q).  So
+        the call at depth Level + 1 returns: its alternatives are cut
+        (INFERENCE) and the machine proceeds to the continuation that
+        resumes the body at depth Level.  The Level in A_a (held cells: the
+        inspectors' command loops, a slot kept from level/1 into A0, then
+        `f4 00 00 00`; csp_stream_interface $or$17-19 `f4 00/02/03`)"""
+        d = self._level_reg(code, off, a, b, c, 'succeed')
+        inner = self.b0.at_depth(d + 1) if isinstance(self.b0, Level) else None
+        if inner is None:
+            raise Refusal('code', '%s @%x: succeed(%d): no current call below that depth' % (code.id, off, d))
+        # the current predicate's own exit: in its environment if it made
+        # one (Frame.b0 is its entry level), else in self.cont
+        k = self.env.cont if self.env is not None and self.env.b0 is self.b0 else self.cont
+        while isinstance(k, tuple) and len(k) == 4 and getattr(k[3], 'depth', 0) > d:
+            env = k[2]
+            k = env.cont if env is not None else None
+        if not (isinstance(k, tuple) and len(k) == 4 and getattr(k[3], 'depth', 0) == d):
+            # a continuation with no environment (a woken hook's, a
+            # synthetic call's) or none at that depth: not followed
+            raise Refusal('code', '%s @%x: succeed(%d): no continuation resumes depth %d (%r)'
+                          % (code.id, off, d, d, k))
+        self.cut_to(inner)
+        self.cont = k
+        self.proceed()
+
+    def _pcall_cont(self, code, off, last):
+        if not last:
+            self.cont = (code, off + 1, self.env, self.b0)
+
+    def _enter_code(self, ref, args, what):
+        p = ref.code.preds.get(ref.off) if isinstance(ref, CodeRef) else None
+        if p is None:
+            raise Refusal('built-in', '%s: %r is not a code reference' % (what, ref))
+        if p.arity != len(args):
+            raise Refusal('built-in', '%s: %s/%d given %d arguments' % (what, p.name, p.arity, len(args)))
+        for i, t in enumerate(args):
+            self.x[i] = t
+        self.enter_pred(p)
+        self.pc = (ref.code, ref.off)
+
+    def op_call_apply(self, code, off, a, b, c, v, last=False):
+        """pmi 65 CALAPP apply(Definition, Arguments) (PRINTED TR-044 A.11
+        p.42; 66 EXEAPP its last call): the predicate Definition called with
+        the vector Arguments' elements as its arguments (INFERENCE, as KWIC's
+        OURS apply/2, psi/kwic_esp.py builtin_apply).  Operands: Definition
+        in A0, Arguments in A1, byte B the count (2), as a send's (OURS
+        encoding, espc.PMI_CALLS).  EXECUTES for a code reference"""
+        ref, args = deref(self.x[0]), deref(self.x[1])
+        if isinstance(args, Atom) and args.name == '{}':
+            args = Vec([])
+        if not isinstance(args, Vec):
+            raise Refusal('unbound argument' if isinstance(args, Var) else 'built-in',
+                          'apply arguments %r' % (args,))
+        self._pcall_cont(code, off, last)
+        self._enter_code(ref, list(args.args), 'apply')
+
+    def op_execute_apply(self, code, off, a, b, c, v):
+        self.op_call_apply(code, off, a, b, c, v, last=True)
+
+    def op_call_predicate(self, code, off, a, b, c, v, last=False):
+        """pmi 67 CALPRE predicate_call(Code, A1, .., An) (INFERENCE:
+        cil_kl0.esp:495-500 "KL0 : predicate_call(Code,A1,A2,..,An)"; 68
+        EXEPRE its last call): Code in A0, the arguments in A1..An (byte B
+        the count n + 1), called as A0..An-1.  EXECUTES for a code
+        reference"""
+        ref = deref(self.x[0])
+        args = [self.x[i] for i in range(1, b)]
+        self._pcall_cont(code, off, last)
+        self._enter_code(ref, args, 'predicate_call')
+
+    def op_execute_predicate(self, code, off, a, b, c, v):
+        self.op_call_predicate(code, off, a, b, c, v, last=True)
+
+    def op_call_method_dynamic(self, code, off, a, b, c, v, last=False):
+        """pmi 70 CALM '$$call_method'(Obj, Method, Args) (INFERENCE:
+        cil_kl0.esp:507-511; its held comment `:refute(Obj,Method,Args)`; 71
+        EXEM its last call): the dynamic call, Machine.refute (TM-388
+        p.46).  EXECUTES"""
+        obj, meth, args = self.x[0], self.x[1], deref(self.x[2])
+        if isinstance(args, Atom) and args.name == '{}':
+            args = Vec([])
+        self._pcall_cont(code, off, last)
+        self.x[0], self.x[1], self.x[2] = meth, args, obj
+        self.refute()
+
+    def op_execute_method_dynamic(self, code, off, a, b, c, v):
+        self.op_call_method_dynamic(code, off, a, b, c, v, last=True)
+
+    def op_call_raise(self, code, off, a, b, c, v):
+        """pmi 69 CALRAI raise/6 (INFERENCE: TR-044 A.11 p.42 prints
+        raise(Exception, Arguments)).  REFUSES: the firmware's exception
+        handling (handler tables, hooks) is recorded, not run"""
+        raise Refusal('built-in', 'raise(%r, ...) (%s @%x): exception raising is not modelled'
+                      % (deref(self.x[0]), code.id, off))
+
+    def op_execute_raise(self, code, off, a, b, c, v):
+        self.op_call_raise(code, off, a, b, c, v)
+
+    def op_call_overridden_method(self, code, off, a, b, c, v, last=False):
+        """pmi 76 CALOM '$$call_overridden_method'(OD, Method, Args, Obj), 77
+        EXEOM its last call.  The operand order is cil's (cil_kl0.esp:519-525,
+        HELD-SOURCE: overridden_method_call/2 takes OD, Method, Obj, Args out
+        of its vector and calls it so; owner decision 2027-01-01 "do
+        recommended").  INFERENCE, the meaning: OD the class object whose
+        method runs, as ESP's `Class:m(Obj, ...)` (Machine.dispatch's
+        `named`, decision F6-7): Method/(n+1) of OD's combined method, the
+        class section for a class object receiver, else the instance
+        section, with Args's n elements then Obj as the arguments.  An OD
+        that is not a class object, or not in Obj's class order, refuses.
+        EXECUTES"""
+        od, meth, args, obj = deref(self.x[0]), deref(self.x[1]), deref(self.x[2]), deref(self.x[3])
+        if not isinstance(od, ClassRef):
+            raise Refusal('unbound argument' if isinstance(od, Var) else 'built-in',
+                          'call_overridden_method class %r (%s @%x)' % (od, code.id, off))
+        if not isinstance(meth, Atom):
+            raise Refusal('unbound argument' if isinstance(meth, Var) else 'built-in',
+                          'call_overridden_method method %r (%s @%x)' % (meth, code.id, off))
+        if isinstance(args, Atom) and args.name == '{}':
+            args = Vec([])
+        if not isinstance(args, Vec):
+            raise Refusal('unbound argument' if isinstance(args, Var) else 'built-in',
+                          'call_overridden_method arguments %r (%s @%x)' % (args, code.id, off))
+        self._pcall_cont(code, off, last)
+        n = len(args.args)
+        for i, e in enumerate(args.args):
+            self.x[i] = e
+        self.x[n] = obj
+        return self.dispatch(obj, meth.name, n + 1, named=od.cid)
+
+    def op_execute_overridden_method(self, code, off, a, b, c, v):
+        self.op_call_overridden_method(code, off, a, b, c, v, last=True)
 
     def op_set_subvector(self, code, off, a, b, c, v):
         s, z, low = self.ext_cell(code, off, 'set_subvector')

@@ -364,7 +364,7 @@ page your task names. Each page is history, dated, newest last.
 |---|---|---|
 | [`readme/loader.md`](readme/loader.md) | 251 | The Librarian's loader (step 1): inputs, what it builds, results, known plaintext |
 | [`readme/kl0.md`](readme/kl0.md) | 192 | The KL0 interpreter (step 2) |
-| [`readme/espc.md`](readme/espc.md) | 656 | The ESP compiler (step 3): the compiler, its later language points, the class census |
+| [`readme/espc.md`](readme/espc.md) | 786 | The ESP compiler (step 3): the compiler, its later language points, the class census; the census built-ins as kl0 rows (2026-12-31) |
 | [`readme/espc_steps_3c-3e.md`](readme/espc_steps_3c-3e.md) | 720 | ESP compiler history: the pimfep/pimscsi census, steps 3c to 3e (2026-11-24/25) |
 | [`readme/espc_steps_3f.md`](readme/espc_steps_3f.md) | 638 | ESP compiler history: the source check applied, strings, step 3f (2026-11-25) |
 | [`readme/espc_steps_3g-3i.md`](readme/espc_steps_3g-3i.md) | 1066 | ESP compiler history: steps 3g to 3i (2026-11-25) |

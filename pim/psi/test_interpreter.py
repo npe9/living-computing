@@ -116,12 +116,15 @@ class Table(unittest.TestCase):
         # 111 / 76 until 2026-12-31: number_to_integer/2,
         # number_to_single_floating_point/2 and set_pcb/3 joined espc.BUILTINS
         # (the census built-ins, docs/gaps.md)
-        self.assertEqual((len(ok), len(bad)), (114, 73))
+        # 114 / 73 until the census built-ins' kl0 rows (later on
+        # 2026-12-31): 70 more in espc.BUILTINS, LEVEL_CUTS and PMI_CALLS;
+        # left: bus_reset/0 (no opcode) and slot/3, set_slot/3 (cil's own)
+        self.assertEqual((len(ok), len(bad)), (184, 3))
         # every built-in the table says it runs has its method
         t = [t for t in espc.standins(['interpreter_builtin'])][0]
         self.assertEqual({(p.name, p.arity - 1) for p in t.class_preds} - {('supported', 2), ('unsupported', 2)},
                          {b[:2] for b in ok})
-        self.assertIn(('collect_garbage', 1), [b[:2] for b in bad])
+        self.assertEqual([b[:2] for b in bad], [('bus_reset', 0), ('set_slot', 3), ('slot', 3)])
 
 
 class Goals(unittest.TestCase):

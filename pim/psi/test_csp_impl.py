@@ -105,7 +105,12 @@ _RUN = {}
 INIT_STEPS = 49570       # 49,560 before F6-47 (+10, pmacs_request and post_queue freeze and mark); 49,082 before examds (2026-12-27, window stand-ins' switches); 48,923 before F6-22 (2026-12-20): lists frozen in slots, post_queue a chain
 # 49,082 -> 49,447 (+365), F6 seventeenth (2026-12-26): the kernel's new (blt 1e, set_slot/3) is kl0.py's default, every new/2 takes more instructions
 # 49,447 -> 49,457 (+10), F6-47 (2026-12-27): pmacs_request freezes its arguments
-STOP_BOOT = 'refused opcode: blt 78 (pimmcsp##pseudo_mpc @5c9)'
+# blt 78 has a row since the census built-ins' kl0 rows (2026-12-31,
+# psi/readme/espc.md): the same cell now refuses in psi/csp_machine.py's
+# register space, register 37fff (30000 + 7fff, read_wcs/4's second space)
+# never written; the place and the step count unchanged
+STOP_BOOT = ('refused machine: blt 78: register 37fff never written (the register space is not read '
+             'from held firmware yet, csp_boundary.md §11)')
 STOP_BOOT_AT = ('pimmcsp##pseudo_mpc', 0x5c9)
 # Merged with P1 (2026-12-03): 16,610,093 -> 16,610,393, the two-list
 # post_queue (standin/post_queue.esp; MEASURED by putting only that file

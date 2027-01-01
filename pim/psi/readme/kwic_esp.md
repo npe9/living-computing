@@ -210,7 +210,9 @@ scrolls them (kwod.tex).
   macro banks, below). All 5 come from outDev's is_ControlCode/2, a
   `control#` macro.
 
-With OURS_BUILTINS off, 14 are refused (160 then) and dbD_Maker compiles whole
+With OURS_BUILTINS off, 5 are refused (14 before the census rows of
+2026-12-31, whose pmi 65 call_apply compiles apply/2 in fncListIndex and
+fncSort; 160 before that) and dbD_Maker compiles whole
 (test_builtins_off): espc has new_atom/1 and value/2 since F6's tenth
 milestone. Before it, 205 were refused, dbD_Maker's goal/5 among them.
 

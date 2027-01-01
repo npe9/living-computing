@@ -100,14 +100,17 @@ def compiled_builtins():
     cut_and_fail/0 (`!, fail`), unify/2 (`=`, TM-388 4.4 p.105: "completely
     the same function as ordinary unification") and the LOWERED locals
     (or_string_elements/5, xor_string_elements/5: OURS loops of witnessed
-    instructions).  Until 2026-12-31 only espc.BUILTINS counted, and 13 of
+    instructions); since the kl0 rows of the census built-ins (2026-12-31,
+    later), the calls by a pmi instruction (PMI_CALLS, predicate_call/N) and
+    succeed/1 (LEVEL_CUTS).  Until 2026-12-31 only espc.BUILTINS counted, and 13 of
     these stood in docs/gaps.md as built-ins espc lacks (all but
     absolute_cut_and_fail/1, which only KNOV calls) (OURS, tooling)."""
     lowered, _n = espc.parse_text(espc.LOWERED_TEXT, '<espc LOWERED>')
     return (set(espc.BUILTINS) | set(espc.COMPARE_BUILTINS) | set(espc.ARITH_BUILTINS)
             | set(espc.ARITH3_BUILTINS) | {(n, 1) for n in espc.LEVEL_CUTS}
             | {('cut_and_fail', 0), ('unify', 2)}
-            | {(c['name'], len(c['head'])) for c in lowered[0]['clauses']})
+            | {(c['name'], len(c['head'])) for c in lowered[0]['clauses']}
+            | set(espc.PMI_CALLS) | {('predicate_call', n) for n in range(1, 32) if espc.pmi_call('predicate_call', n)})
 
 
 BEGIN = '<!-- BEGIN esp_census.py --markdown (generated; edit psi/esp_census.py) -->'

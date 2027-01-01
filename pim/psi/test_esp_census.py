@@ -126,14 +126,23 @@ class Builtins(unittest.TestCase):
         import espc
         extra = E.compiled_builtins() - set(espc.BUILTINS)
         # the 13 the census counted as lacking before (docs/gaps.md BLT-*),
-        # and absolute_cut_and_fail/1 (KNOV's, a level cut)
-        self.assertEqual(sorted('%s/%d' % k for k in extra), [
-            'absolute_cut/1', 'absolute_cut_and_fail/1', 'add/3', 'cut_and_fail/0', 'decrement/2',
+        # and absolute_cut_and_fail/1 (KNOV's, a level cut); since the
+        # census built-ins' kl0 rows (2026-12-31, later): succeed/1 (a
+        # level cut, pmi f4), the calls by a pmi instruction (espc.PMI_CALLS)
+        # and predicate_call/1..31
+        self.assertEqual(sorted('%s/%d' % k for k in extra if k[0] != 'predicate_call'), [
+            '$$call_method/3', '$$call_overridden_method/4',
+            'absolute_cut/1', 'absolute_cut_and_fail/1', 'add/3', 'apply/2', 'cut_and_fail/0', 'decrement/2',
             'equal/2', 'increment/2', 'less_than/2', 'multiply/3', 'or_string_elements/5',
-            'relative_cut/1', 'subtract/3', 'unify/2', 'xor_string_elements/5'])
+            'raise/6',
+            'relative_cut/1', 'subtract/3', 'succeed/1', 'unify/2', 'xor_string_elements/5'])
+        self.assertEqual(sorted(a for n, a in extra if n == 'predicate_call'), list(range(1, 32)))
         # each one compiles in a class with no local of its name
         for n, a in sorted(extra):
-            goal = n if a == 0 else '%s(%s)' % (n, ', '.join('V%d' % i for i in range(a)))
+            if n == 'predicate_call' and a not in (1, 4, 31):
+                continue
+            q = "'%s'" % n if n.startswith('$') else n
+            goal = q if a == 0 else '%s(%s)' % (q, ', '.join('V%d' % i for i in range(a)))
             ts, failed = espc.compile_text('class probe has\n:p(C, V0, V1, V2, V3, V4) :- %s;\nend.\n'
                                            % goal, 'probe')
             self.assertEqual((failed, ts[0].refusals), ({}, []), goal)
@@ -148,8 +157,12 @@ class Builtins(unittest.TestCase):
         sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
         import gaps
         rows = gaps.census_builtin_rows()
-        self.assertEqual(rows['get_byte/2']['mnemonic'], 'getBYTE')
-        self.assertEqual(len(rows), 76)
+        # 76 -> 1 with the kl0 rows (2026-12-31, later): only bus_reset/0,
+        # which no mnemonic of the table names, is left; and since the owner
+        # fixed pmi 76 to cil's order (2027-01-01) overridden_method_call/4,
+        # the debugger's goal form, not an instruction
+        self.assertEqual(sorted(rows), ['bus_reset/0', 'overridden_method_call/4'])
+        self.assertEqual({r['mnemonic'] for r in rows.values()}, {'-'})
 
 
 if __name__ == '__main__':
