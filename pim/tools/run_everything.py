@@ -366,6 +366,8 @@ def build():
             st += f' ({instr:,} instr.)'
         for v in vs:
             st += f'; {v}: {by[v]["out"]}'
+            if by[v]['stop'].startswith('- (waits at its own prompt'):
+                st += ' ' + by[v]['stop'][2:]   # the application waiting for input (owner 2026-12-31)
         st += ' (ifs_apps.md §3)'
         out = r['out']
         cls = {'RUNS-MATCHES': 'DONE', 'RUNS-NO-ORACLE': 'DONE'}.get(out, out)
@@ -405,6 +407,15 @@ def build():
             nxt = r['stop'][:90]
             if at_budget:
                 nxt += '; ' + ', '.join(x if x != name else '+alt' for x in at_budget) + ' spends its budget (E1)'
+        # schedule-dependent values (owner decision 2026-12-31, ifs_sweep
+        # CLASSIFY `schedule`): a value some seeded schedule prints counts
+        # as matched; the row's next step names only what still differs
+        sched = re.findall(r'(?:\(|; )([^;()]+): schedule-dependent, matched under seed (\d+)', r['stop'])
+        if sched and out in ('RUNS-DIFFERS', 'RUNS-MATCHES'):
+            note = '; '.join(f'{f} schedule-dependent, matched under seed {n}' for f, n in sched)
+            diff = re.findall(r'(?:\(|; )([^;()]+): differs', r['stop'])
+            nxt = (f'the difference in {", ".join(diff)} (ifs_apps.md §4); {note}' if out == 'RUNS-DIFFERS'
+                   else f'none (done bar met; {note})')
         if cen:
             nxt += f'; ESP half: B1 + {cen["beyond"]} SIMPOS classes / {cen["bi_beyond"]} built-ins beyond MENDELS (census)'
             if cls == 'DONE' and (cen['beyond'] or cen['bi_beyond']):
@@ -925,6 +936,7 @@ def build():
                              else 'answer pinned, no KLIC run in `docs/pkl1/klic_oracle/`') if ok else 'not run'),
                             'none' if ok else 'add an APPS row', 'RUNS-MATCHES', ['pkl1_' + b], []))
     # A2: PDSS sample/ and test/
+    pdss_src = pdss_sources()
     mism = set()
     for line in read('ref/pdss/headers_expected.txt').split('\n'):
         if line and not line.startswith('#'):
@@ -971,8 +983,23 @@ def build():
             else:
                 st, cls, nxt = f'stops: {det}; {how}', 'STOPS', \
                     f'cause: {bad[0][1].get("cause") or "?"} (`docs/oracle_suite.md`)'
+        bar = 'RUNS-MATCHES'
+        nt = PDSS_NOT_TARGET.get(f'{kind}/{b}')
+        if nt:
+            feat, line, tok = nt
+            src = pdss_src.get(f'{kind}/{b}.kl1', '').split('\n')
+            if not (0 < line <= len(src) and tok in src[line - 1].split('%')[0]):
+                raise SystemExit(f'run_everything: PDSS_NOT_TARGET {kind}/{b}: {tok!r} not at '
+                                 f'{kind}/{b}.kl1:{line} in pdss.tar.Z')
+            # owner decision 2026-12-31: the goal is PIMOS on PIM/m; a
+            # program built on a PDSS feature PIMOS lacks is not a target
+            # (docs/pdss_not_target.md); the B3 outcome is kept after it
+            st = (f'PDSS-only: {feat} (`{kind}/{b}.kl1:{line}`), which PIMOS lacks; not a target '
+                  f'(owner decision 2026-12-31: the goal is PIMOS on PIM/m; `docs/pdss_not_target.md`); '
+                  f'B3 was {cls}: ' + st)
+            cls, nxt, bar = 'NOT-TARGET', 'none (PDSS-only)', 'n/a'
         rows.append(Row(f'D:{kind}/{b}', f'PDSS {kind} {b}', f'`pdss.tar.Z` {kind}/', 'PIMOS', cls,
-                        st.replace('|', '\\|'), nxt, 'RUNS-MATCHES', [kind + '/' + b + '.kl1', b + '.kl1'], []))
+                        st.replace('|', '\\|'), nxt, bar, [kind + '/' + b + '.kl1', b + '.kl1'], []))
     # A3: KLIC 2.002 test/.  The 21 with a held .out.cmp are OURS ports
     # run by B3's runner (ref/pimm/oracle_suite.py; owner decision 8,
     # 2026-12-03): their status is the pinned docs/oracle_suite_results.json
@@ -1088,6 +1115,55 @@ def build():
         if r.keys and not any(named(k) for k in r.keys):
             r.new = 'unnamed' if r.group and named(r.group) else 'NEW'
     return rows, unclaimed
+
+# PDSS-only rows (owner decision 2026-12-31, relayed by the lead: "mark
+# the PDSS-only D: rows NOT-TARGET ... the goal is PIMOS on PIM/m").  Each
+# of the 50 D: rows not DONE on 2026-12-31 was read; these 21 use one of
+# the PDSS features PIMOS lacks, and the rest use none and stay as they
+# are (docs/pdss_not_target.md, which lists both).  row -> (the feature,
+# the first line in the held pdss.tar.Z member that uses it, a token that
+# must be on that line: build() re-reads the member and refuses a row
+# whose cited line lacks it).  PIMOS's expressions are e-syntax.tex
+# 676-708's table (+ - * / mod << >> \/ /\ xor \( ) int float), so
+# min, max, abs, sin and the like in `:=` / `$:=` are PDSS's; intern_atom/2
+# and unbound/4 are not PIMOS built-ins (PIMOS's unbound is /2); a
+# float(X) guard is refused by the held compiler (`invalid guard goal`)
+_FN1 = 'abs, floor, sqrt, ln, log, exp in `$:=`'
+_FNT = 'sin, cos, tan, asin, acos, atan, sinh, cosh, tanh in `$:=`'
+PDSS_NOT_TARGET = {
+    'test/b_atom': ('intern_atom/2', 25, 'intern_atom('),
+    'test/b_atom_e': ('intern_atom/2', 138, 'intern_atom('),
+    'test/b_atom_s': ('intern_atom/2', 13, 'intern_atom('),
+    'test/b_type': ('unbound/4 (PIMOS has unbound/2)', 53, 'unbound(X,A,B,C)'),
+    'test/is_type': ('float(X) in a guard', 173, 'float(X), put_console'),
+    'test/b_f_func1': (_FN1, 19, '$:=abs('),
+    'test/b_f_func1_e': (_FN1, 368, '$:=abs('),
+    'test/b_f_func1_s': (_FN1, 18, '$:=abs('),
+    'test/b_f_func2': ('min, max (and `**`) in `$:=`', 14, '$:=min('),
+    'test/b_f_func2_e': ('min, max in `$:=`', 205, '$:=min('),
+    'test/b_f_func2_s': ('min, max (and `**`) in `$:=`', 13, '$:=min('),
+    'test/b_f_tfunc': (_FNT, 21, '$:=sin('),
+    'test/b_f_tfunc_e': (_FNT, 450, '$:=sin('),
+    'test/b_f_tfunc_s': (_FNT, 20, '$:=sin('),
+    'test/b_func': ('min, max, abs in `:=`', 14, ':=min('),
+    'test/b_func_e': ('min, max, abs in `:=`', 197, ':=min('),
+    'test/b_func_s': ('min, max, abs in `:=`', 13, ':=min('),
+    'test/g_f_func1': (_FN1 + ' (guards)', 19, '$:=abs('),
+    'test/g_f_func2': ('min, max (and `**`) in `$:=` (guards)', 14, '$:=min('),
+    'test/g_f_tfunc': (_FNT + ' (guards)', 21, '$:=sin('),
+    'test/g_func': ('min, max, abs in `:=` (guards)', 14, ':=min('),
+}
+
+def pdss_sources():
+    """{member name: text} of pdss.tar.Z's sample/ and test/ sources"""
+    full = os.path.join(PIM, NL + 'pdss.tar.Z')
+    data = subprocess.run(['uncompress', '-c', full], capture_output=True).stdout
+    out = {}
+    with tarfile.open(fileobj=io.BytesIO(data)) as t:
+        for m in t.getmembers():
+            if m.isfile() and re.match(r'(\./)?(sample|test)/[a-z_0-9]+\.kl1$', m.name):
+                out[re.sub(r'^\./', '', m.name)] = t.extractfile(m).read().decode('latin-1')
+    return out
 
 def read_member_text(path):
     full = os.path.join(PIM, path)

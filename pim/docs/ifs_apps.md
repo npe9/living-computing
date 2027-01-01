@@ -297,10 +297,23 @@ changed:
   gives INSTALL.j's Delta entry for entry (at most 16 of its 18 (node,
   number, term) entries; 8 to 11 at Ncalc 18; 16 to 18 of its terms in
   every run): which worker numbers which candidate first is the
-  schedule's too. So the model reaches the printed run's values; the row
-  stays RUNS-DIFFERS on its one committed run (an owner question: whether
-  a value the held code makes the schedule's counts as matched when a
-  schedule of the model prints it).
+  schedule's too. So the model reaches the printed run's values.
+  Owner decision 2026-12-31 (relayed by the lead): a value counts as
+  matched when some seeded model schedule prints it, labelled
+  "schedule-dependent, matched under seed N" (`ifs_sweep.py` CLASSIFY
+  `schedule`; a row's `seeded` key, value -> seed; the seeded run's
+  summary committed in `docs/ifs_seeded_results.json` by `ifs_sweep.py
+  --seeded`). The row's fields since: `Result = unsat` matched (the
+  committed run); `Ncalc = 18` schedule-dependent, matched under seed
+  18 (re-run 2026-12-31: Ncalc 18, 385,326 reductions, the window's
+  tail byte-identical to the first seed-18 run); `Delta` differs: it is
+  now a printed value too, elided as INSTALL.j:110-129 prints it (each
+  entry's first term, in order; `…` for the omitted second term), and
+  no seed of 2..21 prints it entry for entry (seed 18: 10 of 18 (node,
+  number, term) entries, 16 of 18 terms; the committed run: Ncalc 23).
+  So the row stays RUNS-DIFFERS, on Delta alone. (`mgtpn_schedules.py`
+  read every term as `p` until 2026-12-31, its table's `terms 1 of 18`;
+  mended, the counts above are the mended table's.)
 - `mgtp` (and `mgtp_tarZ`, the same code): the right models, and more
   reductions than manualE.tex 235 prints: 19,186 for 18,759. The excess
   is the same share at each size of the manual's table that was run (N =
@@ -370,12 +383,29 @@ return). No sweep row moved. Looked at and not moved: aligndp,
 alignsa, laputa, lsirout, mssd and multialign+alt end at `Shell>>`;
 mendels at `Shell>> package>>`; dulcinea and dulcinea+alt at the
 application's own `dul:[N]%`, waiting for input the documentation
-stops giving (an owner question whether that counts too); ppss,
+stops giving (owner decision 2026-12-31: it is the application
+waiting for input, not a stop; the rows declare it, `own_prompt`, the
+prompt install.com:1 sets with `prompt("\p:[\!]% ")`, and the bare `%`
+left NO_RETURN_PROMPT, which held it for these two windows alone;
+dulcinea+alt's outcome reads `- (waits at its own prompt dul:[49]%)`,
+dulcinea's stays its `soc2:: f` stop); ppss,
 p_chal_normon and alignga stop first at the Listener's report; the
 rows with a `take` (h907_nseq, colodex, ldlib, rodin, ...) end at a
 fresh prompt and are not counted. Not seen by it: a goal that never
 returns inside a `take`'s file, or a sweep row's last goal that prints
 nothing when a `take` came before it.
+
+Injections for the two decisions of 2026-12-31 (OBSERVED; `ifs_sweep.py
+--check`'s own, pinned, each reported for exactly its row): `seed 18's
+Ncalc altered (mgtp_n)` (the committed seed-18 window made to print
+Ncalc = 21) -> mgtp_n, `Ncalc = 18: differs`; `own_prompt dropped from
+dulcinea+alt` -> dulcinea+alt, STOPS(no return); `an entry of mgtp_n's
+elided Delta altered` (`((1,3,` made `((1,9,`), the archive lookup ->
+mgtp_n. In the code (a backup restored with cp and cmp): the seeded
+branch taken out of classify fails `--check` on mgtp_n alone; the
+own_prompt test taken out of no_return fails it on dulcinea+alt alone
+(`no return: unload:package(dul,"save>dul").`; dulcinea stops first at
+its error); `ifs_uncovered.py --check` passes in both.
 
 After E1 (docs/speed_e1.md, 2026-12-04):
 - **The nine BUDGET rows and their variants** were run again under PyPy
@@ -598,7 +628,7 @@ from the committed results.
 |---|---|---|---|---|---|---|---|---|
 | mgtp | 22 | `solver-prover/pimos/MGTP/mgtp.tgz` | RUNS-DIFFERS | - |  | `compile; !package work; preotter; otter; !attach clause clause_trans_o; q6.clause; !exit; relink(hyper_o); relink(work::hyper_o); listener; default_package(w...` | `18759 reductions` (manualE.tex:235 (MGTP/G/MERC, N=6)) | 26,362,437 instr.; [6] ; doc mgtp/manualE.tex:86-128, 214-240 |
 | mgtp_tarZ | 22 (unlinked copy) | `solver-prover/pimos/mgtp.tar.Z` | RUNS-DIFFERS | - (code identical to mgtp.tgz: row mgtp) |  | (not run) | none |  |
-| mgtp_n | 91 | `solver-prover/pimos/MGTP-N/MGTP-N-KL1.tgz` | RUNS-DIFFERS | - |  | `setenv task:package=work; listener; compile(["mgtpv0","util"]).; statistics.; print_length(100).; print_depth(20).; mgtpv0: main(1,5,3,[((0,0,0),p(i({4},i(n(...` | `Result = unsat` (INSTALL.j:106); `Ncalc = 18` (INSTALL.j:107) | 132,529,084 instr. on 6 PEs; [6] ; doc INSTALL.j:25-130 |
+| mgtp_n | 91 | `solver-prover/pimos/MGTP-N/MGTP-N-KL1.tgz` | RUNS-DIFFERS | - (Result = unsat: matched; Ncalc = 18: schedule-dependent, matched under seed 18; Delta: differs) |  | `setenv task:package=work; listener; compile(["mgtpv0","util"]).; statistics.; print_length(100).; print_depth(20).; mgtpv0: main(1,5,3,[((0,0,0),p(i({4},i(n(...` | `Result = unsat` (INSTALL.j:106); `Ncalc = 18` (INSTALL.j:107); `Delta = …, 18 entries elided` (INSTALL.j:110-129) | 132,529,084 instr. on 6 PEs; [6] ; doc INSTALL.j:25-130 |
 | h907_nseq | 97/H9-07 | `contract-research/97/DH9-07/H9-07.tgz` | RUNS-MATCHES | - | compile: Shell>> *** Syntax Error *** | `listener; take("Nseq").; compile("SYN002-1-020dom_merc.kl1").; load("mgtpNS7").; ns(50).` | `Number of Failed Branches = 43782` (aitec19980402.log:26); `unsat` (aitec19980402.log:29) | 986,453,843 instr. on 51 PEs; [29] ; doc nseq/pim/Nseq.com; documents/manual.tex:834; aitec19980402.log:1-33 |
 | h907_nogc | 97/H9-07 | `contract-research/97/DH9-07/H9-07.tgz` | RUNS-MATCHES | - |  | `listener; compile("SYN002-1-020dom_merc.kl1").; load("mgtpNS7").; main:main(50,ns,A).` | `Number of Failed Branches = 43782` (aitec19980402.log:26); `Number of Models = 0` (aitec19980402.log:27); `unsat` (aitec19980402.log:29) | 983,728,874 instr. on 51 PEs; [4] ; doc aitec19980402.log:1-33 (the session as logged, Nseq.com's gc step left out) |
 | h907_shell | 97/H9-07 | `contract-research/97/DH9-07/H9-07.tgz` | RUNS-MATCHES | - |  | `package:define(mgtp,pimos); setenv task:package=mgtp; load("SYN002-1-020dom_merc"); load("mgtpNS7"); relink(main,problem); listener; default_package(mgtp).; ...` | `Number of Failed Branches = 43782` (aitec19980402.log:26); `Number of Models = 0` (aitec19980402.log:27); `unsat` (aitec19980402.log:29) | 977,716,938 instr. on 51 PEs; [3] ; doc aitec19980402.log:1-33 with the held objects: the problem's compile stops at the shell as at the Listener (wait_value of a variable with itself, OBSERVED 2026-11-26), so the held SYN002-1-020dom_merc.sav is loaded instead (aliases.com l_syn2), then mgtpNS7.sav, relink(main,problem) (aliases.com r), and the query at the Listener |
@@ -616,7 +646,7 @@ from the committed results.
 | mmi | 71 | `exper-apps/pimos/mmi.tar.Z` | RUNS-NO-ORACLE | - |  | `setenv task:package=work; listener; load("system.sav").; main:go.; 0.; 10.` | none | 644,867,910 instr. on 16 PEs; [3] ; doc README:120-176 |
 | rodin | 70 | `exper-apps/pimos/rodin.tar.Z` | RUNS-NO-ORACLE | - | - | `listener; take("prog>compile>rodin").` | none | 847,808,363 instr.; [28] ; doc INSTALL:122-135; USAGE:31-64 |
 | rodin_run | 70 | `exper-apps/pimos/rodin.tar.Z` | RUNS-NO-ORACLE | - |  | `listener; take("prog>compile>rodin").; rodin:go("ell", "ex1", "ex1", 8, 1, cancel).` | none | 1,832,796,182 instr. on 8 PEs; [29] ; doc USAGE:58-59 (the eight-processor example, after the compile as in rodin) |
-| dulcinea | 42 | `natural-lang/pimos/dulcinea.tar.Z` | STOPS | missing: !ERROR! undefined module : soc2:: f (referred from : sancho:: sancho) | - | `listener; take "install.com".` | none | 1,118,642,040 instr.; dul:[51]% ; doc INSTALL:6-9; install.com:1-23; doc/manual-e:11-37 |
+| dulcinea | 42 | `natural-lang/pimos/dulcinea.tar.Z` | STOPS | missing: !ERROR! undefined module : soc2:: f (referred from : sancho:: sancho) | - (waits at its own prompt dul:[49]%) | `listener; take "install.com".` | none | 1,118,642,040 instr.; dul:[51]% ; doc INSTALL:6-9; install.com:1-23; doc/manual-e:11-37 |
 | aligndp | 55 | `exper-apps/pimos/aligndp.tar.Z` | NEEDS-SIMPOS | - |  | `compile([{KL1}])` | none | 355,671,188 instr.; Shell>> ; doc INSTALL:21-25; dp_color.kl1:57 string_io |
 | alignsa | 56 | `exper-apps/pimos/alignsa.tar.Z` | NEEDS-SIMPOS | - |  | `compile([{KL1}])` | none | 307,534,511 instr.; Shell>> ; doc INSTALL:22-27; io3.kl1:31-34 string_io |
 | cbcdss | 69 | `exper-apps/pimos/cbcdss.tar.Z` | NEEDS-SIMPOS | budget |  | `compile([{KL1}])` | none | 60,000,001 instr.; Shell>> ; doc INSTALL:48-50; car.kl1:20-65 string_io car##car_top |

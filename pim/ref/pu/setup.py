@@ -1634,8 +1634,8 @@ def setup(pu, name):
             # U3 (2026-11-27): the S stage loads R(10 | EMO1) into MDR1, as
             # NANO_ODPF1 reads R(10 | EMO1) for a pop and pu.RULES
             # ['wsel_d_em1'] names R(10 | EM1).  INFERRED: execute's EMO1
-            # is 5, rassy's crr = R15, and 4cc0 then makes R15 := R15 - 1
-            # (MDR1 - EM2), as proceed's 216d and enqueue_goal's 4c02 do.
+            # is 5, rassy's crr = R15, and 4cc0 then makes R15 := MDR1 - EM2
+            # (crr - 2 as pimf's execute; TM-1260 p.35 prints CRR := mdr1 - 2).
             # A harness that does not hold R15 (u2_append) gets STALE, the
             # old behaviour.  Injection 'execute_mdr1_stale' (STALE always).
             pu.wr[mekbn.MDR1] = pu.r.get(0x10 | nc['EMO1'], _pu.STALE)

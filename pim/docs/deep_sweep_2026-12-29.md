@@ -224,12 +224,12 @@ A page is listed here for either reason:
 | TR-792 p.25-29 (Fig. 9, 11, 13, 14) | The lift-system nets and matrices. TM-1241 p.7: lift nets at 96 ppi |
 | TR-449 p.21-22 (Fig. 10) | The nets |
 | TR-785 p.3 | — |
-| TM-210 Fig. 2 | The dispatch memory size (3K or 8K) and the MIR bit numbers |
+| TM-210 Fig. 2 | The dispatch memory size (3K or 8K) and the MIR bit numbers. *Since read (2026-12-31) on its held twin IPSJ 113880 PDF p.2 (folio 150), at 400 dpi: 3K, MIR 52..0 (`pu_acquisition_targets.md`)* |
 | TM-353 Fig. 2 | The second word's tag, and the sixth word's label |
-| TM-503 p.64 Table 6.1 | Rotated, with tight cells |
-| TM-090 p.53 Fig. 1(E) and p.73 | Small print |
+| TM-503 p.64 Table 6.1 | Rotated, with tight cells. *Corrected 2026-12-31: PDF p.65 (folio 64), and it is the `#pimos_binary_file` file-version open table, not an FEP message table; since read on the image (`deep_sweep_phase2_followup_2026-12-30.md` §B)* |
+| TM-090 p.53 Fig. 1(E) and p.73 | Small print. *Corrected 2026-12-31: Fig. 1 (A)-(E) is on PDF p.52 (TM-090-26); since read on the image (`deep_sweep_phase2_kl0_edips_2026-12-30.md` item 14)* |
 | TM-078 p.33 | The line style from priority_port to priority_channel |
-| TR-327 p.10-11 (Table 2) and TR-478 p.5-6 | Read in OCR only |
+| TR-327 p.10-11 (Table 2) and TR-478 p.5-6 | Read in OCR only. *Corrected 2026-12-31: TR-478 pp.5-6 are the merger (Figs 2-3, and Fig. 1's clauses on p.6), not the cache; p.6 since read on the image (`deep_sweep_phase2_followup_2026-12-30.md` §B). TR-327 p.11 Table 2: phase 2 row 24 and C17* |
 
 Japanese pages in general: tesseract at 200 dpi mangles kanji (the OCR of TM-078 p.42 is
 about half noise), so a grep for a Japanese term misses many pages. Before any "not

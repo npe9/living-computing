@@ -108,7 +108,10 @@ arms, and PARAM_READERS: no held word reads bmadr (10 : 49) or stadr
    pinned: [a0] (pmp_pes) := 1, where u3_goals.PARAM_A0 was OURS 0 until F4's 33rd milestone (a
    FINDING: u3e passes with either, NOT discriminated); and b8 / b9
    (wpkbb / wpkbl, mreg/2 @3e4 / @3e8) NOT written -- START's 20aa reads
-   [b8] (u3e_packet.py's START_NET note).  The boot step `clear` writes
+   [b8] (u3e_packet.py's START_NET note).  Since 2026-12-31 the whole
+   image is pinned (INIT_IMAGE, init_image_words()) and ref/pu/f4_count.py
+   lays it as the F4 start's base (the boot rows pmp_pes, peno, pecx /
+   pecy and the network table closed).  The boot step `clear` writes
    nothing here: the pseudo main program holds no clear/1 (the send is
    refused; boot.init's clear_file is "(Don't care on Pseudo)").
 
@@ -648,6 +651,42 @@ INIT_PENO = (0xa0000000, (0, 0))      # (10 : 0) peno, PE 0's number
 INIT_A0 = (0xa0, (0, 1))              # pmp_pes (u3_goals.PARAM_A0)
 INIT_NOT_WRITTEN = (0xb8, 0xb9)       # wpkbb, wpkbl
 INIT_PECXY = ((0xa4, (0, 1)), (0xa5, (0, 1)))   # pecx, pecy (ref/pu/f4_count.pecxy_words)
+# The whole image (boot row closure, 2026-12-31): every word the held
+# initialize writes, {address: word}, all tag 0 (INT).  check_init() proves
+# the held run writes exactly these.  ref/pu/f4_count.py lays it as the base
+# of its start (init_image_words()), in the held boot order: boot.init runs
+# clear, init, impl, the patch step, ipl, then start, so the words the ipl
+# or START write later win (INIT_LATER_WRITTEN: u3e's state holds the ipl's
+# bmadr / (10 : 4a) / stadr there).
+INIT_IMAGE = {0xa0: 0x1, 0xa1: 0x30000004, 0xa2: 0x1800, 0xa3: 0x1, 0xa4: 0x1, 0xa5: 0x1,
+              0xa6: 0xa0001001, 0xa7: 0x57, 0xa8: 0xa000bc00, 0xa9: 0x7ff,
+              0xaa: 0xa000c400, 0xab: 0x1200, 0xac: 0xa0010c00, 0xad: 0x7ff,
+              0xae: 0xa0011400, 0xaf: 0x800, 0xb0: 0xa0013c00, 0xb1: 0x1000,
+              0xb2: 0xa0014c00, 0xb3: 0x1000, 0xb4: 0xa0000400, 0xb5: 0xa0000800,
+              0xb6: 0xa000b800, 0xb7: 0x18, 0xba: 0xa0003000, 0xbb: 0xa000afff,
+              0xbc: 0xa0000200, 0xbd: 0xa0000400, 0xbe: 0xa0000180, 0xc0: 0x400,
+              0xc1: 0x1000000, 0xc2: 0x1000, 0xc3: 0x10000, 0xc4: 0x20000, 0xc5: 0xff,
+              0xc8: 0xa000b000, 0xc9: 0x3ff, 0xca: 0xa000b400, 0xcb: 0x3ff, 0xd2: 0x5,
+              0xd3: 0xa0015c00, 0x30000000: 0x30000008, 0x30000001: 0x30001808,
+              0x30000002: 0x30000008, 0x30000003: 0x30000008, 0x30000004: 0x30001808,
+              0x30000005: 0x30003008, 0x30000006: 0x30001808, 0x30000007: 0x30001808,
+              0xa0000000: 0x0, 0xa0000001: 0x200, 0xa0000040: 0x0, 0xa0000041: 0x0,
+              0xa0000042: 0x0, 0xa0000048: 0x3, 0xa0000049: 0x2e6, 0xa000004a: 0xe0000000,
+              0xa000004b: 0x204, 0xa0000070: 0x0, 0xa0000071: 0x0, 0xa0000072: 0x3000,
+              0xa0000073: 0x0, 0xa0000074: 0x0, 0xa0000075: 0x0, 0xa0000076: 0x0,
+              0xa0000080: 0x0, 0xa0000081: 0x0, 0xa0000082: 0x0, 0xa0000083: 0x0,
+              0xa0000084: 0x0, 0xa0000085: 0x0, 0xa0000086: 0x0, 0xa0000087: 0x0,
+              0xa0000088: 0x0, 0xa0000089: 0x0, 0xa000008a: 0x0, 0xa000008b: 0x0,
+              0xa000008c: 0x0, 0xa000008d: 0x0, 0xa000008e: 0x0, 0xa000008f: 0x0,
+              0xa0000090: 0x0, 0xa0000091: 0x0, 0xa0000092: 0x0, 0xa0000093: 0x0,
+              0xa0000094: 0x0, 0xa0000095: 0x0, 0xa0000096: 0x0, 0xa0000097: 0x0}
+INIT_LATER_WRITTEN = (0xa0000049, 0xa000004a, 0xa000004b)   # bmadr, (10 : 4a), stadr: the ipl's
+
+
+def init_image_words():
+    """{address: (tag, word)}: the held initialize's whole image, rebuilt
+    from the pin (INIT_IMAGE); check_init() proves the held run writes it."""
+    return {a: (0, v) for a, v in INIT_IMAGE.items()}
 
 
 def pe0_param_words():
@@ -661,6 +700,9 @@ def check_init(w=None):
     """-> [(name, ok, detail)] for run_init()."""
     w = w if w is not None else run_init()
     return [('init: %d words' % INIT_COUNT, len(w) == INIT_COUNT, '%d words' % len(w)),
+            ('init: the image (INIT_IMAGE)', w == init_image_words(),
+             ' '.join('%x' % a for a in sorted(set(w) ^ set(init_image_words())))
+             or '%d words' % len(w)),
             ('init: peno (10 : 0)', w.get(INIT_PENO[0]) == INIT_PENO[1], repr(w.get(INIT_PENO[0]))),
             ('init: pmp_pes [a0]', w.get(INIT_A0[0]) == INIT_A0[1], repr(w.get(INIT_A0[0]))),
             ('init: pecx / pecy [a4] [a5]', all(w.get(a) == v for a, v in INIT_PECXY),

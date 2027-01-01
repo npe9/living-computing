@@ -34,7 +34,11 @@ PINNED = {
     # comment says where); none of them spends its budget now
     'mgtp': ('RUNS-DIFFERS', '-'),
     'mgtp_tarZ': ('RUNS-DIFFERS', '- (code identical to mgtp.tgz: row mgtp)'),
-    'mgtp_n': ('RUNS-DIFFERS', '-'),
+    # mgtp_n (2026-12-31, owner decision: schedule-dependent values): the
+    # committed run prints Ncalc = 23; seed 18 prints the manual's 18; no
+    # seed prints its Delta (ifs_sweep CLASSIFY `schedule`)
+    'mgtp_n': ('RUNS-DIFFERS', '- (Result = unsat: matched; Ncalc = 18: schedule-dependent, '
+                               'matched under seed 18; Delta: differs)'),
     'h907_nseq': ('RUNS-MATCHES', '-'),
     'h907_nseq+alt': ('STOPS', 'compile: Shell>> *** Syntax Error ***'),
     'h907_nogc': ('RUNS-MATCHES', '-'),
@@ -75,7 +79,8 @@ PINNED = {
     'rodin+alt': ('RUNS-NO-ORACLE', '-'),
     'rodin_run': ('RUNS-NO-ORACLE', '-'),
     'dulcinea': ('STOPS', 'missing: !ERROR! undefined module : soc2:: f '),
-    'dulcinea+alt': ('RUNS-NO-ORACLE', '-'),
+    # waiting for input at its own prompt (owner decision 2026-12-31)
+    'dulcinea+alt': ('RUNS-NO-ORACLE', '- (waits at its own prompt dul:[49]%)'),
     'aligndp': ('NEEDS-SIMPOS', '-'),
     'alignsa': ('NEEDS-SIMPOS', '-'),
     'cbcdss': ('NEEDS-SIMPOS', 'budget'),
@@ -224,7 +229,36 @@ def define_rows(row0, archive):
                '[gen(p({1}),p(i({1},{3})),p({3}))],'
                '[tst(p(i(i(a,i(a,b)),i(a,b))))],'
                '(1,1,2,YYNN),Result,Ncalc,Delta) .'],
-        printed=[('Result = unsat', 'INSTALL.j:106'), ('Ncalc = 18', 'INSTALL.j:107')],
+        # Delta as INSTALL.j prints it: each entry's first term, its
+        # second left out (INSTALL.j:111's note), so elided (`…`,
+        # ifs_sweep.printed_in)
+        printed=[('Result = unsat', 'INSTALL.j:106'), ('Ncalc = 18', 'INSTALL.j:107'),
+                 ('Delta =…'
+                  '((0,0,0),p(i({4},i(n({4}),{6})))…'
+                  '((0,0,0),p(i({4},i({6},{4})))…'
+                  '((0,0,0),p(i(i({4},i({6},{8})),i({6},i({4},{8}))))…'
+                  '((0,0,0),p(i(i({4},{6}),i(i({8},{4}),i({8},{6}))))…'
+                  '((0,0,0),p(i(i({4},{6}),i(i(n({4}),{6}),{6})))…'
+                  '((1,3,dummy),p(i(n(i({4},i({6},{4}))),{8}))…'
+                  '((2,4,dummy),p(i({4},i(i({6},i({8},{10})),i({8},i({6},{10})))))…'
+                  '((3,5,dummy),p(i(i({4},{6}),i(i({6},{8}),i({4},{8}))))…'
+                  '((4,1,dummy),p(i(n(i({4},i(n({4}),{6}))),{8}))…'
+                  '((5,3,dummy),p(i({4},i(i({6},i({4},{8})),i({6},{8}))))…'
+                  '((1,4,dummy),p(i({4},i({6},i(n({6}),{8}))))…'
+                  '((2,5,dummy),p(i({4},i({6},{6})))…'
+                  '((3,6,dummy),p(i(i({4},i({6},i({8},{10}))),i({4},i({8},i({6},{10})))))…'
+                  '((4,2,dummy),p(i({4},i({6},i({8},{6}))))…'
+                  '((5,6,dummy),p(i(i(n(n(i({4},i({6},{4})))),{8}),{8}))…'
+                  '((1,6,dummy),p(i(n({4}),i({4},{6})))…'
+                  '((2,6,dummy),p(i(i({4},{6}),i({4},i({8},{6}))))…'
+                  '((3,8,dummy),p(i(i(n({4}),{6}),i(i({4},{6}),{6})))',
+                  'INSTALL.j:110-129')],
+        # schedule-dependent (owner decision 2026-12-31, ifs_sweep CLASSIFY
+        # `schedule`): Ncalc 18 is printed under seed 18 (385,326
+        # reductions, the print's 385,832; ref/native/mgtpn_schedules.py,
+        # docs/ifs_seeded_results.json).  Delta is not declared: no seed of
+        # 2..21 prints it entry for entry (at most 16 of 18; seed 18 10)
+        seeded={'Ncalc = 18': 18},
         # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 1G under PyPy,
         # it ends at 156,224,303 instructions (nothing left to run): the budget is above that
         budget=200_000_000)
@@ -483,6 +517,11 @@ def define_rows(row0, archive):
         doc='INSTALL:6-9; install.com:1-23; doc/manual-e:11-37',
         serve=[(r'^(rosi|Bel|soc1|soc2|sancho|dul)/', '/'), (r'^(install\.com|aliases)$', None)],
         typed=['listener', 'take "install.com".'],
+        # the application's own prompt, set by install.com:1
+        # `prompt("\\p:[\\!]% ")`: the run ends there waiting for input,
+        # not a stop (owner decision 2026-12-31; ifs_sweep CLASSIFY `own
+        # prompt`)
+        own_prompt=r'^dul:\[\d+\]%$',
         # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
         # it ends at 105,039,404 (105,053,615 in a run at 40M, 2026-12-15, the same stop), the +alt row 407,135,418 instructions (heap full): the budget is above that
         heap_insurance=20_000_000,
