@@ -427,15 +427,8 @@ def unify(m, a, b):
         # var-var arm's xrefx.  Injection 'gv_xrefx_var_hook_off'
         m.setM(wa[1], (ra[0][0], wb[1]))
     elif ka == 'var' and kb == 'hook' and m.name == 'get_value' and len(ra) == 1 \
-            and (ra[0][0] == REFx or ra[0][0] == REF and m.M(wb[1])[0] & ~1 == HOOK
-                 and 'gv_var_xhook_off' not in pimf.INJECTED) and len(rb) == 1 and rb[0][0] == REFx \
+            and ra[0][0] == REFx and len(rb) == 1 and rb[0][0] == REFx \
             and m.M(wb[1])[0] in (HOOK, HOOK | 1, MHOOK) and 'gv_xx_var_hook_off' not in pimf.INJECTED:
-        # (A[x] one REFo from its unbound variable, A[y] one REFx from a
-        # hooked one: the same, [A[x]'s cell] := {REFx, A[y]'s cell}, nothing
-        # freed.  MC-F4 2027-01-01, MODEL-STARTED census 200816158 and 34
-        # more segments, HELD 17 words 38a0 38a1 38ae 0c0f 0c15 0e3b 0e78
-        # 0e79 0e92 0c10 0c11 0800 0954 0955 2e0f 2e00 2e6f.  INFERENCE.
-        # Injection 'gv_var_xhook_off')
         # F4 thirty-third milestone (OBSERVED ipl:boot/0 199295673, HELD 19
         # words 38a4-38a6 38af 0c12 0c15 0e3b 0e78 0e79 0e92 0c13 0c14 0801
         # 0954 0955 2e0f 2e00 2e6f 2e70): both one REFx away, A[y]'s variable
@@ -457,15 +450,8 @@ def unify(m, a, b):
         # 'gv_xrefx_hook_yrefx_off' (the old raise)
         m.setM(wa[1], (REFx, wb[1]))
     elif ka == 'var' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
-            and (ra[0][0] == REFx or ra[0][0] == REF and 'gv_var_yrefo_refx_off' not in pimf.INJECTED) \
-            and len(rb) == 2 and rb[0][0] == REF and rb[1][0] == REFx \
+            and ra[0][0] == REFx and len(rb) == 2 and rb[0][0] == REF and rb[1][0] == REFx \
             and wa[1] != wb[1] and 'gv_xrefx_var_yrefx_off' not in pimf.INJECTED:
-        # (A[x] one REFo from its variable, the same: [A[x]'s cell] :=
-        # {REFx, A[y]'s variable}, nothing freed.  MC-F4 2027-01-01,
-        # MODEL-STARTED census 201055101 and 28 more segments, HELD 20 words
-        # 38a0 38a1 38ae 0c0f 0c15 0e38 0e75 0e61 0e77 0e78 0e79 0e92 0c10
-        # 0c11 0800 0950 0951 2e0f 2e00 2e6f.  INFERENCE.  Injection
-        # 'gv_var_yrefo_refx_off')
         # F4 thirty-second milestone (OBSERVED ipl:boot/0 68447926, HELD 22
         # words 38a4-38a6 38af 0c12 0c15 0e38 0e75 0e61 0e77-0e79 0e92 0c13
         # 0c14 0801 0950 0951 2e0f 2e00 2e6f 2e70): A[x] one REFx away from
@@ -615,12 +601,14 @@ def unify(m, a, b):
             and tuple(r[0] for r in rb) in ((REFx,), (REF, REFx), (REFx, REF)) \
             and 'gv_var_yshared_off' not in pimf.INJECTED:
         # MC-F4 (2027-01-01; MODEL-STARTED, the rows' residue after the two
-        # arms above): A[x] one or two REFo from its unbound variable, A[y]'s
+        # rows): A[x] one or two REFo from its unbound variable, A[y]'s
         # chain to a variable or a hooked one holding a REFx: [A[x]'s
         # variable] := {REFx, A[y]'s}, nothing freed on either side.  HELD
         # 17-20 words 38a0 38a1 38ae 0c0f 0c15 0e3b / 0e38 .. 2e0f 2e00 2e6f
-        # (census 201190179: x REFo-REFo, y REFx; 201224612: y REFx-REFo;
-        # 193109597, 193109708: y REFo-REFx to a hook).  INFERENCE.
+        # (census 200816158, 35 segments: y REFx to a hook; 201055101, 29:
+        # y REFo-REFx to a variable; 201190179: x REFo-REFo, y REFx;
+        # 201224612: y REFx-REFo; 193109597, 193109708: y REFo-REFx to a
+        # hook).  INFERENCE.
         # Injection 'gv_var_yshared_off'
         m.setM(wa[1], (REFx, wb[1]))
     else:
@@ -1387,6 +1375,14 @@ def merger_output(m, out, w, rec=None):
             free_refo(m, r, VECT1o)
         refs = refs[-1:]
     if kind == 'var':
+        if any(r[0] == REFx for r in refs) and w[0] < 0x20 and 'merger_out_var_refx_off' not in pimf.INJECTED:
+            # MC-F4 (2027-01-01; MODEL-STARTED, census 200726372 +224 and
+            # 201034249: the merge arm's REFx output, then the merger binds
+            # it): an unbound output variable reached through a REFx takes
+            # the new list with its MRB on (held 05:.., pimf wrote 04:..
+            # before), as bind_hook's shared form.  INFERENCE.  Injection
+            # 'merger_out_var_refx_off'
+            w = (w[0] | 1, w[1])
         m.setM(o[1], w)
         return
     g = m.M(o[1])

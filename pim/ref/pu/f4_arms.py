@@ -464,6 +464,10 @@ def cases():
               c3: (INT, 5), c3 + 1: (REF, c3 + 2), c3 + 2: (UNDF, c3 + 2)},
              r={0x13: fpr}, flags={'g13': g + 13}),
         case('merge_out_refx', ins('merge', 0, 1), {0: (REFx, c1), 1: (INT, 0)}, {c1: (UNDF, c1)}),
+        case('gbv_merger_out_refx_var', ins('get_bound_value', 0, 1), {0: (REF, c1), 1: (LIST, c3)},
+             {**mrec, c1: (REF, c2), c2: (pimf.MGHOK, mr), mr: (REFx, c4), c4: (UNDF, c4),
+              c3: (INT, 5), c3 + 1: (REF, c3 + 2), c3 + 2: (UNDF, c3 + 2)},
+             r={0x13: fpr}),
         case('gv_var_refx_hook', ins('get_value', 0, 1), {0: (REF, c1), 1: (REFx, c2)},
              {**rec, c1: (UNDF, c1), c2: (HOOK, g)}),
         case('gv_var_refo_refx_var', ins('get_value', 0, 1), {0: (REF, c1), 1: (REF, c2)},
@@ -769,7 +773,7 @@ ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held wor
                'eex_walk_c3_absent': 'held-stop',
                # (pmv_mh_x: ODPF 0 on a REFx, owner decision 32)
                }   # undefined-predicate path; ref/pu stops at 4d12         # a ring block not at its variable's head: 0ab8 select d
-ARMS_N = 339            # MC-F4 2027-01-01: + get_nil_refx_var, get_nil_refo_refx_var, gv_var_refo_refx_hook, gv_var2_refx_var, gv_var_refx_refo_var, get_nil_merger_refx_refo, sve_copy_refo_undf, sve_copy_refo2_merger, gbv_merger_out_refx_hook, merge_out_refx, get_nil_merger_refo_refx, gv_var_refx_hook, gv_var_refo_refx_var, wvn3_refx_into / _refo_atomx / _refx_vect2x / _refx_vect4o, sve_copy_refo2_undf, sve_vers_refx_undf / _strgx; MC-F4 2026-12-30: + wvn3_refx_vect3o, sonl_refx_refo_listo / _atomo / _vect4o, watom_refo_atomx, watom_refx_atomo_fail, rvs_vect4x, rvs_refo_vectx, rvs_refo_code, rvs_refx_mhook, wmv_refx_listo, wmv_refx_vect3o, wvect_refx_longo, wmv_refx_into, smv_refx2_undf, smv_refx_listo, smv_refx_strgx, wmv_refx2_atomo; thirty-third milestone: + 8 code_* / module_* / unbound_* / c2p_*
+ARMS_N = 340            # MC-F4 2027-01-01: + gbv_merger_out_refx_var, get_nil_refx_var, get_nil_refo_refx_var, gv_var_refo_refx_hook, gv_var2_refx_var, gv_var_refx_refo_var, get_nil_merger_refx_refo, sve_copy_refo_undf, sve_copy_refo2_merger, gbv_merger_out_refx_hook, merge_out_refx, get_nil_merger_refo_refx, gv_var_refx_hook, gv_var_refo_refx_var, wvn3_refx_into / _refo_atomx / _refx_vect2x / _refx_vect4o, sve_copy_refo2_undf, sve_vers_refx_undf / _strgx; MC-F4 2026-12-30: + wvn3_refx_vect3o, sonl_refx_refo_listo / _atomo / _vect4o, watom_refo_atomx, watom_refx_atomo_fail, rvs_vect4x, rvs_refo_vectx, rvs_refo_code, rvs_refx_mhook, wmv_refx_listo, wmv_refx_vect3o, wvect_refx_longo, wmv_refx_into, smv_refx2_undf, smv_refx_listo, smv_refx_strgx, wmv_refx2_atomo; thirty-third milestone: + 8 code_* / module_* / unbound_* / c2p_*
 #                                   # tenth milestone: + 9 rvwd_* (the column-5 table), + 4 gv_vv / hook-var
 
 
@@ -980,7 +984,8 @@ INJECT = {
     'pimf:sonl_refo_listx_off': ('sonl_refo_listx',),
     'pimf:cval_seventh_off': ('cval_vect0o', 'cval_refo_mhook'),
     'pimf:gv_free_hook_off': ('gv_refo_listo_mh', 'gv_mh_refo_listo'),
-    'pimf:sve_mrb_on': ('sve_vectx', 'sve_copy_refo2_undf', 'sve_vers_refx_strgx', 'sve_vers_refx_undf'),   # MC-F4 2027-01-01: + the three W1b-STALE cases (OBSERVED)   # F4 twenty-third: the copy arms (sve_vect1x-6x) now stop in the held words at 5034 (502f's J1_CNDF reading), so pimf's refusal no longer shows there (was + sve_vect1x sve_vect2x sve_vect3x sve_vect6x)
+    'pimf:sve_mrb_on': ('sve_vectx', 'sve_copy_refo2_undf', 'sve_vers_refx_strgx', 'sve_vers_refx_undf',
+                        'sve_copy_refo2_merger', 'sve_copy_refo_undf'),   # MC-F4 2027-01-01: + the three W1b-STALE cases (OBSERVED)   # F4 twenty-third: the copy arms (sve_vect1x-6x) now stop in the held words at 5034 (502f's J1_CNDF reading), so pimf's refusal no longer shows there (was + sve_vect1x sve_vect2x sve_vect3x sve_vect6x)
     'pimf:sve_r03_int': ('sve_vect3o',),
     'setup:mid_unlink_s2_off': ('gv_mh_mid',),
     # F4 twenty-second milestone (owner decision 32)
@@ -1009,11 +1014,11 @@ INJECT = {
     # MC-F4 2027-01-01 (OBSERVED)
     'pimf:merger_out_refx_off': ('gbv_merger_out_refx_hook',),
     'pimf:merge_out_refx_off': ('merge_out_refx',),
+    'pimf:merger_out_var_refx_off': ('gbv_merger_out_refx_var',),
     'pimf:get_nil_merger_refo_refx_off': ('get_nil_merger_refo_refx',),
-    'pimf:gv_var_xhook_off': ('gv_var_refx_hook',),
-    'pimf:gv_var_yrefo_refx_off': ('gv_var_refo_refx_var',),
     'pimf:wvn_ref_mismatch_off': ('wvn3_refo_atomx', 'wvn3_refx_into', 'wvn3_refx_vect2x', 'wvn3_refx_vect4o'),
-    'pimf:gv_var_yshared_off': ('gv_var2_refx_var', 'gv_var_refo_refx_hook', 'gv_var_refx_refo_var'),
+    'pimf:gv_var_yshared_off': ('gv_var2_refx_var', 'gv_var_refo_refx_hook', 'gv_var_refo_refx_var',
+                                'gv_var_refx_hook', 'gv_var_refx_refo_var'),
     'pimf:get_nil_merger_refx_refo_off': ('get_nil_merger_refx_refo',),
     'pimf:get_nil_refx_var_off': ('get_nil_refo_refx_var', 'get_nil_refx_var'),
     'pimf:sve_copy_undf_off': ('sve_copy_refo2_undf', 'sve_copy_refo_undf', 'sve_copy_refo2_merger'),
