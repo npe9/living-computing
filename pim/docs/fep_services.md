@@ -1276,7 +1276,9 @@ FGCS'92 POSP-1 PDF p.7 (folio 275, §3.4) prints that the primitive
 "only reserves the operation and actual operation will be done
 eventually, with lower level real-time routines"; its sentence that
 NewSCSI "is instantiated only after completing the operation" reads
-against p.268 and is taken as loose wording for the reservation. So
+against p.268. That it means the reservation is INTERPRETATION: POSP-1
+prints the 13-argument form and p.268 VPIM's 7-argument one, so a real
+difference between them is as possible; open. So
 disconnect and reselection is PRINTED for VPIM, and that the PIM/m
 firmware did the same is INFERENCE. What the built-in must do is
 fixed, and it is what both models already do (`pimm_semantics.md`,

@@ -241,11 +241,12 @@ citation only; no behaviour changed.
 - **18. LABEL.** `fep_services.md` (the "presumably" paragraph): disconnect, then reconnection
   seen at a slit check, is PRINTED for VPIM (TM-1044 PDF p.266, folio 257, §13.3), INFERENCE for
   the PIM/m firmware; ^ID and ^NewSCSI at the reservation (PDF p.268, folio 259); POSP-1 PDF p.7
-  (folio 275) cited for "only reserves the operation", its "instantiated only after completing
-  the operation" recorded as loose against p.268. **C15:** TM-1044 PDF p.268 prints Info as
+  (folio 275) cited for "only reserves the operation"; its "instantiated only after completing
+  the operation" reads against p.268, and that it means the reservation is INTERPRETATION, open
+  (POSP-1 prints the 13-argument form, p.268 VPIM's 7-argument one). **C15:** TM-1044 PDF p.268 prints Info as
   {command record buffer size, transfer record buffer size, extended-message flag 0/1, unused};
   the held `scsi_handler.kl1` reads the third cell as `Ext_LUN` (`Max_LUN := 2048 * Ext_LUN`;
-  `check_lun` LUN =< Ext_LUN * 2040 + 7, i.e. 2047 at 1, TM-1044's range). The held stand-in's
+  `check_lun` LUN =< Ext_LUN * 2040 + 7, i.e. 2047 at 1, TM-1044's LUN_I / LUN_T range, PDF pp.267-268). The held stand-in's
   4 is outside 0/1; recorded in `pimm_semantics.md` row `scsi_init`, kept (LUN 0 and 1 pass
   either way; `pimm.py` not touched), not decided.
 - **19. DONE.** `literature_gaps.md` boot table: two TM-883 rows (PIMOS速修マニュアル 第1.5版,
@@ -254,7 +255,7 @@ citation only; no behaviour changed.
   a `.kbn` IMPL is PRINTED; that they are the help text's Micro / KL1 Start Address is INFERENCE;
   the help text's 200 differs from the 202 both panels print.
 - **22. DONE.** `pu_acquisition_targets.md` "Confirmed facts": TM-210 is the same sheet as
-  IPSJ 113880 (both PDF p.2 compared); Fig. 2 at 400 dpi: Dispatch Memory 3K, MIR 52..0, WCS
+  IPSJ 113880 (same paper and layout, own pagination; both PDF p.2 compared); Fig. 2 at 400 dpi: Dispatch Memory 3K, MIR 52..0, WCS
   16K, address generator 13..0, micro stack 16, trace 1K (PRINTED), with §3.4's 64 -> 53 bits.
 - **23. DONE.** `deep_sweep_2026-12-29.md` §5: dated corrections on the rows (TM-503 Table 6.1
   = PDF p.65, a file-version table; TM-090 Fig. 1 = PDF p.52; TR-478 pp.5-6 = the merger), and
@@ -267,5 +268,8 @@ citation only; no behaviour changed.
   (item 11's leftover; `psi/kl0.py` is the census agent's); the `ref/pu/readme` citations of
   actions 1-3 and 5 (C2-C4; the PU owner's). Actions 20-21 (MENDELS) are new drives, not labels.
 
-Checks on the final tree: see the commit message (quick_checks, gaps / run_everything / state
-`--check`, and the one full suite under `~/pim-suites/p2docs/`).
+Checks. On ca44616ea (the §G commit): `tools/quick_checks.sh` PASS (145 checks); one full
+suite, detached, log `~/pim-suites/p2docs/suite.log` (names this worktree), judged by
+`tools/suite_verdict.py`: PASS (21 expected FAIL lines). `gaps.py --check` PASS (729 rows),
+`state.py --check` PASS, `run_everything.py --check` PASS (411 rows). The wording fix-up after
+it (docs only, no generated doc or tool) re-ran quick_checks and the three `--check` tools.
