@@ -211,6 +211,11 @@ the observed point is the first STOP / FAIL line.
   pimf_runout_off    ref/pimf's run-out arm raises: slice_short (FAIL 15.1)
                      and crr_proceed_short (FAIL 16) MOVED: the pimf
                      compares are live
+  pimf_runout_r0e_off  a value fault: pimf's run-out leaves R0e (219d /
+                     219f's {INT, 0}): slice_short FAIL 15.1 'pimf r e
+                     00:00000010, held 00:00000000' and crr_proceed_short
+                     FAIL 16 (the charge no longer declared) MOVED; every
+                     other run unchanged
   U3 third step (2026-11-28): c_on_true now STOPs at 20a4 (20a1's SC2F a
   immediate b0, 20a3 reads cell b0); every other append2 result above is
   unchanged.  main() also runs the program 'suspend' (SUSP_PINNED, ref/pu/readme/u3.md
@@ -375,7 +380,9 @@ the observed point is the first STOP / FAIL line.
   projections).  twovar 18 of 18, no stop; slice / crr_proceed run whole
   under the held quota; their run-out paths kept as slice_short (STOP 16
   cell 201, was 33) and crr_proceed_short (STOP 16 at 219f, cell 10),
-  with crr 17 after the boot (CRR_SHORT, OURS).  The PMPF-set run sets
+  with crr 17 after the boot (CRR_SHORT, OURS); both carried to the end
+  since 2027-01-01 (MC-RUN, SLICE_PINNED / CRRP_PINNED below: 33 of 33,
+  26 of 26; the old stops are u4_lockstep's, ECR_ON off).  The PMPF-set run sets
   rcnt (10 : 16) to RCNT_SHORT (OURS).  Superseded (no longer change a
   run; ref/pu/readme/u3d.md): wide_em1_raise, wide_em1_16, wide_mcf_off,
   wide_cndf7_off, sc2_a_opd, wrbf_low_w.  Observed:
@@ -1482,10 +1489,10 @@ ECR_FILL = {'ECR_WRITE_WORDS': {0x203a, 0x203b, 0x203c, 0x203d},
 # 2038 before the harness's entry), so cell 10 is the held words' value
 # ({INT, 1800}, 203d) when 219e reads it: STOP 16 at 219f -> at 2278 (JMPF 8
 # 'goto if', F4's word-scoped pk_jmpf8).  Injection 'ecr_short_off' (the old
-# pin).  NOT carried further: with 2278 read as F4 reads it, the run-out
-# writes heap cells pimm.py does not (e0008053 := 9, e0008056 := 10000),
-# the firmware's run-out order, which F4's carried boot follows instead
-# (decision 33).
+# pin).  With 2278 read as F4 reads it (RUNOUT_FILL below) the run-out
+# writes heap cells pimm.py does not (e0008053 := 9, e0008056 := 10000);
+# since 2027-01-01 declared against pimf's run-out step
+# (declare_runout_charge), and the run carried to the end.
 ECR_SHORT_PROGS = {'crr_proceed', 'slice'}
 # MC-RUN-crr_proceed_short / slice_short (2027-01-01): in the short runs
 # 2278 (proceed's run-out arm, 217d's call 219b: the JMPF 8 on ECR cell
@@ -2982,7 +2989,8 @@ def pimf_step_check(p, pc, r0, an0, mem0, flags0, w1f0, istr0, writes=None, keep
     """one firmware-order instruction on ref/pimf from the same pre-state
     (plan decision 4: pimf is the order oracle where pimm.py's order is not
     the firmware's), against the held words' post-state: R, A, every cell
-    either wrote, W1f, istr, the flags, the next pc -> [fails]"""
+    either wrote, W1f, istr, the flags (state.FLAGS), a known XR shadow,
+    the next pc -> [fails]"""
     pf = os.path.join(HERE, '..', 'pimf')
     if pf not in sys.path:
         sys.path.append(pf)
@@ -3014,6 +3022,11 @@ def pimf_step_check(p, pc, r0, an0, mem0, flags0, w1f0, istr0, writes=None, keep
     for what, a, b in (('w1f', mf.s.w1f, pl(p.w.get(0x1f))), ('istr', mf.s.istr, pl(p.sreg.get('istr')))):
         if a != b:
             fails.append('pimf %s %s, held %s' % (what, PST.fmt(a), PST.fmt(b)))
+    for fl in PST.FLAGS:
+        if mf.s.flags.get(fl) != p.flags.get(fl):
+            fails.append('pimf flag %s %s, held %s' % (fl, mf.s.flags.get(fl), p.flags.get(fl)))
+    if getattr(mf, 'xr', None) is not None and mf.xr != pl(p.wr.get(PU.XR)):
+        fails.append('pimf xr %s, held %s' % (PST.fmt(mf.xr), PST.fmt(pl(p.wr.get(PU.XR)))))
     if mf.s.npc != p.r[R_PC][1]:
         fails.append('pimf next pc %08x, held %08x' % (mf.s.npc, p.r[R_PC][1]))
     return fails
@@ -5094,6 +5107,7 @@ INJECT = {
     'runout_fill_off': lambda: RUNOUT_FILL.clear(),
     'runout_pimf_off': lambda: RUNOUT_PIMF.__setitem__(0, False),
     'pimf_runout_off': lambda: _pimf_inject('runout_off'),
+    'pimf_runout_r0e_off': lambda: _pimf_inject('runout_r0e_off'),
     # U3 third step: the suspend / wake rules and declarations
     'cnd_noalu_poison': lambda: PU.RULES.update(cnd_noalu_poison=True),
     'cnd_noalu_raise': lambda: PU.RULES.update(cnd_noalu_poison=False),

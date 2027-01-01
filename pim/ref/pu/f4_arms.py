@@ -489,6 +489,12 @@ def cases():
              {B + 0x80: (REF, c1), B + 0x81: (REF, c2), B + 0x82: (REF, c3),
               c1: (UNDF, c1), c2: (UNDF, c2), c3: (UNDF, c3)},
              extra=[(0, 4 << 24 | 6 << 16)], w={0x1b: F.PU.STALE}),
+        case('sve_copy_refx_refo_merger', ins('set_vector_element', 0, 1, 2), {0: (vect(3, True), B + 0x80),
+             1: (INT, 1), 2: (INT, 0)},
+             {**mrec, mr: (REF, c4), c4: (UNDF, c4),
+              B + 0x80: (REF, c1), B + 0x81: (REFx, c2), B + 0x82: (REF, c3),
+              c1: (UNDF, c1), c2: (REF, c2 + 8), c2 + 8: (pimf.MGHOK, mr), c3: (UNDF, c3)},
+             extra=[(0, 4 << 24 | 6 << 16)], w={0x1b: F.PU.STALE}),
         case('sve_copy_refo2_merger', ins('set_vector_element', 0, 1, 2), {0: (vect(3, True), B + 0x80),
              1: (INT, 1), 2: (INT, 0)},
              {**mrec, mr: (REF, c4), c4: (UNDF, c4),
@@ -773,7 +779,7 @@ ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held wor
                'eex_walk_c3_absent': 'held-stop',
                # (pmv_mh_x: ODPF 0 on a REFx, owner decision 32)
                }   # undefined-predicate path; ref/pu stops at 4d12         # a ring block not at its variable's head: 0ab8 select d
-ARMS_N = 340            # MC-F4 2027-01-01: + gbv_merger_out_refx_var, get_nil_refx_var, get_nil_refo_refx_var, gv_var_refo_refx_hook, gv_var2_refx_var, gv_var_refx_refo_var, get_nil_merger_refx_refo, sve_copy_refo_undf, sve_copy_refo2_merger, gbv_merger_out_refx_hook, merge_out_refx, get_nil_merger_refo_refx, gv_var_refx_hook, gv_var_refo_refx_var, wvn3_refx_into / _refo_atomx / _refx_vect2x / _refx_vect4o, sve_copy_refo2_undf, sve_vers_refx_undf / _strgx; MC-F4 2026-12-30: + wvn3_refx_vect3o, sonl_refx_refo_listo / _atomo / _vect4o, watom_refo_atomx, watom_refx_atomo_fail, rvs_vect4x, rvs_refo_vectx, rvs_refo_code, rvs_refx_mhook, wmv_refx_listo, wmv_refx_vect3o, wvect_refx_longo, wmv_refx_into, smv_refx2_undf, smv_refx_listo, smv_refx_strgx, wmv_refx2_atomo; thirty-third milestone: + 8 code_* / module_* / unbound_* / c2p_*
+ARMS_N = 341            # MC-F4 2027-01-01: + sve_copy_refx_refo_merger, gbv_merger_out_refx_var, get_nil_refx_var, get_nil_refo_refx_var, gv_var_refo_refx_hook, gv_var2_refx_var, gv_var_refx_refo_var, get_nil_merger_refx_refo, sve_copy_refo_undf, sve_copy_refo2_merger, gbv_merger_out_refx_hook, merge_out_refx, get_nil_merger_refo_refx, gv_var_refx_hook, gv_var_refo_refx_var, wvn3_refx_into / _refo_atomx / _refx_vect2x / _refx_vect4o, sve_copy_refo2_undf, sve_vers_refx_undf / _strgx; MC-F4 2026-12-30: + wvn3_refx_vect3o, sonl_refx_refo_listo / _atomo / _vect4o, watom_refo_atomx, watom_refx_atomo_fail, rvs_vect4x, rvs_refo_vectx, rvs_refo_code, rvs_refx_mhook, wmv_refx_listo, wmv_refx_vect3o, wvect_refx_longo, wmv_refx_into, smv_refx2_undf, smv_refx_listo, smv_refx_strgx, wmv_refx2_atomo; thirty-third milestone: + 8 code_* / module_* / unbound_* / c2p_*
 #                                   # tenth milestone: + 9 rvwd_* (the column-5 table), + 4 gv_vv / hook-var
 
 
@@ -1021,7 +1027,8 @@ INJECT = {
                                 'gv_var_refx_hook', 'gv_var_refx_refo_var'),
     'pimf:get_nil_merger_refx_refo_off': ('get_nil_merger_refx_refo',),
     'pimf:get_nil_refx_var_off': ('get_nil_refo_refx_var', 'get_nil_refx_var'),
-    'pimf:sve_copy_undf_off': ('sve_copy_refo2_undf', 'sve_copy_refo_undf', 'sve_copy_refo2_merger'),
+    'pimf:sve_copy_undf_off': ('sve_copy_refo2_undf', 'sve_copy_refo_undf', 'sve_copy_refo2_merger',
+                              'sve_copy_refx_refo_merger'),
     'pimf:sve_old_version_refx_off': ('sve_vers_refx_strgx', 'sve_vers_refx_undf'),
 }
 

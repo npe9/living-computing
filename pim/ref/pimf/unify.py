@@ -71,6 +71,12 @@ def free_merger_refs(m, refs):
     free_refo(m, refs[0], VECT1o)
 
 
+# get_value's shared-y arm (MC-F4 2027-01-01): the chain shapes run (A[x]'s
+# refs, A[y]'s refs, A[y]'s kind), each a census segment and an f4_arms case
+GV_YSHARED_SHAPES = {((REF,), (REFx,), 'hook'), ((REF,), (REF, REFx), 'var'),
+                     ((REF, REF), (REFx,), 'var'), ((REF,), (REFx, REF), 'var'),
+                     ((REF,), (REF, REFx), 'hook')}
+
 def unify(m, a, b):
     ka, wa, ra = chain_end(m, a)
     kb, wb, rb = chain_end(m, b)
@@ -597,8 +603,7 @@ def unify(m, a, b):
         vect_dcode_goal(m, wa, wb, None)
     elif ka == 'var' and (kb == 'var' or kb == 'hook' and m.M(wb[1])[0] & ~1 == HOOK) \
             and m.name == 'get_value' and wa[1] != wb[1] \
-            and tuple(r[0] for r in ra) in ((REF,), (REF, REF)) \
-            and tuple(r[0] for r in rb) in ((REFx,), (REF, REFx), (REFx, REF)) \
+            and (tuple(r[0] for r in ra), tuple(r[0] for r in rb), kb) in GV_YSHARED_SHAPES \
             and 'gv_var_yshared_off' not in pimf.INJECTED:
         # MC-F4 (2027-01-01; MODEL-STARTED, the rows' residue after the two
         # rows): A[x] one or two REFo from its unbound variable, A[y]'s

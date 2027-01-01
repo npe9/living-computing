@@ -75,7 +75,7 @@ PU_OPEN = [
      ' (PDF p. 24) prints unify_write (18) as a write plus an unconditional push of the'
      ' address (PDF p. 16), no compare; 1b as its port variant is rassy\'s name only; the push'
      ' is not modelled (read_TRB_top, CCF 07, not run). Discriminated: 203d writes cell 10'
-     ' := 1800, which crr_proceed_short reads at 219e (219f -> 2278); the other 12 CCF 1b'
+     ' := 1800, which crr_proceed_short reads at 219e (the old stop 219f; the run now carried to the end); the other 12 CCF 1b'
      ' words not run'),
     ('1da3', '1da3 JMPF 1 goto jr = 1d80 | JR & f, jr := 1da1\'s ALU result at 1da2 (DSTF e,'
      ' WRBF set; MULTIWAY_JR_WORDS, SPECIAL_DST_WRBF_WORDS: INFERENCE, word-scoped,'

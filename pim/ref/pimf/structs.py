@@ -799,6 +799,10 @@ def sve_copy_element(m, e):
             return (REFx, refs[1][1])
         if len(refs) == 1 and refs[0][0] == REFx:
             return refs[0]
+        if len(refs) == 2 and refs[0][0] == REFx and refs[1][0] == REF and w[0] == pimf.MGHOK:
+            # a REFx then a REFo to a merger input cell: {REFx, that cell},
+            # nothing freed (census 201183456, one segment)
+            return (REFx, refs[1][1])
         return None
     if w[0] >= 0x20 or w[0] & ~1 in (REF, UNDF, 0x0a, 0x0c):
         return None
@@ -900,7 +904,8 @@ def _version_old(m, old):
         w1 = m.M(old[1])
         if w1[0] == UNDF:
             return old
-        if w1[0] < 0x20 and w1[0] & ~1 not in (REF, 0x0a, 0x0c):
+        if w1[0] & ~1 == STRG:
+            # (the value tags run: a STRG only; others raise below)
             return mrb_on(w1)
     if old[0] == REF and 'sve_old_version_ref_off' not in pimf.INJECTED:
         w1 = m.M(old[1])
@@ -1324,9 +1329,9 @@ def wait_vector_N_39f0(m):
             guards.wait_ref(m, m.x, refs, v)
             guards.fail_alt(m)
             return
-        if len(refs) == 1 and (refs[0][0] == REFx or v[0] & 1) and v[0] < 0x20 \
-                and v[0] & ~1 not in (UNDF, 0x0a, 0x0c) \
-                and not (VECT0 <= v[0] <= VECT0 + 13 and (v[0] - VECT0) >> 1 == m.fam) \
+        if len(refs) == 1 and (refs[0][0] == REFx or v[0] & 1) \
+                and (v[0] & ~1 in (INT, ATOM)
+                     or VECT0 <= v[0] <= VECT0 + 13 and (v[0] - VECT0) >> 1 != m.fam) \
                 and 'wvn_ref_mismatch_off' not in pimf.INJECTED:
             # MC-F4 (2027-01-01; MODEL-STARTED, 26 segments): through one
             # REFx (or a REFo to an MRB-on value) to another value than a
@@ -1335,7 +1340,8 @@ def wait_vector_N_39f0(m):
             # HELD 39f4 39f5 3941 (a REFx to an INTo, census 201241842; a
             # REFo to an ATOMx, 200731065), 39f4 39f5 394b / 3949 3905 3906
             # 3908 3909 (a REFx to a VECT2x, 201190261; to a VECT4o,
-            # 201307473).  INFERENCE.  Injection 'wvn_ref_mismatch_off'
+            # 201307473).  INFERENCE, scoped to the tags run (INT, ATOM, a
+            # vector of another size).  Injection 'wvn_ref_mismatch_off'
             m.setA(m.x, (v[0] & ~1, v[1]) if v[0] & ~1 in (INT, ATOM) else (v[0] | 1, v[1]))
             guards.fail_alt(m)
             return
