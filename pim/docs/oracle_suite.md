@@ -789,3 +789,108 @@ Old pin against new, every field but `wall`:
   field but `wall`.
 - `ref/native/fep_bridge.py`'s STALE table is empty now: 21 of 21 KLIC
   and 117 of 117 PDSS programs are IDENTICAL to the new pin.
+
+## Built-in exceptions and the shim's exception mends (2027-01-01)
+
+**What changed in `pimm.py`** (each cited in its code comment):
+- **Body built-in exceptions are reported**, not refused
+  (`BuiltinException`, `Machine.builtin_raise`, onto the existing
+  `builtin_exception`): a wrong-typed input is `illegal_input` at its
+  1-origin position in register order (`need_int`, `need_string`,
+  `need_float`); an add / subtract / multiply overflow and divide's
+  2^31 / -1 are `integer_overflow`, a zero divisor
+  `integer_zero_division`, neither with a position (PIMOS manual
+  e-builtin.tex 232-300; VPIM `klb_body_blt_arith.psl.c`; the held
+  words' redone add / subtract 2933 / 2943, `ref/pu/readme/family_a.md`).
+  Before, a body add or subtract **wrapped**. Shift counts outside
+  0..31: `range_overflow` at 2. `vector`, `vector_element`,
+  `new_vector`, `new_string`, `string_element`, `set_string_element`:
+  VPIM's checks in VPIM's order (`klb_body_blt_struct.psl.c`).
+  Floats: `invalid_floating_point_operation`; float-to-integer overflow
+  `integer_overflow` (INFERENCE: the manual names no kind).
+  `calculate_priority_from_minimum` / `_current` out of range:
+  `range_overflow` (VPIM `klb_body_blt_cont.psl.c` 1174-1190).
+  `predicate_to_code`: `illegal_input` at the operand (order INFERENCE).
+  OURS: every input is waited for before any is checked (VPIM raises on
+  a bad first input without waiting for the second).
+- **`raise` with Tag 0 is `range_overflow` at 1 (INFERENCE, an owner
+  question).** PDSS does so (`emulator/blt_system.c` 202-206); PIMOS's
+  own `shoen:raise/3` refuses 0 ("Illegal mask data 0", kernel
+  `shoen.kl1` 263-265); VPIM raises it, and by its
+  `s_IfExceptionMasked` (mask AND tag = tag) the innermost shoen would
+  accept it as `raised`. Before: refused. With VPIM's reading b_raise_e
+  and b_raise_s would print `ab*`.
+- `wait_constant` of a list, vector with elements or string fails the
+  guard (VPIM `klb_equal`, `klb_compare.psl.c` 91-97).
+- A failed `get_constant` in a shoen is a `unification_failure` and the
+  body goes on (two cells), as the one-cell `get_*` already were.
+- Two different string objects unify when their descriptors and words
+  are equal, else fail (VPIM `klb_unify_bound.psl.c` 286-292). The
+  Bluespec core still stops there (not mirrored: batched, plan F5).
+- Guard `subtract` fails on an overflow, as `add` did (VPIM 670,
+  `ref/pimf/arith.py` subtract_3a70). It wrapped.
+
+**What changed in the shim** (OURS, its header; each with a port
+injection):
+- PDSS's `NewCode = []` ("no goal is executed any more", `pdss.tex`
+  474) becomes the code of the shim's `dummy/0` and `{}`, PIMOS's own
+  fall-back (`shoen.kl1` 476-477). Without it PIMOS's `report/2` waits
+  on NewArgv forever (`check_NewCode_and_NewArgV_in_exception`, 470-507):
+  OBSERVED with a probe, 2 PIMOS goals and the handler's `apply` left
+  per exception, the goal's task never ends (b_arith_e: 1199 goals
+  waiting, not 932).
+- The exception mask's PDSS bits 16-31 (`macro/pdss` 64-83) are mapped
+  to PIMOS's (e-shoen.tex 818-841); bits 0-15 and -1 kept. Both systems
+  report to the innermost shoen whose mask AND tag is not 0 (PDSS
+  `shoen.c` 520-529).
+- A `range_overflow` of `calculate_priority_from_*` is PDSS's
+  `incorrect_priority` (16), read off the translated Info's built-in
+  name.
+
+**Runs.** A run of master 23166a547 (no change) from PROMPT.pkl already
+differed from the 2026-12-10 pin: t_b_pri_s and t_g_logic MATCHES, prio
+DIFFERS (`pimm.py` of 744e93049, guard `or` and the priority built-ins).
+Against that run, the change moves only the programs it targets and
+those that compile the shim (the shim is longer: +1.8M instructions each,
+outcomes and words unchanged for the 14 check jobs): every other program
+is identical on instructions, window and console. The MENDELS retape is
+byte-identical (251 exchanges). Newly MATCHES: b_arith_e, b_logic_e,
+b_pri_e, b_raise_e, b_raise_s, check_cnst, g_arith, get_cnst_e,
+get_val_e, jnon_type, jnon_type_s, test_cnst, wait_cnst, wait_cnst_s,
+and KLIC atomfunc. Moved but not matching:
+- b_f_arith_e DIFFERS (`PIMOS`): every `*` is a float overflow or a
+  division by 0.0, which give infinity in PIMOS (e-builtin.tex 509-561)
+  and `floating_point_error` in PDSS.
+- b_vector_e DIFFERS (`PIMOS`): `vector_element` / `set_vector_element`
+  on `{}` is `illegal_input` at 1 (VPIM, the null vector), PDSS's
+  `range_overflow`; two letters.
+- b_code, b_code_s, b_code_e STOPS (`PDSS-only`): PDSS's
+  `predicate_to_code` takes a module atom and gives its code as the
+  vector `{Module, Name, Arity}`; PIMOS takes a module object.
+- b_string_e STOPS (`model`) at `string_operation`'s exception; past it,
+  PIMOS's `builtin_utility:substring/5` guards `string(S, ..)`, so a
+  non-string is a reduction failure, not PDSS's `illegal_input`.
+- b_f_func1_e (NOT-TARGET) DIFFERS; vecstr (KLIC) DIFFERS; s_kl1cmp
+  STOPS at a reported `illegal_input` (the refused word is a code cell,
+  tag 23h: the model's).
+- g_diff STOPS: two non-atomic terms are "Illegal DIFF!!!" on the CSP,
+  answered by an operator (e-builtin.tex 114-143); not modelled.
+
+**Injections (OBSERVED 2027-01-01).** Model: `ref/pimm/exc_inject.py`,
+each a change made in the running process only:
+
+| injection | run on | outcome |
+|---|---|---|
+| noraise: exceptions refused, as before | b_arith_e, b_logic_e, b_vector_e | all STOPS (`add overflow`, `shift count -1`, `vector`) |
+| wrap: an overflow wraps | b_arith_e | DIFFERS, line 2 `a*c*...` |
+| kind: integer_overflow as illegal_input | b_arith_e | DIFFERS, line 2 `a*c*...` |
+| shift: count taken mod 32 | b_logic_e | DIFFERS, line 2 `*bc*...` |
+| wcst: wait_constant of a structure succeeds | check_cnst, jnon_type, wait_cnst | all DIFFERS (line 5, 7, 5) |
+| getc: get_constant's failure refused | get_cnst_e | STOPS, `a goal failed inside a shoen` |
+| strg: any two strings unify | get_val_e, atomfunc | get_val_e DIFFERS (line 7 `abcdef*h`); atomfunc NOT caught (its strings are equal) |
+| gsub: guard subtract wraps | g_arith | DIFFERS, line 3 `...i**` |
+| raise0: tag 0 refused | b_raise_e, b_raise_s | both STOPS, `raise with tag 0` |
+| prio: priority out of range gives 0 | b_pri_e | DIFFERS, line 2 `ab**efghi` |
+
+Shim: the port injections `t_b_arith_e@newcode`, `t_b_raise_e@mask`,
+`t_b_pri_e@code16` (pinned in `port_injections`; outcomes in the pin).
