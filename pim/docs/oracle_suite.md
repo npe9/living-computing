@@ -377,6 +377,10 @@ In short:
 
 ### Counts (pin 2026-12-05, the shim's closed control stream, run full)
 
+Since the pin of 2027-01-01 ("Built-in exceptions", below):
+pdss_test MATCHES 48, DIFFERS 16, STOPS 16; pdss_sample unchanged.
+The tables below are the 2026-12-05 state.
+
 | set | MATCHES | MATCHES-PDSS | DIFFERS | DEADLOCK | SUSPENDS | STOPS | total |
 |---|---|---|---|---|---|---|---|
 | pdss_test | 32 | 0 | 14 | - | - | 34 | 80 |
@@ -892,5 +896,32 @@ each a change made in the running process only:
 | raise0: tag 0 refused | b_raise_e, b_raise_s | both STOPS, `raise with tag 0` |
 | prio: priority out of range gives 0 | b_pri_e | DIFFERS, line 2 `ab**efghi` |
 
-Shim: the port injections `t_b_arith_e@newcode`, `t_b_raise_e@mask`,
-`t_b_pri_e@code16` (pinned in `port_injections`; outcomes in the pin).
+Shim: port injections (`PORT_INJECTIONS`, pinned in `port_injections`):
+- `t_b_arith_e@newcode` (NewCode = [] passed on): STOPS, `listener: goal
+  1: (nothing)`, the goal's task never ends.
+- `t_b_raise_e@mask` (the PDSS mask passed on unmapped): STOPS, the
+  first raise reaches the Listener, `Exception> range_overflow_at_arg1`.
+- `t_b_pri_e@code16` (no `incorrect_priority`): STOPS, `Failure>
+  b_pri_e: shoen_check/ 3` (the test's handler has no clause for 1).
+- `t_b_raise_e@low`, re-observed on the edited shim: STOPS as before,
+  `Failure> b_raise_e: shoen_check/ 3`.
+
+**The pin (2027-01-01).** Re-pinned from `pypy3 -I
+ref/pimm/oracle_suite.py --run ~/pim-checkpoints/PROMPT.pkl DIR --jobs
+5` on the committed tree (all 138 and the 12 port injections), then
+`--summary DIR`: DEADLOCK 25, DIFFERS 18, MATCHES 74,
+MATCHES-NORMALIZED 3, STOPS 18. The scout run before the commit was
+identical to it in every judged field for the 147 names both ran.
+Against the 2026-12-10 pin the outcomes that moved are those listed
+above; the 14 s_check deadlocks and the other shim programs only grew
+(+1.8M instructions, the longer shim compiled), with the same outcome,
+detail and output.
+
+**`ref/native` against the change (read, not run).** Its body built-ins
+already raise the same exceptions (`instr.rs` `int32`, `blt_exc`;
+`docs/native_full_support.md` row 4) and it already unifies strings by
+contents (`instr.rs` 1783). Two differences remain, left for its owner:
+guard `subtract` still wraps (`instr.rs` 767-775) and `wait_constant`
+of a structure is still refused (`instr.rs` 451). `fep_bridge.py` run
+against the new pin would show the programs that pass through these
+(g_arith, check_cnst, jnon_type(_s), test_cnst, wait_cnst(_s)) as DIFF.
