@@ -781,6 +781,20 @@ def sve_copy_element(m, e):
     while w[0] & ~1 == REF and len(refs) < 64:
         refs.append(w)
         w = m.M(w[1])
+    if w[0] == UNDF and refs and 'sve_copy_undf_off' not in pimf.INJECTED:
+        # MC-F4 (2027-01-01; MODEL-STARTED census 201330578 and 37 more
+        # segments, HELD 122 words .. 503a 4d70-4d73 4d78 0df0 0df6 0e00
+        # 0df7-0dfa 0e12 503b ..): an unbound variable through two REFo:
+        # the first cell freed ({VECT1o, cell}), the element := {REFx, the
+        # variable}, as _version_old's; through one REFx (the element the
+        # first walk wrote, 4d7b 0df3 0e35 0e36 0e32): kept.  INFERENCE.
+        # Injection 'sve_copy_undf_off'
+        if len(refs) == 2 and all(r[0] == REF for r in refs):
+            free_refo(m, refs[0], VECT1)
+            return (REFx, refs[1][1])
+        if len(refs) == 1 and refs[0][0] == REFx:
+            return refs[0]
+        return None
     if w[0] >= 0x20 or w[0] & ~1 in (REF, UNDF, 0x0a, 0x0c):
         return None
     if refs and all(r[0] == REF for r in refs) and not w[0] & 1:
@@ -871,6 +885,18 @@ def _version_old(m, old):
     unbound variable (199878304, HELD .. 0e00 0df7-0dfa 0e12 ..): the first
     cell freed, {REFx, the variable}.  Injection 'sve_old_version_ref_off'"""
     from vector import mrb_on
+    if old[0] == REFx and 'sve_old_version_refx_off' not in pimf.INJECTED:
+        # MC-F4 (2027-01-01; MODEL-STARTED, 32 segments): one REFx, nothing
+        # freed: to an unbound variable the REFx as it stands (HELD 58 words
+        # .. 4d73 4d7b 0df3 0e35 0e36 0e32 .., 25 segments, census
+        # 201222934), to a value (a STRGo / STRGx, 0e23, 7 segments) the
+        # value with its MRB on.  INFERENCE.  Injection
+        # 'sve_old_version_refx_off'
+        w1 = m.M(old[1])
+        if w1[0] == UNDF:
+            return old
+        if w1[0] < 0x20 and w1[0] & ~1 not in (REF, 0x0a, 0x0c):
+            return mrb_on(w1)
     if old[0] == REF and 'sve_old_version_ref_off' not in pimf.INJECTED:
         w1 = m.M(old[1])
         if w1[0] == REF and m.M(w1[1])[0] in (UNDF, 0x0a, 0x0b, 0x0c, 0x28):
@@ -1291,6 +1317,21 @@ def wait_vector_N_39f0(m):
             # the alternative, R04 := R11 as it is.  INFERENCE for the other
             # plain tags.  Injection 'wvn_refo_fail_off'
             guards.wait_ref(m, m.x, refs, v)
+            guards.fail_alt(m)
+            return
+        if len(refs) == 1 and (refs[0][0] == REFx or v[0] & 1) and v[0] < 0x20 \
+                and v[0] & ~1 not in (UNDF, 0x0a, 0x0c) \
+                and not (VECT0 <= v[0] <= VECT0 + 13 and (v[0] - VECT0) >> 1 == m.fam) \
+                and 'wvn_ref_mismatch_off' not in pimf.INJECTED:
+            # MC-F4 (2027-01-01; MODEL-STARTED, 26 segments): through one
+            # REFx (or a REFo to an MRB-on value) to another value than a
+            # vector of the size: A[x] := the value, an atomic one MRB off,
+            # a pointer MRB on, nothing freed, the alternative (R04 := R11).
+            # HELD 39f4 39f5 3941 (a REFx to an INTo, census 201241842; a
+            # REFo to an ATOMx, 200731065), 39f4 39f5 394b / 3949 3905 3906
+            # 3908 3909 (a REFx to a VECT2x, 201190261; to a VECT4o,
+            # 201307473).  INFERENCE.  Injection 'wvn_ref_mismatch_off'
+            m.setA(m.x, (v[0] & ~1, v[1]) if v[0] & ~1 in (INT, ATOM) else (v[0] | 1, v[1]))
             guards.fail_alt(m)
             return
         if len(refs) == 1 and refs[0][0] == REFx and not v[0] & 1 \

@@ -482,7 +482,11 @@ def merge_3e54(m):
     {MGHOK, record}; A[y] := {REFo, input}; R16 + 1 (3e54-3e64; u3e tenth
     step: layout as Multi-PSI TR-466 Fig. 2, role INFERENCE; HELD 167)"""
     out = m.A(m.x)
-    if out[0] != REF:
+    # (a REFx output: MC-F4 2027-01-01, MODEL-STARTED census 201180753 and
+    # 44 more segments, HELD 114 words 3e54-3e64: the record's cell 0 :=
+    # the REFx as it stands, the rest as for a REFo.  INFERENCE.  Injection
+    # 'merge_out_refx_off')
+    if out[0] != REF and not (out[0] == REF | 1 and 'merge_out_refx_off' not in pimf.INJECTED):
         raise Unreached('merge: output %s' % fmt(out))
     mod = code_module(m, m.pc)
     rec = m.popn(5)

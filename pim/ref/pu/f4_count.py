@@ -5072,6 +5072,8 @@ def syn_run(at, cases):
             elif kind == 'F':           # a flag (F4 fifth milestone: SUSPF)
                 p.flags[k] = v
                 st.flags[k] = v
+            elif kind == 'W':           # a W register, held words only (MC-F4 2027-01-01: W1b STALE)
+                p.w[k] = v
             else:
                 p.mem[k] = v
                 st.mem[k] = v

@@ -89,10 +89,13 @@ def ins(name, x=0, y=0, z=0):
     return (tag, op << 24 | x << 16 | y << 8 | z)
 
 
-def case(name, instr, an=None, mem=None, r=None, extra=None, flags=None, fl=None, dyn=None):
-    """-> (name, fn) for f4_count.syn_run (dyn: mem -> more cells to lay)"""
+def case(name, instr, an=None, mem=None, r=None, extra=None, flags=None, fl=None, dyn=None, w=None):
+    """-> (name, fn) for f4_count.syn_run (dyn: mem -> more cells to lay;
+    w: W registers, the held words' only)"""
     def fn(_an, _mem):
         out = {('M', PC): instr}
+        for k, v in (w or {}).items():
+            out[('W', k)] = v
         for k, v in (dyn(_mem) if dyn else {}).items():
             out[('M', k)] = v
         for k, v in (fl or {}).items():
@@ -445,6 +448,52 @@ def cases():
                         flags={'g13': [a + 13 for a in gs]}))
     out.append(case('gbv_wake_chain2', ins('get_bound_value', 0, 1), {0: (REF, c2), 1: (vect(2), c3)},
                     {**rec, c2: (REFx, c1), c1: (HOOK, g)}, flags={'g13': g + 13}))
+    # MC-F4 (2027-01-01): the merger rows (pimf unify.merger_output REFx,
+    # heap.merge REFx output, get_nil REFo-REFx to a merger input).  The
+    # record {Out, {GOAL, k}, R13, {MOD, ..}, {INT, ..}} (heap.merge_3e54)
+    # at B + 0x100, R13 := {FPREC, B + 0x140} (OURS), the input's count 2
+    mr, fpr = B + 0x100, (0x39, B + 0x140)
+    mrec = {mr: None, mr + 1: (pimf.GOAL, 2), mr + 2: fpr, mr + 3: (ST.MOD, PC - 0x10),
+            mr + 4: (INT, 0x10)}
+    out += [
+        # get_bound_value on an input through two REFo, the value a LISTo
+        # cons whose cdr is a REFo to an unbound variable (the reuse arm),
+        # the old output a REFx to a variable one goal waits on
+        case('gbv_merger_out_refx_hook', ins('get_bound_value', 0, 1), {0: (REF, c1), 1: (LIST, c3)},
+             {**rec, **mrec, c1: (REF, c2), c2: (pimf.MGHOK, mr), mr: (REFx, c4), c4: (HOOK, g),
+              c3: (INT, 5), c3 + 1: (REF, c3 + 2), c3 + 2: (UNDF, c3 + 2)},
+             r={0x13: fpr}, flags={'g13': g + 13}),
+        case('merge_out_refx', ins('merge', 0, 1), {0: (REFx, c1), 1: (INT, 0)}, {c1: (UNDF, c1)}),
+        case('gv_var_refx_hook', ins('get_value', 0, 1), {0: (REF, c1), 1: (REFx, c2)},
+             {**rec, c1: (UNDF, c1), c2: (HOOK, g)}),
+        case('gv_var_refo_refx_var', ins('get_value', 0, 1), {0: (REF, c1), 1: (REF, c2)},
+             {c1: (UNDF, c1), c2: (REFx, c4), c4: (UNDF, c4)}),
+        case('wvn3_refx_into', ins('wait_vector_N[03]', 0), {0: (REFx, c1)}, {c1: (INT, 0)}),
+        case('wvn3_refo_atomx', ins('wait_vector_N[03]', 0), {0: (REF, c1)}, {c1: (ATOMx, 9)}),
+        case('wvn3_refx_vect2x', ins('wait_vector_N[03]', 0), {0: (REFx, c1)}, {c1: (vect(2, True), c3)}),
+        case('wvn3_refx_vect4o', ins('wait_vector_N[03]', 0), {0: (REFx, c1)}, {c1: (vect(4), c3)}),
+        # set_vector_element's copy arm (a VECT3x) with REFo elements to
+        # unbound variables (two REFs each), W1b STALE as the projection's
+        case('sve_copy_refo2_undf', ins('set_vector_element', 0, 1, 2), {0: (vect(3, True), B + 0x80),
+             1: (INT, 2), 2: (INT, 0)},
+             {B + 0x80: (REF, c1), B + 0x81: (REF, c2), B + 0x82: (REF, c3),
+              c1: (REF, c1 + 8), c1 + 8: (UNDF, c1 + 8), c2: (REF, c2 + 8), c2 + 8: (UNDF, c2 + 8),
+              c3: (REF, c3 + 8), c3 + 8: (UNDF, c3 + 8)},
+             extra=[(0, 4 << 24 | 6 << 16)], w={0x1b: F.PU.STALE}),
+        # set_vector_element on a long MRB-on vector, the old element a REFx
+        # (sve_version's _version_old) to an unbound variable / a STRGx
+        case('sve_vers_refx_undf', ins('set_vector_element', 0, 1, 2), {0: (VECT | 1, c2), 1: (INT, 2),
+             2: (INT, 9)}, {c2: (VDESC, c1), c2 + 1: (INT, 8), c2 + 2: (INT, 8),
+                            **{c1 + k: (INT, k) for k in range(8)}, c1 + 2: (REFx, c4), c4: (UNDF, c4)},
+             extra=[(0, 3 << 24 | 4 << 16)], w={0x1b: F.PU.STALE}),
+        case('sve_vers_refx_strgx', ins('set_vector_element', 0, 1, 2), {0: (VECT | 1, c2), 1: (INT, 2),
+             2: (INT, 9)}, {c2: (VDESC, c1), c2 + 1: (INT, 8), c2 + 2: (INT, 8),
+                            **{c1 + k: (INT, k) for k in range(8)}, c1 + 2: (REFx, c4), c4: (STRGx, c3)},
+             extra=[(0, 3 << 24 | 4 << 16)], w={0x1b: F.PU.STALE}),
+        case('get_nil_merger_refo_refx', ins('get_nil', 0), {0: (REF, c1)},
+             {**mrec, c1: (REFx, c2), c2: (pimf.MGHOK, mr), mr: (REF, c4), c4: (UNDF, c4)},
+             r={0x13: fpr}),
+    ]
     # get_atom[01] (register 1 from the opcode c1)
     for nm, a1, extra_mem in (('gat_refo_unbound', (REF, c1), {c1: (UNDF, 0)}),
                               ('gat_refx_unbound', (REFx, c1), {c1: (UNDF, 0)}),
@@ -697,7 +746,7 @@ ARMS_PINNED = {'rvwd_listx_intx': 'held-stop',   # an INTx element: the held wor
                'eex_walk_c3_absent': 'held-stop',
                # (pmv_mh_x: ODPF 0 on a REFx, owner decision 32)
                }   # undefined-predicate path; ref/pu stops at 4d12         # a ring block not at its variable's head: 0ab8 select d
-ARMS_N = 319            # MC-F4 2026-12-30: + wvn3_refx_vect3o, sonl_refx_refo_listo / _atomo / _vect4o, watom_refo_atomx, watom_refx_atomo_fail, rvs_vect4x, rvs_refo_vectx, rvs_refo_code, rvs_refx_mhook, wmv_refx_listo, wmv_refx_vect3o, wvect_refx_longo, wmv_refx_into, smv_refx2_undf, smv_refx_listo, smv_refx_strgx, wmv_refx2_atomo; thirty-third milestone: + 8 code_* / module_* / unbound_* / c2p_*
+ARMS_N = 331            # MC-F4 2027-01-01: + gbv_merger_out_refx_hook, merge_out_refx, get_nil_merger_refo_refx, gv_var_refx_hook, gv_var_refo_refx_var, wvn3_refx_into / _refo_atomx / _refx_vect2x / _refx_vect4o, sve_copy_refo2_undf, sve_vers_refx_undf / _strgx; MC-F4 2026-12-30: + wvn3_refx_vect3o, sonl_refx_refo_listo / _atomo / _vect4o, watom_refo_atomx, watom_refx_atomo_fail, rvs_vect4x, rvs_refo_vectx, rvs_refo_code, rvs_refx_mhook, wmv_refx_listo, wmv_refx_vect3o, wvect_refx_longo, wmv_refx_into, smv_refx2_undf, smv_refx_listo, smv_refx_strgx, wmv_refx2_atomo; thirty-third milestone: + 8 code_* / module_* / unbound_* / c2p_*
 #                                   # tenth milestone: + 9 rvwd_* (the column-5 table), + 4 gv_vv / hook-var
 
 
@@ -770,7 +819,9 @@ INJECT = {
     'pimf:sonv_long_off': ('sonv_long', 'sonv_refo_long'),
     'pimf:wait_ref_off': ('wint_mh_o', 'wint_mh_x', 'watom_refo', 'wint_refo_fail', 'wint_refo_match', 'wint_refo_unbound',
                           'wint_refx_match', 'wvn_refo_unbound', 'wvn_refo_vect2o',
-                          'wvn_refo_vect2x', 'wvn_refx_unbound', 'wvn_refx_vect2x', 'watom_refo_atomx', 'watom_refx_atomo_fail', 'wvn3_refx_vect3o'),
+                          'wvn_refo_vect2x', 'wvn_refx_unbound', 'wvn_refx_vect2x', 'watom_refo_atomx', 'watom_refx_atomo_fail', 'wvn3_refx_vect3o',
+                          # MC-F4 2027-01-01 (OBSERVED): the wvn_ref_mismatch cases too
+                          'wvn3_refo_atomx', 'wvn3_refx_into', 'wvn3_refx_vect2x', 'wvn3_refx_vect4o'),
     'pimf:wait_ref_keep': ('wait_refo_strgx', 'wait_refo_vect3x', 'watom_refo', 'wint_refo_fail',
                            'wint_refo_match', 'wvn_refo_vect2o'),
     'pimf:wait_int_neg_off': ('wint_neg_fail',),
@@ -814,10 +865,13 @@ INJECT = {
     'pimf:mar2_free_off': ('sona_refo_int', 'sona_refo_listo', 'sonl_refo_atom', 'sonl_refo_int',
                            'sonx_refo_atom', 'wait_refo_atom', 'wait_refo_strgo'),
     'pimf:soc_refo_off': ('soc_refo_atom', 'soc_refo_int', 'soc_refo_int_nomatch'),
+    # (+ gbv_merger_out_refx_hook: MC-F4 2027-01-01, OBSERVED; its arm is bind_hook's shared form)
     'pimf:hook_chain_off': ('gat_refx_hooked', 'gbv_wake2_refx', 'gbv_wake_chain2',
-                            'gv_hook_then_mh', 'gv_mh_x', 'gv_wake2_refx', 'gv_wake3_refo'),
+                            'gv_hook_then_mh', 'gv_mh_x', 'gv_wake2_refx', 'gv_wake3_refo',
+                            'gbv_merger_out_refx_hook'),
     'pimf:hook_chain_mark_off': ('gat_refx_hooked', 'gbv_wake2_refx', 'gbv_wake_chain2',
-                                 'gv_hook_then_mh', 'gv_mh_x', 'gv_wake2_refx', 'gv_wake3_refo'),
+                                 'gv_hook_then_mh', 'gv_mh_x', 'gv_wake2_refx', 'gv_wake3_refo',
+                                 'gbv_merger_out_refx_hook'),
     'pimf:read_eagerly_walk_off': ('re1', 're1_mhook', 're2_int', 're3', 're_r18_hookx',   # sixth: the walk
                                    're_r18_mhook'),
     'pimf:mv_more_off': ('pmv_mh_o', 'wmv_mh_o', 'pmv_listo', 'pmv_listx', 'pmv_refo_listo', 'pmv_refo_strgx',
@@ -903,7 +957,7 @@ INJECT = {
     'pimf:sonl_refo_listx_off': ('sonl_refo_listx',),
     'pimf:cval_seventh_off': ('cval_vect0o', 'cval_refo_mhook'),
     'pimf:gv_free_hook_off': ('gv_refo_listo_mh', 'gv_mh_refo_listo'),
-    'pimf:sve_mrb_on': ('sve_vectx',),   # F4 twenty-third: the copy arms (sve_vect1x-6x) now stop in the held words at 5034 (502f's J1_CNDF reading), so pimf's refusal no longer shows there (was + sve_vect1x sve_vect2x sve_vect3x sve_vect6x)
+    'pimf:sve_mrb_on': ('sve_vectx', 'sve_copy_refo2_undf', 'sve_vers_refx_strgx', 'sve_vers_refx_undf'),   # MC-F4 2027-01-01: + the three W1b-STALE cases (OBSERVED)   # F4 twenty-third: the copy arms (sve_vect1x-6x) now stop in the held words at 5034 (502f's J1_CNDF reading), so pimf's refusal no longer shows there (was + sve_vect1x sve_vect2x sve_vect3x sve_vect6x)
     'pimf:sve_r03_int': ('sve_vect3o',),
     'setup:mid_unlink_s2_off': ('gv_mh_mid',),
     # F4 twenty-second milestone (owner decision 32)
@@ -929,6 +983,15 @@ INJECT = {
     'pimf:watom_refx_atomo_fail_off': ('watom_refx_atomo_fail',),
     'f4:odpf0_refx_wmv_listo_off': ('wmv_refx_listo',),
     'f4:odpf0_refx_wmv_vect3o_off': ('wmv_refx_vect3o',),
+    # MC-F4 2027-01-01 (OBSERVED)
+    'pimf:merger_out_refx_off': ('gbv_merger_out_refx_hook',),
+    'pimf:merge_out_refx_off': ('merge_out_refx',),
+    'pimf:get_nil_merger_refo_refx_off': ('get_nil_merger_refo_refx',),
+    'pimf:gv_var_xhook_off': ('gv_var_refx_hook',),
+    'pimf:gv_var_yrefo_refx_off': ('gv_var_refo_refx_var',),
+    'pimf:wvn_ref_mismatch_off': ('wvn3_refo_atomx', 'wvn3_refx_into', 'wvn3_refx_vect2x', 'wvn3_refx_vect4o'),
+    'pimf:sve_copy_undf_off': ('sve_copy_refo2_undf',),
+    'pimf:sve_old_version_refx_off': ('sve_vers_refx_strgx', 'sve_vers_refx_undf'),
 }
 
 

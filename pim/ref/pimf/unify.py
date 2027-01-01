@@ -427,8 +427,15 @@ def unify(m, a, b):
         # var-var arm's xrefx.  Injection 'gv_xrefx_var_hook_off'
         m.setM(wa[1], (ra[0][0], wb[1]))
     elif ka == 'var' and kb == 'hook' and m.name == 'get_value' and len(ra) == 1 \
-            and ra[0][0] == REFx and len(rb) == 1 and rb[0][0] == REFx \
+            and (ra[0][0] == REFx or ra[0][0] == REF and m.M(wb[1])[0] & ~1 == HOOK
+                 and 'gv_var_xhook_off' not in pimf.INJECTED) and len(rb) == 1 and rb[0][0] == REFx \
             and m.M(wb[1])[0] in (HOOK, HOOK | 1, MHOOK) and 'gv_xx_var_hook_off' not in pimf.INJECTED:
+        # (A[x] one REFo from its unbound variable, A[y] one REFx from a
+        # hooked one: the same, [A[x]'s cell] := {REFx, A[y]'s cell}, nothing
+        # freed.  MC-F4 2027-01-01, MODEL-STARTED census 200816158 and 34
+        # more segments, HELD 17 words 38a0 38a1 38ae 0c0f 0c15 0e3b 0e78
+        # 0e79 0e92 0c10 0c11 0800 0954 0955 2e0f 2e00 2e6f.  INFERENCE.
+        # Injection 'gv_var_xhook_off')
         # F4 thirty-third milestone (OBSERVED ipl:boot/0 199295673, HELD 19
         # words 38a4-38a6 38af 0c12 0c15 0e3b 0e78 0e79 0e92 0c13 0c14 0801
         # 0954 0955 2e0f 2e00 2e6f 2e70): both one REFx away, A[y]'s variable
@@ -450,8 +457,15 @@ def unify(m, a, b):
         # 'gv_xrefx_hook_yrefx_off' (the old raise)
         m.setM(wa[1], (REFx, wb[1]))
     elif ka == 'var' and kb == 'var' and m.name == 'get_value' and len(ra) == 1 \
-            and ra[0][0] == REFx and len(rb) == 2 and rb[0][0] == REF and rb[1][0] == REFx \
+            and (ra[0][0] == REFx or ra[0][0] == REF and 'gv_var_yrefo_refx_off' not in pimf.INJECTED) \
+            and len(rb) == 2 and rb[0][0] == REF and rb[1][0] == REFx \
             and wa[1] != wb[1] and 'gv_xrefx_var_yrefx_off' not in pimf.INJECTED:
+        # (A[x] one REFo from its variable, the same: [A[x]'s cell] :=
+        # {REFx, A[y]'s variable}, nothing freed.  MC-F4 2027-01-01,
+        # MODEL-STARTED census 201055101 and 28 more segments, HELD 20 words
+        # 38a0 38a1 38ae 0c0f 0c15 0e38 0e75 0e61 0e77 0e78 0e79 0e92 0c10
+        # 0c11 0800 0950 0951 2e0f 2e00 2e6f.  INFERENCE.  Injection
+        # 'gv_var_yrefo_refx_off')
         # F4 thirty-second milestone (OBSERVED ipl:boot/0 68447926, HELD 22
         # words 38a4-38a6 38af 0c12 0c15 0e38 0e75 0e61 0e77-0e79 0e92 0c13
         # 0c14 0801 0950 0951 2e0f 2e00 2e6f 2e70): A[x] one REFx away from
@@ -1392,6 +1406,16 @@ def merger_output(m, out, w, rec=None):
         free_refo(m, refs[0], VECT1o)
         merger_goal(m, w, o, rec and m.M(rec + 2))
         return
+    if kind == 'hook' and o[0] == REFx and len(refs) == 1 and g[0] & ~1 == HOOK \
+            and 'merger_out_refx_off' not in pimf.INJECTED:
+        # MC-F4 (2027-01-01; MODEL-STARTED, census 201050380, 57 segments,
+        # HELD 105 words .. 3d34 3d35 3d42 3d43 3d59 0a57 0a58 0a44 0a56
+        # 0b20-0b23 4d1a ..): the old output reached through one REFx to a
+        # hooked variable: the variable := the new list with its MRB on
+        # (05:..), its goals woken as get_bound_value's (bind_hook, the
+        # shared form).  INFERENCE.  Injection 'merger_out_refx_off'
+        bind_hook(m, o, refs, w)
+        return
     if kind != 'hook' or o[0] != REF or not (g[0] == HOOK or g[0] == HOOK | 1
                                              and 'merger_out_hookx_off' not in pimf.INJECTED):
         raise Unreached('merger output %s (%s) not run' % (fmt(o), kind))
@@ -1518,6 +1542,14 @@ def get_nil_3820(m):
         # (through a REFx: the old input cell := [] MRB on, a new input
         # closed, 3e35-3e40; F4 thirty-third milestone, OBSERVED ipl:boot/0
         # 199394764, HELD 44 words.  Injection 'get_nil_merger_refx_off')
+        return merger_bind(m, True, w[1], pimf.NIL)
+    if kind == 'merger' and len(refs) == 2 and refs[0][0] == REF and refs[1][0] == REFx \
+            and 'get_nil_merger_refo_refx_off' not in pimf.INJECTED:
+        # (a REFo then a REFx: MC-F4 2027-01-01, MODEL-STARTED census
+        # 201090176 and 40 more segments, HELD 99 words 3834 0cd4 0cd5 0cd7
+        # 0d72 3835 0c02 .. 3e35-3e40 ..: the first cell kept, then as
+        # through the REFx alone.  INFERENCE.  Injection
+        # 'get_nil_merger_refo_refx_off')
         return merger_bind(m, True, w[1], pimf.NIL)
     if kind == 'value' and (w[0] & ~1, w[1]) == pimf.NIL and (not refs or refs[0][0] == REFx and len(refs) == 1) \
             and 'get_nil_nil_off' not in pimf.INJECTED:
