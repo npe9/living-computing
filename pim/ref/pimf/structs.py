@@ -781,14 +781,19 @@ def sve_copy_element(m, e):
     while w[0] & ~1 == REF and len(refs) < 64:
         refs.append(w)
         w = m.M(w[1])
-    if w[0] == UNDF and refs and 'sve_copy_undf_off' not in pimf.INJECTED:
+    if w[0] in (UNDF, pimf.MGHOK) and refs and 'sve_copy_undf_off' not in pimf.INJECTED:
         # MC-F4 (2027-01-01; MODEL-STARTED census 201330578 and 37 more
         # segments, HELD 122 words .. 503a 4d70-4d73 4d78 0df0 0df6 0e00
         # 0df7-0dfa 0e12 503b ..): an unbound variable through two REFo:
         # the first cell freed ({VECT1o, cell}), the element := {REFx, the
         # variable}, as _version_old's; through one REFx (the element the
-        # first walk wrote, 4d7b 0df3 0e35 0e36 0e32): kept.  INFERENCE.
-        # Injection 'sve_copy_undf_off'
+        # first walk wrote, 4d7b 0df3 0e35 0e36 0e32): kept; through one
+        # REFo (4d78 0df0 0df6 0e12, census 200655713, 20 segments): {REFx,
+        # the variable}, nothing freed.  A merger input cell ({MGHOK, rec})
+        # the same as a variable (REFo-REFo, census 201349940, 14 segments).
+        # INFERENCE.  Injection 'sve_copy_undf_off'
+        if len(refs) == 1 and refs[0][0] == REF:
+            return (REFx, refs[0][1])
         if len(refs) == 2 and all(r[0] == REF for r in refs):
             free_refo(m, refs[0], VECT1)
             return (REFx, refs[1][1])

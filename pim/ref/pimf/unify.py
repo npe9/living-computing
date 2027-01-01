@@ -609,6 +609,20 @@ def unify(m, a, b):
         if ra:
             free_refo(m, ra[0], REF)
         vect_dcode_goal(m, wa, wb, None)
+    elif ka == 'var' and (kb == 'var' or kb == 'hook' and m.M(wb[1])[0] & ~1 == HOOK) \
+            and m.name == 'get_value' and wa[1] != wb[1] \
+            and tuple(r[0] for r in ra) in ((REF,), (REF, REF)) \
+            and tuple(r[0] for r in rb) in ((REFx,), (REF, REFx), (REFx, REF)) \
+            and 'gv_var_yshared_off' not in pimf.INJECTED:
+        # MC-F4 (2027-01-01; MODEL-STARTED, the rows' residue after the two
+        # arms above): A[x] one or two REFo from its unbound variable, A[y]'s
+        # chain to a variable or a hooked one holding a REFx: [A[x]'s
+        # variable] := {REFx, A[y]'s}, nothing freed on either side.  HELD
+        # 17-20 words 38a0 38a1 38ae 0c0f 0c15 0e3b / 0e38 .. 2e0f 2e00 2e6f
+        # (census 201190179: x REFo-REFo, y REFx; 201224612: y REFx-REFo;
+        # 193109597, 193109708: y REFo-REFx to a hook).  INFERENCE.
+        # Injection 'gv_var_yshared_off'
+        m.setM(wa[1], (REFx, wb[1]))
     else:
         raise Unreached('unify %s (%s) with %s (%s): not run' % (fmt(a), ka, fmt(b), kb))
 
@@ -1551,6 +1565,12 @@ def get_nil_3820(m):
         # through the REFx alone.  INFERENCE.  Injection
         # 'get_nil_merger_refo_refx_off')
         return merger_bind(m, True, w[1], pimf.NIL)
+    if kind == 'merger' and len(refs) == 2 and refs[0][0] == REFx and refs[1][0] == REF \
+            and 'get_nil_merger_refx_refo_off' not in pimf.INJECTED:
+        # (a REFx then a REFo: the same, nothing freed; census 200726965,
+        # 193109474, HELD 44 words 3834 0cd4 0cd5 0cd7 0d72 .. 3e35-3e40 ..
+        # 3c70.  INFERENCE.  Injection 'get_nil_merger_refx_refo_off')
+        return merger_bind(m, True, w[1], pimf.NIL)
     if kind == 'value' and (w[0] & ~1, w[1]) == pimf.NIL and (not refs or refs[0][0] == REFx and len(refs) == 1) \
             and 'get_nil_nil_off' not in pimf.INJECTED:
         # ([] already: nothing; 199394770, a REFx to it, HELD 10 words 3834
@@ -1590,6 +1610,14 @@ def get_nil_3820(m):
         # words 3820 3821): an unbound variable through two REFo: the bind
         # as through one, nothing freed.  Injection 'get_nil_chain2_off'
         refs = refs[1:]
+    if kind == 'var' and tuple(r[0] for r in refs) in ((REFx,), (REF, REFx)) \
+            and 'get_nil_refx_var_off' not in pimf.INJECTED:
+        # MC-F4 (2027-01-01; MODEL-STARTED, 72 segments: census 201181108
+        # through one REFx, 201067144 through a REFo then a REFx; HELD 2
+        # words 3824 3825, the REFx row): the variable := [] with its MRB
+        # on, nothing freed.  INFERENCE.  Injection 'get_nil_refx_var_off'
+        m.setM(w[1], (pimf.NIL[0] | 1, pimf.NIL[1]))
+        return
     if kind != 'var' or len(refs) != 1 or refs[0][0] != REF or 'get_nil_off' in pimf.INJECTED:
         raise Unreached('get_nil: %s (%s) through %s, not run' % (fmt(w), kind, [fmt(r) for r in refs]))
     m.setM(w[1], pimf.NIL)
