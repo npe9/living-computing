@@ -977,7 +977,7 @@ INJECT = {
     'pimf_clist_stamp_off@boot': {'_boot': True, 'matched': 7486, 'stop': ('DIFF', 7486, 'e00032b1', 'collect_list'), 'end_diff': 0},   # F4 thirty-third (route): was 66066 DIFF collect_list
     'pimf_cval_head_stamp_off@boot': {'_boot': True, 'matched': 5333, 'stop': ('DIFF', 5333, 'e000198b', 'collect_value'), 'end_diff': 1},   # F4 thirty-third (route): was 5230 DIFF collect_value
     'pimf_cval_refo_strg_off@boot': {'_boot': True, 'matched': 5335, 'stop': ('pimf', 5335, 'e000198d', 'collect_value'), 'end_diff': 0},   # F4 thirty-third (route): was 5232 pimf collect_value
-    'pimf_cval_strg0_off@boot': {'_boot': True, 'matched': 64927, 'stop': ('pimf', 64927, 'e0002a81', 'collect_value'), 'end_diff': 0},   # F4 thirty-third (route): was 64951 pimf collect_value
+    'pimf_cval_strg0_off@boot': {'_boot': True, 'matched': 64927, 'stop': ('DIFF', 64927, 'e0002a81', 'collect_value'), 'end_diff': 2},   # F4 thirty-third (route): was 64951 pimf collect_value; 2026-12-31 (the held initialize's image, (10 : 1) = 200 laid): was a pimf stop, end_diff 0 -- the arm-off path now writes (10 : 1) and DIFFs
     'pimf_cval_strg_off@boot': {'_boot': True, 'matched': 19514, 'stop': ('pimf', 19514, 'e000204b', 'collect_value'), 'end_diff': 0},   # F4 thirty-third (route): was 19411 pimf collect_value
     'pimf_cval_v2_off@boot': {'_boot': True, 'matched': 21351, 'stop': ('pimf', 21351, 'e0001bed', 'collect_value'), 'end_diff': 0},   # F4 thirty-third (route): was 21248 pimf collect_value
     'pimf_cval_v3_off@boot': {'_boot': True, 'matched': 5942, 'stop': ('pimf', 5942, 'e00018fa', 'collect_value'), 'end_diff': 0},   # F4 thirty-third (route): was 5839 pimf collect_value
@@ -1395,7 +1395,7 @@ INJECT = {
     'pimf_apply_deref0_off@boot': {'_boot': True, 'matched': 199257997, 'stop': ('pimf', 199257997, '000002f1', 'apply'), 'end_diff': 0},
     'pimf_apply_deref_long_off@boot': {'_boot': True, 'matched': 199849322, 'stop': ('pimf', 199849322, '000002f1', 'apply'), 'end_diff': 0},
     'pimf_apply_deref_off@boot': {'_boot': True, 'matched': 191665098, 'stop': ('pimf', 191665098, '000002f1', 'apply'), 'end_diff': 0},
-    'pimf_apply_free1_off@boot': {'_boot': True, 'matched': 199745834, 'stop': ('pimf', 199745834, '000002f1', 'apply'), 'end_diff': 6},
+    'pimf_apply_free1_off@boot': {'_boot': True, 'matched': 199745834, 'stop': ('DIFF', 199745834, '000002f1', 'apply'), 'end_diff': 2},   # 2026-12-31 (the held initialize's image): was a pimf stop, end_diff 6 -- the arm-off path now writes (10 : 1) and DIFFs
     'pimf_apply_free_stamp@boot': {'_boot': True, 'matched': 199249562, 'stop': ('DIFF', 199249562, 'e002fd5e', 'apply'), 'end_diff': 1},
     'pimf_apply_high_prio_off@boot': {'_boot': True, 'matched': 200226415, 'stop': ('idle', 200226415, '00000202', 'execute'), 'end_diff': 0},   # NOT caught: reached, no difference
     'pimf_apply_long_off@boot': {'_boot': True, 'matched': 199201874, 'stop': ('pimf', 199201874, '000002f1', 'apply'), 'end_diff': 0},
@@ -3232,7 +3232,8 @@ def net_words():
 # before (a3, a6, a7, (10 : 1), (10 : 40-42), (10 : 48), (10 : 70-76),
 # (10 : 80-97)) are NOT discriminated: no pinned run reads them (ref/pu
 # stops on a read of a cell never written, and boot/0 ran to Shell>> without
-# them).
+# them; two pimf arm-off injections now DIFF at a wrong write to (10 : 1)
+# instead of stopping in pimf: re-pinned, f4.md).
 INIT_LATER = (0xa0000049, 0xa000004a, 0xa000004b)
 
 
