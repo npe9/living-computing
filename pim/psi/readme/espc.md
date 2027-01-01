@@ -704,13 +704,15 @@ when run, in three kinds:
 
 | Kind | Rows | What |
 |---|---|---|
-| EXECUTES | blt 38 vector_element_location, 3a second_location, 08/09/1d/26/2e the protected objects (`kl0.Protected`), 4f divide_extended, 5e/5f search_characters_forward/backward, 0f code_address and 0e module (type tests no kl0 term passes: they fail), bf halt (the run stops, cause `halt`), 8b exception_hook, b4/b5 the exception handler tables (recorded, nothing delivered), 8f/88 trace_on/off (a flag), c6 and cd/ce/cf (nothing to do: no ECC, Python collects); pmi f4 succeed, 65/66 apply, 67/68 predicate_call, 70/71 `$$call_method` | 29 |
+| EXECUTES | blt 38 vector_element_location, 3a second_location, 08/09/1d/26/2e the protected objects (`kl0.Protected`), 4f divide_extended, 5e/5f search_characters_forward/backward, 0f code_address and 0e module (type tests no kl0 term passes: they fail), bf halt (the run stops, cause `halt`), 8b exception_hook, b4/b5 the exception handler tables (recorded, nothing delivered), 8f/88 trace_on/off (a flag), c6 (nothing to do: no ECC), cd/ce/cf the collector's three (TM-1021 2.1, PRINTED): `psigc.py`'s heap model collects, as its memory_manager models do, with their operands (collect_free_pages(^N), collect_stack_garbage(P, ^N): INFERENCE there; 0 and nothing with no heap model); pmi f4 succeed, 65/66 apply, 67/68 predicate_call, 70/71 `$$call_method` | 29 |
 | MODEL (`csp_machine.py`; with no model attached they refuse as blt 72 does) | blt 78/79 register / set_register (the CSP's second space: a store of what was written, a register never written refuses), 93 epcb (word 5's block + 0x40 + I, where `do_set_epcb/4` writes it; I < 0xac, `epcb_entry/5`'s check), c0/c2 area_flags / page_map_base, c7-cb the area setters, 95 set_system_register (blt 91 reads it) | 11 |
 | REFUSES (cause `machine`/`built-in`: no model of that hardware) | blt a0-af the I/O built-ins (no bus), 70/71 address, physical_address, 7c/7e get/read_console, b3 trap, 96 set_system_clock, 97/98/9c the process built-ins, b0-b2/b6 the interrupt stack, ff special_function, 17/1b/1f/24/2c/3c the module built-ins; pmi 69/6a raise, 76/77 the overridden-method call | 39 |
 
 Held cells now run: pimmcsp's pmi f4 x15 (the inspectors' command loops),
-blt 38 x1 (`convert_flt/2`, whose blt 73 then writes the element through
-the location), blt bf x2 (`read_receive_buffer/2`): `csp_scan.py scan`
+blt 38 x1 (`convert_flt/2`: run in `test_kl0.py CensusRowsModel`, its
+blt 73 writes the element through the location and 3fc00000 comes back as
+1.5), blt bf x2 (`read_receive_buffer/2`, not run: it needs a FEP buffer
+in physical memory): `csp_scan.py scan`
 unnamed 20 -> 2 (blt f1, pmi 00).  The CSP boot (`test_csp_impl.py`) stops
 at the same cell, blt 78 @5c9, same step count, now inside the model:
 register 37fff (30000 + 7fff) never written; reading syspsi's WCS words
@@ -720,7 +722,11 @@ for that space is the boot's next step (csp_boundary.md §11 blocker 1).
   4, q at 5 and s at 6, s's `succeed(4)` goes on with p's goal after q.  So
   the call at depth Level + 1 returns: kl0 walks the continuations to the
   first that resumes depth Level, cutting that call's alternatives
-  (INFERENCE).  espc: `LEVEL_CUTS`, the held form `f4 R 00 00`.
+  (INFERENCE); a continuation with no environment on the way (a woken
+  hook's) refuses.  espc: `LEVEL_CUTS`, the held form `f4 R 00 00`, and the
+  clause ends there with no proceed, as every held f4 cell (the next cell
+  is the next clause's).  The held f4 cells themselves are not reached by
+  any run yet (the inspectors' command loops).
 - **The calls** (`espc.PMI_CALLS`, `pmi_call()`): compiled as a local call,
   the arguments in A0.., `pmi OP 00 n 00` (OURS encoding: no held cell of
   these); the last call without an environment is the EXE form, with one
@@ -729,6 +735,31 @@ for that space is the boot's next step (csp_boundary.md §11 blocker 1).
   rewritten before espc sees it); predicate_call/N any N >= 1;
   `$$call_method/3` is `Machine.refute` (cil's own source is rewritten to
   its OURS model, so cil does not reach it).
+- **Not run: the held syspsi words.** The rows follow the held compiled
+  cells (operand shapes, what the caller does next) and the PSI-III store
+  where `csp_machine.py` already models it (word 5's blocks); the
+  microcode routines at each entry (e.g. EPCB 445f, HALT 7629, SUCCD 4210,
+  `ref/psi3/sysidat.py --row`) were not executed: `ref/psi3`'s harness
+  runs a routine from a model pre-state, one instruction family per
+  milestone, and these 74 are left for it.
+- **search_characters_forward/backward**: no held source but cil's
+  wrappers uses them (searched in every held archive's members); C one
+  character as search_character/5's is INFERENCE (a character-set reading
+  is possible; a non-integer C refuses).
+- **lockstep_all, side by side with master 3872d1407** (both trees,
+  native): every workload's instruction count the same but cil:session,
+  131,793,391 -> 137,289,847 (+5,496,456, +4.2%; both engines identical,
+  not pinned).  The cause, traced: cil's install writes one
+  `inherit(kl0/builtin, '<name>/<n>')` record twice (putt + putc + putl)
+  for each kl0##builtin predicate it now compiles: 71 more (`address/2`,
+  `apply/2`, `area_flags/3`, ...), 426 more output calls and nothing else
+  different (the two runs' standard_output_file calls, variable names
+  normalised, differ only by those lines; `left to kl0.py` 642,119 in both:
+  none of the new opcodes runs in the session).  The rest of the count is
+  the install's SPEC work on those 71, as the previous merge's +196,070 for
+  4.  test_kl0: classes loaded 14475 -> 16691 from CensusRowsModel's
+  machines (its instructions 240,026 unchanged).  kappa2 DIFFERENT on the
+  base tree only in its printed timing column.
 - **Owner question (pmi 76)**: `$$call_overridden_method(OD, Method, Args,
   Obj)` (cil_kl0.esp:525) and `overridden_method_call(Table, class_object,
   Obj, Self)` (cal_esp deb2.12 output.esp:746) name one instruction with
@@ -738,9 +769,10 @@ for that space is the boot's next step (csp_boundary.md §11 blocker 1).
 `espc.rs` mirrors BUILTINS (171), succeed and PMI_CALLS (`G::PCall`);
 `ref/psinative/espc_check.py`: all 50 the same.  Tests: `test_espc.py
 CensusRows` (compile and run), `test_kl0.py CensusRowsModel` (the model
-rows), `test_esp_census.py Builtins`; injections
-`tools/injections/kl0_census_rows.json` (11, OBSERVED, all caught as
-documented).  Re-pins: `test_kl0` rows 225 -> 304, `pu_sysinit`
+rows, and the held convert_flt/2), `test_esp_census.py Builtins`; injections
+`tools/injections/kl0_census_rows.json` (17, OBSERVED, all caught as
+documented; one per family ties a name to its opcode through
+`test_builtins_are_their_rows`).  Re-pins: `test_kl0` rows 225 -> 304, `pu_sysinit`
 mnemonics.kl0 (218, 179, 61, 83) -> (297, 257, 87, 111),
 `test_interpreter` table 114/73 -> 184/3 (`interp_table.py --write`),
 `test_csp` unnamed 20 -> 2, the boot's stop text, `loading.py` espc pin.

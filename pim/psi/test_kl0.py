@@ -2868,6 +2868,17 @@ class CensusRowsModel(unittest.TestCase):
         with self.assertRaises(K.Refusal):
             m.op_epcb(c, 0, 0, 1, 4, 0)
 
+    def test_held_convert_flt(self):
+        # held cells: pimmcsp##csp_mpsi_data_converter convert_flt/2 @4da-4ed
+        # (a 1-vector, blt 38 its element 0's location, blt 73 writes the
+        # word with kl0_tag's flt tag through it, blt 20 reads the element):
+        # the integer's bits come back as a float (IEEE single 3fc00000 = 1.5)
+        m = self.m
+        code = m.code('pimmcsp##csp_mpsi_data_converter')
+        y = K.Var()
+        self.assertEqual(sum(1 for _ in m.solve((code, 0x4da), [0x3fc00000, y])), 1)
+        self.assertEqual(repr(K.resolve(y)), '1.5')
+
     def test_areas_and_system_register(self):
         m, c = self.m, self.code
         psi = self.CM.attach(m)

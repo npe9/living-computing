@@ -151,7 +151,10 @@ class Install(unittest.TestCase):
         # (decision F6-15: blt 18 and blt 12), so dbD_Maker compiles whole
         # and 160 are refused (OBSERVED 2026-12-12; 130 since examds,
         # 2026-12-27, as test_compile's 121; 14 since the printer system's
-        # espc rows, as its 5; kl0 refuses value/2's
+        # espc rows, as its 5; 5 since the census rows, 2026-12-31: apply/2
+        # compiles to pmi 65 call_apply, so fncListIndex get_at/7,
+        # get_contents_at/6 and fncSort quick/4, thru/7 and their 5 callers
+        # compile; kl0 refuses value/2's
         # operand at run time, the meaning not laid).  A child process, so
         # the flag-on compile here is not touched
         code = ('import sys; sys.path[:0] = %r\n'
@@ -167,7 +170,7 @@ class Install(unittest.TestCase):
         p = subprocess.run([sys.executable, '-I', '-c', code], capture_output=True, text=True,
                            timeout=LIMIT)
         lines = p.stdout.splitlines()
-        self.assertEqual(lines[0], '14 4', p.stderr[-500:])
+        self.assertEqual(lines[0], '5 4', p.stderr[-500:])
         self.assertEqual(lines[1:], ['', 'False'])
 
     def test_builtin_sites(self):

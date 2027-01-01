@@ -58,6 +58,7 @@
    "old": "    ('halt', 1): ('bf', ('in',)),\n",
    "new": "    ('halt', 1): ('b3', ('in',)),\n",
    "expect": [
+    "test_builtins_are_their_rows",
     "test_opcodes",
     "test_refuses"
    ]
@@ -105,6 +106,61 @@
    "new": "        self._search_characters(code, off, a, b, c, 'search_characters_backward', True)",
    "expect": [
     "test_executes"
+   ]
+  },
+  {
+   "name": "io_get_byte_as_get_double_byte",
+   "file": "psi/espc.py",
+   "old": "    ('get_byte', 2): ('a8', ('in', 'out')),\n",
+   "new": "    ('get_byte', 2): ('a9', ('in', 'out')),\n",
+   "expect": [
+    "test_builtins_are_their_rows"
+   ]
+  },
+  {
+   "name": "area_set_size_as_limit",
+   "file": "psi/espc.py",
+   "old": "    ('set_area_size', 3): ('ca', ('in', 'in', 'in')),\n",
+   "new": "    ('set_area_size', 3): ('cb', ('in', 'in', 'in')),\n",
+   "expect": [
+    "test_builtins_are_their_rows"
+   ]
+  },
+  {
+   "name": "kill_process_as_change_process",
+   "file": "psi/espc.py",
+   "old": "    ('kill_process', 1): ('9c', ('in',)),\n",
+   "new": "    ('kill_process', 1): ('99', ('in',)),\n",
+   "expect": [
+    "test_builtins_are_their_rows"
+   ]
+  },
+  {
+   "name": "succeed_with_proceed",
+   "file": "psi/espc.py",
+   "old": "            elif k == 'level_cut' and g.name == 'succeed':",
+   "new": "            elif k == 'level_cut' and g.name == 'succeed_not':",
+   "expect": [
+    "test_opcodes"
+   ]
+  },
+  {
+   "name": "collect_free_pages_unified",
+   "file": "psi/kl0.py",
+   "old": "        self.x[a] = psigc.free_pages(h) if h is not None else 0\n",
+   "new": "        self.unify(self.x[a], psigc.free_pages(h) if h is not None else 0)\n",
+   "expect": [
+    "test_executes"
+   ]
+  },
+  {
+   "name": "convert_flt_no_location",
+   "file": "psi/kl0.py",
+   "old": "        self.x[c] = Loc(vec, i)\n",
+   "new": "        self.x[c] = i\n",
+   "expect": [
+    "test_executes",
+    "test_held_convert_flt"
    ]
   }
  ]

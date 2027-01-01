@@ -1275,8 +1275,8 @@ const BUILTINS: [(&str, u32, &str); 171] = [
     ("pop_interrupt_stack", 0xb2, "ii"),
     ("interrupt_stack_top", 0xb6, "o"),
     ("mask_ecc_correction_interrupt", 0xc6, "i"),
-    ("collect_free_pages", 0xcd, "i"),
-    ("collect_stack_garbage", 0xce, "ii"),
+    ("collect_free_pages", 0xcd, "o"),
+    ("collect_stack_garbage", 0xce, "io"),
     ("collect_garbage", 0xcf, "i"),
     ("special_function", 0xff, "ii"),
     ("code_address", 0x0f, "i"),
@@ -1798,6 +1798,10 @@ impl Cc<'_, '_> {
                     }
                     self.after_call = true;
                     self.new_chunk(self.chunk[i] + 1, goals[i + 1..].iter().find_map(|g| g.calls()));
+                }
+                G::LevelCut(0xf4, _) => {
+                    // succeed/1 does not return (espc.compile): the clause ends
+                    return self.inline(g);
                 }
                 _ => {
                     self.inline(g)?;

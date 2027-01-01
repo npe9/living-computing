@@ -5618,7 +5618,7 @@ class Machine:
     def op_epcb(self, code, off, a, b, c, v):
         """blt 93 EPCB epcb(N, I, ^Tag, ^Value): word I of context N's
         extended process control block.  The operands from the held cell
-        pimmcsp##pseudo_pe_process epcb_entry/5 @76 `93 00 01 00`, then the
+        pimmcsp##pseudo_pe_process epcb_entry/5 @72 `93 00 01 00`, then the
         cell 01000000 (the fourth operand's register in its high byte, as
         blt 82), then A0 and A1 unified with the third and fourth arguments
         (HELD-SOURCE cells; tag first INFERENCE, as blt 82).  The word is
@@ -5635,7 +5635,7 @@ class Machine:
     def op_halt(self, code, off, a, b, c, v):
         """blt bf HALT halt(Halt_Code) (PRINTED TR-044 A.9 p.41): the
         machine stops.  Held cells pimmcsp##pseudo_memory
-        read_receive_buffer/2 @f9, @124: display_console of "FEP Network Read
+        read_receive_buffer/2 @f5, @120: display_console of "FEP Network Read
         Buffer out of bounds.", `a7 03 00 00`, `bf 03 00 00`, `fe` (the code
         0 in A3).  The run stops here with the code (cause 'halt'); what a
         console operator's restart would do (the held code fails next) is
@@ -5801,13 +5801,44 @@ class Machine:
         self.nxt(code, off)
 
     def op_collect_garbage(self, code, off, a, b, c, v):
-        """blt cd colFRPG collect_free_pages/1, ce colSKGB
-        collect_stack_garbage/2, cf colGRBG collect_garbage/1 (INFERENCE
-        operands).  EXECUTES as nothing: kl0's terms are Python objects,
-        collected by Python (OURS)"""
+        """blt cf colGRBG collect_garbage(Mode) (TM-1021 2.1 and Table 3,
+        PRINTED: modes 1-3): psi/psigc.py's heap model collects, as its
+        memory_manager collect_garbage/2 model does; with no heap model
+        (PSI_GC=off, the native engine) nothing is collected.  EXECUTES"""
+        import psigc
+        mode = self._int(self.x[a], 'collect_garbage')
+        if not 1 <= mode <= 3:
+            raise Refusal('built-in', 'collect_garbage(%d): the modes are 1-3 (TM-1021 Table 3)' % mode)
+        if psigc.HEAP[0] is not None:
+            psigc.HEAP[0].collect(mode)
         self.nxt(code, off)
 
-    op_collect_free_pages = op_collect_stack_garbage = op_collect_garbage
+    def op_collect_free_pages(self, code, off, a, b, c, v):
+        """blt cd colFRPG collect_free_pages(^N) (TM-1021 2.1, PRINTED: unused
+        pages made free; N the pages, INFERENCE as psi/psigc.py's model).
+        EXECUTES"""
+        import psigc
+        h = psigc.HEAP[0]
+        self.x[a] = psigc.free_pages(h) if h is not None else 0
+        self.nxt(code, off)
+
+    def op_collect_stack_garbage(self, code, off, a, b, c, v):
+        """blt ce colSKGB collect_stack_garbage(Process, ^N) (TM-1021 2.1,
+        PRINTED: one process's stacks; the operands INFERENCE as psi/psigc.py's
+        model): the trail entries taken out.  EXECUTES"""
+        import psigc
+        h = psigc.HEAP[0]
+        if h is None:
+            n = 0
+        else:
+            p = deref(self.x[a])
+            sets = h.register_sets()
+            r = [r for o, r in sets if o is p] or [self.registers()]
+            seen = {}
+            h.mark(h.roots(sets), seen, None)
+            n = len(h.squeeze(r[0], seen))
+        self.x[b] = n
+        self.nxt(code, off)
 
     def op_special_function(self, code, off, a, b, c, v):
         """blt ff SPCLFNC special_function/2 (INFERENCE: the name only).
@@ -5950,7 +5981,12 @@ class Machine:
         k = self.env.cont if self.env is not None and self.env.b0 is self.b0 else self.cont
         while isinstance(k, tuple) and len(k) == 4 and getattr(k[3], 'depth', 0) > d:
             env = k[2]
-            k = env.cont if env is not None else ('halt',)
+            k = env.cont if env is not None else None
+        if not (isinstance(k, tuple) and len(k) == 4 and getattr(k[3], 'depth', 0) == d):
+            # a continuation with no environment (a woken hook's, a
+            # synthetic call's) or none at that depth: not followed
+            raise Refusal('code', '%s @%x: succeed(%d): no continuation resumes depth %d (%r)'
+                          % (code.id, off, d, d, k))
         self.cut_to(inner)
         self.cont = k
         self.proceed()

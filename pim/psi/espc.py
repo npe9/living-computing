@@ -2017,8 +2017,11 @@ BUILTINS = {
     ('pop_interrupt_stack', 2): ('b2', ('in', 'in')),        # modes not known (INFERENCE)
     ('interrupt_stack_top', 1): ('b6', ('out',)),
     ('mask_ecc_correction_interrupt', 1): ('c6', ('in',)),
-    ('collect_free_pages', 1): ('cd', ('in',)),
-    ('collect_stack_garbage', 2): ('ce', ('in', 'in')),
+    # the collector's built-ins: the roles psi/psigc.py's memory_manager
+    # models already read (INFERENCE there: the pages freed, the entries
+    # taken out, out)
+    ('collect_free_pages', 1): ('cd', ('out',)),
+    ('collect_stack_garbage', 2): ('ce', ('in', 'out')),
     ('collect_garbage', 1): ('cf', ('in',)),
     ('special_function', 2): ('ff', ('in', 'in')),
     ('code_address', 1): ('0f', ('in',)),
@@ -2075,7 +2078,7 @@ BUILTINS = {
 # table's 0f4 SUCCD; its meaning PRINTED, TR-044 A.11 p.42 success(Level)
 # and FGCS'84 ANGC2-2 p.5 §3.3): the held cells `f4 R 00 00` in the
 # inspectors' command loops (pimmcsp), the Level in A_R as these.  It
-# does not return, so the clause's proceed after it is not reached
+# does not return, so the clause ends at it (compile(): no proceed)
 LEVEL_CUTS = {'relative_cut': 0xd9, 'absolute_cut_and_fail': 0xda, 'absolute_cut': 0xd8, 'succeed': 0xf4}
 # Census built-ins (2026-12-31): the built-ins that are calls, pmi
 # instructions of the held mnemonic table (asm/pu_sysinit.py --mnemonics):
@@ -2712,6 +2715,12 @@ class ClauseCompiler:
             elif k == 'true':
                 if last:
                     return self.finish_proceed()
+            elif k == 'level_cut' and g.name == 'succeed':
+                # succeed/1 (pmi f4) does not return: the clause ends there,
+                # with no proceed, as in every held f4 cell (pimmcsp's
+                # inspectors: the next cell is the next clause's)
+                self.inline(g)
+                return
             elif k in ('call', 'send'):
                 self.call(g, last)
                 if last:
