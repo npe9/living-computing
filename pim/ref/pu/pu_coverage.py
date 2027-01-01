@@ -76,7 +76,9 @@ import pu  # noqa: E402
 # as plain writes, u3_goals.ECR_FILL; 2038 runs to its return and
 # crr_proceed_short carries 219f -> 2278.  OBSERVED: with u3_goals.ECR_ON off
 # the count is 1220 again)
-COVERAGE_PINNED = dict(img2_run=1284, img2_nz=18343, psi_run=0, psi_nz=5213)
+# 1284 -> 1286 (MC-RUN short runs, 2027-01-01: both carried to the end,
+# 2278 read as F4's pk_jmpf8 and the run-out arm run).
+COVERAGE_PINNED = dict(img2_run=1286, img2_nz=18343, psi_run=0, psi_nz=5213)
 PSI_FROM = 0x6800
 
 

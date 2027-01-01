@@ -65,11 +65,16 @@ Observed (pins in `u3_goals.py`):
   - `slice_short` 16/33, the slow path compared (31 words, as before),
     stop cell 201 (was 33);
   - `crr_proceed_short` 16/26, the old stop: `219f` on cell 10.
+  - (2027-01-01: both carried to the end, 33/33 and 26/26: `f4.md` "F4,
+    the gap rows MC-F4 / MC-RUN / MC-OPEN, second pass", section 1.)
 - Not pinned, entered at 2003 with rcnt 17 (the Pseudo-Multi-PSI arm,
   deferred by the owner): `slice` takes `4cf6`'s PMPF branch to `4cf8`
   (trcmd), 32 words, the same stop cell 201; `crr_proceed`'s run-out arm
   reads (10 : 16) rcnt and stops at `2269`, ALU operation `em2_01`
-  (not decoded).
+  (not decoded). (2027-01-01: 2269 is ALF 2 EM2 1, byte_operation
+  '/16', decided since; with 2278 read as F4 reads it this run passes
+  2269 and stops at the run-out's heap writes, `f4.md` second pass,
+  section 2.)
 - `twovar` 18/18, 3 picks, no stop (was 11/18 at `0ae2`).
 - `prio` 2/15, still `1d94`.
 - The PMPF-set append2 run (rcnt 17): 41/41, 8 arm words (20a5 -> 20a8).

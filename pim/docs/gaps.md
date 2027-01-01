@@ -13,7 +13,7 @@ the source file has the detail.
 | track | BUILD | RECONSTRUCT | ACQUIRE | all |
 |---|---|---|---|---|
 | boot | 3 | 0 | 51 | 54 |
-| microcode | 16 | 12 | 10 | 38 |
+| microcode | 10 | 14 | 10 | 34 |
 | Bluespec | 5 | 0 | 0 | 5 |
 | PIMOS | 1 | 2 | 1 | 4 |
 | apps PIMOS | 40 | 0 | 0 | 40 |
@@ -28,7 +28,7 @@ the source file has the detail.
 | reconstruction | 4 | 51 | 0 | 55 |
 | not held | 0 | 0 | 10 | 10 |
 | infrastructure | 2 | 0 | 0 | 2 |
-| **all** | **173** | **439** | **74** | **686** |
+| **all** | **167** | **441** | **74** | **682** |
 
 ## What next, in order (across tracks)
 
@@ -139,7 +139,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | BOOT-53 | 32e0, 3e0 := {COD, 2e0}, code cell 2e0 := jump 27c; 27c-27d `create_shoen` (5 in, 2 out), 27e / 27f get_value, 280 proceed | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xe0)` (as 32f3); path: F4 counted run (ExcepMask unbound through a REFo) | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-54 | 32c4, 3c4 := {COD, 2c4}, code cell 2c4 := `b_modulo 0, 1, 3`, 281 get_value, 282 proceed (2 in, 1 out) | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xc4)` (decision 25 in its one...; path: F4 counted run (x unbound through a REFo) | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
 
-### microcode (38)
+### microcode (34)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -151,14 +151,10 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | MC-ACQ-6 | Maintenance diagnostics | ACQUIRE | INFERENCE readings of held words (ref/pu/STATE.md open fields) | Maintenance diagnostics for PSI-II / PSI-III / PIM/m, and the CSP's (boot protocol, register access through MIR/DR/MDR1, TM-1213). | `docs/pu_acquisition_targets.md` |
 | MC-ACQ-7 | A PSI-II control store | ACQUIRE | INFERENCE readings of held words (ref/pu/STATE.md open fields) | A PSI-II control store (Multi-PSI/V2 firmware, PSI-II ESP firmware). With it, the binary compatibility of PSI-II/PSI-III and Multi-PSI/V2 / PIM/m would make... | `docs/pu_acquisition_targets.md` |
 | MC-ACQ-8 | Patents | ACQUIRE | INFERENCE readings of held words (ref/pu/STATE.md open fields) | Patents, Mitsubishi Electric (and Oki), JP and US, about 1985-1993: tagged-data processing, hardware unification, tag-dependent branching, two-phase microins... | `docs/pu_acquisition_targets.md` |
-| MC-RUN-slice_short | pinned run slice_short ends at a stop | BUILD | slice_short: 16/33, 417 words, stop 16 cell 201 | the stop decoded from the held words and the run carried on | `ref/pu/STATE.md` |
-| MC-RUN-crr_proceed_short | pinned run crr_proceed_short ends at a stop | BUILD | crr_proceed_short: 16/26, 364 words, stop 16 2278: JMPF 8 (bit 26 with this kind not decided) | the stop decoded from the held words and the run carried on | `ref/pu/STATE.md` |
-| MC-RUN-prio | pinned run prio ends at a stop | BUILD | prio: 6/15, 232 words, stop 6 the requeued goal taken up again after the slit switch: pimm.py's order is not the firmware's past it (plan decision 4) | the stop decoded from the held words and the run carried on | `ref/pu/STATE.md` |
-| MC-RUN-U3e_ipl | pinned run U3e ipl ends at a stop | BUILD | U3e ipl (ref/pu/u3e_ipl.py, ipl_loader:load/4): 472/1157, 19663 words, stop 475 new_atom 4e8a: CNDF 1 (condition not known); merger probes at 339 (u3e_merger.py): 31 p... | the stop decoded from the held words and the run carried on | `ref/pu/STATE.md` |
 | MC-OPEN-1 | 203a CCF 1b unify_write: a plain write of MDR2 at MAR2 at 203a-203d (ECR_FILL) and 2a16 / 2a17 / 2a24 / 2a26 (F4 timer_ecr): INFERENCE, word-scoped... | RECONSTRUCT | reading: INFERENCE, not modelled | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-2 | 1da3 JMPF 1 goto jr = 1d80 / JR & f, jr := 1da1's ALU result at 1da2 (DSTF e, WRBF set; MULTIWAY_JR_WORDS, SPECIAL_DST_WRBF_WORDS: INFERENCE, word-... | RECONSTRUCT | reading: INFERENCE, SYNTHETIC | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
-| MC-OPEN-3 | CNDF 1 = carry (a >= b) at CND1_WORDS only: 2981, 1e7e, 502c (discriminated) and 1d94 (the multiply's factor order: NOT discriminated by value, onl... | BUILD | reading: SYNTHETIC | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
-| MC-OPEN-4 | 2269 ALU operation em2_01: not decoded (crr_proceed entered at 2003, PMPF-set only; not pinned). ALF 2 EM2 0 / 10 (rassy tag_to_value / value_to_ta... | BUILD | reading: SYNTHETIC, not decoded, not modelled | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
+| MC-OPEN-3 | CNDF 1 = carry (a >= b), INFERENCE (pu.py CND1_WORDS and the families' sets; no held field definition: acquisition targets 1-2), at CND1_WORDS only... | RECONSTRUCT | reading: INFERENCE, SYNTHETIC | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
+| MC-OPEN-4 | 2269 'alu <- (MDR1)/16' is ALF 2 EM2 1, byte_operation (decided, pu.RULES alf2; was 'em2_01: not decoded'): executed on the F4 carried boot (ipl:bo... | RECONSTRUCT | reading: INFERENCE, SYNTHETIC, not decoded, not modelled | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-5 | u3e R04 written by the end word = next + 1 (END_WORD_R04, INFERENCE, held two-cell exits; mechanism not printed): decides FAIL 44; deref_reg kept-a... | RECONSTRUCT | reading: INFERENCE, OURS | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-6 | u3e display_console set-up MDR1 := A[x], MAR1 := its value (x_val, INFERENCE, TM-862 A/S stages); dereference first NOT discriminated (A0 held dire... | RECONSTRUCT | reading: INFERENCE, SYNTHETIC | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-7 | u3e S9 = rassy load_jr, JR := 7ff8 / CNDF & 7 (INFERENCE), and DSTF e = special registers wcs0-2 / mcr taking the PREVIOUS word's ALU result (INFER... | RECONSTRUCT | reading: INFERENCE, OURS, SYNTHETIC | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
@@ -166,16 +162,16 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | MC-OPEN-9 | u3e R15 (crr) after enqueue_goal_external: crr - 1 ADOPTED (S stage MDR2 := R(10 / EMO1), INFERENCE; thesis p.128 WR set-up), value NOT discriminat... | RECONSTRUCT | reading: ADOPTED, INFERENCE, OURS, not decoded | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-10 | u3e another tag held directly, MRB on: row 5 (S_DIRECT_MRB_ROW, INFERENCE), NOT discriminated from row 4; TDPF 1's TDAR column 6 discriminated (wai... | RECONSTRUCT | reading: INFERENCE, OURS | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-11 | F4 (ref/pu/readme/f4.md; INFERENCE, word-scoped, f4_count.F4_*): new_string past 7 cells 1f07 shift_left, 1f08 prior, 1f09 jr, 1f0a goto jr (only t... | RECONSTRUCT | reading: INFERENCE, OURS, SYNTHETIC, not decoded, not modelled | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
-| MC-F4-1 | F4 sweep stop #1: raise (164 segments; pimf) | BUILD | GAP: raise: accepted (not modelled): the foster parent TAG:V (the root: 1a5a) | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
-| MC-F4-2 | F4 sweep stop #2: get_bound_value (57 segments; pimf) | BUILD | GAP: merger output TAG:V (hook) not run | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
-| MC-F4-3 | F4 sweep stop #3: merge (45 segments; pimf) | BUILD | GAP: merge: output TAG:V | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
-| MC-F4-4 | F4 sweep stop #4: get_nil (41 segments; pimf) | BUILD | GAP: get_nil: TAG:V (merger) through ['TAG:V', 'TAG:V'], not run | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
-| MC-F4-5 | F4 sweep stop #5: set_vector_element (38 segments; pimf) | BUILD | GAP: set_vector_element: the copy of TAG:V with elements ['TAG:V', 'TAG:V', 'TAG:V'], not run | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
-| MC-F4-6 | F4 sweep stop #6: get_value (36 segments; pimf) | BUILD | GAP: unify TAG:V (var) with TAG:V (hook): not run | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
-| MC-F4-7 | F4 sweep stop #7: set_vector_element (32 segments; pimf) | BUILD | GAP: set_vector_element: a difference of TAG:V, not run | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
-| MC-F4-8 | F4 sweep stop #8: get_value (31 segments; pimf) | BUILD | GAP: unify TAG:V (var) with TAG:V (var): not run | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
-| MC-F4-9 | F4 sweep stop #9: set_vector_element (31 segments; ref/pu) | BUILD | GAP: 5034: read of W1b, never set | the arm modelled in ref/pu and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
-| MC-F4-10 | F4 sweep stop #10: wait_vector_N[03] (26 segments; pimf) | BUILD | GAP: wait_vector_N through TAG:V to TAG:V, not run | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-1 | F4 sweep stop #1: raise (206 segments; pimf) | BUILD | GAP: raise: accepted (not modelled): the foster parent TAG:V (the root: 1a5a) | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-2 | F4 sweep stop #2: switch_on_non_vector (29 segments; pimf) | BUILD | GAP: switch_on_non_vector through TAG:V to TAG:V, not run | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-3 | F4 sweep stop #3: set_vector_element (25 segments; pimf) | BUILD | GAP: set_vector_element: old element TAG:V | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-4 | F4 sweep stop #4: switch_on_non_list (22 segments; pimf) | BUILD | GAP: switch_on_non_list: a chain of 2 | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-5 | F4 sweep stop #5: switch_on_non_atom (20 segments; pimf) | BUILD | GAP: switch_on_non_atom: a REFo to TAG:V, not run | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-6 | F4 sweep stop #6: get_value (20 segments; pimf) | BUILD | GAP: unify TAG:V (value) with TAG:V (value): not run | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-7 | F4 sweep stop #7: read_variable (18 segments; pimf) | BUILD | GAP: read_variable (shared, 349c): the end TAG:V, that row not run | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-8 | F4 sweep stop #8: put_reused_structure (17 segments; pimf) | BUILD | GAP: put_reused_structure: copy of TAG:V, size 7 | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-9 | F4 sweep stop #9: read_variable (17 segments; pimf) | BUILD | GAP: read_variable (shared): a variable in the cell itself | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
+| MC-F4-10 | F4 sweep stop #10: write_marked_value (17 segments; pimf) | BUILD | GAP: write_marked_value of TAG:V | the arm modelled in pimf and matched on the held words | `ref/pu/f4_segments_distinct.tsv` |
 | REC-M1 | M1 Real-machine firmware beyond the Pseudo PIM/m image | RECONSTRUCT | verdict partial; today: image 2 on ref/pu and the Bluespec PU, one PE. | none beyond the held image. Multi-PE is deferred by the owner (memory "pim priorities: Multi-PSI deferred"). | `docs/recreation_plan.md` |
 | REC-M2 | M2 `pimm_patch.com` | ACQUIRE | verdict not; today: the patch step is skipped. | none. Record its absence. | `docs/recreation_plan.md` |
 | REC-M3 | M3 PIM/m network packet format and routing | RECONSTRUCT | verdict partial; today: `PimMesh.bsv` (MODEL). | from TR-715, labelled sibling INFERENCE, when multi-PE starts. | `docs/recreation_plan.md` |

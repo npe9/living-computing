@@ -6,17 +6,16 @@ rank	class	who	kind	segments	first_start	arms	reason
 5	GAP	pimf	switch_on_non_atom	3	199575045	REFx,ATOMx,ATOMo,- x3	switch_on_non_atom: a chain of 2
 6	GAP	ref/pu	change_element_size	2	969735	STRGx,-,INTo,- x2	5725: micro step limit
 7	GAP	pimf	get_value	2	192080010	VECT2x,-,VECT2x,- x2	unify TAG:V (value) with TAG:V (value): not run
-8	GAP	pimf	get_value	2	192560001	REFo,REFo,REFo,REFx x2	unify TAG:V (var) with TAG:V (var): not run
-9	GAP	ref/pu	b_string	1	4117	REFo,REFo,REFo,REFo x1	4ec9: read of W10, never set
-10	GAP	pimf	wait_nil	1	60013	REFx,LISTx,ATOMo,- x1	wait_nil: fail arm not run (TAG:V)
-11	GAP	pimf	switch_on_non_vector	1	249835	REFo,VECT0x,REFo,INTo x1	switch_on_non_vector through TAG:V to TAG:V, not run
-12	GAP	pimf	wait	1	13600073	REFx,ATOMx,REFx,ATOMx x1	wait: chain [(7, N)...] to TAG:V
-13	GAP	pimf	wait	1	186850118	REFo,ATOMo,REFo,ATOMo x1	wait: chain [(6, N)...] to TAG:V
-14	GAP	pimf	switch_on_non_atom	1	199787575	REFx,ATOMx,ATOMo,- x1	switch_on_non_atom: a chain of 8
-15	GAP	pimf	switch_on_non_atom	1	200000015	REFx,ATOMx,ATOMo,- x1	switch_on_non_atom: a chain of 5
-16	GAP	pimf	write_marked_value	1	200637500	REFx,ATOMx,ATOMo,- x1	write_marked_value of TAG:V
-17	GAP	ref/pu	set_vector_element	1	200850391	REFo,REFo,INTo,- x1	0de0: read of W11, never set
-18	GAP	pimf	set_vector_element	1	201275014	VECT3x,-,INTo,- x1	set_vector_element: the copy of TAG:V with elements ['TAG:V', 'TAG:V', 'TAG:V'], not run
-19	GAP	pimf	wait_atom[02]	1	201487550	REFo,REFo,REFo,REFo x1	wait_atom: fail arm not run (TAG:V)
-20	DIFF	DIFF	switch_on_non_list	28	93328	REFx,VECT2x,REFx,VECT2x x28	an 0 pimf TAG:V, held TAG:V
-21	DIFF	DIFF	wait_value	13	406365	STRGx,-,REFo,STRGx x13	r 19 pimf TAG:V, held TAG:V
+8	GAP	ref/pu	b_string	1	4117	REFo,REFo,REFo,REFo x1	4ec9: read of W10, never set
+9	GAP	pimf	wait_nil	1	60013	REFx,LISTx,ATOMo,- x1	wait_nil: fail arm not run (TAG:V)
+10	GAP	pimf	switch_on_non_vector	1	249835	REFo,VECT0x,REFo,INTo x1	switch_on_non_vector through TAG:V to TAG:V, not run
+11	GAP	pimf	wait	1	13600073	REFx,ATOMx,REFx,ATOMx x1	wait: chain [(7, N)...] to TAG:V
+12	GAP	pimf	wait	1	186850118	REFo,ATOMo,REFo,ATOMo x1	wait: chain [(6, N)...] to TAG:V
+13	GAP	pimf	switch_on_non_atom	1	199787575	REFx,ATOMx,ATOMo,- x1	switch_on_non_atom: a chain of 8
+14	GAP	pimf	switch_on_non_atom	1	200000015	REFx,ATOMx,ATOMo,- x1	switch_on_non_atom: a chain of 5
+15	GAP	pimf	write_marked_value	1	200637500	REFx,ATOMx,ATOMo,- x1	write_marked_value of TAG:V
+16	GAP	ref/pu	set_vector_element	1	200850391	REFo,REFo,INTo,- x1	0de0: read of W11, never set
+17	GAP	pimf	get_bound_value	1	201275014	REFo,REFo,LISTo,- x1	merger output TAG:V (hook) not run
+18	GAP	pimf	wait_atom[02]	1	201487550	REFo,REFo,REFo,REFo x1	wait_atom: fail arm not run (TAG:V)
+19	DIFF	DIFF	switch_on_non_list	28	93328	REFx,VECT2x,REFx,VECT2x x28	an 0 pimf TAG:V, held TAG:V
+20	DIFF	DIFF	wait_value	13	406365	STRGx,-,REFo,STRGx x13	r 19 pimf TAG:V, held TAG:V

@@ -44,6 +44,8 @@
    "BLT-cut_and_fail_0 named by TR-044" FAIL (BLT-succeed_1 since
    2026-12-31, the cut_and_fail row closed); the `done` skip removed ->
    caught (exit 1).
+   2027-01-01: DECIDED_STOPS: the committed STATE.md gives no MC-RUN-prio /
+   MC-RUN-U3e_ipl row; prio's stop text changed -> its row is back.
    Plus the audit's parsing on a text: a `LABEL:` line wins over the first
    label word; the comment block directly above a head is its label block;
    an overload stacked under it has none (so it takes the "group" label).
@@ -192,6 +194,16 @@ expect('CLS-as_esp_unparser: tm0161 kept, tm0364 dropped',
 # goal-rule built-ins as compiled and that row closed)
 expect('BLT-succeed_1 named by TR-044',
        'BLT-succeed_1' in ids and 'TR-044' in ids['BLT-succeed_1'].evidence)
+
+# 2027-01-01: the decision-4/5 stops (DECIDED_STOPS) have no MC-RUN row
+# while the run stops there; a moved stop brings the row back
+ids_now = {r.id for r in gaps.state_rows()}
+expect('decided stops: no MC-RUN-prio / MC-RUN-U3e_ipl row',
+       'MC-RUN-prio' not in ids_now and 'MC-RUN-U3e_ipl' not in ids_now)
+gaps.read = patched('ref/pu/STATE.md', lambda t: t.replace('stop 6 the requeued goal', 'stop 7 the requeued goal'))
+back = {r.id for r in gaps.state_rows()}
+gaps.read = real_read
+expect('prio stop moved -> MC-RUN-prio row back', 'MC-RUN-prio' in back)
 
 # spot-check row stale
 real_all = SA.all_methods

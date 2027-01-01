@@ -149,6 +149,20 @@ def acquisition_rows():
     return out
 
 
+# Stops decided by the owner (2027-01-01, "do recommended" on the MC second
+# pass; ref/pu/readme/f4.md "second pass" section 5): past these stops
+# pimm.py's order is not the firmware's (plan decision 4: pimf is the order
+# oracle there; decision 5: u3e past 475 follows the F4 real route), so the
+# run ending there is decided, as u2_append's stop is.  Keyed by run name;
+# the value is the stop text, so a run whose stop moves gets its row back.
+DECIDED_STOPS = {'prio': 'stop 6 the requeued goal taken up again after the slit switch',
+                 'U3e ipl': 'stop 475 new_atom 4e8a'}
+
+
+def decided_stop(name, ln):
+    return name in DECIDED_STOPS and DECIDED_STOPS[name] in ln
+
+
 def state_rows():
     src = 'ref/pu/STATE.md'
     t = read(src)
@@ -158,6 +172,8 @@ def state_rows():
         # a run that ends at a stop; u2_append's stop at 15 is by design (it seeds the scheduler)
         if ln.startswith('- ') and re.search(r'(?<!no )\bstop \S', ln) and 'seeds the scheduler' not in ln:
             name = ln[2:].split(':')[0].split(' (')[0]
+            if decided_stop(name, ln):
+                continue
             out.append(Row('MC-RUN-%s' % re.sub(r'\W+', '_', name).strip('_'), 'microcode',
                            'pinned run %s ends at a stop' % name, 'BUILD',
                            clip(ln[2:], 170), 'the stop decoded from the held words and the run carried on', src))

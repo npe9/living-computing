@@ -67,6 +67,8 @@ THE PROJECTION (pimm.py's state -> the firmware's; OURS, every row):
            loaded them; registers past 15 only where pimm.py's are not
            {INT, 0}).
   W1f, istr, the flags: the boot's (zero, no event pending).
+  W1b      STALE (MC-F4 2027-01-01; a scratch register an earlier routine
+           set; injection w1b_stale_off).
 What pimm.py holds in its own form (marked pointers, its suspension
 stubs, its shoen records, the atom counter) is laid as it stands.
 
@@ -245,6 +247,10 @@ PROJ_INJECT = {
     # a REFo, OBSERVED only in these segments)
     'scsi_copy_jmpf8': (1282, 2000),
     'odpf0_refx_wmv_into': (17429,),   # MC-F4 2026-12-30: write_marked_value's REFx -> INTo row left out (OBSERVED)
+    # MC-F4 2027-01-01: W1b STALE in the projection.  NOT caught by the
+    # pinned segments (none reaches 5034); over the sweep the row
+    # '5034: read of W1b, never set' is 31 segments without it, 0 with it
+    'w1b_stale_off': (),
     'scsi_copy_cnd1': (1282, 2000),
     'scsi_copy_off': (1282, 2000),
     'gi_chain2_free_off': (1282, 2000),
@@ -647,6 +653,15 @@ def project(m, base_p, base_st, pc):
         an[i] = tuple(m.reg[i + 1 if 'args_shift' in INJECTED else i])
     p = copy.deepcopy(base_p)       # the poison singletons stay themselves (pu._Poison)
     p.mem = Mem(view)
+    if 'w1b_stale_off' not in INJECTED and 0x1b not in p.w:
+        # MC-F4 (2027-01-01): W1b, a scratch register, holds whatever an
+        # earlier routine left there (the carried boot's set_vector_element
+        # at 5034 read such a value); the projection does not know it:
+        # STALE (OURS), so a read that decides nothing (5034's 'MDR1 <- W1b',
+        # overwritten by 5035 'MDR1, W1b <- XR' on the copy arm) goes on and
+        # one that matters still stops.  Injection 'w1b_stale_off' (the old
+        # stop: '5034: read of W1b, never set', 31 segments)
+        p.w[0x1b] = F.PU.STALE
     for k, v in r.items():
         if v != RU.plain(base_p.r.get(k)):
             p.r[k] = v

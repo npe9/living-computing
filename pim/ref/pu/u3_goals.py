@@ -199,6 +199,23 @@ the observed point is the first STOP / FAIL line.
   ecr_short_off      (2026-12-30, OBSERVED) crr_proceed_short without the
                      cold start's 2038: MOVED back to 219f (289 words,
                      cell 10 in the residual); every other run unchanged
+                     (2027-01-01: slice_short MOVED too, STOP at 219f)
+  MC-RUN short runs (2027-01-01, OBSERVED; ecr_fill_off / ecr_short_off
+  above now move slice_short too):
+  slice_fw_off       slice_short back at its old stop, cell 201: slice_short
+                     MOVED only
+  runout_fill_off    2278 not read: slice_short and crr_proceed_short
+                     MOVED (STOP at 2278), every other run unchanged
+  runout_pimf_off    the run-out arm's cells not declared: crr_proceed_short
+                     MOVED only (FAIL 16, heap e0008053 / e0008056)
+  pimf_runout_off    ref/pimf's run-out arm raises: slice_short (FAIL 15.1)
+                     and crr_proceed_short (FAIL 16) MOVED: the pimf
+                     compares are live
+  pimf_runout_r0e_off  a value fault: pimf's run-out leaves R0e (219d /
+                     219f's {INT, 0}): slice_short FAIL 15.1 'pimf r e
+                     00:00000010, held 00:00000000' and crr_proceed_short
+                     FAIL 16 (the charge no longer declared) MOVED; every
+                     other run unchanged
   U3 third step (2026-11-28): c_on_true now STOPs at 20a4 (20a1's SC2F a
   immediate b0, 20a3 reads cell b0); every other append2 result above is
   unchanged.  main() also runs the program 'suspend' (SUSP_PINNED, ref/pu/readme/u3.md
@@ -363,7 +380,9 @@ the observed point is the first STOP / FAIL line.
   projections).  twovar 18 of 18, no stop; slice / crr_proceed run whole
   under the held quota; their run-out paths kept as slice_short (STOP 16
   cell 201, was 33) and crr_proceed_short (STOP 16 at 219f, cell 10),
-  with crr 17 after the boot (CRR_SHORT, OURS).  The PMPF-set run sets
+  with crr 17 after the boot (CRR_SHORT, OURS); both carried to the end
+  since 2027-01-01 (MC-RUN, SLICE_PINNED / CRRP_PINNED below: 33 of 33,
+  26 of 26; the old stops are u4_lockstep's, ECR_ON off).  The PMPF-set run sets
   rcnt (10 : 16) to RCNT_SHORT (OURS).  Superseded (no longer change a
   run; ref/pu/readme/u3d.md): wide_em1_raise, wide_em1_16, wide_mcf_off,
   wide_cndf7_off, sc2_a_opd, wrbf_low_w.  Observed:
@@ -658,8 +677,15 @@ STREAM_PICK_RESIDUAL_PINNED = [[], [], []]
 # the stop is cell 201.  (Entered at 2003 with rcnt 17 instead, the
 # Pseudo-Multi-PSI arm: 4cf6's PMPF sends the slow path to 4cf8, trcmd,
 # 32 words, the same stop; not pinned.)
-SLICE_PINNED = dict(steps=33, matched=16, slices=1, picks=0, words=417,
-                    stop=(16, 'cell 201'), residual=([], ['R15'], []))
+SLICE_PINNED_OLD = dict(steps=33, matched=16, slices=1, picks=0, words=417,
+                        stop=(16, 'cell 201'), residual=([], ['R15'], []))
+# MC-RUN-slice_short (2027-01-01; SLICE_FW, RUNOUT_FILL, the cold start's
+# 2038): no stop.  The slice (31 words), the proceed at 201 in the
+# firmware's order (95 words, compared with ref/pimf), then pimm.py's
+# order to the end: 33 of 33, 16 picks (the last the boot goal), 786
+# words.  Was SLICE_PINNED_OLD (STOP 16 cell 201, 417 words).
+SLICE_PINNED = dict(steps=33, matched=33, slices=1, picks=16, words=786, stop=None,
+                    residual=([], ['R15'], [[]] * 16))
 # 'crr_proceed': 11 enqueue_goals, an execute (crr 5: the fast path), three
 # proceeds that pick, the fourth meets crr 1 and stops at 219f, the test
 # of cell 10 that 219e read.
@@ -676,9 +702,15 @@ SLICE_PINNED = dict(steps=33, matched=16, slices=1, picks=0, words=417,
 CRRP_PINNED_OLD = dict(steps=26, matched=16, slices=0, picks=3, words=289,
                        stop=(16, '219f: ALU input from a read of memory never written'),
                        residual=([], ['R15'], [[], [], [], ['cell 10']]))
-CRRP_PINNED = dict(steps=26, matched=16, slices=0, picks=3, words=364,
-                   stop=(16, '2278: JMPF 8 (bit 26 with this kind not decided)'),
-                   residual=([], ['R15'], [[], [], [], []]))
+CRRP_PINNED_2278 = dict(steps=26, matched=16, slices=0, picks=3, words=364,
+                        stop=(16, '2278: JMPF 8 (bit 26 with this kind not decided)'),
+                        residual=([], ['R15'], [[], [], [], []]))
+# MC-RUN-crr_proceed_short (2027-01-01; RUNOUT_FILL, declare_runout_charge):
+# no stop.  The proceed at 16 takes the run-out arm (95 words), its cells
+# in the foster parent's record checked against ref/pimf, then 26 of 26,
+# 12 picks (the last the boot goal), 510 words.  Was CRRP_PINNED_2278.
+CRRP_PINNED = dict(steps=26, matched=26, slices=0, picks=12, words=510, stop=None,
+                   residual=([], ['R15'], [[]] * 12))
 # 'twovar' (path b): the two notings (the second pushing X on the
 # suspension stack, declared).  U3d third step: cell 1a4 is f4p, the size-4 free
 # list, written by start's 3384 (2065's calls), so the suspend runs whole
@@ -753,7 +785,8 @@ PRIO_PINNED = dict(steps=15, matched=6, slices=0, picks=0, words=PRIO_WORDS,
                    stop=(6, REJOIN_STOP_WHY),
                    residual=([], ['R19', 'cell f2000000'], []))
 STOP_PINS = {'slice': lambda: SLICE_HELD_PINNED, 'crr_proceed': lambda: CRRP_HELD_PINNED,
-             'slice_short': lambda: SLICE_PINNED, 'crr_proceed_short': lambda: CRRP_PINNED if ECR_ON[0] else CRRP_PINNED_OLD,
+             'slice_short': lambda: SLICE_PINNED if ECR_ON[0] else SLICE_PINNED_OLD,
+             'crr_proceed_short': lambda: CRRP_PINNED if ECR_ON[0] else CRRP_PINNED_OLD,
              'twovar': lambda: TWOVAR_PINNED, 'prio': lambda: PRIO_PINNED}
 
 
@@ -1457,11 +1490,23 @@ ECR_FILL = {'ECR_WRITE_WORDS': {0x203a, 0x203b, 0x203c, 0x203d},
 # 2038 before the harness's entry), so cell 10 is the held words' value
 # ({INT, 1800}, 203d) when 219e reads it: STOP 16 at 219f -> at 2278 (JMPF 8
 # 'goto if', F4's word-scoped pk_jmpf8).  Injection 'ecr_short_off' (the old
-# pin).  NOT carried further: with 2278 read as F4 reads it, the run-out
-# writes heap cells pimm.py does not (e0008053 := 9, e0008056 := 10000),
-# the firmware's run-out order, which F4's carried boot follows instead
-# (decision 33).
-ECR_SHORT_PROGS = {'crr_proceed'}
+# pin).  With 2278 read as F4 reads it (RUNOUT_FILL below) the run-out
+# writes heap cells pimm.py does not (e0008053 := 9, e0008056 := 10000);
+# since 2027-01-01 declared against pimf's run-out step
+# (declare_runout_charge), and the run carried to the end.
+ECR_SHORT_PROGS = {'crr_proceed', 'slice'}
+# MC-RUN-crr_proceed_short / slice_short (2027-01-01): in the short runs
+# 2278 (proceed's run-out arm, 217d's call 219b: the JMPF 8 on ECR cell
+# 10's bit 0) is read as F4 reads it (f4_count 'pk_jmpf8',
+# pu.JMPF8_FAMA_WORDS, 'goto if'; held on the F4 carried boot, injection
+# f4_count off_pk_jmpf8).  Word-scoped, as ECR_FILL; NOT discriminated
+# here (JMPF8_FAMA_NOT gives 33 of 33 too: cell 10's bit 0 decides only
+# whether 21a1 sets pstr bit 19, which nothing in these runs reads).  With
+# it crr_proceed_short's proceed at 16 runs the run-out arm (95 words),
+# whose cells in the foster parent's record pimm.py does not write:
+# declare_runout_charge checks them against ref/pimf.  Injection
+# 'runout_fill_off'.
+RUNOUT_FILL = {'JMPF8_FAMA_WORDS': {0x2278}}
 ECR_BOOT_WORDS = {'2038': 9}      # the boot's extra step there (2038 to its return)
 SIZED_REFILLS = True          # injection 'refills_off'
 REFILLS_FROM, BET_INIT, GSET_INIT = 0x2065, 0x2070, 0x208e
@@ -1551,12 +1596,25 @@ def r16_check(p, what, susp=0):
 
 
 def run(verbose=False, entry=None, prog=None):
+    # RUNOUT_FILL: word-scoped to the short runs (ECR_ON, CRR_SHORT set)
+    added = [(getattr(PU, n), w - getattr(PU, n)) for n, w in RUNOUT_FILL.items()
+             if ECR_ON[0] and CRR_SHORT[0] is not None]
+    for st, new in added:
+        st |= new
+    try:
+        return run_prog(verbose, entry, prog)
+    finally:
+        for st, new in added:
+            st -= new
+
+
+def run_prog(verbose=False, entry=None, prog=None):
     globals().update(PROGRAM_ARGS=PROGRAMS[prog or 'append2'][0],
                      PROGRAM_CODE=PROGRAMS[prog or 'append2'][1])
     m, s0, steps, pc0 = PIMM_RUNS.get(prog, pimm_run)()
     p = PU.PU()
     p.mem.update(s0['mem'])
-    if (prog or 'append2') in CELL_201_PROGS:
+    if (prog or 'append2') in CELL_201_PROGS or slice_fw_on(prog):
         p.mem[SLICE_R04] = CELL_201                 # INFERENCE (OURS placement): CELL_201
     check_pu.seed_lists(p, U2.NFREE)
     U2.seed_execute(p)
@@ -1682,6 +1740,7 @@ def run(verbose=False, entry=None, prog=None):
         n0 = len(p.trace)
         ns0 = len(p.sreg_log)
         an0, mem0, r0 = dict(p.an), dict(p.mem), dict(p.r)
+        flags0, w1f0, istr0, nwr0 = dict(p.flags), p.w.get(0x1f), p.sreg.get('istr'), len(p.writes)
         base = None
         stop = None
         try:
@@ -1743,6 +1802,9 @@ def run(verbose=False, entry=None, prog=None):
             kind, fails = cmp_proceed(p, m, rn, lines, after, an0, mem0, r0, fw2pg, pg2fw,
                                       steps[k + 1][0] if k + 1 < len(steps) else None, n0)
             fails = prov_bad + fails
+            if RUNOUT_PIMF[0] and CRR_SHORT[0] is not None and runout(r0):
+                fails = declare_runout_charge(p, m.load + pc, r0, an0, mem0, flags0, w1f0, istr0,
+                                              p.writes[nwr0:], fails)
             out[kind] += 1
             empty = kind
         elif base == 'suspend':
@@ -1919,6 +1981,15 @@ def run(verbose=False, entry=None, prog=None):
                 out['stop'] = (k + 1, nxt, REJOIN_STOP, REJOIN_STOP_WHY)
                 print('STOP %2d %5s %-22s %s' % (k + 1, nxt, REJOIN_STOP, REJOIN_STOP_WHY))
                 break
+        if base == 'slice' and slice_fw_on(prog) and SLICE_R04 in p.mem:
+            nxt = steps[k + 1][0] if k + 1 < len(steps) else None
+            seg = fw_segment(p, m, k, r0[0x10][1], None if nxt is None else m.load + nxt,
+                             out, prov, verbose, switch=False)
+            if seg:
+                out['stop'] = (k + 1, nxt) + seg
+                print('     (the run stops in the firmware-order segment: %s %s)' % seg)
+                break
+            continue
         if base == 'slice':
             # the firmware's next KL1 instruction is at cell 201 (R04, 4d01)
             if SLICE_R04 in p.mem:              # the pin's claim: nothing wrote cell 201
@@ -2797,10 +2868,22 @@ def cmp_execute_slit(p, m, rn, lines, after, an0, mem0, r0, fw2pg, pg2fw, n0):
 # pinned stop at cell 201.  Injection 'cell201_off': STOP 1151 cell 201.
 CELL_201 = (0x23, 0x60000000)
 CELL_201_PROGS = {'ipl', 'prio'}
+# MC-RUN-slice_short (2027-01-01): the short slice run lays CELL_201 too and
+# runs on in the firmware's order (fw_segment, switch=False: no slit switch
+# to compare; each firmware-order instruction is compared with ref/pimf
+# instead, pimf_step_check).  The proceed at 201 with crr run out takes the
+# run-out arm (216d-2224, 95 held words, 2278 read as RUNOUT_FILL), charges
+# the foster parent's record (pimf shoen.crr_runout: equal) and takes the
+# requeued goal up again at pimm.py's next instruction; pimm.py's order
+# then matches to the end, 33 of 33.  Only with ECR_ON (the cold start's
+# 2038 gives cell 10, which 219e reads).  Injection 'slice_fw_off' (the old
+# pinned stop at cell 201).
+SLICE_FW = [True]
+SLICE_FW_PROGS = {'slice'}
 FW_SEGMENT_LIMIT = 64
 
 
-def fw_segment(p, m, k, requeued, rejoin, out, prov, verbose):
+def fw_segment(p, m, k, requeued, rejoin, out, prov, verbose, switch=True):
     """The firmware's own order after the slit requeue (u3e 1150): the
     proceed at cell 201, then each KL1 instruction at the firmware's R04,
     until it takes the requeued goal up again at pimm.py's next
@@ -2816,7 +2899,7 @@ def fw_segment(p, m, k, requeued, rejoin, out, prov, verbose):
         prov.reg[('R', R_PC)] = 'harness'
         n0 = len(p.trace)
         r0, an0, mem0 = dict(p.r), dict(p.an), dict(p.mem)
-        flags0, w1f0 = dict(p.flags), p.w.get(0x1f)
+        flags0, w1f0, istr0, nwr0 = dict(p.flags), p.w.get(0x1f), p.sreg.get('istr'), len(p.writes)
         try:
             name = SU.decode(p)
             p.run(SU.setup(p, name), limit=3000)
@@ -2830,8 +2913,10 @@ def fw_segment(p, m, k, requeued, rejoin, out, prov, verbose):
         out['words'] += nw
         prov.firmware(p, n0)
         fails = []
-        if j == 1:
+        if j == 1 and switch:
             fails = cmp_slit_switch(p, r0, an0, mem0, flags0, w1f0, requeued)
+        if not switch:
+            fails += pimf_step_check(p, pc, r0, an0, mem0, flags0, w1f0, istr0, p.writes[nwr0:])
         if SU.base(name) == 'suspend' or SU.base(name) == 'otherwise' and flags0.get('SUSPF'):
             out['suspends'] += 1                    # a goal suspended (R16 keeps counting it)
         fails += r16_check(p, name, out['suspends'] - out['wakes'] + out['mergers'])
@@ -2853,6 +2938,99 @@ def fw_segment(p, m, k, requeued, rejoin, out, prov, verbose):
                   % (requeued, rejoin))
             return None
     return ('fw %d' % k, 'the requeued goal not taken up again in %d instructions' % FW_SEGMENT_LIMIT)
+
+
+def slice_fw_on(prog):
+    return SLICE_FW[0] and ECR_ON[0] and CRR_SHORT[0] is not None and prog in SLICE_FW_PROGS
+
+
+def runout(r0):
+    """proceed's 216e sign test of crr - 1: the run-out arm"""
+    c = r0.get(0x15, (0, 0))[1]
+    return c - 1 <= 0 or bool(c & 0x80000000)
+
+
+def declare_runout_charge(p, pc, r0, an0, mem0, flags0, w1f0, istr0, writes, fails):
+    """MC-RUN-crr_proceed_short (2027-01-01): a proceed whose crr has run
+    out takes the run-out arm (216d-2224: the charge into the foster
+    parent's record, pimf shoen.crr_runout, owner decision 33); pimm.py has
+    no crr, so the cells the arm writes are firmware-only.  The step is run
+    on ref/pimf from the same pre-state (plan decision 4: pimf is the
+    oracle where pimm.py's order is not the firmware's) and, when pimf
+    agrees with the held words in full (pimf_step_check), the 'firmware
+    wrote' failures for the cells pimf wrote too are declared.  OURS (the
+    compare's choice).  Injection 'runout_pimf_off' (the failures kept)."""
+    bad = pimf_step_check(p, pc, r0, an0, mem0, flags0, w1f0, istr0, writes, keep=PIMF_LAST)
+    if bad:
+        return fails + bad
+    cells = PIMF_LAST[0]
+    out = [f for f in fails if not (f.startswith('heap ') and ': firmware wrote ' in f
+                                    and int(f.split()[1].rstrip(':'), 16) in cells)]
+    print('      declared: crr run out, the run-out arm\'s cells %s written as ref/pimf writes them'
+          ' (pimf_step_check equal; pimm.py has no crr; runout_pimf)'
+          % ' '.join('%x' % a for a in sorted(cells) if a in PU.changed_cells(p.mem, mem0)))
+    return out
+
+
+RUNOUT_PIMF = [True]          # injection 'runout_pimf_off'
+
+
+def _pimf_inject(name):
+    """a ref/pimf rule broken (pimf.INJECTED): the pimf_step_check compares
+    must then fail"""
+    pf = os.path.join(HERE, '..', 'pimf')
+    if pf not in sys.path:
+        sys.path.append(pf)
+    import pimf
+    pimf.INJECTED.add(name)
+PIMF_LAST = [set()]
+
+
+def pimf_step_check(p, pc, r0, an0, mem0, flags0, w1f0, istr0, writes=None, keep=None):
+    """one firmware-order instruction on ref/pimf from the same pre-state
+    (plan decision 4: pimf is the order oracle where pimm.py's order is not
+    the firmware's), against the held words' post-state: R, A, every cell
+    either wrote, W1f, istr, the flags (state.FLAGS), a known XR shadow,
+    the next pc -> [fails]"""
+    pf = os.path.join(HERE, '..', 'pimf')
+    if pf not in sys.path:
+        sys.path.append(pf)
+    import record_u3e as RU
+    import state as PST
+    import pimf
+    pl = RU.plain
+    st = PST.State(r={k: pl(v) for k, v in r0.items()}, an={k: pl(v) for k, v in an0.items()},
+                   mem={k: pl(v) for k, v in mem0.items()}, w1f=pl(w1f0), istr=pl(istr0),
+                   flags=dict(flags0))
+    mf = pimf.Machine(st, pc)
+    try:
+        mf.step()
+    except Exception as e:
+        return ['pimf: %s %s' % (type(e).__name__, e)]
+    fails = []
+    for part in ('r', 'an'):
+        a, b = getattr(mf.s, part), getattr(p, part)
+        for key in sorted(set(a) | set(b)):
+            if a.get(key) != pl(b.get(key)):
+                fails.append('pimf %s %x %s, held %s' % (part, key, PST.fmt(a.get(key)),
+                                                         PST.fmt(pl(b.get(key)))))
+    if keep is not None:
+        keep[0] = set(mf.log['mem'])
+    for key in sorted(set(mf.log['mem']) | {a for _u, a, _d in (p.writes if writes is None else writes)}):
+        if mf.s.mem.get(key) != pl(p.mem.get(key)):
+            fails.append('pimf mem %08x %s, held %s' % (key, PST.fmt(mf.s.mem.get(key)),
+                                                        PST.fmt(pl(p.mem.get(key)))))
+    for what, a, b in (('w1f', mf.s.w1f, pl(p.w.get(0x1f))), ('istr', mf.s.istr, pl(p.sreg.get('istr')))):
+        if a != b:
+            fails.append('pimf %s %s, held %s' % (what, PST.fmt(a), PST.fmt(b)))
+    for fl in PST.FLAGS:
+        if mf.s.flags.get(fl) != p.flags.get(fl):
+            fails.append('pimf flag %s %s, held %s' % (fl, mf.s.flags.get(fl), p.flags.get(fl)))
+    if getattr(mf, 'xr', None) is not None and mf.xr != pl(p.wr.get(PU.XR)):
+        fails.append('pimf xr %s, held %s' % (PST.fmt(mf.xr), PST.fmt(pl(p.wr.get(PU.XR)))))
+    if mf.s.npc != p.r[R_PC][1]:
+        fails.append('pimf next pc %08x, held %08x' % (mf.s.npc, p.r[R_PC][1]))
+    return fails
 
 
 # F3 (C) continued, past 1152 (2026-12-06): RAN_EARLIER.  pimm.py has no
@@ -4926,6 +5104,11 @@ INJECT = {
     # MC-OPEN-1 (2026-12-30): the ECR probe's fill left out
     'ecr_fill_off': lambda: ECR_FILL.clear(),
     'ecr_short_off': lambda: ECR_SHORT_PROGS.clear(),
+    'slice_fw_off': lambda: SLICE_FW.__setitem__(0, False),
+    'runout_fill_off': lambda: RUNOUT_FILL.clear(),
+    'runout_pimf_off': lambda: RUNOUT_PIMF.__setitem__(0, False),
+    'pimf_runout_off': lambda: _pimf_inject('runout_off'),
+    'pimf_runout_r0e_off': lambda: _pimf_inject('runout_r0e_off'),
     # U3 third step: the suspend / wake rules and declarations
     'cnd_noalu_poison': lambda: PU.RULES.update(cnd_noalu_poison=True),
     'cnd_noalu_raise': lambda: PU.RULES.update(cnd_noalu_poison=False),
