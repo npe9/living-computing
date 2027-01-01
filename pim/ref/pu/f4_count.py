@@ -3079,8 +3079,9 @@ def start_pu():
 # peno (10 : 0) = PE 0's number, laid as the held CSP's initialize writes
 # it (psi/csp_after_start.pe0_param_words, pinned by
 # psi/test_csp_after_start.py test_init; as u3e_packet.py lays it).  The
-# u3e state lacks it (u3e stops before the CSP's network set-up); OURS
-# placement of a HELD value, a boot-assumption row (f4.md).  First reader
+# u3e state lacks it (u3e stops before the CSP's network set-up).  Laid
+# since 2026-12-31 as part of the held initialize's whole image
+# (init_words(); the boot row closed); this is its mask.  First reader
 # on boot0: enqueue_goal_to_processor's 4c6c (instruction 83), which
 # compares the target processor with it.  Injection 'peno_unlaid'.
 NO_PENO = [False]
@@ -3094,7 +3095,8 @@ def peno_words():
 
 # pecx / pecy (plain cells a4 / a5), the mesh's width and height, laid as
 # the held CSP's initialize writes them ({INT, 1} each: csp_after_start
-# INIT_PECXY, pinned by check_init; HELD value, OURS placement, as peno).
+# INIT_PECXY, pinned by check_init; laid in init_words()'s image since
+# 2026-12-31, this is its mask).
 # The u3e state lacks them.  First reader on the route: current_processor
 # 1db0 (A[y], A[z] := pecx, pecy; family_h.md), and scsi_where's PMPF-clear
 # arm.  F4 eighth milestone; injection 'pecxy_unlaid'.
@@ -3200,7 +3202,8 @@ def build_pool(p):
 # write / read pointers 30000008; PE 0's: 30001808, 30003008, 30001808,
 # 30001808) [a2 is already u3e's PARAMS' 1800], as the held CSP initialize (csp_sys_init init_reg/3) writes
 # them: psi/csp_after_start.NET_INIT, pinned by check_deliver ('init's
-# network words').  HELD values, OURS placement (u3e's start lacks them);
+# network words').  HELD values, laid in init_words()'s image since
+# 2026-12-31 (this is its mask; u3e's start lacks them);
 # the physical alias of a1 / a2 / area 3 onto PE 0's words INFERENCE (as
 # u3e_packet.py's probes).  First reader on boot0: scsi_command's packet
 # builder 46be ([a1]) at instruction 377, which writes the FEP command's two
@@ -3212,6 +3215,40 @@ def net_words():
     sys.path.insert(0, os.path.join(PIM, 'psi'))
     import csp_after_start as A
     return {a: (0, v) for a, v in A.NET_INIT.items()}
+
+
+# The held CSP initialize's whole image (boot row closure, 2026-12-31;
+# ref/pu/readme/f4.md "The boot rows from the held initialize"): the 89
+# words psi/csp_after_start.py's run_init() observes the held pimmcsp
+# initialize write (csp_sys_init syspara_init / init_reg and the pseudo
+# netinit, run on psi/kl0.py; INIT_IMAGE, pinned by check_init), laid as
+# the start's base.  The held boot order is boot.init's clear, init, impl,
+# the patch step, ipl, start: the image is older than every u3e word, so a
+# cell u3e's state holds keeps u3e's word (equal, or the ipl's later write:
+# INIT_LATER).  It replaces the rows peno, pecx / pecy, pmp_pes and the
+# network table, each of which laid a part of it (OURS placement of HELD
+# values).  The masks keep the old injections: NO_PENO drops peno,
+# NO_PECXY pecx / pecy, NO_NET the network table.  The 39 words no row laid
+# before (a3, a6, a7, (10 : 1), (10 : 40-42), (10 : 48), (10 : 70-76),
+# (10 : 80-97)) are NOT discriminated: no pinned run reads them (ref/pu
+# stops on a read of a cell never written, and boot/0 ran to Shell>> without
+# them).
+INIT_LATER = (0xa0000049, 0xa000004a, 0xa000004b)
+
+
+def init_words():
+    sys.path.insert(0, os.path.join(PIM, 'psi'))
+    import csp_after_start as A
+    assert tuple(A.INIT_LATER_WRITTEN) == INIT_LATER
+    w = A.init_image_words()
+    drop = set()
+    if NO_PENO[0]:
+        drop |= set(peno_words())
+    if NO_PECXY[0]:
+        drop |= set(pecxy_words())
+    if NO_NET[0]:
+        drop |= set(net_words())
+    return {a: v for a, v in w.items() if a not in drop}
 
 
 # Code 210 (owner decision 11, 2026-12-09; ref/pu/readme/boot_assumptions.md):
@@ -3962,10 +3999,18 @@ def start(pred):
         del p.mem[a]
     for k in list(p.an):
         p.an[k] = (pimm.INT, 0)
-    if not NO_PENO[0]:
-        for a, v in peno_words().items():
-            assert a not in p.mem, 'the u3e state already holds %x' % a
-            p.mem[a] = v
+    for a, v in init_words().items():
+        # the held initialize's image, the start's base (boot row closure,
+        # 2026-12-31): where u3e's state holds a cell, it is the same word
+        # (u3e's PARAMS, PARAM_A0) or one the ipl writes later (bmadr,
+        # (10 : 4a), stadr), and the later writer wins
+        if a in p.mem:
+            # (a0: u3_goals.PARAM_A0, pinned equal by psi/test_csp_impl.py,
+            # moved by the injection 'pmp_pes_zero')
+            assert a in INIT_LATER or a == 0xa0 or RU.plain(p.mem[a])[1] == v[1], \
+                'the u3e state holds %x, not the held initialize\'s word' % a
+            continue
+        p.mem[a] = v
     if not NO_CODE210[0]:
         for a, v in code210_words().items():
             assert a not in p.mem, 'the u3e state already holds %x' % a
@@ -4016,16 +4061,6 @@ def start(pred):
         for a, v in u3e_blttbl.apply_blttbl(on=True).items():
             assert a not in p.mem, 'the u3e state already holds %x' % a
             p.mem[a] = v
-    if not NO_PECXY[0]:
-        for a, v in pecxy_words().items():
-            assert a not in p.mem, 'the u3e state already holds %x' % a
-            p.mem[a] = v
-    if not NO_NET[0]:
-        for a, v in net_words().items():
-            # [a2] pmp_ncas: u3e's PARAMS already lay 1800 (the same value)
-            assert a not in p.mem or RU.plain(p.mem[a])[1] == v[1], \
-                'the u3e state already holds %x' % a
-            p.mem[a] = p.mem.get(a, v)
     if not NO_CELL9[0]:
         assert CELL9 not in p.mem, 'the u3e state already holds %x' % CELL9
         p.mem[CELL9] = CELL9_VALUE

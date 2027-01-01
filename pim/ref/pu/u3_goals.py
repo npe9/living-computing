@@ -488,7 +488,8 @@ PARAMS = dict((a, v) for a, (_n, v) in PARAM_PLAIN.items())
 GSEB = PARAMS[0xb6]
 # [a0]: the CSP's table names it pmp_pes; PIMM.PARAM has no such line:
 # {INT, 1}, as the held CSP's initialize writes it (psi/csp_after_start.py
-# INIT_A0, pinned by check_init; HELD value, OURS placement, as peno): 20e7
+# INIT_A0, pinned by check_init; laid with PIMM.PARAM before START, the held
+# boot order, init before start; boot row closed 2026-12-31): 20e7
 # reads it into W1a, the foster parent's cell 15, the node count
 # current_node gives.  It was OURS {INT, 0} until F4's thirty-third
 # milestone: with 0, PIMOS's system_timer_manager made an empty vector of
@@ -1305,7 +1306,7 @@ def boot(p, hp, entry=None, params=None, clears=False, full_start=False, cold_ec
         # '(10 : N)' cells a run sets itself (no held source gives them;
         # each run's own docs label the value): u3e_ipl's (10 : 42)
         p.mem[PU.param_base() + n] = v if isinstance(v, tuple) else (pimm.INT, v)
-    p.mem[0xa0] = PARAM_A0                          # OURS: pmp_pes, no PARAM line
+    p.mem[0xa0] = PARAM_A0                          # pmp_pes, no PARAM line: the held initialize's word (test_csp_impl)
     p.mem[0xb6] = (pimm.INT, GSEB)
     p.mem[0xb4] = PARAM_B4
     p.mem[0xb7] = (pimm.INT, GSESH)
