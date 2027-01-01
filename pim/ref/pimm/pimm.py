@@ -127,6 +127,21 @@ class Unimplemented(Exception):
     pass
 
 
+class BuiltinException(Unimplemented):
+    """A body built-in's exception, raised inside the function a
+    Machine.builtin call runs (2027-01-01; before, each was refused).
+    Machine.builtin catches it and reports it (Machine.builtin_exception):
+    num the firmware's exception number (EXC_*), pos the 1-origin
+    argument position in register order, or None for the forms with no
+    position (excpt_tbl.kl1 "FIRMWARE FORMAT" 41-52: only illegal_input
+    has one there), or `word` the offending input, whose position
+    Machine.builtin finds.  Met anywhere else it stays a refusal, with
+    the old message."""
+    def __init__(self, msg, num, pos=None, word=None):
+        Unimplemented.__init__(self, msg)
+        self.num, self.pos, self.word = num, pos, word
+
+
 class Suspend(Exception):
     """The ready queue is empty and goals are still suspended."""
 
@@ -151,6 +166,10 @@ EXC_UNIFICATION_FAILURE = 10
 # illegal_input 0 and out_of_bounds 2, Info {Pe, Pos, Mod, Offs, ArgV}
 # (excpt_tbl.kl1 "FIRMWARE FORMAT" 41-45; Machine.builtin_exception)
 EXC_ILLEGAL_INPUT, EXC_OUT_OF_BOUNDS = 0, 2
+# range_overflow 1, integer_overflow 3, integer_zero_division 4 and
+# invalid_floating_point_operation 5, Info {Pe, Mod, Offs, ArgV}, no
+# position (excpt_tbl.kl1 "FIRMWARE FORMAT" 46-50, translate 88-145)
+EXC_RANGE_OVERFLOW, EXC_INTEGER_OVERFLOW, EXC_ZERO_DIVISION, EXC_INVALID_FLOAT = 1, 3, 4, 5
 # deadlock 11 and merger_deadlock 12, their tag bits 16'8000000 and
 # 16'10000000 (PIMOS macro/pimos/pimos/pimos.vmac 343-344, 364-365), Info
 # in the firmware format (excpt_tbl.kl1 "FIRMWARE FORMAT" 58-66):
@@ -162,8 +181,11 @@ EXC_DEADLOCK, EXC_MERGER_DEADLOCK = 11, 12
 # before it (regass.kl1 incrementRegister 253: at 30 back to 0)
 R_VOID = 31
 # the one-cell body unifications whose failure inside a shoen is reported
-# and the body goes on (Machine.reduce)
-UNIFY_GOES_ON = ('get_atom', 'get_integer', 'get_value', 'get_bound_value', 'get_nil')
+# and the body goes on (Machine.reduce); get_constant (two cells, the
+# constant the second: a float or a wide integer) since 2027-01-01, met
+# in the B3 PDSS test get_cnst_e (Get_Float), refused before
+UNIFY_GOES_ON = ('get_atom', 'get_integer', 'get_value', 'get_bound_value', 'get_nil',
+                 'get_constant')
 
 
 def sx24(v):
@@ -715,10 +737,19 @@ class Machine:
             # OBSERVED 2026-11-28)
             return
         if a[0] & ~1 == STRG:
-            # Only the same string object: comparing contents is not
-            # modelled (the Bluespec core stops there too).
+            # Two string objects (since 2027-01-01; refused before, and
+            # the Bluespec core still stops there): unified when their
+            # descriptors (element size, length) and all their words are
+            # equal, else a failure (VPIM i_KlbUnifyBound_Sub,
+            # interpreter/klb_unify_bound.psl.c 286-292: p_IfTypeEQ, then
+            # f_IfStringEqual, else FailActiveUnify; wait_value's
+            # comparison here).  Met in the B3 PDSS test get_val_e and
+            # the KLIC atomfunc and vecstr
             if a[1] != b[1]:
-                raise Unimplemented('unify of two string objects')
+                n = self.mem[a[1]][1] & 0xffffff
+                if self.mem[a[1]] != self.mem[b[1]] or any(
+                        self.mem[a[1] + i][1] != self.mem[b[1] + i][1] for i in range(1, n + 1)):
+                    raise unify_fail('unify %r %r' % (a, b), a, b)
             return
         if a[0] & ~1 == LIST or VECT0 + 2 <= a[0] & ~1 <= VECT0 + 14:
             # Two lists, or two vectors of the same size (of up to six:
@@ -1162,9 +1193,32 @@ class Machine:
         av = self.alloc(len(words))
         for k, w in enumerate(words):
             self.mem[av + k] = w
-        self.exception(num, 1 << 16 + num, (INT, pos), (MOD, m), (INT, a - m),
+        slots = [] if pos is None else [(INT, pos)]
+        self.exception(num, 1 << 16 + num, *slots, (MOD, m), (INT, a - m),
                        (VECT0 + 2 * len(words), av))
         return outs
+
+    def builtin_raise(self, e, operands, dirs, vals):
+        """Machine.builtin's exception e (BuiltinException) reported:
+        ArgV the operands in register order, the inputs as dereferenced,
+        each output a fresh variable (builtin_exception).  The position
+        of an illegal_input is e.pos, or that of the first input that is
+        e.word.  Returns the output words.  OURS, the order: every input
+        is waited for before any is checked (VPIM's
+        i_BodyBltArith3Arg_Sub, klb_body_blt_arith.psl.c 1062-1108,
+        raises on a bad first input without waiting for the second)"""
+        argv, pos, it = [], e.pos, iter(vals)
+        for k, d in enumerate(dirs[:len(operands)]):
+            if d == 'i':
+                w = next(it)
+                if pos is None and e.word is not None and w is e.word:
+                    pos = k + 1
+                argv.append(w)
+            else:
+                argv.append(None)
+        if e.num == EXC_ILLEGAL_INPUT and pos is None:
+            raise Unimplemented('%s (no position found)' % e)
+        return self.builtin_exception(e.num, pos, self.pc, argv)
 
     def builtin_site(self, pc, num):
         """(a, m): the absolute address of the built-in's instruction at
@@ -1487,7 +1541,7 @@ class Machine:
                     self.exception(EXC_UNIFICATION_FAILURE, 1 << 16 + EXC_UNIFICATION_FAILURE,
                                    e.terms[0], e.terms[1])
                     self.event('E unify fail')
-                    nxt = None
+                    nxt = pc + 2 if name == 'get_constant' else None
                 if nxt == 'done':
                     return
                 pc = pc + 1 if nxt is None else nxt
@@ -1564,7 +1618,11 @@ class Machine:
             if wait and name not in ('string_operation', 'scsi_command', 'processor_profile'):
                 self.alone(name + ' waiting on a vector element')
         if not wait:
-            for r, w in zip(outs, f(*vals)):
+            try:
+                res = f(*vals)
+            except BuiltinException as e:
+                res = self.builtin_raise(e, operands, dirs, vals)
+            for r, w in zip(outs, res):
                 self.reg[r] = w
             return
         if self.deadlocks and elements is None and self.dl_builtin(operands, dirs, vals, wait[0]):
@@ -2040,14 +2098,20 @@ class Machine:
                 out.append(c[1])
         return out
 
+    # An input of the wrong type: illegal_input at its position (PIMOS
+    # manual e-builtin.tex, each body built-in's "Exception: if ... is
+    # not an integer"; VPIM klb_body_blt_arith.psl.c 1062-1108), reported
+    # when the built-in runs through Machine.builtin (builtin_raise)
     def need_int(self, w):
         if w[0] & ~1 != INT:
-            raise Unimplemented('built-in exception: not an integer: %r' % (w,))
+            raise BuiltinException('built-in exception: not an integer: %r' % (w,),
+                                   EXC_ILLEGAL_INPUT, word=w)
         return signed(w[1])
 
     def need_string(self, w):
         if w[0] & ~1 != STRG:
-            raise Unimplemented('built-in exception: not a string: %r' % (w,))
+            raise BuiltinException('built-in exception: not a string: %r' % (w,),
+                                   EXC_ILLEGAL_INPUT, word=w)
         return self.string(w)
 
     # ---- instructions ------------------------------------------------
@@ -2538,8 +2602,21 @@ class Machine:
         w, k = self.g_word(x), self.cells[pc + 1]
         if w is None:
             return self.guard_fail()
-        if not (self.atomic(w) and self.atomic(k)):
-            raise Unimplemented('wait_constant on a structure')
+        if not self.atomic(k) and k[0] & ~1 != VECT0:
+            raise Unimplemented('wait_constant of a constant cell %r' % (k,))
+        if not self.atomic(w) and w[0] & ~1 != VECT0:
+            # 2027-01-01: a list, a vector with elements, a string (any
+            # structure) against a one-cell constant: never equal, the
+            # guard fails (VPIM klb_equal, interpreter/klb_compare.psl.c
+            # 91-97: an atomic operand is compared by tag and value, so
+            # an atomic value and one that is not are not equal, as
+            # equal_other below reads it; PDSS
+            # emulator/emulate.c 797-812 KL1B_WAIT_ATOM: a bound value
+            # of another type goes to the next alternative, not a
+            # suspension);
+            # refused here before: the B3 PDSS tests check_cnst, jnon_type,
+            # jnon_type_s, test_cnst, wait_cnst, wait_cnst_s)
+            return self.guard_fail()
         if (w[0] & ~1, w[1]) != (k[0] & ~1, k[1]):
             return self.guard_fail()
         return pc + 2
@@ -2636,16 +2713,27 @@ class Machine:
     # built-in's (asm/pimm_stubs.py FLOAT_FORMS, since 2026-11-30;
     # before, refused "waiting on an unbound input (no stub)").  The
     # operands are y, z and for f_r_r_r the next cell's top byte.
+    # Since 2027-01-01 each is reported (Machine.builtin_raise): a
+    # non-float input illegal_input at its position (VPIM
+    # klb_body_blt_floating_point.psl.c 280-325, the arith form's
+    # Exception_0 / Exception_1); an invalid operation (the manual's
+    # (+inf) + (-inf) and the like, e-builtin.tex 509-) its
+    # invalid_floating_point_operation, and a float_to_integer overflow
+    # its integer_overflow (e-builtin.tex 581-590 "If an overflow
+    # occurs"; the class INFERENCE: the manual names no exception type,
+    # VPIM raises none), neither with a position
     def need_float(self, name, w):
         if w[0] & ~1 != FLT:
-            raise Unimplemented('built-in exception: %s of a non-float %r' % (name, w))
+            raise BuiltinException('built-in exception: %s of a non-float %r' % (name, w),
+                                   EXC_ILLEGAL_INPUT, word=w)
         return w[1]
 
     def i_b_floating_point_to_integer(self, pc, x, y, z, c16):
         def f(a):
             v = f32_to_int(self.need_float('b_floating_point_to_integer', a))
             if v is None:
-                raise Unimplemented('built-in exception: floating_point_to_integer overflow')
+                raise BuiltinException('built-in exception: floating_point_to_integer overflow',
+                                       EXC_INTEGER_OVERFLOW)
             return [(INT, v & M32)]
         self.builtin('b_floating_point_to_integer', [y, z], f)
 
@@ -2660,7 +2748,8 @@ class Machine:
         def f(a, b):
             r = f32_op(x, self.need_float(name, a), self.need_float(name, b))
             if r is None:
-                raise Unimplemented('built-in exception: invalid_floating_point_operation')
+                raise BuiltinException('built-in exception: invalid_floating_point_operation',
+                                       EXC_INVALID_FLOAT)
             return [(FLT, r)]
         self.builtin(name, [y, z, self.cells[pc + 1][1] >> 24], f)
         return pc + 2
@@ -2813,8 +2902,12 @@ class Machine:
             return self.guard_fail()
 
     def i_subtract(self, pc, x, y, z, c16):      # guard arithmetic
+        # an overflow fails the guard, as add's (PIMOS manual
+        # e-builtin.tex 248-260; VPIM klb_guard_blt_arith.psl.c 670,
+        # ref/pimf/arith.py subtract_3a70; since 2027-01-01: it wrapped,
+        # the B3 PDSS test g_arith's checks j and k)
         a, b = self.g_int(x), self.g_int(y)
-        if a is None or b is None:
+        if a is None or b is None or not -(1 << 31) <= a - b < 1 << 31:
             return self.guard_fail()
         self.reg[z] = (INT, (a - b) & 0xffffffff)
 
@@ -3181,11 +3274,16 @@ class Machine:
         # There is no shoen here (create_shoen drops its priorities), so
         # every goal is taken to run under the boot's foster parent:
         # exact for the root, OURS inside a created shoen.  So Y = X *
-        # fffff.  Outside 0..4096 (the manual's range_overflow) is refused.
-        def f(v):
-            v = self.need_int(v)
+        # fffff.  Outside 0..4096 is the built-in's range_overflow at X
+        # (PIMOS manual e-builtin.tex, calculate_priority_from_minimum:
+        # "Exception: ... range"; VPIM kblt_b_calculate_priority_from_
+        # minimum, klb_body_blt_cont.psl.c 1174-1190; since 2027-01-01,
+        # refused before)
+        def f(vw):
+            v = self.need_int(vw)
             if not 0 <= v <= 4096:
-                raise Unimplemented('calculate_priority_from_minimum of %d' % v)
+                raise BuiltinException('calculate_priority_from_minimum of %d' % v,
+                                       EXC_RANGE_OVERFLOW, word=vw)
             return [(INT, (PRIO_LOW + ((PRIO_HIGH - PRIO_LOW) >> 12) * v) & 0xffffffff)]
         self.builtin('calculate_priority_from_minimum', [x, y], f)
 
@@ -3211,10 +3309,13 @@ class Machine:
         # and this model does not (enqueue_goal_with_priority drops it).
         # The firmware's routine is not run; the value is read by nothing
         # (create_shoen drops it).
-        def f(v):
-            v = self.need_int(v)
+        # Outside -4096..4096 is the built-in's range_overflow at X, as
+        # _from_minimum's (since 2027-01-01, refused before)
+        def f(vw):
+            v = self.need_int(vw)
             if not -4096 <= v <= 4096:
-                raise Unimplemented('calculate_priority_from_current of %d' % v)
+                raise BuiltinException('calculate_priority_from_current of %d' % v,
+                                       EXC_RANGE_OVERFLOW, word=vw)
             return [(INT, 4096 + v if v < 0 else 4096)]
         self.builtin('calculate_priority_from_current', [x, y], f)
 
@@ -3579,36 +3680,48 @@ class Machine:
         self.event('E done')
         return 'done'
 
-    # body arithmetic: r[z] := r[x] op r[y]
+    # body arithmetic: r[z] := r[x] op r[y].  An overflow is the
+    # built-in's exception integer_overflow, no position (PIMOS manual
+    # e-builtin.tex 232-283 "Fail, Exception: ... If an overflow
+    # occurs"; VPIM klb_body_blt_arith.psl.c kblt_b_integer_add
+    # p_IfOverflow, i_ExecuteBodyArith3Arg 1120-1215; the held words'
+    # redone add / subtract 2933 / 2943 end at the exception 1924,
+    # ref/pu/readme/family_a.md).  Since 2027-01-01; before, the sum
+    # wrapped and a product was refused
+    @staticmethod
+    def int_result(v, name):
+        if not -(1 << 31) <= v < 1 << 31:
+            raise BuiltinException('built-in exception: %s overflow' % name, EXC_INTEGER_OVERFLOW)
+        return [(INT, v & 0xffffffff)]
+
     def i_b_add(self, pc, x, y, z, c16):
-        self.builtin('b_add', [x, y, z], lambda a, b: [
-            (INT, (self.need_int(a) + self.need_int(b)) & 0xffffffff)])
+        self.builtin('b_add', [x, y, z], lambda a, b: self.int_result(
+            self.need_int(a) + self.need_int(b), 'add'))
 
     def i_b_subtract(self, pc, x, y, z, c16):
-        self.builtin('b_subtract', [x, y, z], lambda a, b: [
-            (INT, (self.need_int(a) - self.need_int(b)) & 0xffffffff)])
+        self.builtin('b_subtract', [x, y, z], lambda a, b: self.int_result(
+            self.need_int(a) - self.need_int(b), 'subtract'))
 
     def i_b_multiply(self, pc, x, y, z, c16):
-        # an overflow is the built-in's exception (PIMOS manual,
-        # multiply): not modelled
-        def f(a, b):
-            p = signed(self.need_int(a) & 0xffffffff) * signed(self.need_int(b) & 0xffffffff)
-            if not -(1 << 31) <= p < 1 << 31:
-                raise Unimplemented('built-in exception: multiply overflow')
-            return [(INT, p & 0xffffffff)]
-        self.builtin('b_multiply', [x, y, z], f)
+        self.builtin('b_multiply', [x, y, z], lambda a, b: self.int_result(
+            self.need_int(a) * self.need_int(b), 'multiply'))
 
     def i_b_divide(self, pc, x, y, z, c16):
         # divide(Integer1, Integer2, ^NewInteger), guard and body:
         # "Divides Integer1 by Integer2 and unifies the quotient with
         # NewInteger" (PIMOS manual, e-builtin.tex line 285).  As the
         # guard here (truncated towards zero, PDSS's C /, not
-        # established for PIM/m); a zero divisor or the one overflow
-        # is the built-in's exception: not modelled
+        # established for PIM/m); a zero divisor is the built-in's
+        # exception integer_zero_division, the one overflow its
+        # integer_overflow, neither with a position (VPIM
+        # i_ExecuteBodyArith3Arg 1120-1215; since 2027-01-01, refused
+        # before)
         def f(a, b):
             a, b = self.need_int(a), self.need_int(b)
-            if b == 0 or (a == -1 << 31 and b == -1):
-                raise Unimplemented('built-in exception: divide %d by %d' % (a, b))
+            if b == 0:
+                raise BuiltinException('built-in exception: divide %d by 0' % a, EXC_ZERO_DIVISION)
+            if a == -1 << 31 and b == -1:
+                raise BuiltinException('built-in exception: divide %d by -1' % a, EXC_INTEGER_OVERFLOW)
             q = abs(a) // abs(b)
             return [(INT, (-q if (a < 0) != (b < 0) else q) & 0xffffffff)]
         self.builtin('b_divide', [x, y, z], f)
@@ -3618,12 +3731,12 @@ class Machine:
         # "unifies the remainder with NewInteger" (PIMOS manual,
         # e-builtin.tex line 303).  As the guard here (the remainder
         # has the dividend's sign, PDSS's C %, not established for
-        # PIM/m); a zero divisor is the built-in's exception: not
-        # modelled
+        # PIM/m); a zero divisor is the built-in's exception
+        # integer_zero_division (as b_divide's, since 2027-01-01)
         def f(a, b):
             a, b = self.need_int(a), self.need_int(b)
             if b == 0:
-                raise Unimplemented('built-in exception: modulo by 0')
+                raise BuiltinException('built-in exception: modulo by 0', EXC_ZERO_DIVISION)
             r = abs(a) % abs(b)
             return [(INT, (-r if a < 0 else r) & 0xffffffff)]
         self.builtin('b_modulo', [x, y, z], f)
@@ -3641,12 +3754,17 @@ class Machine:
             (INT, (self.need_int(a) | self.need_int(b)) & 0xffffffff)])
 
     def i_b_shift_left(self, pc, x, y, z, c16):
-        # a count outside 0..31 is the built-in's exception (as PDSS,
-        # blt_basic.c blt_b_shift_left): not modelled
+        # a count outside 0..31 is the built-in's exception
+        # range_overflow at the count, position 2 (VPIM
+        # i_ExecuteBodyArith3Arg: _RANGE_OVERFLOW_EXCP, _ONE, 0-origin;
+        # excpt_tbl.kl1's range_overflow form with a position, 1-origin
+        # as illegal_input's; since 2027-01-01, refused before).  The
+        # integer is checked first (need_int), as VPIM's A1
         def f(a, b):
+            self.need_int(a)
             n = self.need_int(b)
             if not 0 <= n < 32:
-                raise Unimplemented('built-in exception: shift count %d' % n)
+                raise BuiltinException('built-in exception: shift count %d' % n, EXC_RANGE_OVERFLOW, pos=2)
             return [(INT, (self.need_int(a) << n) & 0xffffffff)]
         self.builtin('b_shift_left', [x, y, z], f)
 
@@ -3654,9 +3772,10 @@ class Machine:
         # logical (manual, shift_right: "Logically shifts Integer to
         # the right"); the count as for b_shift_left
         def f(a, b):
+            self.need_int(a)
             n = self.need_int(b)
             if not 0 <= n < 32:
-                raise Unimplemented('built-in exception: shift count %d' % n)
+                raise BuiltinException('built-in exception: shift count %d' % n, EXC_RANGE_OVERFLOW, pos=2)
             return [(INT, (self.need_int(a) & 0xffffffff) >> n)]
         self.builtin('b_shift_right', [x, y, z], f)
 
@@ -4029,9 +4148,21 @@ class Machine:
         return pc + 2
 
     def i_new_string(self, pc, x, y, z, c16):
-        # new_string(^S, Length, ElementSize): r[z] := string of r[x] zeros
-        def f(n, size):
-            return [self.new_string(self.need_int(n), self.need_int(size))]
+        # new_string(^S, Length, ElementSize): r[z] := string of r[x] zeros.
+        # Its exceptions (since 2027-01-01, refused before) in VPIM's
+        # order (kblt_b_new_string, klb_body_blt_struct.psl.c 803-975):
+        # Length not an integer, illegal_input; negative,
+        # range_overflow; then ElementSize not an integer,
+        # illegal_input; not 1, 8, 16 or 32, range_overflow; each at
+        # its own position
+        def f(nw, sw):
+            n = self.need_int(nw)
+            if n < 0:
+                raise BuiltinException('new_string(%d, _)' % n, EXC_RANGE_OVERFLOW, word=nw)
+            size = self.need_int(sw)
+            if size not in (1, 8, 16, 32):
+                raise BuiltinException('new_string(%d, %d)' % (n, size), EXC_RANGE_OVERFLOW, word=sw)
+            return [self.new_string(n, size)]
         self.builtin('new_string', [x, y, z], f)
 
     def i_b_string(self, pc, x, y, z, c16):
@@ -4051,12 +4182,20 @@ class Machine:
         return pc + 2
 
     def i_b_string_element(self, pc, x, y, z, c16):
-        # string_element(S, I, ^E, ^S1): r[z] := element, r[w] := the string
+        # string_element(S, I, ^E, ^S1): r[z] := element, r[w] := the string.
+        # Its exceptions (since 2027-01-01, refused before) in VPIM's
+        # order (kblt_b_string_element, klb_body_blt_struct.psl.c
+        # 975-1090): S not a string, illegal_input at 1; I not an
+        # integer, illegal_input at 2; outside S, out_of_bounds at 2
         w4 = self.cells[pc + 1][1] >> 24
 
-        def f(s, i):
+        def f(s, iw):
             self.need_string(s)
-            return [self.element(s, self.need_int(i)), s]
+            i = self.need_int(iw)
+            if self.string_element(s, i) is None:
+                raise BuiltinException('built-in exception: string index %d' % i,
+                                       EXC_OUT_OF_BOUNDS, pos=2)
+            return [self.element(s, i), s]
         self.builtin('b_string_element', [x, y, z, w4], f)
         return pc + 2
 
@@ -4510,11 +4649,24 @@ class Machine:
         # address, two cells after a predicate head.
         w4 = self.cells[pc + 1][1] >> 24
 
+        # Since 2027-01-01 the exceptions are reported (Machine.
+        # builtin_raise): Module not a module, illegal_input at 1; Name
+        # not an atom, at 2; Arity not an integer, at 3; outside 0..255,
+        # range_overflow at 3 (the checks' order and the last kind
+        # INFERENCE: the manual names no order, VPIM's kblt_b_predicate_
+        # to_code is another form; met in the B3 PDSS tests b_code,
+        # b_code_s, b_code_e, which give an atom, PDSS's form)
         def f(mod, name, arity):
+            if mod[0] != MOD:
+                raise BuiltinException('built-in exception: predicate_to_code(%r, %r, %r)'
+                                       % (mod, name, arity), EXC_ILLEGAL_INPUT, pos=1)
+            if name[0] & ~1 != ATOM:
+                raise BuiltinException('built-in exception: predicate_to_code(%r, %r, %r)'
+                                       % (mod, name, arity), EXC_ILLEGAL_INPUT, pos=2)
             n = self.need_int(arity)
-            if mod[0] != MOD or name[0] & ~1 != ATOM or not 0 <= n <= 255:
-                raise Unimplemented('built-in exception: predicate_to_code(%r, %r, %r)'
-                                    % (mod, name, arity))
+            if not 0 <= n <= 255:
+                raise BuiltinException('built-in exception: predicate_to_code(%r, %r, %r)'
+                                       % (mod, name, arity), EXC_RANGE_OVERFLOW, pos=3)
             key = (ATOM, n << 24 | (name[1] + n) & 0xffffff)
             code = self.entry(mod[1], key)
             if code is not None:
@@ -4766,12 +4918,21 @@ class Machine:
         # apply(NewCode, NewArgv) is the one "to be executed in place of
         # raise" (manual).  Only Tag is waited for, Info and Data are
         # taken as the registers hold them (VPIM kblt_b_raise:
-        # f_ActiveDeref of Tag only; carried over).  Refused: a Tag
-        # that is not an integer (VPIM: illegal_input), an exception no
-        # shoen accepts (outside every shoen too).
+        # f_ActiveDeref of Tag only; carried over).  Since 2027-01-01: a
+        # Tag that is not an integer is the built-in's illegal_input at
+        # 1 (VPIM kblt_b_raise, _ZERO 0-origin; PDSS blt_system.c
+        # 192-199); a Tag of 0 its range_overflow at 1 (INFERENCE: PDSS
+        # blt_system.c 202-206; PIMOS's own shoen:raise/3 refuses 0,
+        # "Illegal mask data 0", held kernel/builtin/shoen.kl1 263-265;
+        # VPIM raises it, and by its s_IfExceptionMasked every shoen
+        # would accept it; the manual is silent.  Refused before: no
+        # shoen accepts a tag of 0 by exception()'s rule).  Refused: an
+        # exception no shoen accepts (outside every shoen too).
         def f(tag, _info, _data):
             if tag[0] & ~1 != INT:
-                raise Unimplemented('raise with tag %r' % (tag,))
+                raise BuiltinException('raise with tag %r' % (tag,), EXC_ILLEGAL_INPUT, pos=1)
+            if tag[1] == 0:
+                raise BuiltinException('raise with tag 0', EXC_RANGE_OVERFLOW, pos=1)
             self.exception(EXC_RAISED, tag[1], self.reg[y], self.reg[z])
             return []
         self.builtin('raise', [x, y, z], f, nowait=(1, 2))
@@ -5108,13 +5269,15 @@ class Machine:
         # inst_tab.kl1:298): "The size of the vector X is unified with
         # Size, and X is unified with NewVector.  Exception: If X is
         # anything other than a vector" (PIMOS manual, e-builtin.tex
-        # 750-755): refused.  r[y] := the size, then r[z] := X.  VPIM
+        # 750-755): illegal_input at 1 (VPIM kblt_b_vector_size,
+        # klb_body_blt_struct.psl.c 92-130, _ZERO 0-origin; since
+        # 2027-01-01, refused before).  r[y] := the size, then r[z] := X.  VPIM
         # (kblt_b_vector_size) copies a vector whose MRB is on, to give
         # NewVector a single reference; the same term, so OURS: X itself
         def f(v):
             n = self.vsize(v)
             if n is None:
-                raise Unimplemented('built-in exception: vector')
+                raise BuiltinException('built-in exception: vector', EXC_ILLEGAL_INPUT, pos=1)
             return [(INT, n), v]
         self.builtin('b_vector', [x, y, z], f)
 
@@ -5122,10 +5285,22 @@ class Machine:
         # vector_element(V, I, ^E, ^V1): r[z] := element, r[w] := the vector
         w4 = self.cells[pc + 1][1] >> 24
 
-        def f(v, i):
-            n, i = self.vsize(v), self.need_int(i)
-            if n is None or not 0 <= i < n:
-                raise Unimplemented('built-in exception: vector_element')
+        def f(v, iw):
+            # the built-in's exception (since 2027-01-01, refused
+            # before), in VPIM's order (HELD-SOURCE, klb_body_blt_struct.
+            # psl.c kblt_b_vector_element 308-430; set_vector_element's
+            # too): Position not an integer, illegal_input at 2;
+            # negative, out_of_bounds at 2; V not a vector (the null
+            # vector too), illegal_input at 1; past its end,
+            # out_of_bounds at 2
+            n = self.vsize(v)
+            bad = (EXC_ILLEGAL_INPUT, 2) if iw[0] & ~1 != INT else \
+                (EXC_OUT_OF_BOUNDS, 2) if signed(iw[1]) < 0 else \
+                (EXC_ILLEGAL_INPUT, 1) if not n else \
+                (EXC_OUT_OF_BOUNDS, 2) if signed(iw[1]) >= n else None
+            if bad:
+                raise BuiltinException('built-in exception: vector_element', bad[0], pos=bad[1])
+            i = signed(iw[1])
             return [self.taken(self.vbase(v) + i, mark=True), v]
         self.builtin('b_vector_element', [x, y, z, w4], f)
         return pc + 2
@@ -5134,9 +5309,24 @@ class Machine:
         # set_string_element(S, I, E, ^S1): r[w] := S with element I = r[z]
         w4 = self.cells[pc + 1][1] >> 24
 
-        def f(s, i, e):
-            self.need_string(s)
-            return [self.set_element(s, self.need_int(i), self.need_int(e))]
+        # Its exceptions (since 2027-01-01, refused before; an element
+        # too wide was masked) in VPIM's order (kblt_b_set_string_element,
+        # klb_body_blt_struct.psl.c 1141-1300): S not a string,
+        # illegal_input at 1; I not an integer, illegal_input at 2;
+        # outside S, out_of_bounds at 2; E not an integer, illegal_input
+        # at 3; outside 0 .. 2^size - 1 (not checked for 32-bit
+        # elements), range_overflow at 3
+        def f(s, iw, ew):
+            size, n = self.string_length(self.need_string(s) and s)
+            i = self.need_int(iw)
+            if not 0 <= i < n:
+                raise BuiltinException('built-in exception: string index %d' % i,
+                                       EXC_OUT_OF_BOUNDS, pos=2)
+            e = self.need_int(ew)
+            if size != 32 and not 0 <= e < 1 << size:
+                raise BuiltinException('built-in exception: string element %d of %d bits' % (e, size),
+                                       EXC_RANGE_OVERFLOW, pos=3)
+            return [self.set_element(s, i, e)]
         self.builtin('set_string_element', [x, y, z, w4], f)
         return pc + 2
 
@@ -5189,11 +5379,15 @@ class Machine:
         return pc + 2
 
     def i_new_vector(self, pc, x, y, z, c16):
-        # new_vector(Size, ^V): n cells of integer 0 (PIMOS manual)
-        def f(n):
-            n = self.need_int(n)
+        # new_vector(Size, ^V): n cells of integer 0 (PIMOS manual).  A
+        # negative Size is the built-in's range_overflow at the Size
+        # (VPIM kblt_b_new_vector, klb_body_blt_struct.psl.c 182-255:
+        # _RANGE_OVERFLOW_EXCP, position _ONE of (V, Size), 0-origin;
+        # since 2027-01-01, refused before)
+        def f(nw):
+            n = self.need_int(nw)
             if n < 0:
-                raise Unimplemented('new_vector of %d elements' % n)
+                raise BuiltinException('new_vector of %d elements' % n, EXC_RANGE_OVERFLOW, word=nw)
             if n == 0:
                 return [(VECT0, 0)]
             w, a = self.vnew(n)

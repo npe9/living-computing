@@ -30,7 +30,25 @@
 %%     RANGE_OVERFLOW for both (emulator/blt_basic.c:194, the string and
 %%     vector index checks); arity_mismatch is illegal_input (0)
 %%     (INFERENCE); merger_deadlock is deadlock (11); a kind not listed
-%%     is passed on as its atom.
+%%     is passed on as its atom.  A range_overflow of
+%%     calculate_priority_from_minimum or _from_current (the built-in's
+%%     name is Info's {Name, {Mod, Offset}}, PIMOS excpt_tbl.kl1 74-117,
+%%     builtin_table 723-724) is PDSS's incorrect_priority (16, macro/
+%%     pdss 59): PDSS raises INCORRECT_PRIORITY for a priority out of
+%%     range (test/b_pri_e.kl1's rat02-03, rtv03-04), PIMOS has no such
+%%     kind (OURS, code/3, 2027-01-01).
+%%   - NewCode = [] (newcode/4, 2027-01-01): "When NewCode is unified
+%%     with [], no goal is executed any more" (doc.e/pdss.tex 474).
+%%     PIMOS has no such form: its report/2 waits for a code and a
+%%     vector (held kernel/builtin/shoen.kl1 184-191,
+%%     check_NewCode_and_NewArgV_in_exception 470-507, whose fourth
+%%     clause waits on NewArgv, which a PDSS program that gives [] never
+%%     binds: OBSERVED, 2 PIMOS goals and the handler's apply left
+%%     waiting per exception, the goal's task never ends).  So the PDSS
+%%     side gets fresh NewCode and NewArgv; a [] there gives PIMOS the
+%%     code of dummy/0 below and {}, as PIMOS's own fall-back does
+%%     (shoen.kl1 476-477: predicate_to_code(module#shoen,dummy,0,..),
+%%     ArgV={}); anything else is passed on unchanged (OURS).
 %%   - A closed control stream (serve/5, removed/4): "When the control
 %%     stream is closed, the Sho-en is abandoned" (doc.e/pdss.tex
 %%     367-369).  PDSS's runtime/shoen.kl1 then stops, aborts and removes
@@ -59,9 +77,24 @@
 %%     after control is closed (held shoen.kl1 139-140, the monitor
 %%     diagram 352-375), so waiting deadlocked each shoen (4 goals left
 %%     per shoen, docs/oracle_suite.md "The shim's cause").
-%%   - The exception mask is passed on as given: PDSS's tag bits are not
-%%     PIMOS's (macro/pdss shoen_tag#, e-shoen.tex Table "Exception Tag
-%%     Bit Positions"); -1 (all) means the same in both.
+%%   - The exception mask (mask/2, 2027-01-01; passed on as given
+%%     before): PDSS's tag bits for its own exceptions are not PIMOS's
+%%     (macro/pdss 64-83 shoen_tag#; PIMOS e-shoen.tex 818-841, Table
+%%     "Exception Tag Bit Positions").  Both report an exception to the
+%%     innermost shoen whose mask AND tag is not 0 (PDSS emulator/
+%%     shoen.c 520-529 search_parent_tag; pimm.py Machine.exception).
+%%     Bits 0-15 (raise's tags) are kept; -1 stays -1; each PDSS bit
+%%     16-31 becomes the PIMOS bits of the kinds code/2 maps to it:
+%%     deadlock 20 -> 27, 28; illegal_input 21 -> 16 and 22
+%%     (arity_mismatch); range_overflow 22 -> 17, 18, 20 (out_of_bounds,
+%%     integer_zero_division); integer_overflow 23 -> 19;
+%%     floating_point_error 24 -> 21; illegal_merger_input 26 -> 24;
+%%     reduction_failure 27 -> 25; unification_failure 28 -> 26;
+%%     module_not_found 30 and predicate_not_found 31 -> 23.  PDSS's
+%%     mpimos_request/unit/error (16-18) and incorrect_priority (29)
+%%     have no PIMOS kind and are dropped (OURS).  OBSERVED before it:
+%%     b_raise_e's raise(0, ..) (range_overflow, PDSS bit 22, in both
+%%     shoens' masks) reached the Listener (PIMOS bit 17, in neither).
 %%
 %% window:create/2 and file:create/3 (PDSS's window and file devices):
 %%   named by sample/check.kl1's io_test/1 and buffer/0, which no job
@@ -70,15 +103,37 @@
 %%   work:: window`), so each is a stub that fails loudly if called.
 
 :- module 'Sho-en'.
-:- public execute/7.
+:- public execute/7, dummy/0.
 
 execute({M, P, A}, Argv, Min, _Max, Mask, Control, Report) :- true |
     module_table:cache_table([get_code(work, M, P, A, St)]),
     execute1(St, Argv, Min, Mask, Control, Report).
 
 execute1(normal(Code), Argv, Min, Mask, Control, Report) :- true |
-    shoen:execute(Code, Argv, Min, 4096, Mask, C1, R1),
+    mask(Mask, Mask1),
+    shoen:execute(Code, Argv, Min, 4096, Mask1, C1, R1),
     serve(Control, R1, C1, Report, {0, 0}, 0).
+
+mask(-1, M) :- true | M = -1.
+otherwise.
+mask(P, M) :- true |
+    M0 := P /\ 16#"FFFF",
+    bit(P, 20, 16#"18000000", M0, M1),
+    bit(P, 21, 16#"00410000", M1, M2),
+    bit(P, 22, 16#"00160000", M2, M3),
+    bit(P, 23, 16#"00080000", M3, M4),
+    bit(P, 24, 16#"00200000", M4, M5),
+    bit(P, 26, 16#"01000000", M5, M6),
+    bit(P, 27, 16#"02000000", M6, M7),
+    bit(P, 28, 16#"04000000", M7, M8),
+    bit(P, 30, 16#"00800000", M8, M9),
+    bit(P, 31, 16#"00800000", M9, M).
+
+bit(P, B, Bits, M0, M1) :- true |
+    X := (P >> B) /\ 1, bit1(X, Bits, M0, M1).
+
+bit1(1, Bits, M0, M1) :- true | M1 := M0 \/ Bits.
+bit1(0, _, M0, M1) :- true | M1 = M0.
 
 % serve(PdssControl, PimosReport, PimosControl, PdssReport, {Added,
 % Own}): the two streams translated in one process (no merger).  Added
@@ -135,10 +190,17 @@ drain([]) :- true | true.
 control([X|C], C1) :- true | ctl(X, C1, C2, {0, 0}, _), control(C, C2).
 control([], C1) :- true | C1 = [].
 
-one(exception(K, I, NC, NA), C1, C2, O, O1, S, S1) :- vector(I, N), N > 0 |
+one(exception(K, I, NC, NA), C1, C2, O, O1, S, S1) :- vector(I, N), N > 1 |
+    vector_element(I, 1, B, I1),
+    code(K, B, C),
+    set_vector_element(I1, 0, _, 0, I0),
+    S1 = S, C1 = C2, O = [exception(C, I0, PC, PA)|O1],
+    newcode(PC, PA, NC, NA).
+one(exception(K, I, NC, NA), C1, C2, O, O1, S, S1) :- vector(I, 1) |
     code(K, C),
     set_vector_element(I, 0, _, 0, I0),
-    S1 = S, C1 = C2, O = [exception(C, I0, NC, NA)|O1].
+    S1 = S, C1 = C2, O = [exception(C, I0, PC, PA)|O1],
+    newcode(PC, PA, NC, NA).
 one(resource_low, C1, C2, O, O1, {A, W}, S1) :- true |
     W1 := W + 1, S1 = {A, W1}, C1 = [add_resource(0, A)|C2], O = O1.
 one(resource_added, C1, C2, O, O1, {A, W}, S1) :- W > 0 |
@@ -147,6 +209,18 @@ one(return_resource(_, _), C1, C2, O, O1, S, S1) :- true | S1 = S, C1 = C2, O = 
 one(statistics_started, C1, C2, O, O1, S, S1) :- true | S1 = S, C1 = C2, O = O1.
 otherwise.
 one(X, C1, C2, O, O1, S, S1) :- true | S1 = S, C1 = C2, O = [X|O1].
+
+code(range_overflow, {calculate_priority_from_minimum, _}, C) :- true | C = 16.
+code(range_overflow, {calculate_priority_from_current, _}, C) :- true | C = 16.
+otherwise.
+code(K, _, C) :- true | code(K, C).
+
+newcode([], _, NC, NA) :- true |
+    predicate_to_code(module#'Sho-en', dummy, 0, NC), NA = {}.
+otherwise.
+newcode(PC, PA, NC, NA) :- true | NC = PC, NA = PA.
+
+dummy :- true | true.
 
 code(illegal_input, C) :- true | C = 0.
 code(range_overflow, C) :- true | C = 1.

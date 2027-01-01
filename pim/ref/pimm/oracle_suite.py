@@ -342,6 +342,19 @@ PORT_INJECTIONS = {
     't_b_func_e@wait': ('t_b_func_e', lambda f, t: _old_wait(t) if f == 'pdssshim' else t),
     't_b_f_func2_e@wait': ('t_b_f_func2_e', lambda f, t: _old_wait(t) if f == 'pdssshim' else t),
     't_b_f_tfunc_e@wait': ('t_b_f_tfunc_e', lambda f, t: _old_wait(t) if f == 'pdssshim' else t),
+    # the shim's mends of 2027-01-01 (its header): PDSS's NewCode = []
+    # passed to PIMOS as it is; the exception mask passed on unmapped;
+    # PDSS's incorrect_priority (16) not made of a priority range_overflow
+    't_b_arith_e@newcode': ('t_b_arith_e', lambda f, t: t if f != 'pdssshim' else _once(
+        t, "newcode([], _, NC, NA) :- true |\n    predicate_to_code(module#'Sho-en', dummy, 0, NC), "
+           "NA = {}.\notherwise.\n", '')),
+    't_b_raise_e@mask': ('t_b_raise_e', lambda f, t: t if f != 'pdssshim' else _once(
+        t, 'mask(-1, M) :- true | M = -1.\notherwise.\nmask(P, M) :- true |',
+        'mask(P, M) :- true | M = P.\nmask0(P, M) :- true |')),
+    't_b_pri_e@code16': ('t_b_pri_e', lambda f, t: t if f != 'pdssshim' else _once(
+        t, 'code(range_overflow, {calculate_priority_from_minimum, _}, C) :- true | C = 16.\n'
+           'code(range_overflow, {calculate_priority_from_current, _}, C) :- true | C = 16.\n'
+           'otherwise.\n', '')),
 }
 
 
