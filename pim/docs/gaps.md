@@ -13,7 +13,7 @@ the source file has the detail.
 | track | BUILD | RECONSTRUCT | ACQUIRE | all |
 |---|---|---|---|---|
 | boot | 3 | 0 | 51 | 54 |
-| microcode | 12 | 14 | 10 | 36 |
+| microcode | 10 | 14 | 10 | 34 |
 | Bluespec | 5 | 0 | 0 | 5 |
 | PIMOS | 1 | 2 | 1 | 4 |
 | apps PIMOS | 40 | 0 | 0 | 40 |
@@ -28,7 +28,7 @@ the source file has the detail.
 | reconstruction | 4 | 51 | 0 | 55 |
 | not held | 0 | 0 | 10 | 10 |
 | infrastructure | 2 | 0 | 0 | 2 |
-| **all** | **169** | **441** | **74** | **684** |
+| **all** | **167** | **441** | **74** | **682** |
 
 ## What next, in order (across tracks)
 
@@ -139,7 +139,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | BOOT-53 | 32e0, 3e0 := {COD, 2e0}, code cell 2e0 := jump 27c; 27c-27d `create_shoen` (5 in, 2 out), 27e / 27f get_value, 280 proceed | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xe0)` (as 32f3); path: F4 counted run (ExcepMask unbound through a REFo) | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
 | BOOT-54 | 32c4, 3c4 := {COD, 2c4}, code cell 2c4 := `b_modulo 0, 1, 3`, 281 get_value, 282 proceed (2 in, 1 out) | ACQUIRE | OURS, laid by `f4_count.bb_suspend_words(0xc4)` (decision 25 in its one...; path: F4 counted run (x unbound through a REFo) | the original producer: none | `ref/pu/readme/boot_assumptions.md` |
 
-### microcode (36)
+### microcode (34)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -151,8 +151,6 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | MC-ACQ-6 | Maintenance diagnostics | ACQUIRE | INFERENCE readings of held words (ref/pu/STATE.md open fields) | Maintenance diagnostics for PSI-II / PSI-III / PIM/m, and the CSP's (boot protocol, register access through MIR/DR/MDR1, TM-1213). | `docs/pu_acquisition_targets.md` |
 | MC-ACQ-7 | A PSI-II control store | ACQUIRE | INFERENCE readings of held words (ref/pu/STATE.md open fields) | A PSI-II control store (Multi-PSI/V2 firmware, PSI-II ESP firmware). With it, the binary compatibility of PSI-II/PSI-III and Multi-PSI/V2 / PIM/m would make... | `docs/pu_acquisition_targets.md` |
 | MC-ACQ-8 | Patents | ACQUIRE | INFERENCE readings of held words (ref/pu/STATE.md open fields) | Patents, Mitsubishi Electric (and Oki), JP and US, about 1985-1993: tagged-data processing, hardware unification, tag-dependent branching, two-phase microins... | `docs/pu_acquisition_targets.md` |
-| MC-RUN-prio | pinned run prio ends at a stop | BUILD | prio: 6/15, 232 words, stop 6 the requeued goal taken up again after the slit switch: pimm.py's order is not the firmware's past it (plan decision 4) | the stop decoded from the held words and the run carried on | `ref/pu/STATE.md` |
-| MC-RUN-U3e_ipl | pinned run U3e ipl ends at a stop | BUILD | U3e ipl (ref/pu/u3e_ipl.py, ipl_loader:load/4): 472/1157, 19663 words, stop 475 new_atom 4e8a: CNDF 1 (condition not known); merger probes at 339 (u3e_merger.py): 31 p... | the stop decoded from the held words and the run carried on | `ref/pu/STATE.md` |
 | MC-OPEN-1 | 203a CCF 1b unify_write: a plain write of MDR2 at MAR2 at 203a-203d (ECR_FILL) and 2a16 / 2a17 / 2a24 / 2a26 (F4 timer_ecr): INFERENCE, word-scoped... | RECONSTRUCT | reading: INFERENCE, not modelled | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-2 | 1da3 JMPF 1 goto jr = 1d80 / JR & f, jr := 1da1's ALU result at 1da2 (DSTF e, WRBF set; MULTIWAY_JR_WORDS, SPECIAL_DST_WRBF_WORDS: INFERENCE, word-... | RECONSTRUCT | reading: INFERENCE, SYNTHETIC | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
 | MC-OPEN-3 | CNDF 1 = carry (a >= b), INFERENCE (pu.py CND1_WORDS and the families' sets; no held field definition: acquisition targets 1-2), at CND1_WORDS only... | RECONSTRUCT | reading: INFERENCE, SYNTHETIC | a held run that discriminates it, or acquisition targets 1-2 (field definitions) | `ref/pu/STATE.md` |
