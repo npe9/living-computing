@@ -27,8 +27,9 @@ operation with Str1 and Pos1 again in place of the second string
 The built-ins run through their stubs (asm/pimm_stubs.py).  Parts and
 the values expected, worked by hand here, not by either model:
   1 bit     new_string(40, 1): descriptor 24 << 27 | 2, [0]*40;
-            set_string_element 0, 33 (in the second word) and 5 to 3
-            (kept to its low bit: 1); string_element 33 = 1, 34 = 0;
+            set_string_element 0, 33 (in the second word) and 5 to 1
+            (to 3 until 2027-01-01, kept to its low bit on both models;
+            pimm.py now raises range_overflow, the core still masks); string_element 33 = 1, 34 = 0;
             string(S, 40, 1); change_element_size to 8: five bytes
             80h 04h 00h 00h 40h; search_character for 1 from 0 to 39
             (0) and from 39 down to 6 (33); the binary string_operation
@@ -103,7 +104,10 @@ def script():
     s.out(0)
     call('set_string_element', [('slot', 0), I(0), I(1)], [1])
     call('set_string_element', [('slot', 1), I(33), I(1)], [2])
-    call('set_string_element', [('slot', 2), I(5), I(3)], [3])
+    # element 1, not 3 (2027-01-01): a value past the element size is
+    # range_overflow at 3 on pimm.py (VPIM klb_body_blt_struct.psl.c);
+    # the Bluespec core still keeps its low bit (not mirrored, F5)
+    call('set_string_element', [('slot', 2), I(5), I(1)], [3])
     s.out(3)
     call('b_string_element', [('slot', 3), I(33)], [4, 5])
     s.out(4)

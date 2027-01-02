@@ -24,7 +24,8 @@ The parts:
                          in the twentieth step's "Values")
   X = 100     063fff9c   the firmware's own value (u3_goals prio, 2)
   X = 0, 1, 4096         0, fffff, fffff000 (the formula's ends)
-  X = 4097, -1           refused (the manual's range_overflow, not made)
+  X = 4097, -1           refused: pimm_pe.py the built-in, pimm.py (since
+                         2027-01-01) its range_overflow, no shoen to take it
   X unbound              waits; X = 3800 bound later: ed7ff128
 
 Observed fault injections (each into a private copy of ref/pimm, this
@@ -98,7 +99,11 @@ def check(name, make):
         y = m.new_var()
         out = go(m, pc, [I(x), y])
         if want is None:
-            if not (out or '').startswith('refused: calculate_priority_from_minimum of %d' % x):
+            # pimm.py since 2027-01-01 raises range_overflow (tag bit
+            # 16+1, 20000h), which no shoen of a bare machine accepts;
+            # pimm_pe.py still refuses the built-in itself
+            if not (out or '').startswith(('refused: calculate_priority_from_minimum of %d' % x,
+                                           'refused: an exception (tag 20000) no shoen accepts')):
                 bad.append((name, 'X = %d' % x, value(m, y), out))
         elif value(m, y) != I(want) or out is not None:
             bad.append((name, 'X = %d' % x, value(m, y), out))

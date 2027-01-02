@@ -21,7 +21,8 @@
      row stays STOPS; at a variant with no outcome line: build() raises.
 3. Pinned facts: the row count and a few rows' classes, so a generator
    change that silently drops a set of rows fails here (since 2026-12-04
-   also the L: rows' B3 outcomes: 18 DONE, atomfunc STOPS, client and
+   also the L: rows' B3 outcomes: 19 DONE (atomfunc since 2027-01-01,
+   two strings unified by contents), vecstr RUNS-DIFFERS, client and
    server NOT-TARGET).
 """
 import contextlib, io, os, re, shutil, sys, tempfile
@@ -79,9 +80,9 @@ ok(by['A:pkl1/fact'].cls == 'DONE', 'pkl1 fact runs (APPS pkl1_fact)')
 ok(by['E:chal'].env == 'SIMPOS' and by['E:chal'].bar == 'RUNS-MATCHES', 'CHAL: SIMPOS, printed session')
 ok(by['C:26'].cls == 'LOST', 'QUTE lost')
 # B3 (2026-12-04): the KLIC test/ rows from docs/oracle_suite_results.json
-ok(by['L:fact'].cls == 'DONE' and by['L:atomfunc'].cls == 'STOPS', 'KLIC test rows carry B3\'s outcome')
+ok(by['L:fact'].cls == 'DONE' and by['L:atomfunc'].cls == 'DONE' and by['L:vecstr'].cls == 'RUNS-DIFFERS', 'KLIC test rows carry B3\'s outcome')
 ok(by['L:client'].cls == 'NOT-TARGET' and by['L:server'].cls == 'NOT-TARGET', 'KLIC client/server: no .out.cmp, not targets')
-ok(sum(1 for r in rows if r.rid.startswith('L:') and r.cls == 'DONE') == 18, 'KLIC test: 18 DONE')
+ok(sum(1 for r in rows if r.rid.startswith('L:') and r.cls == 'DONE') == 19, 'KLIC test: 19 DONE')
 # MENDED (2026-12-30): the four rows done by their OURS variants; the fold
 # holds only while the variant meets the bar (pointed at the plain row
 # itself, STOPS, the row stays STOPS; at an +alt with no outcome line,
